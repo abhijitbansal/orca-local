@@ -68,10 +68,12 @@ There is no runtime WebSocket listener. `ws-transport.ts` and
 connections only over the Unix socket or named pipe. The guard's `wildcard-bind`
 rule fails on any `host`/`hostname`/`bindHost`/`address` of `0.0.0.0` or `::`, or a
 `.listen(`/`.bind(` call with such a host argument. The tree-wide
-`websocket-server-loopback-bind` ratchet test and its scanner were dropped in the
-v1.4.311 upstream merge (upstream deleted them), so that rule is now the only
-bind-address guard. Constructions with `noServer: true` or an attached `server` have
-no port of their own to bind.
+`config/scripts/static-analysis/network-boundaries/websocket-server-loopback-bind.test.ts`
+ratchet (with its scanner beside it) additionally fails any `new WebSocketServer({ port })`
+that does not pass a `host`; upstream deleted it in v1.4.311 and the fork kept it. The two
+guards cover different shapes: the ratchet reads option keys, the guard reads host
+values. Constructions with `noServer: true` or an attached `server` have no port of their
+own to bind.
 
 ## Remaining egress exceptions
 
