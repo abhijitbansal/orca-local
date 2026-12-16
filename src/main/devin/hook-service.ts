@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type {
   AgentHookInstallState,
   AgentHookInstallStatus
@@ -167,7 +167,7 @@ export class DevinHookService {
     return this.getStatus()
   }
 
-  async installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
+  async installRemote(sftp: HookSftp, remoteHome: string): Promise<AgentHookInstallStatus> {
     // Remote hook scripts use POSIX syntax regardless of the local platform.
     const remoteConfigPath = getDevinRemoteConfigPath(remoteHome)
     const remoteScriptFileName = getDevinPosixManagedScriptFileName()

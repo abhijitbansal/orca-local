@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 // Muse allowlists hook environment variables; persist Orca coordinates to preserve attribution.
 import type {
@@ -223,7 +223,7 @@ export class MuseHookService {
     return this.getStatus()
   }
 
-  async installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
+  async installRemote(sftp: HookSftp, remoteHome: string): Promise<AgentHookInstallStatus> {
     const remoteConfigPath = getMuseRemoteConfigPath(remoteHome)
     const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/muse-hook.sh`
     const remoteManagedHooksPath = getMuseRemoteManagedHooksPath(remoteHome)

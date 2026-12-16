@@ -10,7 +10,7 @@ import { dirname, join, posix } from 'node:path'
 import { existsSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../../agent-hooks/installation/remote/hook-sftp-channel'
 import { writeHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-write'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import {
@@ -138,7 +138,7 @@ async function retireLegacyClaudeAgentView(configPath: string): Promise<void> {
 }
 
 export async function removeClaudeAgentViewRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   configPath: string
 ): Promise<void> {
   const configDir = posix.dirname(configPath)

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../remote/hook-sftp-channel'
 import {
   readFile,
   writeFile,
@@ -13,7 +13,7 @@ import {
 
 /** POSIX SSH targets only: paths and script payloads follow POSIX conventions. */
 export async function writeManagedScriptRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string,
   content: string
 ): Promise<void> {

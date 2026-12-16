@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import { resolveAbsoluteDirOverride } from '../../shared/file-access/absolute-dir-override'
 import type {
   AgentHookInstallState,
@@ -250,7 +250,7 @@ export class DroidHookService {
   }
 
   // Remote installs always use POSIX scripts and paths, including from Windows clients.
-  async installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
+  async installRemote(sftp: HookSftp, remoteHome: string): Promise<AgentHookInstallStatus> {
     const home = remoteHome.replace(/\/$/, '')
     const remoteFactoryDir = `${home}/.factory`
     const remoteSettingsPath = `${remoteFactoryDir}/settings.json`

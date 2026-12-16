@@ -1,7 +1,7 @@
 import { codebuddyHookService } from '../../codebuddy/hook-service'
 import { qwenCodeHookService } from '../../qwen-code/hook-service'
 import { qoderCnHookService, qoderHookService } from '../../qoder/hook-service'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from './remote/hook-sftp-channel'
 import type {
   AgentHookInstallStatus,
   AgentHookTarget
@@ -46,7 +46,7 @@ export type RemoteManagedHookInstallOptions = {
 type RemoteManagedHookInstaller = readonly [
   AgentHookInstallStatus['agent'],
   (
-    sftp: SFTPWrapper,
+    sftp: HookSftp,
     remoteHome: string,
     options?: RemoteManagedHookInstallOptions
   ) => Promise<AgentHookInstallStatus>
@@ -104,7 +104,7 @@ export const REMOTE_MANAGED_HOOK_INSTALLER_AGENTS: readonly AgentHookInstallStat
   REMOTE_MANAGED_HOOK_INSTALLERS.map(([agent]) => agent)
 
 export async function installRemoteManagedAgentHooks(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string,
   options?: RemoteManagedHookInstallOptions
 ): Promise<AgentHookInstallStatus[]> {

@@ -1,5 +1,5 @@
 import * as fs from 'node:fs'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from './hook-sftp-channel'
 
 type NodeCallback = (error: NodeJS.ErrnoException | null, value?: unknown) => void
 
@@ -9,7 +9,7 @@ export function localDiskSftp(options?: {
   onBeforePublish?: (src: string, dst: string) => void
   failWriteForPath?: (path: string) => Error | null
   failHardlinkError?: Error
-}): SFTPWrapper {
+}): HookSftp {
   const methods = [
     'readFile',
     'readdir',
@@ -68,5 +68,5 @@ export function localDiskSftp(options?: {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fs.link takes (src, dst, callback), matching ext_openssh_hardlink.
       forward('ext_openssh_hardlink', fs.link as (...args: unknown[]) => void)
     ]
-  ]) as unknown as SFTPWrapper
+  ]) as unknown as HookSftp
 }

@@ -1,4 +1,4 @@
-import type { SFTPWrapper, FileEntryWithStats } from 'ssh2'
+import type { HookSftp, HookSftpEntry } from './hook-sftp-channel'
 
 export const DEFAULT_REMOTE_CONFIG_MODE = 0o600
 
@@ -43,7 +43,7 @@ function sftpOperation<T>(
   })
 }
 
-export async function readFile(sftp: SFTPWrapper, remotePath: string): Promise<string> {
+export async function readFile(sftp: HookSftp, remotePath: string): Promise<string> {
   const data = await sftpOperation<string | Buffer>(`readFile ${remotePath}`, (callback) => {
     sftp.readFile(remotePath, 'utf8', callback)
   })
@@ -51,7 +51,7 @@ export async function readFile(sftp: SFTPWrapper, remotePath: string): Promise<s
 }
 
 export async function writeFile(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string,
   content: string,
   mode?: number
@@ -63,7 +63,7 @@ export async function writeFile(
   })
 }
 
-async function statMode(sftp: SFTPWrapper, remotePath: string): Promise<number> {
+async function statMode(sftp: HookSftp, remotePath: string): Promise<number> {
   const stats = await sftpOperation<{ mode: number }>(`stat ${remotePath}`, (callback) => {
     sftp.stat(remotePath, callback)
   })
@@ -71,7 +71,7 @@ async function statMode(sftp: SFTPWrapper, remotePath: string): Promise<number> 
 }
 
 export async function getRemoteFileModeOrDefault(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string,
   defaultMode: number
 ): Promise<number> {
@@ -85,7 +85,7 @@ export async function getRemoteFileModeOrDefault(
   }
 }
 
-export async function rename(sftp: SFTPWrapper, src: string, dst: string): Promise<void> {
+export async function rename(sftp: HookSftp, src: string, dst: string): Promise<void> {
   if (typeof sftp.ext_openssh_rename === 'function') {
     try {
       await renameOpenSsh(sftp, src, dst)
@@ -101,7 +101,7 @@ export async function rename(sftp: SFTPWrapper, src: string, dst: string): Promi
   await renamePlain(sftp, src, dst)
 }
 
-export async function renamePlain(sftp: SFTPWrapper, src: string, dst: string): Promise<void> {
+export async function renamePlain(sftp: HookSftp, src: string, dst: string): Promise<void> {
   await sftpOperation<void>(`rename ${src}`, (callback) => {
     sftp.rename(src, dst, callback)
   })
@@ -109,7 +109,7 @@ export async function renamePlain(sftp: SFTPWrapper, src: string, dst: string): 
 
 /** Publishes a staged file only when `dst` does not exist yet (hardlink@openssh.com, else SFTP v3 rename). */
 export async function publishNewFileExclusive(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   src: string,
   dst: string
 ): Promise<void> {
@@ -128,35 +128,32 @@ export async function publishNewFileExclusive(
   await renamePlain(sftp, src, dst)
 }
 
-async function renameOpenSsh(sftp: SFTPWrapper, src: string, dst: string): Promise<void> {
+async function renameOpenSsh(sftp: HookSftp, src: string, dst: string): Promise<void> {
   await sftpOperation<void>(`openssh_rename ${src}`, (callback) => {
     sftp.ext_openssh_rename(src, dst, callback)
   })
 }
 
-export async function unlink(sftp: SFTPWrapper, remotePath: string): Promise<void> {
+export async function unlink(sftp: HookSftp, remotePath: string): Promise<void> {
   await sftpOperation<void>(`unlink ${remotePath}`, (callback) => {
     sftp.unlink(remotePath, callback)
   })
 }
 
-export async function chmod(sftp: SFTPWrapper, remotePath: string, mode: number): Promise<void> {
+export async function chmod(sftp: HookSftp, remotePath: string, mode: number): Promise<void> {
   await sftpOperation<void>(`chmod ${remotePath}`, (callback) => {
     sftp.chmod(remotePath, mode, callback)
   })
 }
 
-export async function readdir(
-  sftp: SFTPWrapper,
-  remotePath: string
-): Promise<FileEntryWithStats[]> {
-  return await sftpOperation<FileEntryWithStats[]>(`readdir ${remotePath}`, (callback) => {
+export async function readdir(sftp: HookSftp, remotePath: string): Promise<HookSftpEntry[]> {
+  return await sftpOperation<HookSftpEntry[]>(`readdir ${remotePath}`, (callback) => {
     sftp.readdir(remotePath, callback)
   })
 }
 
 async function statRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string
 ): Promise<{ isDirectory: () => boolean }> {
   return sftpOperation(`stat ${remotePath}`, (callback) => {
@@ -164,13 +161,13 @@ async function statRemote(
   })
 }
 
-async function mkdir(sftp: SFTPWrapper, remotePath: string): Promise<void> {
+async function mkdir(sftp: HookSftp, remotePath: string): Promise<void> {
   await sftpOperation<void>(`mkdir ${remotePath}`, (callback) => {
     sftp.mkdir(remotePath, callback)
   })
 }
 
-export async function mkdirpRemote(sftp: SFTPWrapper, remotePath: string): Promise<void> {
+export async function mkdirpRemote(sftp: HookSftp, remotePath: string): Promise<void> {
   if (remotePath === '/' || remotePath === '' || remotePath === '.') {
     return
   }

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { parse as parseJsonc, type ParseError } from 'jsonc-parser'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import {
   buildManagedCommandHook,
   type HooksConfig
@@ -140,10 +140,7 @@ export function readDroidHooksFile(factoryDir: string): DroidHooksFile {
 }
 
 // Null means the file is absent. Like a local read failure, an unreadable file is left untouched.
-async function readRemoteHooksFile(
-  sftp: SFTPWrapper,
-  path: string
-): Promise<DroidHooksFile | null> {
+async function readRemoteHooksFile(sftp: HookSftp, path: string): Promise<DroidHooksFile | null> {
   try {
     const body = await readTextFileRemote(sftp, path)
     return body === null ? null : parseDroidHooksFile(path, body, parseHooksJsonText(body))
@@ -153,7 +150,7 @@ async function readRemoteHooksFile(
 }
 
 export async function readDroidHooksFileRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   factoryDir: string
 ): Promise<DroidHooksFile> {
   const path = `${factoryDir}/hooks.json`

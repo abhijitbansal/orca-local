@@ -1,7 +1,7 @@
 import { lstat, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import { createManagedCommandMatcher } from '../agent-hooks/installation/commands/managed-hook-command-matching'
@@ -183,7 +183,7 @@ export async function removeLocalAntigravityTuiStateSettings(
   )
 }
 
-export async function installRemoteAntigravityTuiStateSettings(sftp: SFTPWrapper, homeDir: string) {
+export async function installRemoteAntigravityTuiStateSettings(sftp: HookSftp, homeDir: string) {
   const home = homeDir.replace(/\/$/, '')
   const settingsPath = `${home}/.gemini/antigravity-cli/settings.json`
   const scriptPath = `${home}/.orca/agent-hooks/${POSIX_SCRIPT}`

@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import {
@@ -26,7 +26,7 @@ function stripTrailingSlash(path: string): string {
 }
 
 async function readRemotePluginFiles(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   pluginDir: string
 ): Promise<RemotePluginFiles> {
   const [manifest, init] = await Promise.all([
@@ -44,7 +44,7 @@ function hasUnmanagedRemotePluginFile(files: RemotePluginFiles): boolean {
 }
 
 async function writeRemotePluginFiles(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   pluginDir: string,
   existing: RemotePluginFiles
 ): Promise<void> {
@@ -65,7 +65,7 @@ async function writeRemotePluginFiles(
 }
 
 async function updateRemoteConfigAtomic(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   configPath: string,
   compute: (existing: string | null) => { content: string | null; detail?: string },
   initial?: { existing: string | null; next: { content: string | null; detail?: string } }
@@ -95,7 +95,7 @@ async function updateRemoteConfigAtomic(
 }
 
 /** Profiles carrying Orca's managed plugin, and the active one (which the root's chats run) while it carries none. */
-async function installRemoteManagedProfiles(sftp: SFTPWrapper, hermesHome: string): Promise<void> {
+async function installRemoteManagedProfiles(sftp: HookSftp, hermesHome: string): Promise<void> {
   const profilesDir = `${hermesHome}/profiles`
   const [names, activeProfile] = await Promise.all([
     listRemoteDirectory(sftp, profilesDir).catch((error: unknown) => {
@@ -133,7 +133,7 @@ async function installRemoteManagedProfiles(sftp: SFTPWrapper, hermesHome: strin
 }
 
 export async function installHermesHooksRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string
 ): Promise<AgentHookInstallStatus> {
   const remoteRoot = stripTrailingSlash(remoteHome)
