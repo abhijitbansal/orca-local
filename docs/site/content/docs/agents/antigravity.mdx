@@ -1,6 +1,6 @@
 ---
 title: Antigravity CLI setup
-description: Install, find, and launch Google's agy CLI, including custom install paths, WSL, and remote hosts.
+description: Install, find, and launch Google's agy CLI, including custom install paths and WSL.
 ---
 
 Orca launches Google's **Antigravity CLI**, whose command is `agy`. Installing the Antigravity desktop application alone does not put that command on your machine, and the separate `gemini` command is a different agent in Orca. To save and switch between several `agy` logins, see [Antigravity accounts](/docs/agents/antigravity-accounts).
@@ -63,11 +63,11 @@ On Windows, a path without spaces needs no quotes (`C:\Tools\agy.exe`). Quote a 
 
 Keep launch flags out of **Command**. The field saves when you press Enter or leave it, and **Reset** restores `agy`. Once the executable exists at that path on the host, Orca lists Antigravity as installed: it appears in the New Tab menu and the new-workspace agent picker, and can be your default agent. A path Orca cannot find leaves Antigravity listed as not installed.
 
-## WSL and remote hosts
+## WSL
 
-Install and sign in to `agy` on the machine that runs the workspace: the WSL distribution, the [SSH host](/docs/ssh), or the [Remote Orca Server](/docs/remote-servers). A working CLI on your laptop does not make it available there.
+Install and sign in to `agy` on the machine that runs the workspace: the WSL distribution. A working CLI on your laptop does not make it available there.
 
-On Windows, the **Command** value is shared by Windows and WSL workspaces. A Windows path does not name a Linux executable, so a WSL workspace does not find `agy` through it, and a WSL workspace that finds `agy` on its own `PATH` still launches the Windows path. If you run Antigravity in both, add the Windows install to `PATH` instead of setting **Command**. For an SSH host or Remote Orca Server, choose that host in the Settings host menu before editing **Command**; the value is stored and checked on that host.
+On Windows, the **Command** value is shared by Windows and WSL workspaces. A Windows path does not name a Linux executable, so a WSL workspace does not find `agy` through it, and a WSL workspace that finds `agy` on its own `PATH` still launches the Windows path. If you run Antigravity in both, add the Windows install to `PATH` instead of setting **Command**.
 
 ## API-key authentication in WSL
 

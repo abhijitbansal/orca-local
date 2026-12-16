@@ -1,13 +1,14 @@
 ---
 title: Orca skills registry & MCP
-description: Install Orca agent skills with npx skills add. Hybrid stubs stay thin; orca skills get serves the version-matched guide. Orca updates its own skills without npx.
+description: Install Orca agent skills with npx skills add. Thin hybrid stubs load version-matched guides via orca skills get, and Orca updates them without npx.
 keywords:
   - Orca skills
   - orca-cli skill
   - orchestration skill
-  - computer-use skill
+  - Orca Computer Use skill
   - orca-emulator skill
   - orca-emulator-android skill
+  - orca-plugin-authoring skill
 ---
 
 Orca ships **skills** that agents load from their skill directories. Skills are **hybrid discovery stubs**: short `SKILL.md` files that tell the agent _when_ to engage Orca and how to load the full guide from the running CLI. Command flags live in the binary so they cannot drift from the app version. The stubs live in this repo's `skills/` folder and the guides in `skill-guides/`; nothing is fetched from a registry.
@@ -18,9 +19,10 @@ Orca ships **skills** that agents load from their skill directories. Skills are 
 | ------------------------------------------------- | ------------------------------------------------------------- |
 | [`orca-cli`](#orca-cli)                           | Worktrees, terminals, files, automations, embedded browser.   |
 | [`orchestration`](#orchestration)                 | Multi-agent Runs, tasks, supervised workers, messages, gates. |
-| [`computer-use`](#computer-use)                   | Desktop apps via accessibility trees and safe UI actions.     |
+| [`orca-computer-use`](#orca-computer-use)         | Desktop apps via accessibility trees and safe UI actions.     |
 | [`orca-emulator`](#orca-emulator)                 | iOS Simulator control.                                        |
 | [`orca-emulator-android`](#orca-emulator-android) | Android emulator/device via adb.                              |
+| [`orca-plugin-authoring`](#orca-plugin-authoring) | Build, debug and publish Orca plugins.                        |
 
 Copy a skill folder from `skills/<name>/` into your agent's skill directory (for example `~/.claude/skills/`) to make it available to that agent.
 
@@ -30,7 +32,7 @@ An installed stub tells the agent to:
 
 1. Resolve the CLI executable for this session (`ORCA_CLI_COMMAND`, `orca-dev`, Linux `orca-ide`, else `orca`).
 2. Load the full guide: `orca skills get <topic>` (or `--full` for the long guide).
-3. Prefer `--json` and do not invent flags from memory.
+3. Run `skills get` without `--json` (it packs the guide into one escaped line); prefer `--json` for other commands, and do not invent flags from memory.
 
 ```bash
 orca skills list
@@ -43,7 +45,7 @@ orca skills installed --json
 
 A guide's action gates name conditional references. `--reference <name>` prints one of them alone, so an agent pays for the kernel plus that document instead of the whole package; `--references` lists the names. The name may be bare (`recovery-and-cleanup`) or spelled as the guide writes it (`references/recovery-and-cleanup.md`). `--full` still prints the kernel plus every reference.
 
-Add `--json` when an agent needs deterministic output for automation. `skills show` is an alias for `skills get`.
+Add `--json` when a script needs the guide as structured data; agents read the plain Markdown. `skills show` is an alias for `skills get`.
 
 ## Keep skills up to date
 
@@ -56,9 +58,9 @@ When this Orca build ships a newer version of a skill you installed, the app:
 - Runs exactly the plan you reviewed: if a folder changed after you opened the dialog, that skill reports **Changed since you reviewed it** and nothing is written there.
 - Shows the result per skill, for example `Updated · 1 left alone: You've changed this copy`, and a status-bar segment while it runs.
 
-This covers skills installed on this computer. The app does not check WSL projects, SSH hosts or paired Orca servers yet; run `orca skills update` there.
+This covers skills installed on this computer. The app does not check WSL projects yet; run `orca skills update` there.
 
-On headless hosts (SSH, containers, CI, `orca serve`) use the CLI. It runs the same planner on the machine that runs it and does **not** need a running Orca app:
+On headless hosts (containers, CI, `orca serve`) use the CLI. It runs the same planner on the machine that runs it and does **not** need a running Orca app:
 
 ```bash
 orca skills install                                      # list installable names
@@ -85,7 +87,9 @@ Load the version-matched command guide with `orca skills get orca-cli`. See [Orc
 
 Use this when an agent should coordinate other agents through Runs, tasks, supervised workers, and decision gates. See [Orchestration](/docs/cli/orchestration). Always load `orca skills get orchestration --full` before mutating orchestration state — the legacy `orchestration run` command is retired.
 
-## computer-use
+<span id="computer-use" />
+
+## orca-computer-use
 
 Use this when an agent needs to inspect and operate local desktop app windows. See [Computer use](/docs/cli/computer-use).
 
@@ -97,6 +101,12 @@ Use this when an agent should control an iOS Simulator from inside Orca through 
 
 Use for adb-connected Android AVDs/devices: list/boot, tap/swipe/type, hardware buttons, install/launch, permissions, accessibility tree, logcat. Load details with `orca skills get orca-emulator-android`.
 
+## orca-plugin-authoring
+
+For a hands-on example, [build a theme and publish it in a custom catalog](/docs/plugins/publish).
+
+Use when an agent should make, debug, test or publish an Orca plugin: themes, syntaxes, custom editors, TSX components panels and worker commands. Load it with `orca skills get orca-plugin-authoring`; its references (components, host API, events, manifest fields, CLI) are generated from the running Orca.
+
 ## Discovery sources
 
 Orca's skill UI scans installed skill homes for Claude, Codex, Agent Skills, and **OMP** (`~/.omp/agent/skills`), so skills placed there show up without a manual symlink.
@@ -106,5 +116,3 @@ Orca's skill UI scans installed skill homes for Claude, Codex, Agent Skills, and
 Any folder with a `SKILL.md` file works as a skill. Put one in your agent's skill directory to give it company-specific powers.
 
 ## MCP servers
-
-Model Context Protocol (MCP) servers expose external tools to compatible agents. Register MCP endpoints in your agent CLI's own configuration; those tools appear inside agent CLIs that support MCP.

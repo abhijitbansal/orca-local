@@ -26,7 +26,7 @@ What the old app calls skills come over as the bot's **abilities**. Abilities th
 Before it sets anything up, your new bot shows you a plan of what it found, in groups:
 
 - **Comes over:** its persona becomes the bot's soul, facts about you go into memory, its abilities come in the same format, and its schedules become automations.
-- **Changes:** for example, results it used to post in a chat app Orca doesn't have now come to the bot's chat in Orca, many small notes become a few memory topics, and a Slack connection becomes the bot's own Slack app.
+- **Changes:** for example, results it used to post in a chat app Orca doesn't have now come to the bot's chat in Orca, many small notes become a few memory topics.
 - **Stays behind:** chat apps Orca doesn't connect to (such as WhatsApp), chat history, model settings, abilities that came with the old app, routines that only run a script, and keys and logins.
 
 Answer in the chat: import all of it, or say what to leave out. The bot doesn't set anything up until you do.
@@ -35,8 +35,7 @@ Answer in the chat: import all of it, or say what to leave out. The bot doesn't 
   Orca's import reader skips key, login and session files, and leaves out lines that look like
   secrets. That check is best effort: it can miss a secret that doesn't look like one. A reply you
   paste from the old bot is saved as you pasted it. Before you import, remove any keys or tokens
-  from that reply and from an exported folder. You reconnect each service in Orca; see
-  [Connectors](/docs/bots/connectors).
+  from that reply and from an exported folder. You sign in to each service again yourself.
 </Callout>
 
 ## After the import
@@ -44,13 +43,11 @@ Answer in the chat: import all of it, or say what to leave out. The bot doesn't 
 - Automations arrive **paused**, so the old bot and the new one don't both run the same job. Switch the old bot off in its app, then ask your new bot to turn the automations on. If the old app is still running, the bot tells you which job would run twice.
 - The old bot's own words are kept in the new bot's memory for reference, marked as notes, not instructions.
 - Tools the old bot used come over without their keys; sign in to them again when the bot asks.
-- If something needs Slack, GitHub or Linear, the bot offers to connect it. Automations started by events wait until that connector is added.
 - Your new bot runs on your own Claude Code or Codex sign-in, or another supported agent, not on the old app's model settings.
 
 For a bot Orca found on this computer, you can bring over anything new later. Start the import again and pick the same old bot; Orca offers to **Update** the bot you made. It adds only what is new or changed and keeps the edits you made in Orca.
 
 ## Next steps
 
-- [Connectors](/docs/bots/connectors): reconnect Slack, GitHub, Linear and Google for your new bot.
-- [Use cases](/docs/bots/use-cases): jobs to hand it once it's set up.
+- [Bots quickstart](/docs/bots): give your new bot a first job.
 - [Security](/docs/bots/security): what the bot can reach, and what import skips.
