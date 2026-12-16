@@ -1,40 +1,34 @@
-import { z } from 'zod'
+// Inert types: nothing can create or load a remote runtime environment in this build.
+type RuntimeAccessEndpoint = {
+  id: string
+  kind: 'websocket'
+  label: string
+  endpoint: string
+  deviceToken: string
+  publicKeyB64: string
+}
 
-export const RuntimeAccessEndpointSchema = z.object({
-  id: z.string().min(1),
-  kind: z.literal('websocket'),
-  label: z.string().min(1),
-  endpoint: z.string().min(1),
-  deviceToken: z.string().min(1),
-  publicKeyB64: z.string().min(1)
-})
+export type PublicRuntimeAccessEndpoint = Omit<
+  RuntimeAccessEndpoint,
+  'deviceToken' | 'publicKeyB64'
+>
 
-export const PublicRuntimeAccessEndpointSchema = RuntimeAccessEndpointSchema.omit({
-  deviceToken: true,
-  publicKeyB64: true
-})
+export type RuntimeEnvironmentSource = 'manual' | 'ephemeral-vm'
 
-export type PublicRuntimeAccessEndpoint = z.infer<typeof PublicRuntimeAccessEndpointSchema>
-
-export const RuntimeEnvironmentSourceSchema = z.enum(['manual', 'ephemeral-vm'])
-export type RuntimeEnvironmentSource = z.infer<typeof RuntimeEnvironmentSourceSchema>
-
-export const KnownRuntimeEnvironmentSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  createdAt: z.number().finite(),
-  updatedAt: z.number().finite(),
-  pairingRevision: z.number().finite().optional(),
-  pairedDeviceId: z.string().min(1).optional(),
-  lastUsedAt: z.number().finite().nullable(),
-  runtimeId: z.string().min(1).nullable(),
-  source: RuntimeEnvironmentSourceSchema.optional(),
-  connectionDependency: z.literal('ssh-tunnel').optional(),
-  endpoints: z.array(RuntimeAccessEndpointSchema).min(1),
-  preferredEndpointId: z.string().min(1)
-})
-
-export type KnownRuntimeEnvironment = z.infer<typeof KnownRuntimeEnvironmentSchema>
+export type KnownRuntimeEnvironment = {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  pairingRevision?: number
+  pairedDeviceId?: string
+  lastUsedAt: number | null
+  runtimeId: string | null
+  source?: RuntimeEnvironmentSource
+  connectionDependency?: 'ssh-tunnel'
+  endpoints: RuntimeAccessEndpoint[]
+  preferredEndpointId: string
+}
 
 export type PublicKnownRuntimeEnvironment = Omit<KnownRuntimeEnvironment, 'endpoints'> & {
   endpoints: PublicRuntimeAccessEndpoint[]
@@ -53,12 +47,7 @@ export function redactRuntimeEnvironment(
   }
 }
 
-export const RuntimeEnvironmentStoreSchema = z.object({
-  version: z.literal(1),
-  environments: z.array(KnownRuntimeEnvironmentSchema)
-})
-
-export type RuntimeEnvironmentStore = z.infer<typeof RuntimeEnvironmentStoreSchema>
+export type RuntimeEnvironmentStore = { version: 1; environments: KnownRuntimeEnvironment[] }
 
 export function isEphemeralVmRuntimeEnvironment(
   environment: Pick<PublicKnownRuntimeEnvironment, 'source'>
