@@ -69,10 +69,6 @@ import type {
   SessionTabCloseResponse
 } from '../../../shared/workspace-layout/client-views/session-tab-close'
 import type { WorkspaceSleepNotice } from '../../../shared/workspace/lifecycle/workspace-sleep'
-import type {
-  RemoteCliBrowserScopeQuery,
-  RemoteCliBrowserScopeReply
-} from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import type { OpenInMainWindowRequest } from '../../../shared/window-ownership/main-window-view-request'
 
 export type CloseActiveTabPayload = { sourceId: string }
@@ -123,7 +119,6 @@ export type UiCommandEventApi = {
   onToggleQuickCommandsMenu: (callback: () => void) => () => void
   onOpenNewWorkspace: (callback: () => void) => () => void
   onOpenWorkspaceBoard: (callback: () => void) => () => void
-  onOpenTasks: (callback: () => void) => () => void
   onToggleAgentDashboard: (callback: () => void) => () => void
   onJumpToWorktreeIndex: (callback: (index: number) => void) => () => void
   onJumpToTabIndex: (callback: (index: number) => void) => () => void
@@ -132,11 +127,6 @@ export type UiCommandEventApi = {
   replyTabCreate: (reply: { requestId: string; browserPageId?: string; error?: string }) => void
   /** Tells main this window can take browser tab requests: listening, with its workspaces restored. */
   browserTabRequestsReady: () => void
-  /** Main asks whether a paired environment owns a workspace before running that host's CLI command. */
-  onRequestRemoteCliBrowserScope: (
-    callback: (data: RemoteCliBrowserScopeQuery) => void
-  ) => () => void
-  replyRemoteCliBrowserScope: (reply: RemoteCliBrowserScopeReply) => void
   onRequestTabSetProfile: (
     callback: (data: {
       requestId: string

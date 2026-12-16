@@ -5,7 +5,6 @@ import {
   prepareAndInvokeAppRestart,
   registerRendererRestartIpcRelays
 } from './restart/renderer-restart-wiring'
-import { createUpdaterQuitAbortRelay } from '../../shared/app-lifecycle/shutdown/renderer-restart-preparation'
 import {
   formatShutdownCheckpointFailureReason,
   ORCA_NATIVE_UNLOAD_FAILED_EVENT,
@@ -13,8 +12,7 @@ import {
 } from '../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
 import {
   ORCA_APP_RESTART_ABORTED_EVENT,
-  ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT,
-  ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT
+  ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT
 } from '../../shared/updater/updater-renderer-events'
 export async function awaitBeforeUnloadCheckpoint(): Promise<void> {
   const result = (await ipcRenderer.invoke('app:await-before-unload-checkpoint')) as {
@@ -58,12 +56,7 @@ export function installBrowserFindListener(): void {
   browserFindListenerInstalled = true
 }
 
-export const updaterQuitAbortRelay = createUpdaterQuitAbortRelay(
-  window,
-  ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT
-)
-
-registerRendererRestartIpcRelays(ipcRenderer, window, updaterQuitAbortRelay)
+registerRendererRestartIpcRelays(ipcRenderer, window)
 
 /** Main runs the checkpoint through app:prepare-native-unload, which reports its own failure. */
 export async function invokeRendererRequestedReload(): Promise<void> {

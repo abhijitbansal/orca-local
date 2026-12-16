@@ -35,10 +35,7 @@ import type {
   GrabIntent
 } from '../../../shared/browser/element-grab/browser-grab-types'
 import type { BrowserDataImportRequest } from '../../../shared/browser/import/browser-data-import-types'
-import type {
-  BrowserClientHostCookieImportArgs,
-  BrowserProfileCookieImportArgs
-} from '../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserProfileCookieImportArgs } from '../../../shared/browser/workspaces/browser-workspace-types'
 import type {
   BrowserSitePermissionKey,
   BrowserSitePermissionDecision
@@ -224,13 +221,6 @@ export const browserPageInteractionAndSessionsApi = {
     const listener = (): void => callback()
     return subscribeToIpc('browser:session:profilesChanged', listener)
   },
-  prepareSshWorkspacePartition: (args: {
-    targetId: string
-    expectedSshTargetGeneration?: number
-    browserProfileId?: string
-    skipProbe?: boolean
-  }): Promise<{ partition: string }> =>
-    ipcRenderer.invoke('browser:prepareSshWorkspacePartition', args),
   sessionCreateProfile: (args: { scope: 'default' | 'isolated' | 'imported'; label: string }) =>
     ipcRenderer.invoke('browser:session:createProfile', args),
   sessionEnsureManagedProfile: (args: { owner: ManagedBrowserProfileOwner; label: string }) =>
@@ -241,8 +231,6 @@ export const browserPageInteractionAndSessionsApi = {
     ipcRenderer.invoke('browser:session:deleteProfile', args),
   sessionImportCookies: (args: BrowserProfileCookieImportArgs) =>
     ipcRenderer.invoke('browser:session:importCookies', args),
-  sessionImportCookiesForClientHost: (args: BrowserClientHostCookieImportArgs) =>
-    ipcRenderer.invoke('browser:session:importCookiesForClientHost', args),
   sessionResolvePartition: (args: { profileId: string | null }): Promise<string | null> =>
     ipcRenderer.invoke('browser:session:resolvePartition', args),
   sessionDetectBrowsers: () => ipcRenderer.invoke('browser:session:detectBrowsers'),

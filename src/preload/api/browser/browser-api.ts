@@ -13,7 +13,6 @@ import type { ManagedBrowserProfileOwner } from '../../../shared/browser/profile
 import type { BrowserExtensionToolbarApi } from './browser-extension-toolbar-api'
 import type { BrowserExtensionSidePanelApi } from './browser-extension-side-panel-api'
 import type { BrowserExtensionContextMenuApi } from './browser-extension-context-menu-api'
-import type { BrowserExtensionWebStoreApi } from './browser-extension-webstore-api'
 import type {
   BrowserExtensionActionResult,
   BrowserExtensionListResult
@@ -197,13 +196,6 @@ export type BrowserApi = {
   onGuestEscape: (callback: (args: { browserPageId: string }) => void) => () => void
   sessionListProfiles: () => Promise<BrowserSessionProfile[]>
   onSessionProfilesChanged: (callback: () => void) => () => void
-  /** Resolves once the SSH workspace's partition is bound and proxy-verified; the webview must wait for it. */
-  prepareSshWorkspacePartition: (args: {
-    targetId: string
-    expectedSshTargetGeneration?: number
-    browserProfileId?: string
-    skipProbe?: boolean
-  }) => Promise<{ partition: string }>
   sessionCreateProfile: (args: {
     scope: BrowserSessionProfileScope
     label: string
@@ -275,7 +267,6 @@ export type BrowserApi = {
   BrowserGuestDiscardApi &
   BrowserExtensionToolbarApi &
   BrowserExtensionSidePanelApi &
-  BrowserExtensionWebStoreApi &
   BrowserExtensionContextMenuApi &
   BrowserSessionCookieApi &
   BrowserAgentPresenceApi &

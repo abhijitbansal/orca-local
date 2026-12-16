@@ -29,12 +29,3 @@ export type OauthLoopbackOutcome = {
   heading?: string
   line?: string
 }
-
-/** Desktop-only local loopback catcher that relays browser OAuth callbacks to a remote host. */
-export type OauthLoopbackApi = {
-  open: (args: OauthLoopbackOpenArgs) => Promise<OauthLoopbackOpened | null>
-  arm: (args: { listenerId: string; expectedState: string }) => Promise<boolean>
-  wait: (args: { listenerId: string }) => Promise<OauthLoopbackWaitResult>
-  finish: (args: { listenerId: string; outcome: OauthLoopbackOutcome }) => Promise<void>
-  cancel: (args: { listenerId: string }) => Promise<void>
-}
