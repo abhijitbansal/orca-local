@@ -28,9 +28,7 @@ const BROWSER_PANE_SEARCH_ENTRY_INDEX = {
   linkRouting: 3,
   linkRoutingModifier: 4,
   localhostLabels: 6,
-  sessionCookies: 7,
-  clientHostedRemote: 8,
-  sshWorkspaceRouting: 9
+  sessionCookies: 7
 } as const
 
 export type BrowserPaneSearchEntryKey = keyof typeof BROWSER_PANE_SEARCH_ENTRY_INDEX

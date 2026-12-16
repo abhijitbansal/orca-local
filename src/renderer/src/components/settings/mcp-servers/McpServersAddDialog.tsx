@@ -30,9 +30,8 @@ import {
   type McpCatalogView
 } from './McpServersCatalog'
 import { McpCustomServerStep } from './McpCustomServerStep'
-import { mcpServerNeedsSignIn, mcpServerTitle } from './mcp-server-words'
+import { mcpServerTitle } from './mcp-server-words'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
-import type { McpSignInServer } from './McpServerSignInDialog'
 
 type Step =
   | { kind: 'custom'; initial?: BotToolServer; headerPrefixes?: Record<string, string> }
@@ -147,7 +146,6 @@ export function McpServersAddDialog({
   servers,
   open,
   onOpenChange,
-  onSignIn,
   onManage,
   workspaces
 }: {
@@ -155,7 +153,6 @@ export function McpServersAddDialog({
   servers: readonly McpServerView[]
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSignIn: (server: McpSignInServer) => void
   onManage: (server: McpServerView) => void
   /** Where an added server is on from the start (a repo's "Add a server for this repo"). */
   workspaces?: McpServerWorkspaces
@@ -169,13 +166,8 @@ export function McpServersAddDialog({
     onOpenChange(false)
     setStep(null)
   }
-  /** After an add: on to its sign-in when Orca signs in to it, else done. */
   const added = (server: McpServerView): void => {
     close()
-    if (mcpServerNeedsSignIn(server)) {
-      onSignIn({ id: server.id, name: server.name, detail: server.detail })
-      return
-    }
     void showMcpServerChangeToast(
       target,
       t('settings.mcpServers.toast.added', '{{name}} added', { name: mcpServerTitle(server.name) })

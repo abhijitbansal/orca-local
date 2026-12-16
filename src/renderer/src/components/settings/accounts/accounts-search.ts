@@ -5,38 +5,18 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
 import {
-  ACCOUNTS_COPILOT_SECTION_ID,
-  getAccountsCopilotSearchEntries
-} from './accounts-copilot-search'
-import {
-  ACCOUNTS_DEEPSEEK_SECTION_ID,
-  getAccountsDeepSeekSearchEntries
-} from './accounts-deepseek-search'
-import {
   ACCOUNTS_MINIMAX_SECTION_ID,
   getAccountsMiniMaxSearchEntries
 } from './accounts-minimax-search'
 import { getRunningSessionSwitchSearchEntries } from './running-session-switch-search'
-import {
-  ACCOUNTS_ZCODE_SECTION_ID,
-  getAccountsZcodePlanSearchEntries
-} from './accounts-zcode-plan-search'
-
-export {
-  getAccountsDeepSeekSearchEntries,
-  getAccountsMiniMaxSearchEntries,
-  getAccountsZcodePlanSearchEntries
-}
+export { getAccountsMiniMaxSearchEntries }
 
 export const ACCOUNTS_SECTION_IDS = {
   codex: 'accounts-codex',
-  zcode: ACCOUNTS_ZCODE_SECTION_ID,
   minimax: ACCOUNTS_MINIMAX_SECTION_ID,
   grok: 'accounts-grok',
   antigravity: 'accounts-antigravity',
-  cursor: 'accounts-cursor',
-  copilot: ACCOUNTS_COPILOT_SECTION_ID,
-  deepseek: ACCOUNTS_DEEPSEEK_SECTION_ID
+  cursor: 'accounts-cursor'
 } as const
 
 export const getAccountsLocationSearchEntries = createLocalizedCatalog(() => [
@@ -267,35 +247,14 @@ export const getAccountsCursorSearchEntries = createLocalizedCatalog(() => [
   }
 ])
 
-function buildAccountsPaneSearchEntries(includeZcodeCliSetup: boolean): SettingsSearchEntry[] {
-  return [
-    ...getAccountsLocationSearchEntries(),
-    ...getAccountsClaudeSearchEntries(),
-    ...getAccountsCodexSearchEntries(),
-    ...getAccountsOpencodeSearchEntries(),
-    ...getAccountsMiniMaxSearchEntries(),
-    ...getAccountsGrokSearchEntries(),
-    ...getAccountsAntigravitySearchEntries(),
-    ...getAccountsGeminiSearchEntries(),
-    ...getAccountsCursorSearchEntries(),
-    ...getAccountsCopilotSearchEntries(),
-    ...getAccountsZcodePlanSearchEntries({ includeCliSetup: includeZcodeCliSetup }),
-    ...getAccountsDeepSeekSearchEntries()
-  ]
-}
-
-const getAccountsPaneSearchEntriesWithoutZcodeCli = createLocalizedCatalog(() =>
-  buildAccountsPaneSearchEntries(false)
-)
-
-const getAccountsPaneSearchEntriesWithZcodeCli = createLocalizedCatalog(() =>
-  buildAccountsPaneSearchEntries(true)
-)
-
-export function getAccountsPaneSearchEntries(options?: {
-  includeZcodeCliSetup?: boolean
-}): SettingsSearchEntry[] {
-  return options?.includeZcodeCliSetup
-    ? getAccountsPaneSearchEntriesWithZcodeCli()
-    : getAccountsPaneSearchEntriesWithoutZcodeCli()
-}
+export const getAccountsPaneSearchEntries = createLocalizedCatalog<SettingsSearchEntry[]>(() => [
+  ...getAccountsLocationSearchEntries(),
+  ...getAccountsClaudeSearchEntries(),
+  ...getAccountsCodexSearchEntries(),
+  ...getAccountsOpencodeSearchEntries(),
+  ...getAccountsMiniMaxSearchEntries(),
+  ...getAccountsGrokSearchEntries(),
+  ...getAccountsAntigravitySearchEntries(),
+  ...getAccountsGeminiSearchEntries(),
+  ...getAccountsCursorSearchEntries()
+])

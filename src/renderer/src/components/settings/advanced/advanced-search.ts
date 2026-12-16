@@ -53,14 +53,6 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
           ...translateSearchKeyword(
             'auto.components.settings.advanced.search.6576fce4d2',
             'troubleshooting'
-          ),
-          ...translateSearchKeyword(
-            'auto.components.settings.advanced.search.e61ed8ab33',
-            'updates'
-          ),
-          ...translateSearchKeyword(
-            'auto.components.settings.advanced.search.a7002e1ac4',
-            'updater'
           )
         ]
       },
@@ -77,40 +69,14 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
           ...translateSearchKeyword('settings.uninstall.keywords.cleanup', 'cleanup'),
           ...translateSearchKeyword('settings.uninstall.keywords.hooks', 'hooks')
         ]
-      },
-      deleteAccount: {
-        title: translate('settings.deleteAccount.title', 'Delete Orca account'),
-        description: translate(
-          'settings.deleteAccount.description',
-          'Permanently deletes your Orca account and its cloud data.'
-        ),
-        keywords: [
-          ...translateSearchKeyword(
-            'settings.deleteAccount.keywords.deleteAccount',
-            'delete account'
-          ),
-          ...translateSearchKeyword(
-            'settings.deleteAccount.keywords.removeAccount',
-            'remove account'
-          ),
-          ...translateSearchKeyword('settings.deleteAccount.keywords.erase', 'erase'),
-          ...translateSearchKeyword(
-            'settings.deleteAccount.keywords.closeAccount',
-            'close account'
-          ),
-          ...translateSearchKeyword('settings.deleteAccount.keywords.gdpr', 'GDPR')
-        ]
       }
     }) satisfies Record<string, SettingsSearchEntry>
 )
 
-export function getAdvancedPaneSearchEntries(
-  options: { includeDeleteAccount?: boolean } = {}
-): SettingsSearchEntry[] {
+export function getAdvancedPaneSearchEntries(): SettingsSearchEntry[] {
   return [
     ...getAdvancedNetworkSearchEntries(),
     getAdvancedSearchEntry().http1Compatibility,
-    getAdvancedSearchEntry().uninstall,
-    ...(options.includeDeleteAccount ? [getAdvancedSearchEntry().deleteAccount] : [])
+    getAdvancedSearchEntry().uninstall
   ]
 }

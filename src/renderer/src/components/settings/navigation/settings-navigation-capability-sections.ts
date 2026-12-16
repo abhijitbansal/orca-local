@@ -19,8 +19,7 @@ export function buildCapabilitySettingsSections(
     isLocalWindowsHost,
     isWebClient,
     mcpServersAvailable = false,
-    promptCacheTimerEnabled = false,
-    showZcodeCliSetup = !isWebClient
+    promptCacheTimerEnabled = false
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -68,7 +67,7 @@ export function buildCapabilitySettingsSections(
         'Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
       ),
       icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries({ includeZcodeCliSetup: showZcodeCliSetup }),
+      searchEntries: getAccountsPaneSearchEntries(),
       group: 'capabilities'
     },
     {
@@ -114,11 +113,7 @@ export function buildCapabilitySettingsSections(
 }
 
 export function buildSetupSettingsSections(
-  {
-    isLocalWindowsHost,
-    isWebClient,
-    defaultWorktreeHostAvailable = false
-  }: SettingsNavigationBuildOptions,
+  { isLocalWindowsHost, isWebClient }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
@@ -155,10 +150,7 @@ export function buildSetupSettingsSections(
         'Workspace defaults, app setup, and maintenance.'
       ),
       icon: GeneralHomeIcon,
-      searchEntries: getGeneralPaneSearchEntries({
-        includeProjectRuntime: isLocalWindowsHost,
-        includeDefaultWorktreeHost: defaultWorktreeHostAvailable
-      }),
+      searchEntries: getGeneralPaneSearchEntries({ includeProjectRuntime: isLocalWindowsHost }),
       group: 'interface'
     },
     ...(showDesktopOnlySettings

@@ -14,7 +14,6 @@ import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
 import { NumberField } from '../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
-import { BunAotRuntimeExperimentalSetting } from './BunAotRuntimeExperimentalSetting'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
 import { ActivityCenterExperimentalSetting } from '../../activity/settings/ActivityCenterExperimentalSetting'
 import {
@@ -228,8 +227,6 @@ export function ExperimentalPane({
         {showActivityCenter ? (
           <ActivityCenterExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
-
-        <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />
       </SettingsGroup>
 
       {hiddenExperimentalUnlocked ? <HiddenExperimentalGroup /> : null}

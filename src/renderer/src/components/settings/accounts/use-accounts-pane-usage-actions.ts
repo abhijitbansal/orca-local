@@ -15,11 +15,7 @@ import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import { getAccountsCodexSearchEntries } from './accounts-search'
 import type { AccountsPaneSectionModel, AccountsPaneUsageActions } from './accounts-pane-types'
 import { useAccountsPaneResetActions } from './use-accounts-pane-reset-actions'
-import {
-  isSameRateLimitTarget,
-  stampTargetUsageReading,
-  type useAccountsPaneRoster
-} from './use-accounts-pane-roster'
+import { isSameRateLimitTarget, type useAccountsPaneRoster } from './use-accounts-pane-roster'
 
 const REMOTE_USAGE_REFRESH_TIMEOUT_MS = 30_000
 
@@ -57,7 +53,6 @@ type ProviderUsageRefreshArgs = {
   scopeEnvironmentId: string | null
   accountRuntime: LocalAccountRuntime
   applyRemoteUsageSnapshot: RosterState['applyRemoteUsageSnapshot']
-  applyLocalTargetUsage: RosterState['applyLocalTargetUsage']
   isCurrentScope: () => boolean
   isMounted: () => boolean
   onSettled: () => void
@@ -80,17 +75,12 @@ async function executeProviderUsageRefresh(args: ProviderUsageRefreshArgs): Prom
     const store = useAppStore.getState()
     const liveTarget =
       provider === 'claude' ? store.rateLimits.claudeTarget : store.rateLimits.codexTarget
-    // Only refresh the desktop's live target directly; otherwise read without retargeting desktop polling.
+    // Only the desktop's live target refreshes directly; another target is not retargeted from here.
     const activeRefresh = isSameRateLimitTarget(liveTarget, target)
       ? provider === 'claude'
         ? store.refreshClaudeRateLimitsForTarget(target)
         : store.refreshCodexRateLimitsForTarget(target)
-      : window.api.rateLimits.readUsageForRuntimeTarget(target, [provider], true).then((read) => {
-          const stamped = stampTargetUsageReading(read?.[provider], target)
-          if (stamped && args.isMounted() && args.isCurrentScope()) {
-            args.applyLocalTargetUsage(provider, stamped)
-          }
-        })
+      : Promise.resolve()
     const inactiveRefresh =
       provider === 'claude'
         ? store.fetchInactiveClaudeAccountUsage(false, true)
@@ -166,7 +156,6 @@ export function useAccountsPaneUsageActions(
       scopeEnvironmentId,
       accountRuntime,
       applyRemoteUsageSnapshot: roster.applyRemoteUsageSnapshot,
-      applyLocalTargetUsage: roster.applyLocalTargetUsage,
       isCurrentScope: () => currentScopeKeyRef.current === scopeAtStart,
       isMounted: () => mountedRef.current,
       onSettled: () => {

@@ -36,7 +36,6 @@ type ProjectSecretsSectionProps = {
     projectId: string,
     updates: ProjectUpdateArgs['updates']
   ) => void | Promise<unknown>
-  onRequestProviderSetup?: (provider: 'aws' | 'onepassword') => void
   forceVisible?: boolean
 }
 
@@ -49,7 +48,6 @@ export function ProjectSecretsSection({
   project,
   yamlHooks,
   updateProject,
-  onRequestProviderSetup,
   forceVisible = false
 }: ProjectSecretsSectionProps): React.JSX.Element | null {
   const t = useTranslate()
@@ -286,7 +284,6 @@ export function ProjectSecretsSection({
                   isRemoteHost={Boolean(state.activeTarget?.isRemote)}
                   activeHostLabel={state.activeHostLabel}
                   hostUnsupported={state.hostUnsupported}
-                  connectors={project.config?.secretConnectors}
                   onEdit={() => openEditDialog(decl.name)}
                   onClearValue={() => void state.clearValueOnActiveHost(decl.name)}
                   onRemoveSecret={() => void handleRemoveSecret(decl.name)}
@@ -334,18 +331,12 @@ export function ProjectSecretsSection({
           existingNames={existingNames}
           hostLabel={state.activeHostLabel}
           hasExistingBinding={Boolean(editingSummary)}
-          connectors={project.config?.secretConnectors}
-          initialKind={editingSummary?.kind}
-          initialReference={editingSummary?.referenceDisplay}
           onOpenChange={(nextOpen) => {
             if (!nextOpen) {
               setDialogState(null)
             }
           }}
           onSave={handleDialogSave}
-          onRequestProviderSetup={(provider) => {
-            onRequestProviderSetup?.(provider)
-          }}
         />
       ) : null}
     </SearchableSetting>

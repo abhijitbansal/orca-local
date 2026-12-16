@@ -1,4 +1,3 @@
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import { getGeneralSubPageTitle } from './general-sub-pages'
 import { GENERAL_SETTING_ANCHORS, generalSetting } from './general-setting-anchors'
@@ -8,7 +7,6 @@ import { translate } from '@/i18n/i18n'
 import { searchKeywords, translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
-import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
 
 export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.folder, {
@@ -193,9 +191,14 @@ export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
   }
 ])
 
+export const getGeneralAboutSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('settings.general.about.heading', 'About'),
+  description: translate('settings.general.about.versionLabel', 'Version'),
+  keywords: [...translateSearchKeyword('settings.general.search.keywords.about', 'about')]
+}))
+
 type GeneralPaneSearchOptions = {
   includeProjectRuntime?: boolean
-  includeDefaultWorktreeHost?: boolean
 }
 
 export function getGeneralPaneSearchEntries(
@@ -203,15 +206,13 @@ export function getGeneralPaneSearchEntries(
 ): SettingsSearchEntry[] {
   return [
     ...getGeneralWorkspaceSearchEntries(),
-    ...(isWebClientLocation() || options.includeDefaultWorktreeHost === false
-      ? []
-      : [getDefaultWorktreeHostSearchEntry()]),
     ...getGeneralNavigationSearchEntries(),
     ...Object.values(getGeneralConfirmationSearchEntries()),
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
-    ...getGeneralCliSearchEntries()
+    ...getGeneralCliSearchEntries(),
+    getGeneralAboutSearchEntry()
   ]
 }
 

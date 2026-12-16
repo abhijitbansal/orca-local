@@ -22,7 +22,6 @@ it('shows the bare reason when saving a binding fails across IPC', async () => {
       hasExistingBinding={false}
       onOpenChange={vi.fn()}
       onSave={onSave}
-      onRequestProviderSetup={vi.fn()}
     />
   )
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'API_KEY' } })

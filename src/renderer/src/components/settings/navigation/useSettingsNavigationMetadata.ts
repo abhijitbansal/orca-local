@@ -11,8 +11,7 @@ import { useSettingsNavigationWindowsHost } from './use-settings-navigation-wind
 import { useWindowsTerminalCapabilityOwnerKey } from '../../../runtime/hosts/capabilities/useWindowsTerminalCapabilityOwnerKey'
 import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
 import { useAppStore } from '@/store/index'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
-import { hasDefaultWorktreeHostChoice } from '@/components/settings/general/default-worktree-host-search'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   isWorktreeCardStyleInSettings,
   selectDrawsNewWorktreeCards
@@ -30,7 +29,6 @@ import {
   getOptInOnlyExperimentVisibility,
   type OptInOnlyExperimentVisibility
 } from '../advanced/experimental-search'
-import { isZcodeCliSetupVisible } from '../agents/launch/zcode-cli-setup-search'
 import { isFloatingWorkspaceInSettings } from '../../../../../shared/settings/floating-workspace-cohort'
 import { isWorkspaceBoardAvailable } from '../../../../../shared/settings/workspace-board-availability'
 import { selectFloatingWorkspaceShortcutsActive } from '../../../store/slices/keybindings/floating-workspace-shortcuts-selector'
@@ -80,26 +78,9 @@ export function useSettingsNavigationMetadata(
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
-  const defaultWorktreeHostAvailable = useAppStoreFields(
-    ['runtimeEnvironments', 'sshTargetLabels', 'settings'],
-    (state) =>
-      hasDefaultWorktreeHostChoice({
-        runtimeEnvironments: state.runtimeEnvironments,
-        sshTargetLabels: state.sshTargetLabels,
-        defaultWorktreeHostId: state.settings?.defaultWorktreeHostId
-      })
-  )
   // Why: navigation is shared with the palette, which has no host picker.
   const runtimeTarget = defaultScopeHost(settings)
   const promptCacheTimerEnabled = settings?.promptCacheTimerEnabled === true
-  const showZcodeCliSetup = useAppStoreKey('runtimeEnvironments', (fieldValue) =>
-    isZcodeCliSetupVisible({
-      isWebClient,
-      pickedHost,
-      defaultHost: runtimeTarget,
-      runtimeEnvironments: fieldValue
-    })
-  )
   const mcpServersAvailable = useMcpServersAvailable(
     isWebClient ? { kind: 'local' } : runtimeTarget,
     isWebClient ? undefined : pickedHost
@@ -136,12 +117,8 @@ export function useSettingsNavigationMetadata(
               workspaceBoardAvailable,
               isDev: import.meta.env.DEV,
               showAgentDashboardExperiment: optInOnlyExperiments.agentDashboard,
-              // Linear is removed in this fork; the builder's option stays false.
-              isLinearConnected: false,
               mcpServersAvailable,
-              defaultWorktreeHostAvailable,
               promptCacheTimerEnabled,
-              showZcodeCliSetup,
               repos,
               bots,
               projectGroups,
@@ -174,9 +151,7 @@ export function useSettingsNavigationMetadata(
       workspaceBoardAvailable,
       optInOnlyExperiments.agentDashboard,
       mcpServersAvailable,
-      defaultWorktreeHostAvailable,
       promptCacheTimerEnabled,
-      showZcodeCliSetup,
       repos,
       bots,
       projectGroups,

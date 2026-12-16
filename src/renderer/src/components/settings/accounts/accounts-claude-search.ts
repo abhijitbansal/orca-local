@@ -30,30 +30,5 @@ export const getAccountsClaudeSearchEntries = createLocalizedCatalog(() => [
   {
     ...getRunningSessionSwitchSearchEntries().claude,
     targetSectionId: 'accounts-claude-terminals'
-  },
-  {
-    targetSectionId: 'accounts-claude-polling',
-    title: translate('accounts.claude.oauthUsage.title', 'Claude usage polling'),
-    description: translate(
-      'accounts.claude.oauthUsage.description',
-      'Uses your Claude Code sign-in to check usage, credits, and inactive accounts. Turn off to use live terminal readings only.'
-    ),
-    keywords: [
-      ...translateSearchKeyword('auto.components.settings.accounts.search.e14049e1a8', 'claude'),
-      ...translateSearchKeyword(
-        'auto.components.settings.accounts.search.cursor.kw.usage',
-        'usage'
-      ),
-      ...translateSearchKeyword('auto.components.settings.accounts.search.933deaf732', 'oauth'),
-      ...translateSearchKeyword(
-        'auto.components.settings.accounts.search.7118d2f908',
-        'credentials'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.accounts.search.e949b08ffb',
-        'rate limit'
-      ),
-      ...translateSearchKeyword('auto.components.settings.accounts.search.86edc96bc9', 'status bar')
-    ]
   }
 ])

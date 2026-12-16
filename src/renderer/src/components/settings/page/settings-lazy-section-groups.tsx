@@ -26,26 +26,20 @@ const CAPABILITY_SECTIONS = new Set([
   'mcp-servers',
   'accounts',
   'orchestration',
-  'linear',
   'computer-use',
   'voice'
 ])
 
 const SETUP_WORKFLOW_SECTIONS = new Set([
-  'orca-account',
   'setup-guide',
   'general',
-  'integrations',
-  'mobile',
   'automations',
-  'artifacts',
   'share-skills',
-  'shared-links',
   'session-history',
   'workspace-cleanup'
 ])
 
-const GIT_TASK_SECTIONS = new Set(['git', 'tasks'])
+const GIT_TASK_SECTIONS = new Set(['git'])
 
 const INTERFACE_PRIMARY_SECTIONS = new Set([
   'terminal',
@@ -64,7 +58,7 @@ const INTERFACE_SECONDARY_SECTIONS = new Set([
   'stats'
 ])
 
-const REMOTE_SECURITY_SECTIONS = new Set(['servers', 'ssh', 'developer-permissions', 'privacy'])
+const REMOTE_SECURITY_SECTIONS = new Set(['developer-permissions', 'privacy'])
 
 const LazyCapabilityGroup = lazyWithPreload(() =>
   import('./settings-capability-section-renderers').then((m) => ({
@@ -75,7 +69,6 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
           {m.renderMcpServersSettingsSection(context, t)}
           {m.renderAccountsSettingsSection(context, t)}
           {m.renderOrchestrationSettingsSection(context, t)}
-          {m.renderLinearSettingsSection(context, t)}
           {m.renderDesktopCapabilitySettingsSections(context, t)}
         </>
       )
@@ -88,16 +81,11 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
     default: function SetupWorkflowSettingsGroup({ context, t }: SectionGroupProps) {
       return (
         <>
-          {m.renderOrcaAccountSettingsSection(context, t)}
           {m.renderSetupGuideSettingsSection(context, t)}
           {m.renderGeneralSettingsSection(context, t)}
           {m.renderWorkspaceCleanupSettingsSection(context, t)}
-          {m.renderIntegrationsSettingsSection(context, t)}
-          {m.renderMobileSettingsSection(context, t)}
           {m.renderAutomationsSettingsSection(context, t)}
-          {m.renderArtifactsSettingsSection(context, t)}
           {m.renderShareSkillsSettingsSection(context, t)}
-          {m.renderSharedLinksSettingsSection(context, t)}
           {m.renderSessionHistorySettingsSection(context, t)}
         </>
       )
@@ -108,12 +96,7 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
 const LazyGitTaskGroup = lazyWithPreload(() =>
   import('./settings-git-task-section-renderers').then((m) => ({
     default: function GitTaskSettingsGroup({ context, t }: SectionGroupProps) {
-      return (
-        <>
-          {m.renderGitSettingsSection(context, t)}
-          {m.renderTasksSettingsSection(context, t)}
-        </>
-      )
+      return <>{m.renderGitSettingsSection(context, t)}</>
     }
   }))
 )
@@ -156,8 +139,6 @@ const LazyRemoteSecurityGroup = lazyWithPreload(() =>
     default: function RemoteSecuritySettingsGroup({ context, t }: SectionGroupProps) {
       return (
         <>
-          {m.renderServersSettingsSection(context, t)}
-          {m.renderSshSettingsSection(context, t)}
           {m.renderDeveloperPermissionsSettingsSection(context, t)}
           {m.renderPrivacySettingsSection(context, t)}
         </>

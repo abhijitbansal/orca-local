@@ -41,8 +41,6 @@ it('checks each repo once across drawer reopens and compact layout changes', asy
       addedAt: 1
     })),
     refreshPreflightStatus: vi.fn(),
-    checkLinearConnection: vi.fn(),
-    checkJiraConnection: vi.fn(),
     setupGuideBrowserMilestoneMigrated: true
   })
   vi.mocked(checkRuntimeHooks).mockResolvedValue({

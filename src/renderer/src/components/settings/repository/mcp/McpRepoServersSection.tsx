@@ -21,17 +21,12 @@ import { isMcpWorkspaceOn, withMcpWorkspace } from '../../mcp-servers/mcp-server
 import {
   mcpServerKeyMissing,
   mcpServerLine,
-  mcpServerNeedsSignIn,
   mcpServerStatus,
   mcpServerTitle,
   type McpRowStatus
 } from '../../mcp-servers/mcp-server-words'
 import { McpAddServerRow, McpStatusLine } from '../../mcp-servers/McpServerRows'
 import { McpServersAddDialog } from '../../mcp-servers/McpServersAddDialog'
-import {
-  McpServerSignInDialog,
-  type McpSignInServer
-} from '../../mcp-servers/McpServerSignInDialog'
 import { showMcpServerChangeToast } from '../../mcp-servers/mcp-server-change-toast'
 import { useSettingsHostLabel } from '../../host-scope/use-host-setting'
 import { useRepoMcpConfigs } from './use-repo-mcp-configs'
@@ -106,7 +101,6 @@ export function McpRepoServersSection({
   const { list, error, refreshing, refresh } = useMcpServers(target)
   const files = useRepoMcpConfigs(repo)
   const [adding, setAdding] = useState(false)
-  const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(new Set())
   const servers = list?.servers ?? []
   const fileServers = files.visibleConfigs.flatMap((config) =>
@@ -214,7 +208,6 @@ export function McpRepoServersSection({
         {servers.map((server) => {
           const title = mcpServerTitle(server.name)
           const status = mcpServerStatus(server, undefined, hostName, t)
-          const needsSignIn = mcpServerNeedsSignIn(server)
           const keyMissing = mcpServerKeyMissing(server)
           const saving = savingIds.has(server.id)
           const isOn = isMcpWorkspaceOn(server.workspaces, repo.id)
@@ -242,17 +235,7 @@ export function McpRepoServersSection({
                   {scopeLabel ? (
                     <span className="text-xs text-muted-foreground">{scopeLabel}</span>
                   ) : null}
-                  {needsSignIn ? (
-                    <Button
-                      variant="secondary"
-                      size="pill"
-                      onClick={() =>
-                        setSigningIn({ id: server.id, name: server.name, detail: server.detail })
-                      }
-                    >
-                      {t('settings.mcpServers.signIn', 'Sign in')}
-                    </Button>
-                  ) : keyMissing && !server.plugin ? (
+                  {keyMissing && !server.plugin ? (
                     <Button
                       variant="secondary"
                       size="pill"
@@ -361,17 +344,10 @@ export function McpRepoServersSection({
           servers={list.servers}
           open={adding}
           onOpenChange={setAdding}
-          onSignIn={setSigningIn}
           workspaces={{ later: false, on: [repo.id], off: [] }}
           onManage={(server) => openMcpServersSettings(target, server.id)}
         />
       ) : null}
-      <McpServerSignInDialog
-        target={target}
-        hostName={hostName}
-        server={signingIn}
-        onClose={() => setSigningIn(null)}
-      />
     </SettingsGroup>
   )
 }

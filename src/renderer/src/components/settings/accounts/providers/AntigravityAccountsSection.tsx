@@ -392,7 +392,6 @@ export function AntigravityAccountsSection({
       ) : null}
       {chats && showSetup ? (
         <AntigravityAgyCliRow
-          owner={owner}
           installed={agyInstalled}
           checking={busy || agents.isRefreshing}
           onCheckAgain={() => {

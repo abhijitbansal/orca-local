@@ -32,13 +32,11 @@ import {
   mcpAgentsSummary,
   mcpServerKeyMissing,
   mcpServerLine,
-  mcpServerNeedsSignIn,
   mcpServerStatus,
   mcpServerTitle,
   mcpWorkspacesSummaryText
 } from './mcp-server-words'
 import { McpAddServerRow, McpDiscoveredRow, McpServerListRow } from './McpServerRows'
-import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { McpServersAddDialog } from './McpServersAddDialog'
 import { McpEmptyHost } from './McpEmptyHost'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
@@ -75,7 +73,6 @@ export function McpServersPane({
   const agents = useMcpServerAgents(target)
   const workspaces = useMcpHostWorkspaces(target, list?.projectBoundBotHomeKeys)
   const [adding, setAdding] = useState(false)
-  const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
   const [moving, setMoving] = useState<ReadonlySet<string>>(new Set())
   const [copyProgress, setCopyProgress] = useState<CopyProgress | null>(null)
   const copyingRef = useRef(false)
@@ -121,11 +118,6 @@ export function McpServersPane({
         status={mcpServerStatus(server, problems[server.id], hostName, t)}
         summary={summary(server)}
         onOpen={() => onOpenServer(server.id, title)}
-        onSignIn={
-          mcpServerNeedsSignIn(server)
-            ? () => setSigningIn({ id: server.id, name: server.name, detail: server.detail })
-            : undefined
-        }
         onEnterKey={
           mcpServerKeyMissing(server) && !server.plugin
             ? () => onOpenServer(server.id, title, { enterKey: true })
@@ -389,14 +381,7 @@ export function McpServersPane({
         servers={list.servers}
         open={adding}
         onOpenChange={setAdding}
-        onSignIn={setSigningIn}
         onManage={(server) => onOpenServer(server.id, mcpServerTitle(server.name))}
-      />
-      <McpServerSignInDialog
-        target={target}
-        hostName={hostName}
-        server={signingIn}
-        onClose={() => setSigningIn(null)}
       />
     </>
   )
