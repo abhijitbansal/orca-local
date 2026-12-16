@@ -357,8 +357,8 @@ export function AutomationDetail({
       ) : automation.executionTargetType === 'ssh' ? (
         <DetailNotice>
           {t(
-            'auto.components.automations.AutomationDetail.dbef8dc110',
-            'This SSH automation runs only while Orca can reach the SSH host. If reconnect needs interactive credentials or the host is unavailable, the run is recorded as skipped.'
+            'automations.sshUnsupportedNote',
+            'This automation targets an SSH host, which this build does not support. It will not run.'
           )}
         </DetailNotice>
       ) : null}
