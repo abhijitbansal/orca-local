@@ -14,6 +14,8 @@ describe('requireLoopbackEndpoint', () => {
     'http://192.168.1.4:4096',
     'http://0.0.0.0:4096',
     'http://127.0.0.1.example.com',
+    'http://app.localhost:4096',
+    'http://evil.localhost',
     'http://127.0.0.1@example.com',
     'not a url'
   ])('refuses %s', (endpoint) => {
