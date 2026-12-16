@@ -1,5 +1,8 @@
 import type { RefinementCtx } from 'zod'
-import { isPluginCommandActionId } from '../contributions/plugin-command-actions'
+import {
+  isPluginCommandActionId,
+  isPluginCommandAliasActionId
+} from '../contributions/plugin-command-actions'
 import { getKeybindingConflictIdentity } from '../../keybindings/matching-key'
 import {
   PLUGIN_EVENT_CAPABILITY,

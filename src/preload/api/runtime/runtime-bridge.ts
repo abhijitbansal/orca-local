@@ -13,7 +13,7 @@ import type {
   RuntimeTerminalDriverState
 } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import type { RuntimeEnvironmentSubscriptionHandle } from '../../runtime/runtime-environment-subscriptions'
+import type { RuntimeEnvironmentSubscriptionHandle } from './runtime-api'
 import type { PreloadApi } from '../../api-types'
 
 export const runtimeApi = {

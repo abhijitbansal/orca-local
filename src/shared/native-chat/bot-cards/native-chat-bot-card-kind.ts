@@ -40,10 +40,6 @@ const STATUS_LINE_CARDS = {
     block.botMemoryUpdated
       ? ({ kind: 'memoryUpdated', value: block.botMemoryUpdated } as const)
       : null,
-  connectorOffer: (block: NativeChatBotCardFields) =>
-    block.connectorOffer
-      ? ({ kind: 'connectorOffer', value: block.connectorOffer } as const)
-      : null,
   botImportPlan: (block: NativeChatBotCardFields) =>
     block.botImportPlan ? ({ kind: 'importPlan', value: block.botImportPlan } as const) : null,
   botImportDone: (block: NativeChatBotCardFields) =>
@@ -54,10 +50,6 @@ const STATUS_LINE_CARDS = {
     block.sentSessionRequest
       ? ({ kind: 'sentSessionRequest', value: block.sentSessionRequest } as const)
       : null,
-  googleSetup: (block: NativeChatBotCardFields) =>
-    block.googleSetup ? ({ kind: 'googleSetup', value: block.googleSetup } as const) : null,
-  composioSetup: (block: NativeChatBotCardFields) =>
-    block.composioSetup ? ({ kind: 'composioSetup', value: block.composioSetup } as const) : null,
   botCreateOffer: (block: NativeChatBotCardBlock) => {
     const value = readCreateOffer(block)
     return value ? ({ kind: 'createOffer', value } as const) : null

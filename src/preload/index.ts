@@ -26,7 +26,7 @@ import { ptyApi } from './api/terminal/pty-bridge'
 import { crashReportsApi } from './api/diagnostics/crash-reports-bridge'
 import { exportApi } from './api/document-preview/export-bridge'
 import { diagnosticsApi } from './api/diagnostics/diagnostics-bridge'
-import { agentCliAutoUpdateApi, settingsApi } from './api/preferences/settings-bridge'
+import { settingsApi } from './api/preferences/settings-bridge'
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
@@ -47,10 +47,6 @@ import { developerPermissionsApi } from './api/desktop-permissions/developer-per
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
-import { googleSetupApi } from './api/google-setup-bridge'
-import { oauthLoopbackApi } from './api/oauth-loopback-bridge'
-import { slackHandOffApi } from './api/slack-hand-off-bridge'
-import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { petApi } from './api/pets/pet-bridge'
@@ -81,7 +77,6 @@ import { rateLimitsApi } from './api/agent-usage/rate-limits-bridge'
 import { minimaxCredentialsApi } from './api/agent-accounts/minimax-credentials-bridge'
 import { grokAccountsApi } from './api/agent-accounts/grok-accounts-bridge'
 import { cursorAccountsApi } from './api/agent-accounts/cursor-accounts-bridge'
-import { copilotAccountsApi } from './api/agent-accounts/copilot-accounts-bridge'
 import { automationsApi } from './api/automations/automations-bridge'
 import { e2eApi } from './api/diagnostics/e2e-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
@@ -128,7 +123,6 @@ const api = {
   telemetryGetConsentState: telemetryGetConsentStateApi,
   telemetryAssignBrowserExtensionsBanner: telemetryAssignBrowserExtensionsBannerApi,
   diagnostics: diagnosticsApi,
-  agentCliAutoUpdate: agentCliAutoUpdateApi,
   settings: settingsApi,
   agentAwake: agentAwakeApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
@@ -150,10 +144,6 @@ const api = {
   computerUsePermissions: computerUsePermissionsApi,
   shell: shellApi,
   botChanges: botChangesApi,
-  googleSetup: googleSetupApi,
-  oauthLoopback: oauthLoopbackApi,
-  slackHandOff: slackHandOffApi,
-  sharedBotHosts: sharedBotHostsApi,
   avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
   pet: petApi,
@@ -184,7 +174,6 @@ const api = {
   minimaxCredentials: minimaxCredentialsApi,
   grokAccounts: grokAccountsApi,
   cursorAccounts: cursorAccountsApi,
-  copilotAccounts: copilotAccountsApi,
   automations: automationsApi,
   e2e: e2eApi,
   agentStatus: agentStatusApi,

@@ -1,6 +1,16 @@
 import type { SshConnectionStatus } from '../remote-runtime/ssh/ssh-types'
 import type { RuntimeHostBlockedReason } from '../remote-runtime/host-status/runtime-host-status'
-import type { EphemeralVmRuntimeStatus } from '../remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
+
+type EphemeralVmRuntimeStatus =
+  | 'provisioning'
+  | 'running'
+  | 'suspended'
+  | 'suspend_failed'
+  | 'resume_failed'
+  | 'failed'
+  | 'cleanup_pending'
+  | 'cleanup_failed'
+  | 'cleaned'
 
 export type ExecutionHostHealth =
   | 'local'

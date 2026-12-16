@@ -5,10 +5,6 @@ import { subscribeToIpc } from '../subscribe-to-ipc'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type { KeybindingActionId } from '../../../shared/keybindings/types'
 import type { PreloadApi } from '../../api-types'
-import type {
-  RemoteCliBrowserScopeQuery,
-  RemoteCliBrowserScopeReply
-} from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import type { OpenInMainWindowRequest } from '../../../shared/window-ownership/main-window-view-request'
 
 export const uiStateAndMenuCommandsApi = {
@@ -112,10 +108,6 @@ export const uiStateAndMenuCommandsApi = {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     return subscribeToIpc('ui:openWorkspaceBoard', listener)
   },
-  onOpenTasks: (callback: () => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent) => callback()
-    return subscribeToIpc('ui:openTasks', listener)
-  },
   onToggleAgentDashboard: (callback: () => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     return subscribeToIpc('ui:toggleAgentDashboard', listener)
@@ -143,15 +135,5 @@ export const uiStateAndMenuCommandsApi = {
   },
   browserTabRequestsReady: (): void => {
     ipcRenderer.send('browser:tabRequestsReady')
-  },
-  onRequestRemoteCliBrowserScope: (
-    callback: (data: RemoteCliBrowserScopeQuery) => void
-  ): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: RemoteCliBrowserScopeQuery) =>
-      callback(data)
-    return subscribeToIpc('browser:requestRemoteCliScope', listener)
-  },
-  replyRemoteCliBrowserScope: (reply: RemoteCliBrowserScopeReply): void => {
-    ipcRenderer.send('browser:remoteCliScopeReply', reply)
   }
 } satisfies Partial<PreloadApi['ui']>

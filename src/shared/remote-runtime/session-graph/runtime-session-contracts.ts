@@ -289,6 +289,9 @@ export type RuntimeSessionTabCloseReason = 'user' | 'pty-exit' | 'cleanup'
 /** Placeholder epoch before first publication, optionally navigation-suffixed: “ask later”, never evidence tabs closed. */
 export const UNPUBLISHED_WORKTREE_PUBLICATION_EPOCH = 'none'
 
+/** Suffix a host appends to the epoch when projecting a snapshot for one paired client's navigation. */
+export const CLIENT_NAVIGATION_PUBLICATION_EPOCH_SUFFIX = ':client-navigation'
+
 export type RuntimeMobileSessionTabsSnapshot = {
   worktree: string
   /** Immutable catalog identity used to fence snapshots across path reuse. */

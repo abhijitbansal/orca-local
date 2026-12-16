@@ -269,18 +269,6 @@ export type CursorAccountStatus = {
   error: string | null
 }
 
-export type CopilotAccountStatus = {
-  signedIn: boolean
-  login: string | null
-  host: string | null
-  planType: string | null
-  /** Where the allowance came from: verified `gh` CLI API, Copilot CLI's local user cache, or config-only login. */
-  source: 'gh-cli' | 'cli-cache' | 'config' | null
-  /** Set when `gh` is signed into a different GitHub account than Copilot CLI so the UI can warn without showing the wrong quota. */
-  mismatchLogin: string | null
-  error: string | null
-}
-
 export type RateLimitState = {
   claude: ProviderRateLimits | null
   codex: ProviderRateLimits | null

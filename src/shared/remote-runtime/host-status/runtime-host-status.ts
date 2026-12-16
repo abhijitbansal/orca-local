@@ -121,9 +121,6 @@ export function runtimeHostStatusBlockedReason(
   if (ACCESS_REVOKED_CODES.includes(response.error.code)) {
     return 'access-revoked'
   }
-  if (response.error.code === RUNTIME_SERVER_REPLACED_STATUS_CODE) {
-    return 'server-replaced'
-  }
   return [
     'invalid_argument',
     'invalid_runtime_response',

@@ -1,4 +1,3 @@
-import { parseExecutionHostId } from '../../execution-host/execution-host'
 import {
   composeWorktreeHostIdentity,
   getWorktreeHostIdentity
@@ -30,7 +29,7 @@ export type FeedLineagePolicy = {
  * builder nests exactly as before. Store identities are the host's own (desktop facts) and each paired
  * server's as the host verified it. */
 export function resolveFeedLineageParentIdentities(
-  domains: Pick<SidebarFeedDomains, 'desktop' | 'pairedServerHosts'>,
+  domains: Pick<SidebarFeedDomains, 'desktop'>,
   workspaces: readonly SidebarFeedWorkspace[],
   policy: FeedLineagePolicy = {}
 ): SidebarLineageParentIdentities | undefined {
@@ -77,19 +76,13 @@ export function resolveFeedLineageParentIdentities(
 }
 
 function crossStoreViewOf(
-  domains: Pick<SidebarFeedDomains, 'desktop' | 'pairedServerHosts'>,
+  domains: Pick<SidebarFeedDomains, 'desktop'>,
   rows: ReadonlyMap<string, Worktree>,
   recordByRow: ReadonlyMap<Worktree, unknown>
 ) {
   const installationIds = new Map<string, string | undefined>([
     [OWN_LINEAGE_STORE_KEY, domains.desktop?.installationId]
   ])
-  for (const [hostId, { host }] of domains.pairedServerHosts) {
-    const parsed = parseExecutionHostId(hostId)
-    if (parsed?.kind === 'runtime' && host) {
-      installationIds.set(parsed.environmentId, host.installationId ?? undefined)
-    }
-  }
   return buildCrossStoreLineageViewOfRows(
     [...rows.values()].filter((row) => recordByRow.has(row)),
     (row) => recordByRow.get(row),

@@ -1,13 +1,12 @@
-import type {
-  EphemeralVmRecipeDoctorCheck,
-  EphemeralVmRecipeDoctorCheckStatus
-} from '../../remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipes'
-
-export type EnvironmentDoctorCheckStatus = EphemeralVmRecipeDoctorCheckStatus
+export type EnvironmentDoctorCheckStatus = 'pass' | 'warn' | 'fail'
 
 export type EnvironmentDoctorCategory = 'workspace' | 'tools' | 'agents' | 'git' | 'setup' | 'disk'
 
-export type EnvironmentDoctorCheck = EphemeralVmRecipeDoctorCheck & {
+export type EnvironmentDoctorCheck = {
+  id: string
+  status: EnvironmentDoctorCheckStatus
+  message: string
+  remediation?: string
   category: EnvironmentDoctorCategory
 }
 

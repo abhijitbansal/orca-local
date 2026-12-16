@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateManagedAuthGate } from './orca-managed-auth-gate'
-import {
-  DEFAULT_MANAGED_OFFLINE_GRACE_HOURS,
-  parseRawManagedPolicy,
-  type OrcaManagedPolicyLoadState
-} from './orca-managed-policy'
+import { DEFAULT_MANAGED_OFFLINE_GRACE_HOURS, parseRawManagedPolicy } from './orca-managed-policy'
 
 describe('parseRawManagedPolicy', () => {
   it('parses camelCase and PascalCase keys, REG_DWORD booleans, and string org lists', () => {
@@ -57,8 +52,6 @@ describe('parseRawManagedPolicy', () => {
         source: 'linux-etc'
       }
     })
-    // Telemetry-only policies must not raise an auth gate (no sign-in copy, no gating).
-    expect(evaluateManagedAuthGate(parsed, { state: 'local' })).toBeUndefined()
   })
 
   it('fails closed on contradictory or malformed policies', () => {
@@ -80,10 +73,6 @@ describe('parseRawManagedPolicy', () => {
     expect(state).toEqual({
       status: 'invalid',
       source: 'macos-mdm',
-      error: 'offlineGraceHours must be an integer between 1 and 720.',
-      errorCode: 'invalid-offline-grace-hours'
-    })
-    expect(evaluateManagedAuthGate(state, { state: 'connected' })).toMatchObject({
       error: 'offlineGraceHours must be an integer between 1 and 720.',
       errorCode: 'invalid-offline-grace-hours'
     })
@@ -124,140 +113,5 @@ describe('parseRawManagedPolicy', () => {
         source: 'macos-mdm'
       }
     })
-  })
-})
-
-describe('evaluateManagedAuthGate', () => {
-  const activePolicy: OrcaManagedPolicyLoadState = {
-    status: 'active',
-    policy: {
-      requireSignIn: true,
-      allowedOrgIds: ['org_acme'],
-      ssoDomainHint: 'acme.com',
-      offlineGraceHours: 72,
-      source: 'macos-mdm'
-    }
-  }
-  const now = 1_700_000_000_000
-
-  it('returns undefined when device is unmanaged', () => {
-    expect(evaluateManagedAuthGate({ status: 'none' }, { state: 'local' }, now)).toBeUndefined()
-  })
-
-  it('blocks fail-closed when managed policy is invalid', () => {
-    const gate = evaluateManagedAuthGate(
-      { status: 'invalid', source: 'linux-etc', error: 'corrupt json' },
-      { state: 'connected' },
-      now
-    )
-    expect(gate?.blocked).toBe(true)
-    expect(gate?.reason).toBe('policy-invalid')
-  })
-
-  it('blocks signed-out, wrong-org, and expired-offline-grace sessions', () => {
-    expect(evaluateManagedAuthGate(activePolicy, { state: 'local' }, now)?.reason).toBe(
-      'sign-in-required'
-    )
-
-    expect(
-      evaluateManagedAuthGate(
-        activePolicy,
-        {
-          state: 'connected',
-          cloud: {
-            cloudProfileId: 'p1',
-            userId: 'u1',
-            email: 'user@gmail.com',
-            activeOrgId: 'org_other',
-            linkedAt: now
-          },
-          organizations: [{ orgId: 'org_other', name: 'Other' }],
-          capabilities: { flags: {}, refreshedAt: now }
-        },
-        now
-      )?.reason
-    ).toBe('org-mismatch')
-
-    expect(
-      evaluateManagedAuthGate(
-        activePolicy,
-        {
-          state: 'connected',
-          cloud: {
-            cloudProfileId: 'p1',
-            userId: 'u1',
-            email: 'alex@acme.com',
-            activeOrgId: 'org_other',
-            linkedAt: now
-          },
-          organizations: [
-            { orgId: 'org_other', name: 'Other' },
-            { orgId: 'org_acme', name: 'Acme' }
-          ],
-          capabilities: { flags: {}, refreshedAt: now }
-        },
-        now
-      )
-    ).toMatchObject({ blocked: true, reason: 'org-switch-required', suggestedOrgId: 'org_acme' })
-
-    const futureAt = now + 10 * 60 * 1000
-    expect(
-      evaluateManagedAuthGate(
-        activePolicy,
-        {
-          state: 'connected',
-          cloud: {
-            cloudProfileId: 'p1',
-            userId: 'u1',
-            email: 'user@acme.com',
-            activeOrgId: 'org_acme',
-            linkedAt: now
-          },
-          organizations: [{ orgId: 'org_acme', name: 'Acme' }],
-          capabilities: { flags: {}, refreshedAt: futureAt }
-        },
-        now
-      )?.reason
-    ).toBe('offline-grace-expired')
-
-    const expiredAt = now - 73 * 60 * 60 * 1000
-    expect(
-      evaluateManagedAuthGate(
-        activePolicy,
-        {
-          state: 'connected',
-          cloud: {
-            cloudProfileId: 'p1',
-            userId: 'u1',
-            email: 'user@acme.com',
-            activeOrgId: 'org_acme',
-            linkedAt: expiredAt
-          },
-          organizations: [{ orgId: 'org_acme', name: 'Acme' }],
-          capabilities: { flags: {}, refreshedAt: expiredAt }
-        },
-        now
-      )?.reason
-    ).toBe('offline-grace-expired')
-  })
-
-  it('allows compliant sessions within offline grace window', () => {
-    const gate = evaluateManagedAuthGate(
-      activePolicy,
-      {
-        state: 'connected',
-        cloud: {
-          cloudProfileId: 'p1',
-          userId: 'u1',
-          email: 'user@acme.com',
-          activeOrgId: 'org_acme',
-          linkedAt: now - 1000
-        },
-        organizations: [{ orgId: 'org_acme', name: 'Acme' }],
-        capabilities: { flags: {}, refreshedAt: now - 60 * 60 * 1000 }
-      },
-      now
-    )
-    expect(gate).toMatchObject({ managed: true, blocked: false, source: 'macos-mdm' })
   })
 })

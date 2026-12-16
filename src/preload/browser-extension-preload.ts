@@ -23,10 +23,6 @@ import {
   installBrowserExtensionStorageSync,
   PRELOAD_STORAGE_SYNC_CONSTANTS
 } from './browser/extensions/storage/browser-extension-storage-sync'
-import {
-  CHROME_WEB_STORE_ORIGIN,
-  installChromeWebStoreBridge
-} from './browser/extensions/web-store/browser-extension-web-store-bridge'
 
 const electron: { contextBridge: ContextBridge; ipcRenderer: IpcRenderer } = require('electron')
 const { contextBridge, ipcRenderer } = electron
@@ -121,14 +117,6 @@ function installExtensionContextApis(): void {
   contextBridge.executeInMainWorld({ func: installBrowserExtensionInertApis, args: ['page'] })
 }
 
-function readOrigin(href: string): string | null {
-  try {
-    return new URL(href).origin
-  } catch {
-    return null
-  }
-}
-
 // Why: Electron runs offscreen documents without context isolation, where contextBridge throws;
 // Chrome gives them only runtime messaging, which Electron already provides.
 if (process.contextIsolated) {
@@ -139,7 +127,5 @@ if (process.contextIsolated) {
     if (!href.endsWith('/manifest.json?orca-native-page=1') && globalThis.origin !== 'null') {
       installExtensionContextApis()
     }
-  } else if (process.isMainFrame && readOrigin(href) === CHROME_WEB_STORE_ORIGIN) {
-    installChromeWebStoreBridge()
   }
 }
