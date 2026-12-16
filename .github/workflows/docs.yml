@@ -65,6 +65,16 @@ jobs:
       - name: Install site dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check docs media budget and references
+        id: check-media
+        background: true
+        run: pnpm check:media
+
+      - name: Check docs SEO and internal links
+        id: check-seo
+        background: true
+        run: pnpm check:seo
+
       - name: Lint site
         id: lint-site
         background: true
@@ -75,10 +85,13 @@ jobs:
         background: true
         run: pnpm exec tsc --noEmit --incremental false
 
+      - name: Test site
+        run: pnpm test
+
       - name: Build site
         run: pnpm build
 
-      - wait: [lint-site, tc-site]
+      - wait: [check-media, check-seo, lint-site, tc-site]
 
   release_gate:
     name: Authorize release
@@ -257,6 +270,9 @@ jobs:
 
       - name: Typecheck site
         run: pnpm exec tsc --noEmit --incremental false
+
+      - name: Test site
+        run: pnpm test
 
       - name: Build production site
         run: pnpm exec vercel build --prod --non-interactive
