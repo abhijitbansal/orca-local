@@ -5,7 +5,6 @@ import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import type { AcpAccountBinding } from './acp-account-binding'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentChatPermissionMode } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { ManagedRuntime } from '../../node-runtime/managed-runtime-release'
 import type { AgentCliMinimumVersionPolicy } from '../../agent-launch/preflight/agent-cli-minimum-version'
 import type { AcpSkillRootsLoader } from './acp-skill-roots'
 import type { AcpInstructionsDelivery } from './acp-instructions'
@@ -211,9 +210,6 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   versionArgs?: readonly string[]
   /** Searched after PATH. */
   installDirectories(input: { env: Readonly<Record<string, string>>; homePath: string }): string[]
-  /** Installed only on request, then kept at its pin when it `updatesToPin`; takes precedence over
-   *  PATH and excludes `minimumVersions`. */
-  managedRuntime?: ManagedRuntime
   /** Agent-enforced modes; Orca does not answer its permission requests. */
   permissionModeConfig?: {
     /** Oldest CLI version whose ACP session advertises this selector; older supported CLIs
@@ -308,8 +304,6 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   textTaskHome?(chatHome: AgentSessionAccountHome, folder: string): AcpTextTaskHome | null
   /** A program on the host preferred for new chats; chats whose account home it pins keep it. */
   hostBackend?: AcpHostBackend
-  /** Whether Orca may bring an installed `managedRuntime` up to its pin by itself; absent means it may. */
-  managedRuntimeUpdatesAllowed?(settings: ManagedCopySettings): boolean
   /** Observes out-of-band child-session state (such as local transcripts or swarm metadata) and
    *  emits extension notifications into the session lane; absent for protocol-only agents. */
   observeChildSessions?: AcpChildSessionObserverFactory
@@ -375,10 +369,6 @@ export type AcpOwnMcpServersLoader = (input: {
   env: Readonly<Record<string, string>>
   version: string | null
 }) => Promise<acpProtocol.McpServer[]>
-
-export type ManagedCopySettings = Partial<
-  Pick<GlobalSettings, 'antigravityServerAutoUpdateEnabled'>
->
 
 /** What the host backend weighs: the host program a launch would run, and this host's facts. */
 export type AcpHostBackendInput = {

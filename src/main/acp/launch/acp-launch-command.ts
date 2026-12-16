@@ -5,21 +5,12 @@ import { resolveCliCommandAsync } from '../../../shared/shell/command-resolution
 import { homedir } from 'node:os'
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { resolveCliCommand } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
-import { hasExplicitTuiLaunchCommand } from '../../../shared/agent-launch/startup/tui-agent-launch-command-override'
 import {
   resolveStructuredAgentCommand,
   resolveStructuredAgentCommandAsync,
   type StructuredAgentCommand,
   type StructuredAgentCommandSettings
 } from '../../native-chat/agent-launch/structured-agent-command-resolution'
-import {
-  copyBesidePinnedMembers,
-  resolveInstalledRuntimeRelease
-} from '../../node-runtime/managed-runtime-release'
-import {
-  copyBesidePinnedMembersAsync,
-  resolveInstalledRuntimeReleaseAsync
-} from '../../node-runtime/managed-runtime-release-async'
 import {
   isUnderWindowsDriveMount,
   isWslGuestProcessAsync,
@@ -33,7 +24,7 @@ import type {
   AcpLaunchSpec
 } from './acp-launch-contract'
 
-/** Prefer explicit commands, then managed releases, then complete pinned copies on PATH. */
+/** Prefer explicit commands, then PATH and the installers' folders. */
 export function resolveAcpLaunchCommand(
   spec: AcpLaunchSpec,
   env: Readonly<Record<string, string>>,
@@ -59,19 +50,7 @@ export function resolveAcpLaunchCommand(
         ...(options.resolveCommand ? { resolve: options.resolveCommand } : {})
       }
     )
-  const { managedRuntime } = spec
-  if (!managedRuntime || hasExplicitTuiLaunchCommand(settings, spec.agent)) {
-    return resolve(pathEnv)
-  }
-  const pin = managedRuntime.pin()
-  const root = options.dataDirectory && managedRuntime.root(options.dataDirectory)
-  const release = root ? resolveInstalledRuntimeRelease(root, pin).release : null
-  if (release) {
-    return { ...resolve(release.folder), version: release.version }
-  }
-  const { command } = resolve(pathEnv)
-  const pinned = command !== spec.command && copyBesidePinnedMembers(command, pin)
-  return { command: pinned || spec.command, prefixArgs: [] }
+  return resolve(pathEnv)
 }
 
 /** Async counterpart to resolveAcpLaunchCommand, keeping PATH probes off the main thread. */
@@ -100,19 +79,7 @@ export async function resolveAcpLaunchCommandAsync(
         ...(options.resolveCommand ? { resolve: options.resolveCommand } : {})
       }
     )
-  const { managedRuntime } = spec
-  if (!managedRuntime || hasExplicitTuiLaunchCommand(settings, spec.agent)) {
-    return resolve(pathEnv)
-  }
-  const pin = managedRuntime.pin()
-  const root = options.dataDirectory && managedRuntime.root(options.dataDirectory)
-  const release = root ? (await resolveInstalledRuntimeReleaseAsync(root, pin)).release : null
-  if (release) {
-    return { ...(await resolve(release.folder)), version: release.version }
-  }
-  const { command } = await resolve(pathEnv)
-  const pinned = command !== spec.command && (await copyBesidePinnedMembersAsync(command, pin))
-  return { command: pinned || spec.command, prefixArgs: [] }
+  return resolve(pathEnv)
 }
 
 /** Chats whose account home a host backend pins launch with its spec. */

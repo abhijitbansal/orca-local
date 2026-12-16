@@ -1,5 +1,4 @@
 import { onAgentsRefreshedOnHost } from '../../preflight/agents-refreshed-on-host'
-import { onManagedRuntimeReleasesChanged } from '../../node-runtime/managed-runtime-installation'
 import { onLiveAccount } from './agent-model-catalog-running-account'
 import { agentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
@@ -40,13 +39,6 @@ export function createAgentModelCatalogService(
   const unbindRefresh = onAgentsRefreshedOnHost((userInitiated) =>
     deps.store.refreshInputs(userInitiated)
   )
-  // Retire bound scopes when Orca's installed copy changes, and clear missing-CLI failures on any settle.
-  const unbindReleases = onManagedRuntimeReleasesChanged((agent, releaseChanged) => {
-    if (releaseChanged) {
-      deps.store.expireLaunchScopes((catalogAgent) => catalogAgent === agent)
-    }
-    deps.store.refreshInputs(false)
-  })
   const tasks = new Set<Promise<unknown>>()
   const lifetime = new AbortController()
   const admission = new AgentModelCatalogAdmission()
@@ -185,7 +177,6 @@ export function createAgentModelCatalogService(
       lifetime.abort()
       unbindRetirement()
       unbindRefresh()
-      unbindReleases()
       retireContext()
       deps.store.clearPartialAttempts()
       await Promise.allSettled(tasks)

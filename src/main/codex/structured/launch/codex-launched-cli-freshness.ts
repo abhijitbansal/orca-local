@@ -1,7 +1,5 @@
 import { compareAppVersions } from '../../../../shared/app-lifecycle/identity/app-version'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import { onAgentCliUpdateFinished } from '../../../agent-cli-update/agent-cli-update-events'
-import { onManagedRuntimeReleasesChanged } from '../../../node-runtime/managed-runtime-installation'
 import { resolveProviderChildEnv } from '../../../provider-process/provider-process-launch'
 import { readRecord } from '../../app-server/codex-item-field-readers'
 import { readCodexErrorInfo } from '../../app-server/codex-structured-thread-facts'
@@ -200,27 +198,7 @@ export class CodexCliFreshnessTracker {
 }
 
 const tracker = new CodexCliFreshnessTracker()
-let listening = false
-function ensureUpdateListeners(): void {
-  if (listening) {
-    return
-  }
-  listening = true
-  onAgentCliUpdateFinished((a) => {
-    if (a === 'codex') {
-      tracker.noteCliUpdateFinished()
-    }
-  })
-  onManagedRuntimeReleasesChanged((a, changed) => {
-    if (a === 'codex' && changed) {
-      tracker.noteCliUpdateFinished()
-    }
-  })
-}
-export const snapshotCodexCliFreshness = (): CodexCliFreshnessSnapshot => (
-  ensureUpdateListeners(),
-  tracker.snapshot()
-)
+export const snapshotCodexCliFreshness = (): CodexCliFreshnessSnapshot => tracker.snapshot()
 export const observeCodexCatalogCliVersion = (
   input: CodexFreshnessScopeInput,
   result: unknown
@@ -231,8 +209,7 @@ export const captureCodexLaunchedCli = (
   sessionId: string,
   relay: CodexAppServerConnection['relay'],
   snapshot: CodexCliFreshnessSnapshot
-): Promise<CodexLaunchedCli | undefined> => (
-  ensureUpdateListeners(),
+): Promise<CodexLaunchedCli | undefined> =>
   tracker
     .captureLaunched(launch, init, {
       sessionId,
@@ -241,7 +218,6 @@ export const captureCodexLaunchedCli = (
       snapshot
     })
     .catch(() => undefined)
-)
 export function observeCodexNotificationModelNotFound(
   session: Pick<CodexSession, 'launchedCli'>,
   method: string,
