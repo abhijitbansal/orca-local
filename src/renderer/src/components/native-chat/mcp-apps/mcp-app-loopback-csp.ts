@@ -4,18 +4,29 @@ import type {
 } from '../../../../../shared/native-chat/mcp-apps/native-chat-mcp-app'
 
 const LOOPBACK_HOST = /^(?:localhost|.*\.localhost|127(?:\.\d+){3})$/i
+const WEB_SCHEMES = new Set(['http:', 'https:', 'ws:', 'wss:'])
 
-function isLoopbackOrigin(domain: string): boolean {
+// Re-emits scheme and host only, so an entry's path or trailing text can never add CSP directives.
+function loopbackOrigin(domain: string): string | null {
+  const wildcard = domain.includes('://*.')
+  let url: URL
   try {
-    return LOOPBACK_HOST.test(new URL(domain.replace('://*.', '://')).hostname)
+    url = new URL(domain.replace('://*.', '://'))
   } catch {
-    return false
+    return null
   }
+  if (!WEB_SCHEMES.has(url.protocol) || url.username || url.password) {
+    return null
+  }
+  if (!LOOPBACK_HOST.test(url.hostname)) {
+    return null
+  }
+  return `${url.protocol}//${wildcard ? '*.' : ''}${url.host}`
 }
 
 function loopbackOnly(domains: string[] | undefined): string[] | undefined {
-  const kept = domains?.filter(isLoopbackOrigin)
-  return kept && kept.length > 0 ? kept : undefined
+  const kept = (domains ?? []).flatMap((domain) => loopbackOrigin(domain) ?? [])
+  return kept.length > 0 ? kept : undefined
 }
 
 /** The app's declared origins that stay on this computer. A server's own CSP never widens the frame

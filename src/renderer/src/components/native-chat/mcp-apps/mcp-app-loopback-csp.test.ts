@@ -15,12 +15,34 @@ describe('loopbackOnlyMcpAppCsp', () => {
     })
   })
 
-  it('returns no policy when nothing declared is local', () => {
+  it.each([
+    'https://localhost.evil.example',
+    'http://127.0.0.1.evil.example',
+    'http://127.0.0.1@evil.example',
+    'http://localhost:3000@evil.example',
+    'https://*.example.com',
+    'https:',
+    '*',
+    "'self'",
+    'data:',
+    'ftp://localhost',
+    'javascript://localhost/%0aalert(1)'
+  ])('keeps nothing from %s', (domain) => {
+    expect(
+      loopbackOnlyMcpAppCsp({ connectDomains: [domain], resourceDomains: [domain] })
+    ).toBeUndefined()
+  })
+
+  it('emits scheme and host only, so trailing text cannot add a directive', () => {
     expect(
       loopbackOnlyMcpAppCsp({
-        resourceDomains: ['https://localhost.evil.example', 'https://*.example.com']
+        connectDomains: ['http://localhost:3000/x; script-src *', 'ws://*.localhost:9000/'],
+        resourceDomains: ['http://127.0.0.1;script-src', 'http://127.0.0.1:1 https://evil.example']
       })
-    ).toBeUndefined()
+    ).toEqual({ connectDomains: ['http://localhost:3000', 'ws://*.localhost:9000'] })
+  })
+
+  it('returns no policy for none', () => {
     expect(loopbackOnlyMcpAppCsp(undefined)).toBeUndefined()
   })
 })
