@@ -1,4 +1,3 @@
-import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
 // Share envelopes across CLI/desktop/non-Electron clients without client-to-client imports.
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -137,11 +136,6 @@ export type RuntimeRequestSelection = {
   paramsForStatus: (status: unknown) => unknown
   onDispatch?: () => void
 }
-
-/** Internal guard; false retries preparation when its inputs changed before the owned effect. */
-export type RuntimeRequestGuard = (
-  connection: PairedRuntimeConnection
-) => Promise<() => boolean | void>
 
 export type RuntimeRequestPreparation = (request: {
   params: unknown

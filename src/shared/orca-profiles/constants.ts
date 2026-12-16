@@ -78,7 +78,6 @@ export function getDefaultVoiceSettings(): VoiceSettings {
     dictationHoldToRecord: true,
     removeFillerWords: true,
     terminalConfirmBeforeInsert: false,
-    userModels: [],
     microphoneDeviceId: null,
     microphoneDeviceLabel: null,
     unloadModelAfterMinutes: DEFAULT_UNLOAD_MODEL_AFTER_MINUTES

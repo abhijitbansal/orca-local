@@ -9,8 +9,6 @@ import {
 import { chatAsksNoApprovals } from '../agent-launch/permissions/agent-chat-permission-support'
 import type { Bot } from '../bot-types'
 import { botAccessCopy, type BotAccessCopyId } from './bot-access-copy'
-import type { GoogleAccountView } from '../google/google-connect-types'
-import type { GoogleService } from '../google/google-scopes'
 import { finalSentenceStop, joinSentences } from '../text/sentence-joining'
 
 /** The permission new bot conversations start in; null when this side can't know it (the agent's own
@@ -71,44 +69,12 @@ export type BotReachLine =
   | { kind: 'computer' }
   | { kind: 'permission'; permission: BotStartingPermission; notes: BotAccessCopyId[] }
   | { kind: 'connector'; connector: BotAccessConnector }
-  /** `area` null: Google is on, but this side can't read which services it allows. */
-  | { kind: 'google'; area: GoogleReachArea | null }
 
-export type GoogleReachArea = 'email' | 'calendar' | 'drive' | 'docs' | 'sheets'
-
-const GOOGLE_AREAS: Partial<Record<GoogleService, GoogleReachArea>> = {
-  gmail: 'email',
-  calendar: 'calendar',
-  drive: 'drive',
-  docs: 'docs',
-  sheets: 'sheets'
-}
-
-/** What a bot with Google on reaches: only services ready on a connected account, each on its own,
- *  since a sign-in picks them and each API reports its own readiness. */
-export function googleReachAreas(
-  accounts: readonly Pick<GoogleAccountView, 'status' | 'services'>[]
-): GoogleReachArea[] {
-  const ready = new Set(
-    accounts
-      .filter((account) => account.status === 'connected')
-      .flatMap((account) =>
-        account.services.filter((entry) => entry.state === 'ready').map((entry) => entry.service)
-      )
-      .map((service) => GOOGLE_AREAS[service])
-  )
-  return (['email', 'calendar', 'drive', 'docs', 'sheets'] as const).filter((area) =>
-    ready.has(area)
-  )
-}
-
-/** What anyone who can ask the bot reaches through it. `google`: the areas it reaches; [] for none;
- *  null when Google is on but this side can't tell which (the phone). */
+/** What anyone who can ask the bot reaches through it. */
 export function botAccessReach(input: {
   agent: string
   permission: BotStartingPermission
   connector: BotAccessConnector | null
-  google: readonly GoogleReachArea[] | null
 }): BotReachLine[] {
   return [
     { kind: 'computer' },
@@ -117,20 +83,8 @@ export function botAccessReach(input: {
       permission: input.permission,
       notes: botPermissionNotes(input.agent, input.permission)
     },
-    ...(input.connector ? [{ kind: 'connector' as const, connector: input.connector }] : []),
-    ...(input.google === null
-      ? [{ kind: 'google' as const, area: null }]
-      : input.google.map((area) => ({ kind: 'google' as const, area })))
+    ...(input.connector ? [{ kind: 'connector' as const, connector: input.connector }] : [])
   ]
-}
-
-export const GOOGLE_REACH_COPY: Record<GoogleReachArea | 'unknown', BotAccessCopyId> = {
-  email: 'reachGoogleEmail',
-  calendar: 'reachGoogleCalendar',
-  drive: 'reachGoogleDrive',
-  docs: 'reachGoogleDocs',
-  sheets: 'reachGoogleSheets',
-  unknown: 'reachGoogleUnknown'
 }
 
 /** One reach line for a side that words it itself (the phone). `mode` words a permission mode as that
@@ -176,8 +130,6 @@ export function botReachLineText(
     }
     case 'connector':
       return { title: copy(CONNECTOR_REACH_COPY[line.connector], { name }) }
-    case 'google':
-      return { title: copy(GOOGLE_REACH_COPY[line.area ?? 'unknown']) }
   }
 }
 
@@ -199,19 +151,16 @@ export type BotAccessConfirmRow =
   | { kind: 'may-skip-approvals' }
   /** Ask or Auto: whoever asked answers its prompts. */
   | { kind: 'approves' }
-  /** Google is on: one row for every area it reaches. */
-  | { kind: 'google' }
   | { kind: 'connector'; connector: BotAccessConnector }
 
 /** The access confirm's tone and rows, at most four. `high` (red) when the setup reaches far: Full
- *  access, a starting mode this side can't read (it may never ask), or Google; else `medium` (amber). */
+ *  access or a starting mode this side can't read (it may never ask); else `medium` (amber). */
 export function botAccessConfirm(input: {
   permission: BotStartingPermission
   connector: BotAccessConnector
-  google: boolean
 }): { tone: 'high' | 'medium'; rows: BotAccessConfirmRow[] } {
   const { mode } = input.permission
-  const tone = mode === 'full-access' || mode === null || input.google ? 'high' : 'medium'
+  const tone = mode === 'full-access' || mode === null ? 'high' : 'medium'
   return {
     tone,
     rows: [
@@ -224,38 +173,30 @@ export function botAccessConfirm(input: {
               ? 'may-skip-approvals'
               : 'approves'
       },
-      ...(input.google ? [{ kind: 'google' as const }] : []),
       { kind: 'connector', connector: input.connector }
     ]
   }
 }
 
-export type BotAccessFix = 'only-me' | 'google-off' | 'ask-for-approval'
+export type BotAccessFix = 'only-me' | 'ask-for-approval'
 
 export type BotAccessAdvice = {
-  /** Someone else can ask, and the setup reaches far: Full access, or Google on and signed in. */
+  /** Someone else can ask, and the setup reaches far: Full access. */
   open: boolean
   fixes: BotAccessFix[]
 }
 
-/** Advice only once someone else can ask and the setup is open; Keep only me always comes first.
- *  `google`: Google reaches something through the bot (or may, where that can't be read). */
+/** Advice only once someone else can ask and the setup is open; Keep only me always comes first. */
 export function botAccessAdvice(input: {
   others: number
   permission: BotStartingPermission
-  google: boolean
-  /** The surface can turn Google off (the phone can't). */
-  canTurnOffGoogle?: boolean
 }): BotAccessAdvice {
   const { mode } = input.permission
-  const open = input.others > 0 && (mode === 'full-access' || input.google)
+  const open = input.others > 0 && mode === 'full-access'
   if (!open) {
     return { open, fixes: [] }
   }
   const fixes: BotAccessFix[] = ['only-me']
-  if (input.google && input.canTurnOffGoogle !== false) {
-    fixes.push('google-off')
-  }
   // Unknown counts: a starting mode we can't read may never ask.
   if (!input.permission.fixed && (mode === null || mode === 'full-access' || mode === 'auto')) {
     fixes.push('ask-for-approval')

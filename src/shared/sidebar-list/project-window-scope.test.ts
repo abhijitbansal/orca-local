@@ -505,10 +505,7 @@ describe('project-window sidebar scoping from O1 snapshot (§3b)', () => {
     const emptyDomains: SidebarFeedDomains = {
       workspaces: new Map(),
       activity: new Map(),
-      review: new Map(),
       creations: new Map(),
-      pairedServerHosts: new Map(),
-      pairedServerRows: new Map(),
       repoIcons: new Map(),
       desktop: null,
       projectCatalog: null,

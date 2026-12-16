@@ -187,23 +187,6 @@ it("keeps waiting mail, refused or unsent requests, failures, action cards and r
       )
     )
   ).toBe('kept')
-  expect(
-    nativeChatBotChatRowKind(
-      row(
-        {
-          blocks: [
-            {
-              type: 'text',
-              text: 'Connect Slack',
-              presentation: 'connector-offer',
-              connectorOffer: { botId: 'b1', source: 'slack' }
-            }
-          ]
-        },
-        'system'
-      )
-    )
-  ).toBe('kept')
 })
 
 it('leaves item bookkeeping out, and draws an ask as Needs you', () => {

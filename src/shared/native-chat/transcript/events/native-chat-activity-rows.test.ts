@@ -130,13 +130,8 @@ describe('one-line rows', () => {
     expect([...joins.values()]).toEqual(['below', 'both', 'above'])
   })
 
-  it('keeps the row gap around a boxed card and an agent reply', () => {
-    const offer = notice({
-      presentation: 'connector-offer',
-      connectorOffer: { botId: 'b1', source: 'github' }
-    })
+  it('keeps the row gap around an agent reply', () => {
     const reply = row('assistant', { blocks: [{ type: 'text', text: 'Done.' }] })
-    expect(nativeChatActivityRowJoins([update(), offer, update()], () => false).size).toBe(0)
     expect(nativeChatActivityRowJoins([update(), reply, update()], () => false).size).toBe(0)
   })
 })

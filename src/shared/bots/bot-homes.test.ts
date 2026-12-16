@@ -507,10 +507,7 @@ describe('getBotWorkerWorktrees and sidebar parity (STA-24056)', () => {
     const feedDomains: SidebarFeedDomains = {
       workspaces: new Map(),
       activity: new Map(),
-      review: new Map(),
       creations: new Map(),
-      pairedServerHosts: new Map(),
-      pairedServerRows: new Map(),
       repoIcons: new Map(),
       desktop: null,
       projectCatalog: null,

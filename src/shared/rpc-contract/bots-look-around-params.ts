@@ -5,7 +5,6 @@ import {
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
-import { OFFER_SOURCES } from '../bots/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
@@ -57,28 +56,6 @@ export const BotLookAroundSet = lazyZodSchema(() =>
 
 export type BotSuggestParams = z.infer<typeof BotSuggest>
 export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
-
-/** `orca bot connectors --offer`: the bot asks Orca to show its owner a Connect card in this chat. */
-export const BotConnectorOffer = lazyZodSchema(() =>
-  z
-    .object({
-      callerSessionId: requiredString('Run this from your chat.'),
-      source: z.enum(OFFER_SOURCES),
-      workspace: z.string().trim().min(1).max(200).optional()
-    })
-    .refine((offer) => offer.source !== 'google' || offer.workspace === undefined, {
-      message: 'Google takes no --workspace.',
-      path: ['workspace']
-    })
-)
-
-export type BotConnectorOfferParams = z.infer<typeof BotConnectorOffer>
-
-export const BotConnectors = lazyZodSchema(() =>
-  z.object({
-    callerSessionId: requiredString("Run this from a bot's chat.")
-  })
-)
 
 /** How a bot request on a card in the owner's chat stands. */
 export const BotRequestOutcomeParams = lazyZodSchema(() =>

@@ -16,12 +16,9 @@ import { botMemoryUpdatedNoteOf } from '../../bots/bot-memory-updated-note'
 import { botContextNoteOf } from '../../bots/bot-context-note'
 import { tidyUpNoteOf } from '../../bots/bot-tidy-up'
 import { lookAroundOffNoteOf, tidyUpOffNoteOf } from '../../bots/bot-look-around-off-note'
-import { connectorOfferOf } from '../../bots/bot-connector-offer'
 import { botCreateOfferOf } from '../../bots/bot-proposal'
 import { botImportDoneOf, botImportPlanOf } from '../../bots/bot-import-cards'
 import { botRequestCardOf } from '../../bots/bot-request-card'
-import { googleSetupCardOf } from '../../google/google-setup-card'
-import { composioSetupCardOf } from '../../composio/composio-setup-card'
 import type { NativeChatTextBlock } from '../../native-chat/native-chat-types'
 import { SentSessionRequestSchema } from '../../native-chat/transcript/events/sent-session-request'
 import {
@@ -53,7 +50,6 @@ export function structuredAgentSessionStatusBlock(
   const tidyUp = tidyUpNoteOf(body)
   const lookAroundOff = lookAroundOffNoteOf(body)
   const tidyUpOff = tidyUpOffNoteOf(body)
-  const connectorOffer = connectorOfferOf(body)
   const botCreateOffer = botCreateOfferOf(body)
   const botImportPlan = botImportPlanOf(body)
   const botImportDone = botImportDoneOf(body)
@@ -66,8 +62,6 @@ export function structuredAgentSessionStatusBlock(
     !failure && !orcaStop && body.presentation === undefined && body.tone === undefined
       ? readClaudeModelFallbackFrame(body.providerFrame)
       : null
-  const googleSetup = googleSetupCardOf(body)
-  const composioSetup = composioSetupCardOf(body)
   const presentation =
     body.presentation ??
     (modelFallback ? AGENT_SESSION_TURN_NOTICE_PRESENTATION : undefined) ??
@@ -92,14 +86,11 @@ export function structuredAgentSessionStatusBlock(
     ...(tidyUp ? { tidyUp } : {}),
     ...(lookAroundOff ? { lookAroundOff } : {}),
     ...(tidyUpOff ? { tidyUpOff } : {}),
-    ...(connectorOffer ? { connectorOffer } : {}),
     ...(botCreateOffer ? { botCreateOffer } : {}),
     ...(botImportPlan ? { botImportPlan } : {}),
     ...(botImportDone ? { botImportDone } : {}),
     ...(botRequest ? { botRequest } : {}),
     ...(sentSessionRequest?.success ? { sentSessionRequest: sentSessionRequest.data } : {}),
-    ...(googleSetup ? { googleSetup } : {}),
-    ...(composioSetup ? { composioSetup } : {}),
     ...(body.forkedFrom
       ? {
           forkedFrom: {

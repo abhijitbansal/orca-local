@@ -56,20 +56,6 @@ function readFeedWorkspaces(domains: SidebarFeedDomains): SidebarFeedWorkspace[]
   )
 }
 
-/** This desktop's own device id on each paired server, by environment id. */
-export function feedPairedDeviceIdsByEnvironment(
-  domains: Pick<SidebarFeedDomains, 'pairedServerHosts'>
-): Map<string, string> {
-  return new Map(
-    [...domains.pairedServerHosts].flatMap(([hostId, { host }]) => {
-      const environmentId = parseExecutionHostId(hostId)
-      return environmentId?.kind === 'runtime' && host?.pairedDeviceId
-        ? [[environmentId.environmentId, host.pairedDeviceId] as const]
-        : []
-    })
-  )
-}
-
 /** The host sections a feed reader lists, labelled from the feed's SSH and paired-server facts. */
 export function buildFeedHostOptions(
   domains: SidebarFeedDomains,
