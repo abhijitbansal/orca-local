@@ -2,7 +2,6 @@
 import { randomUUID } from 'node:crypto'
 import { freeBotToolName, type BotToolServer } from '../../shared/bot-tools'
 import type { McpServer, McpServerWorkspaces } from '../../shared/mcp-servers/mcp-servers'
-import { classifyAddedBotTool } from '../bots/tool-oauth/bot-tool-owned-sign-in'
 import {
   changeHostEntries,
   nameTaken,
@@ -13,9 +12,8 @@ import {
 import { mcpHostListFolder } from './mcp-host-list-folder'
 
 /**
- * Adds each of `given` atomically in one write, as a server Orca signs in to when its address asks
- * for a sign-in. A name from a paste that's taken gets a free one (`linear-2`); a name the user
- * gave is refused before any network probe.
+ * Adds each of `given` atomically in one write, as given: this build never probes an address for a
+ * sign-in. A name from a paste that's taken gets a free one (`linear-2`).
  */
 export async function addMcpServers(
   given: readonly BotToolServer[],
@@ -42,42 +40,24 @@ export async function addMcpServers(
       taken.add(server.name)
     }
   }
-  const sorted: Awaited<ReturnType<typeof classifyAddedBotTool>>[] = []
-  for (const server of given) {
-    signal?.throwIfAborted()
-    try {
-      sorted.push(await classifyAddedBotTool(server, signal))
-    } catch (error) {
-      if (signal?.aborted || given.length === 1) {
-        throw error
-      }
-      const message = error instanceof Error ? error.message : String(error)
-      throw new Error(`${server.name}: ${message}`, { cause: error })
-    }
-  }
-  signal?.throwIfAborted()
-  const ids = sorted.map(() => randomUUID())
-  if (sorted.length > 0) {
+  const ids = given.map(() => randomUUID())
+  if (given.length > 0) {
     const extras = {
       ...(workspaces ? { workspaces } : {}),
       ...(agentsOff.length > 0 ? { agentsOff: [...new Set(agentsOff)] } : {})
     }
-    await changeHostEntries(
-      folder,
-      (entries) => {
-        const taken = new Set(entries.map((entry) => entry.server.name))
-        const added = sorted.map(({ server }, i): HostEntry => {
-          if (nameGiven && taken.has(server.name)) {
-            throw nameTaken(server.name)
-          }
-          const name = freeBotToolName(server.name, taken)
-          taken.add(name)
-          return { server: { ...server, name }, extras: { ...extras, id: ids[i] }, id: ids[i]! }
-        })
-        return [...entries, ...added]
-      },
-      { credentials: new Map(sorted.flatMap(({ signIn }) => [...(signIn ?? [])])) }
-    )
+    await changeHostEntries(folder, (entries) => {
+      const taken = new Set(entries.map((entry) => entry.server.name))
+      const added = given.map((server, i): HostEntry => {
+        if (nameGiven && taken.has(server.name)) {
+          throw nameTaken(server.name)
+        }
+        const name = freeBotToolName(server.name, taken)
+        taken.add(name)
+        return { server: { ...server, name }, extras: { ...extras, id: ids[i] }, id: ids[i]! }
+      })
+      return [...entries, ...added]
+    })
   }
   return storedViews(folder, ids)
 }

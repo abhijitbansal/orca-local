@@ -22,19 +22,17 @@ import {
 import {
   botToolCredentialsTransaction,
   changeBotToolCredentials,
-  commitBotToolOAuth,
   newBotToolCredentialId,
   botToolCredentialsReader,
   type BotToolCredential,
   type BotToolCredentialsReader
 } from './bot-tool-credentials'
 import { readBotToolCredentialsReader } from './bot-tool-credentials-async'
-import { knownLostBotToolLogins, type BotToolLostLoginFix } from './tool-oauth/bot-tool-lost-login'
+import { lostBotToolLogins, type BotToolLostLoginFix } from './tool-oauth/bot-tool-lost-login'
+import { botToolSignInStatusOf } from './tool-oauth/bot-tool-sign-in-status'
 
-/** A credential saved with a tools change: saved or sourced headers, or a new Orca sign-in. */
-export type BotToolNewCredential = BotToolCredential | { url: string; signIn: true }
-import { revokeBotToolSignIns } from './tool-oauth/bot-tool-oauth-revoke'
-import { botToolSignInStatusOf } from './tool-oauth/bot-tool-oauth-tokens'
+/** A credential saved with a tools change: saved or sourced headers. */
+export type BotToolNewCredential = BotToolCredential
 
 const stale = () =>
   new Error('Tools changed since this editor opened. Close and reopen it before saving.')
@@ -62,16 +60,7 @@ function writeServers(
     committed?: () => void
   } = {}
 ): void {
-  const added = new Map<string, BotToolCredential>()
-  // New sign-ins start signed out, created with the file write and rolled back with it.
-  const signIns = new Map<string, string>()
-  for (const [id, credential] of credentials) {
-    if ('signIn' in credential) {
-      signIns.set(id, credential.url)
-    } else {
-      added.set(id, credential)
-    }
-  }
+  const added = new Map<string, BotToolCredential>(credentials)
   // Names are unique in a read file, so each entry finds its previous one without a search.
   const previousByName = new Map(file.servers.map((entry) => [entry.name, entry]))
   // Nothing changes the store before this write's own changes below, so one read answers every row.
@@ -92,10 +81,8 @@ function writeServers(
       Object.keys(headers ?? {}).length > 0
     const signIn = credential && checked ? saved.oauth(credential) : null
     if (signIn && signIn.url !== server.url) {
-      // A new address is another app to sign in to: the old sign-in goes, and a new one starts out.
-      const id = newBotToolCredentialId()
-      signIns.set(id, server.url)
-      return { ...unknown, ...rest, credential: id }
+      // A new address is another app: the old sign-in goes, and this build starts no new one.
+      return { ...unknown, ...rest }
     }
     if (headers && Object.keys(headers).length > 0) {
       // The same id across edits keeps a running chat's relay address working with the new values;
@@ -117,7 +104,7 @@ function writeServers(
   const removed = new Set([...credentialsOf(snapshot.servers)].filter((id) => !kept.has(id)))
   const text = `${JSON.stringify({ ...file, servers: stored }, null, 2)}\n`
   // A change that changes nothing (a switch already where it's set) writes nothing.
-  if (text === snapshot.text && added.size === 0 && signIns.size === 0 && removed.size === 0) {
+  if (text === snapshot.text && added.size === 0 && removed.size === 0) {
     return
   }
   const replaced = new Map(
@@ -126,32 +113,18 @@ function writeServers(
       return values ? [[id, values] as const] : []
     })
   )
-  // The file still names the old values when its write fails: put them back, drop only new ids
-  // and the sign-ins this write created.
-  const created: string[] = []
+  // The file still names the old values when its write fails: put them back, drop only new ids.
   const rollBack = () => {
     changeBotToolCredentials(
       folder,
       replaced,
       new Set([...added.keys()].filter((id) => !replaced.has(id)))
     )
-    for (const id of created) {
-      commitBotToolOAuth(folder, id, () => null)
-    }
   }
   // Publishes every value or throws having written none, so a refusal has nothing to roll back.
   changeBotToolCredentials(folder, added)
   let written: boolean
   try {
-    for (const [id, url] of signIns) {
-      const entry = commitBotToolOAuth(folder, id, (current) =>
-        current ? undefined : { url, grant: 0, record: { resource: url } }
-      )
-      if (!entry) {
-        throw new Error('The bot’s tool credentials changed in another Orca. Try again.')
-      }
-      created.push(id)
-    }
     written = writeFileAtomicallyIfUnchanged(
       botToolsPath(folder),
       snapshot.text,
@@ -168,7 +141,8 @@ function writeServers(
     throw stale()
   }
   committed?.()
-  revokeBotToolSignIns(changeBotToolCredentials(folder, new Map(), removed))
+  // Dropped sign-ins leave this computer only; this build never asks the app to end them.
+  changeBotToolCredentials(folder, new Map(), removed)
 }
 
 /** The file as it stands; header values an older Orca left inline move to the credential store first. */
@@ -191,8 +165,7 @@ export async function readBotToolServers(folder: string): Promise<BotToolServer[
 }
 
 /**
- * `credentials` are saved with the change, for servers that name them: headers from a source, or a
- * new signed-out sign-in (`{ url, signIn: true }`) for a tool Orca signs in to.
+ * `credentials` are saved with the change, for servers that name them: headers from a source.
  */
 export function changeBotToolServers(
   folder: string,
@@ -305,7 +278,7 @@ export async function listedBotOwnTools(
   { unreadable = false }: { unreadable?: boolean } = {}
 ): Promise<BotOwnTool[]> {
   const reader = await readBotToolCredentialsReader(folder, servers)
-  const lost = knownLostBotToolLogins(reader, servers, folder)
+  const lost = lostBotToolLogins(reader, servers)
   return servers.map((server) => ownTool(server, reader, unreadable, lost))
 }
 
@@ -321,9 +294,7 @@ function ownTool(
     ? (botToolSignInStatusOf(reader.oauth(credential)) ??
       (unreadable && reader.unreadable(credential)
         ? ({ state: 'lost', unreadable: true } as const)
-        : fix === 'sign-in'
-          ? ({ state: 'lost' } as const)
-          : null))
+        : null))
     : null
   return {
     name: server.name,

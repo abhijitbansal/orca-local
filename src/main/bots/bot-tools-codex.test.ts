@@ -69,14 +69,10 @@ describe('botToolProblems on Codex', () => {
     }
     const notion = 'https://mcp.notion.com/mcp'
     const id = newBotToolCredentialId()
-    await addBotTool(
-      cli,
-      { name: 'notion', url: notion, transport: 'http', credential: id },
-      new Map([[id, { url: notion, signIn: true as const }]])
-    )
-    commitBotToolOAuth(folder, id, (current) => ({
+    await addBotTool(cli, { name: 'notion', url: notion, transport: 'http', credential: id })
+    commitBotToolOAuth(folder, id, () => ({
       url: notion,
-      grant: current!.grant + 1,
+      grant: 1,
       record: { resource: notion, tokens: { access_token: 'access', token_type: 'bearer' } }
     }))
     await addBotTool(cli, { name: 'linear', url: 'https://mcp.linear.app/mcp', transport: 'http' })
