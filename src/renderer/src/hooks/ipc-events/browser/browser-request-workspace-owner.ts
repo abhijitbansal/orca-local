@@ -20,41 +20,6 @@ export function isBrowserWorkspaceOwnedByPairedServer(
   )
 }
 
-/** Forward managed-host commands only to workspaces provably owned by that environment. */
-function isBrowserWorkspaceOwnedByEnvironment(
-  state: WorktreeOperationRouteState,
-  worktreeId: string,
-  environmentId: string
-): boolean {
-  const owner = resolveOwner(state, { workspaceId: worktreeId })
-  return (
-    owner.kind === 'resolved' &&
-    owner.owner.endpoint.kind === 'environment' &&
-    owner.owner.endpoint.environmentId === environmentId &&
-    owner.owner.at === 'local'
-  )
-}
-
-/** Resolve the named page’s workspace or explicit workspace under the forwarding host’s ownership; pages may precede workspace mounting. */
-export function resolveRemoteCliBrowserWorkspace(
-  state: WorktreeOperationRouteState &
-    Pick<AppState, 'browserTabsByWorktree' | 'browserPagesByWorkspace'>,
-  query: { environmentId: string; workspaceId?: string; pageId?: string }
-): string | null {
-  const pageWorkspaceId = query.pageId ? findBrowserTabWorktreeId(state, query.pageId) : null
-  if (query.pageId && !pageWorkspaceId) {
-    return null
-  }
-  if (query.workspaceId && pageWorkspaceId && query.workspaceId !== pageWorkspaceId) {
-    return null
-  }
-  const workspaceId = pageWorkspaceId ?? query.workspaceId ?? null
-  return workspaceId &&
-    isBrowserWorkspaceOwnedByEnvironment(state, workspaceId, query.environmentId)
-    ? workspaceId
-    : null
-}
-
 /** Desktop-rendered pages record explicit null runtime, including bridged managed-SSH pages; streamed paired-server pages do not. */
 export function isDesktopRenderedBrowserTab(
   state: Pick<AppState, 'browserTabsByWorktree' | 'browserPagesByWorkspace'>,

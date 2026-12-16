@@ -10,8 +10,7 @@ import {
 } from './browser-tab-split-placement'
 import {
   findBrowserTabWorktreeId,
-  isBrowserWorkspaceOwnedByPairedServer,
-  resolveRemoteCliBrowserWorkspace
+  isBrowserWorkspaceOwnedByPairedServer
 } from './browser-request-workspace-owner'
 import { createClientHostedTabBesideBrowserPage } from '@/lib/browser/palette/open-client-hosted-link-beside-page'
 import { handleBrowserTabCloseRequest } from './browser-tab-close-request'
@@ -48,18 +47,6 @@ export function signalBrowserTabRequestsReadyAfterRestore(unsubs: (() => void)[]
 
 // Route by proven workspace owner, not Active Server; this desktop’s runtime requests its own pages regardless of focus (#22275).
 export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
-  unsubs.push(
-    window.api.ui.onRequestRemoteCliBrowserScope((data) => {
-      let workspaceId: string | null = null
-      try {
-        workspaceId = resolveRemoteCliBrowserWorkspace(useAppStore.getState(), data)
-      } catch {
-        // Why: an owner this window cannot prove is a refusal, never a pass.
-        workspaceId = null
-      }
-      window.api.ui.replyRemoteCliBrowserScope({ requestId: data.requestId, workspaceId })
-    })
-  )
   unsubs.push(
     window.api.ui.onRequestTabCreate((data) => {
       if (data.clientHostedSourcePageId) {

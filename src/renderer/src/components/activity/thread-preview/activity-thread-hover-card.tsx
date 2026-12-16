@@ -106,7 +106,6 @@ function ActivityThreadHoverCardContent({
   const review = useWorktreeCardReviewDetails({
     worktree,
     repo: repo ?? undefined,
-    settings: foundation.settings,
     hasProjectGroups: foundation.hasProjectGroups,
     cardProps: foundation.cardProps,
     newCardStyle: foundation.newCardStyle
@@ -115,11 +114,7 @@ function ActivityThreadHoverCardContent({
     worktree,
     newCardStyle: foundation.newCardStyle,
     deleteState: foundation.deleteState,
-    branch: review.branch,
-    issueEntry: review.issueEntry,
-    linearIssueEntry: review.linearIssueEntry,
-    linearIssueFallbackEntry: review.linearIssueFallbackEntry,
-    prDisplay: review.prDisplay
+    branch: review.branch
   })
 
   const secondary = useWorktreeCardSecondaryDetails({

@@ -413,8 +413,6 @@ export function AppRail({
             tabStop={tabStopItem === 'account'}
           />
         </div>
-        {/* Rendered outside the account menu so Send Feedback's dialog survives the menu closing. */}
-        {help.dialog}
       </div>
     </AppRailFrame>
   )
