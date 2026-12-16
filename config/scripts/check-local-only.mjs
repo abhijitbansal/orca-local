@@ -6,6 +6,8 @@ import { isDirectInvocation } from './script-entry-detection.mjs'
 
 export const FORBIDDEN_HOSTS = [
   'onorca.dev',
+  '//orca.dev',
+  '.orca.dev',
   'posthog.com',
   'api.github.com',
   'uploads.github.com',
@@ -20,7 +22,21 @@ export const FORBIDDEN_HOSTS = [
   'chatgpt.com/backend-api',
   'api.openai.com',
   'nodejs.org/dist',
-  'storage.googleapis.com',
+  'googleapis.com',
+  'accounts.google.com',
+  'slack.com/api',
+  'api.telegram.org',
+  'open.larksuite.com',
+  'open.feishu.cn',
+  'composio.dev',
+  'api.atlassian.com',
+  'api.githubcopilot.com',
+  'api.groq.com',
+  'api.deepseek.com',
+  'api.kimi.com',
+  'registry.npmjs.org',
+  'npmmirror.com',
+  'raw.githubusercontent.com',
   'google.com/s2/favicons',
   'gstatic.com/faviconV2',
   'icons.duckduckgo.com'
@@ -57,6 +73,16 @@ const SKIPPED_DIRS = new Set([
 // Bind contexts only: '::' alone is a common id separator in this codebase.
 const WILDCARD_BIND =
   /(?:\b(?:host|hostname|bindHost|address)\s*[:=]\s*|\.(?:listen|bind)\([^)]*,\s*)['"](?:0\.0\.0\.0|::)['"]/
+// Hosts can be assembled at runtime, so any new connecting file must be vetted by hand, whatever it names.
+const NETWORK_CALL =
+  /(?<![\w.$#])(?:(?:globalThis|window|self)\.)?fetch\s*\(|\bnet\.(?:fetch|request|connect|createConnection)\s*\(|\bhttps?\.(?:request|get)\s*\(|\btls\.connect\s*\(|(?<![\w.])createConnection\s*\(|\bnew\s+(?:WebSocket|EventSource|XMLHttpRequest)\s*\(|\.listen\s*\(|['"]undici['"]|\/http-client['"]/
+// Loading one of these is reason enough to vet a file; node:http and node:net are common for types
+// and servers, so there only the names that open a connection count.
+const CONNECTING_MODULE = /^(?:node:)?(?:https|http2|tls|dgram)$/
+const CONNECTING_IMPORT =
+  /\bimport\s+(?!type\b)(?:\w+\s*,\s*)?\{[^}]*\b(?:request|get|connect|createConnection)\b[^}]*\}\s*from\s*['"](?:node:)?(?:http|net)['"]/g
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
+const FIXTURE_FILE = /fixtures?\.[cm]?tsx?$/
 const MODULE_SPECIFIER = /(?:from\s*|import\(\s*|require\(\s*)['"]([^'"]+)['"]/g
 // `import type … from 'x'` is erased by TypeScript and loads nothing at runtime. The specifier
 // clause is matched exactly (`* as x`, an identifier, or one brace block) so a multi-line type
@@ -71,6 +97,14 @@ function typeOnlyImportKeys(text) {
     keys.add(`${line}:${match[1]}`)
   }
   return keys
+}
+
+function connectingImportLines(text) {
+  return new Set(
+    [...text.matchAll(CONNECTING_IMPORT)].map(
+      (match) => text.slice(0, match.index).split('\n').length
+    )
+  )
 }
 
 function collect(dir, found) {
@@ -99,6 +133,8 @@ function scanSource(rootDir, file) {
   const violations = []
   const source = readFileSync(file, 'utf8')
   const typeOnly = typeOnlyImportKeys(source)
+  const isFixture = FIXTURE_FILE.test(rel)
+  const connectingImports = connectingImportLines(source)
   source.split('\n').forEach((text, index) => {
     const line = index + 1
     for (const host of FORBIDDEN_HOSTS) {
@@ -113,6 +149,16 @@ function scanSource(rootDir, file) {
       if (isForbiddenModule(specifier)) {
         violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
       }
+      if (!isFixture && CONNECTING_MODULE.test(specifier)) {
+        violations.push({ file: rel, line, rule: 'network-call', match: specifier })
+      }
+    }
+    const call = isFixture || COMMENT_LINE.test(text) ? null : NETWORK_CALL.exec(text)
+    if (call) {
+      violations.push({ file: rel, line, rule: 'network-call', match: call[0] })
+    }
+    if (!isFixture && connectingImports.has(line)) {
+      violations.push({ file: rel, line, rule: 'network-call', match: 'connecting import' })
     }
     const wildcard = WILDCARD_BIND.exec(text)
     if (wildcard) {

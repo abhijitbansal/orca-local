@@ -21,3 +21,68 @@ src/main/network/proxy-settings.ts:forbidden-host
 src/main/ports/local-workspace-port-address.ts:wildcard-bind
 # JWT claim namespace key read from a local Codex auth file, not a request URL.
 src/main/codex-accounts/codex-auth-identity.ts:forbidden-host
+
+# network-call rows: every file that can open a connection, vetted by hand. All but the
+# first group reach only this machine. Add a row only after reading where the address comes from.
+# The documented I1 exceptions: user-initiated speech-model and scrcpy downloads, page traffic of the
+# embedded browser (direct or through the user's proxy), and the Local Network permission prompt.
+src/main/host/electron-speech-services.ts:network-call
+src/main/speech/node-speech-download-request.ts:network-call
+src/main/emulator/android/scrcpy-server-download.ts:network-call
+src/main/browser/browser-network-execution-route.ts:network-call
+src/main/browser/http-connect-tunnel-socket.ts:network-call
+src/wsl-guest/wsl-browser-network-relay.ts:network-call
+src/main/ipc/developer-permissions.ts:network-call
+src/main/speech/speech-model-http-download.ts:network-call
+# Unix socket or named pipe: CLI to runtime, shared Codex server probe, macOS helper, daemon, runtime RPC.
+src/cli/runtime/runtime-listener-probe.ts:network-call
+src/cli/runtime/transport.ts:network-call
+src/main/codex/codex-shared-server-probe.ts:network-call
+src/main/computer/macos-native-provider-socket.ts:network-call
+src/main/daemon/daemon-client-socket-connect.ts:network-call
+src/main/daemon/daemon-endpoint-probe.ts:network-call
+src/main/daemon/daemon-health.ts:network-call
+src/main/daemon/daemon-launch-paths.ts:network-call
+src/main/daemon/daemon-server-lifecycle.ts:network-call
+src/main/runtime/rpc/unix-socket-transport.ts:network-call
+# Loopback hook posts and servers: agent status hooks and the plugins Orca writes for agents.
+src/main/amp/agent-status-plugin-source.ts:network-call
+src/main/antigravity/windows-hook-json-post.ts:network-call
+src/main/opencode/opencode-launch-model-context.ts:network-call
+src/main/opencode/opencode-startup-prompt-source.ts:network-call
+src/main/opencode/status-plugin-post-source.ts:network-call
+src/main/opencode2/status-plugin-tui-source.ts:network-call
+src/main/pi/agent-status-extension-source.ts:network-call
+src/shared/agent-hook-startup.ts:network-call
+# Loopback only: browser debugging proxy, simulator and emulator helpers, the workspace-label proxy and
+# page probe (connectableLoopbackHost), the port-shadow check, and the agent's own sign-in callback.
+src/main/antigravity/antigravity-sign-in-callback.ts:network-call
+src/main/emulator/android/scrcpy-stream-session.ts:network-call
+src/main/emulator/mjpeg-frame-stream.ts:network-call
+src/main/emulator/serve-sim-endpoint-readiness.ts:network-call
+src/main/ports/workspace-port-page-probe.ts:network-call
+src/main/runtime/rpc/shadowed-port-probe.ts:network-call
+src/main/browser/cdp-ws-proxy.ts:network-call
+src/main/emulator/emulator-gesture-sender.ts:network-call
+src/main/emulator/serve-sim-accessibility-tree.ts:network-call
+src/renderer/src/components/emulator-pane/use-emulator-control-stream.ts:network-call
+src/main/localhost-worktree-label-proxy.ts:network-call
+# Page-bound fetches of blob:, data: or bundled assets; the renderer CSP connect-src admits only loopback.
+src/renderer/src/components/editor/markdown-export-extract.ts:network-call
+src/renderer/src/components/native-chat/native-chat-image-copy.ts:network-call
+src/renderer/src/i18n/i18n.ts:network-call
+src/renderer/src/lib/syntax-highlighting/oniguruma.ts:network-call
+# Calls a fetcher passed in as an argument: the icon one always rejects here, the other is a git fetch.
+src/main/runtime/sidebar-inputs/repo-icon-remote-fetch.ts:network-call
+src/shared/git-branch-cleanup-fetch.ts:network-call
+# Electron test probes imported only by tests.
+src/main/browser/browser-route-h3-egress-electron-main.ts:network-call
+src/main/browser/browser-session-ua-cdp-collector.ts:network-call
+src/main/browser/browser-session-ua-wire-probe-server.ts:network-call
+src/main/browser/popup-identity-electron-probe.ts:network-call
+# Strings only: recognising the sign-in link the agent's own CLI prints, its token issuer, and a sign-in page's user agent.
+src/main/antigravity/antigravity-sign-in-callback.ts:forbidden-host:accounts.google.com
+src/main/antigravity/antigravity-sign-in-url.ts:forbidden-host:accounts.google.com
+src/main/antigravity/native-account-test-fixtures.ts:forbidden-host:accounts.google.com
+src/main/antigravity/native-credential-codec.ts:forbidden-host:accounts.google.com
+src/main/browser/browser-google-auth-ua.ts:forbidden-host:accounts.google.com

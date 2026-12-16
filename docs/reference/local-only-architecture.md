@@ -12,11 +12,12 @@ Design and plan: `docs/local-only/2026-10-01-local-only-spec-a-design.md` and
 
 ## Invariants
 
-- **I1, egress.** No Orca code opens a connection to a non-loopback host, with four exceptions:
+- **I1, egress.** No Orca code opens a connection to a non-loopback host, with five exceptions:
   - the user's git CLI against their own remotes (including its own `GIT_SSH_COMMAND` handling, which is git's SSH, not Orca's)
   - the embedded browser pane
   - `shell.openExternal`, which hands off to the OS browser
   - user-initiated speech-model and scrcpy downloads
+  - one zero byte sent to the LAN multicast address `224.0.0.251:5353` when the user requests the macOS Local Network permission, which is what makes macOS show the prompt (`src/main/ipc/developer-permissions.ts`)
 
   Agent CLIs that Orca spawns (claude, codex, ...) talk to their vendors themselves. That traffic is out of scope.
 
@@ -74,7 +75,7 @@ of their own to bind.
 
 ## Remaining egress exceptions
 
-Outside I1's four exceptions, nothing in `src/` should name a cloud host. These
+Outside I1's five exceptions, nothing in `src/` should name a cloud host. These
 are the exceptions as they exist in the tree.
 
 - **Git CLI.** `git fetch`, `push`, `clone` run the user's own git binary against
@@ -163,7 +164,7 @@ Scans non-test sources under `src/`, `package.json`, and every
 
 ## What remains, and why
 
-The reachable network surface is now exactly I1's four exceptions. These are the deliberate remnants:
+The reachable network surface is now exactly I1's five exceptions. These are the deliberate remnants:
 
 - **WSL relay survivors.** WSL is on-machine execution, so its two bundles stay: `src/relay/wsl-agent-hook-relay.ts` and `src/relay/wsl-browser-network-relay.ts`, built by `config/scripts/build-wsl-guest.mjs` into `out/relay/` and shipped as `resources/relay`. Their import closure is the 40 non-test `src/relay` files (`dispatcher*`, `agent-hook-*`, `plugin-overlay*`, `protocol.ts`, `preflight-handler.ts`, `wsl-hook-fs-bridge.ts`, `wsl-install-plugins-handler.ts`, `relay-frame-decoder.ts`, ...). They stay **in place**, not relocated, so upstream merges stay small. Nothing in them opens a socket to another machine. `src/main/ssh` keeps 11 non-test files, for three different reasons:
   - **WSL transport (4).** The Windows-side WSL hook relay manager (`src/main/agent-hooks/wsl-hook-relay-*.ts`) drives the guest relay over `ssh-channel-multiplexer.ts`, which uses `relay-protocol.ts` (frame and JSON-RPC types), `ssh-multiplexer-transport-writer.ts` and `ssh-multiplexer-writer-lane-scheduler.ts`. Re-derive this closure with `pnpm tc` and `pnpm run build:wsl-guest` after touching either bundle entry.

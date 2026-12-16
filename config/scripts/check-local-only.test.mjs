@@ -50,6 +50,72 @@ describe('scanLocalOnly', () => {
     ])
   })
 
+  it.each([
+    'https://app.orca.dev/x',
+    'https://orca.dev',
+    'https://slack.com/api/chat.postMessage',
+    'https://api.telegram.org/bot1/getUpdates',
+    'https://open.larksuite.com/open-apis',
+    'https://backend.composio.dev/api/v3',
+    'https://gmail.googleapis.com/gmail/v1',
+    'https://api.groq.com/openai/v1',
+    'https://registry.npmjs.org/pkg'
+  ])('flags the connector or service host in %s', (url) => {
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/a.ts': `const u = "${url}"\n` }),
+      allowlist: new Set()
+    })
+    expect(v.map(({ rule }) => rule)).toEqual(['forbidden-host'])
+  })
+
+  it.each([
+    'await fetch(url)',
+    'await globalThis.fetch(url)',
+    'net.request({ url })',
+    'https.request(options)',
+    'new WebSocket(url)',
+    'net.createConnection({ host, port })',
+    'tls.connect(443, host)',
+    'server.listen(0)',
+    "import { Agent } from 'undici'",
+    "import { httpFetch } from '../network/http-client'",
+    "import { get } from 'node:https'",
+    "import { type Agent, request as send } from 'http'",
+    "import { connect } from 'node:tls'",
+    "import * as secure from 'node:https'",
+    "import dgram from 'node:dgram'"
+  ])('flags a connection from a file nobody vetted: %s', (code) => {
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/a.ts': `${code}\n` }),
+      allowlist: new Set()
+    })
+    expect(v.map(({ file, line, rule }) => ({ file, line, rule }))).toEqual([
+      { file: 'src/main/a.ts', line: 1, rule: 'network-call' }
+    ])
+  })
+
+  it('accepts a connection from a vetted file', () => {
+    expect(
+      scanLocalOnly({
+        rootDir: base({ 'src/main/a.ts': 'await fetch(url)\n' }),
+        allowlist: new Set(['src/main/a.ts:network-call'])
+      })
+    ).toEqual([])
+  })
+
+  it('does not mistake comments or similarly named functions for connections', () => {
+    expect(
+      scanLocalOnly({
+        rootDir: base({
+          'src/main/a.ts': '// fetch(url)\nrefetch(1)\nstore.fetch(1)\nprefetch()\nrepo.listen\n',
+          'src/main/b.ts':
+            "import { isIP } from 'node:net'\nimport type { IncomingMessage } from 'node:http'\n"
+        }),
+        allowlist: new Set()
+      })
+    ).toEqual([])
+  })
+
   it('flags the OpenAI API hostname in source', () => {
     const v = scanLocalOnly({
       rootDir: base({
@@ -133,7 +199,7 @@ describe('scanLocalOnly', () => {
   it('flags wildcard bind literals', () => {
     const v = scanLocalOnly({
       rootDir: base({ 'src/main/s.ts': "server.listen(0, '0.0.0.0')\n" }),
-      allowlist: new Set()
+      allowlist: new Set(['src/main/s.ts:network-call'])
     })
     expect(v.map((x) => x.rule)).toEqual(['wildcard-bind'])
   })
@@ -186,7 +252,7 @@ describe('scanLocalOnly', () => {
       }),
       allowlist: new Set()
     })
-    expect(v.map((x) => x.match)).toEqual(['nodejs.org/dist', 'storage.googleapis.com'])
+    expect(v.map((x) => x.match)).toEqual(['nodejs.org/dist', 'googleapis.com'])
   })
 
   it('flags value imports of ssh2, its subpaths and ssh2-* packages', () => {
