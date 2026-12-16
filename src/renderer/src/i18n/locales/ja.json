@@ -13539,8 +13539,6 @@
             "reportTitle": "クラッシュを報告",
             "uiErrorTitle": "Orca で回復可能な UI エラーが発生しました",
             "closedTitle": "Orca が予期せず終了しました",
-            "reportDescription": "プライバシーに配慮したクラッシュレポートを送信します。利用可能な場合は、機密情報を除去した最近の診断ログが含まれます。",
-            "uiErrorDescription": "プライバシーに配慮した診断レポートを送信して、失敗した UI の把握にご協力ください。",
             "reportNotesPlaceholder": "任意: 何が起きましたか？",
             "uiErrorNotesPlaceholder": "任意: この UI エラーの前に何をしていましたか？",
             "renderErrorIn": "{{surface}} で React レンダリングエラー",
@@ -18736,7 +18734,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "修正に役立つ、プライバシーに配慮したレポートを送信してください。",
           "closedNotesQuestion": "何をしていましたか?（任意）"
         }
       }
@@ -24609,7 +24606,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "何が起きたのかを把握するため、保存済みのフリーズレポートを送信してください。",
       "notes": "任意: Orca がフリーズする前に何をしていましたか？",
       "summary": "Orca が応答しなくなりました",
       "title": "フリーズを報告"

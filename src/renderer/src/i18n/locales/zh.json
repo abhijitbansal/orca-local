@@ -13539,8 +13539,6 @@
             "reportTitle": "报告崩溃",
             "uiErrorTitle": "Orca 遇到了可恢复的界面错误",
             "closedTitle": "Orca 意外关闭",
-            "reportDescription": "发送一份保护隐私的崩溃报告。如有可用，会附上最近经过脱敏的诊断日志",
-            "uiErrorDescription": "发送一份保护隐私的诊断报告，帮助我们了解出错的界面部分",
             "reportNotesPlaceholder": "可选：发生了什么？",
             "uiErrorNotesPlaceholder": "可选：出现此界面错误前你在做什么？",
             "renderErrorIn": "{{surface}} 中的 React 渲染错误",
@@ -18767,7 +18765,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "发送保护隐私的报告，帮助我们修复问题",
           "closedNotesQuestion": "你当时在做什么？（可选）"
         }
       }
@@ -24609,7 +24606,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "发送已保存的卡死报告，帮助我们了解发生了什么",
       "notes": "可选：Orca 卡死前你在做什么？",
       "summary": "Orca 停止响应",
       "title": "报告卡死"

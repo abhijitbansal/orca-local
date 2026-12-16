@@ -14535,8 +14535,6 @@
             "reportTitle": "Çökme bildir",
             "uiErrorTitle": "Orca'da kurtarılabilir bir arayüz hatası oluştu",
             "closedTitle": "Orca beklenmedik şekilde kapandı",
-            "reportDescription": "Gizliliğinizi koruyan bir çökme raporu gönderin. Varsa hassas bilgileri gizlenmiş son tanılama günlükleri de eklenir.",
-            "uiErrorDescription": "Hata veren arayüz bölümünü anlamamıza yardımcı olmak için gizliliğinizi koruyan bir tanılama raporu gönderin.",
             "reportNotesPlaceholder": "İsteğe bağlı: ne oldu?",
             "uiErrorNotesPlaceholder": "İsteğe bağlı: bu arayüz hatasından önce ne yapıyordunuz?",
             "renderError": "React render hatası",
@@ -19655,7 +19653,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Bunu düzeltebilmemiz için gizliliği koruyan bir rapor gönderin.",
           "closedNotesQuestion": "Ne yapıyordunuz? (isteğe bağlı)"
         }
       }
@@ -24769,7 +24766,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "Ne olduğunu anlamamıza yardımcı olmak için kaydedilen donma raporunu gönderin.",
       "notes": "İsteğe bağlı: Orca donmadan önce ne yapıyordunuz?",
       "summary": "Orca yanıt vermeyi durdurdu",
       "title": "Donma bildir"

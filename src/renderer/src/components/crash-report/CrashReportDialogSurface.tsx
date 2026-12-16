@@ -79,7 +79,7 @@ export function CrashReportDialogSurface({
       <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{getDialogTitle(report, t)}</DialogTitle>
-          <DialogDescription>{getDialogDescription(report, t)}</DialogDescription>
+          <DialogDescription>{getDialogDescription(t)}</DialogDescription>
         </DialogHeader>
 
         {report ? null : (

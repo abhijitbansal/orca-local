@@ -14532,8 +14532,6 @@
             "reportTitle": "Absturz melden",
             "uiErrorTitle": "In Orca ist ein behebbarer Fehler der Benutzeroberfläche aufgetreten",
             "closedTitle": "Orca wurde unerwartet geschlossen",
-            "reportDescription": "Datenschutzfreundlichen Absturzbericht senden. Aktuelle bereinigte Diagnoseprotokolle werden beigefügt, sofern verfügbar.",
-            "uiErrorDescription": "Datenschutzfreundlichen Diagnosebericht senden, um den Fehler im betroffenen Bereich der Benutzeroberfläche besser zu verstehen.",
             "reportNotesPlaceholder": "Optional: Was ist passiert?",
             "uiErrorNotesPlaceholder": "Optional: Welche Aktionen wurden vor diesem Fehler in der Benutzeroberfläche ausgeführt?",
             "renderError": "React-Renderfehler",
@@ -19714,7 +19712,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Sende einen datenschutzfreundlichen Bericht, damit wir das beheben können.",
           "closedNotesQuestion": "Was hast du gerade gemacht? (optional)"
         }
       }
@@ -24606,7 +24603,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "Sende den gespeicherten Freeze-Bericht, damit wir verstehen, was passiert ist.",
       "notes": "Optional: Was hast du gemacht, bevor Orca eingefroren ist?",
       "summary": "Orca reagiert nicht mehr",
       "title": "Einfrieren melden"

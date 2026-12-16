@@ -14363,8 +14363,6 @@
             "reportTitle": "Signaler un plantage",
             "uiErrorTitle": "Orca a rencontré une erreur d'interface récupérable",
             "closedTitle": "Orca s'est fermé de manière inattendue",
-            "reportDescription": "Envoyez un rapport de plantage respectueux de la vie privée. Les journaux de diagnostic récents, expurgés, sont inclus lorsqu'ils sont disponibles.",
-            "uiErrorDescription": "Envoyez un rapport de diagnostic respectueux de la vie privée pour nous aider à comprendre la partie de l'interface qui a échoué.",
             "reportNotesPlaceholder": "Facultatif : que s'est-il passé ?",
             "uiErrorNotesPlaceholder": "Facultatif : que faisiez-vous avant cette erreur d'interface ?",
             "renderError": "Erreur de rendu React",
@@ -19706,7 +19704,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Envoyez un rapport respectueux de la confidentialité pour que nous puissions corriger le problème.",
           "closedNotesQuestion": "Que faisiez-vous ? (facultatif)"
         }
       }
@@ -25116,7 +25113,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "Envoyez le rapport de blocage enregistré pour nous aider à comprendre ce qui s'est passé.",
       "notes": "Facultatif : que faisiez-vous avant qu'Orca se fige ?",
       "summary": "Orca a cessé de répondre",
       "title": "Signaler un blocage"

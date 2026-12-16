@@ -42,31 +42,11 @@ export function getDialogTitle(report: CrashReportRecord | null, t: Translate = 
       )
 }
 
-export function getDialogDescription(
-  report: CrashReportRecord | null,
-  t: Translate = translate
-): string {
-  if (report?.reason === 'main-thread-hang') {
-    return t(
-      'crashReport.freeze.description',
-      'Send the saved freeze report to help us understand what happened.'
-    )
-  }
-  if (!report) {
-    return t(
-      'auto.components.crash.report.CrashReportDialogSurface.reportDescription',
-      'Send a privacy-safe crash report. Recent redacted diagnostic logs are included when available.'
-    )
-  }
-  return report && isReactErrorBoundaryReport(report)
-    ? t(
-        'auto.components.crash.report.CrashReportDialogSurface.uiErrorDescription',
-        'Send a privacy-safe diagnostic report to help us understand the failed UI surface.'
-      )
-    : t(
-        'components.crash.report.CrashReportDialogSurface.closedSummary',
-        'Send a privacy-safe report so we can fix it.'
-      )
+export function getDialogDescription(t: Translate = translate): string {
+  return t(
+    'crashReport.copyOnlyDescriptionLocal',
+    'Nothing is sent from this app. Copy the details if you want to report the problem.'
+  )
 }
 
 export function getNotesPlaceholder(

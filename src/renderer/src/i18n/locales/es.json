@@ -13761,8 +13761,6 @@
             "reportTitle": "Informar de un fallo",
             "uiErrorTitle": "Orca encontró un error de interfaz recuperable",
             "closedTitle": "Orca se cerró inesperadamente",
-            "reportDescription": "Envía un informe de fallo que protege tu privacidad. Cuando están disponibles, se incluyen registros de diagnóstico recientes sin datos sensibles.",
-            "uiErrorDescription": "Envía un informe de diagnóstico que protege tu privacidad para ayudarnos a entender la parte de la interfaz que falló.",
             "reportNotesPlaceholder": "Opcional: ¿qué pasó?",
             "uiErrorNotesPlaceholder": "Opcional: ¿qué estabas haciendo antes de este error de interfaz?",
             "renderError": "Error de renderizado de React",
@@ -19104,7 +19102,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Envía un informe que respeta tu privacidad para que podamos solucionarlo.",
           "closedNotesQuestion": "¿Qué estabas haciendo? (opcional)"
         }
       }
@@ -25116,7 +25113,6 @@
   },
   "crashReport": {
     "freeze": {
-      "description": "Envía el informe de bloqueo guardado para ayudarnos a entender qué pasó.",
       "notes": "Opcional: ¿qué estabas haciendo antes de que Orca se bloqueara?",
       "summary": "Orca dejó de responder",
       "title": "Informar de un bloqueo"

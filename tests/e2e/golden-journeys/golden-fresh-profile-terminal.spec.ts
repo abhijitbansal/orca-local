@@ -120,7 +120,8 @@ async function assertBoundaryRetryGuard(page: Page): Promise<void> {
     .getByRole('alert', { includeHidden: true })
     .filter({ hasText: 'Onboarding hit an error.' })
   await expect(boundary).toBeVisible()
-  await page.getByRole('button', { name: 'Don’t send', exact: true }).click()
+  const crashDialog = page.getByRole('dialog', { name: 'Orca hit a recoverable UI error' })
+  await crashDialog.getByRole('button', { name: 'Close', exact: true }).first().click()
   await page.evaluate(() => window.__store!.setState({ settings: null }))
   await boundary.getByRole('button', { name: 'Retry', exact: true }).click()
 

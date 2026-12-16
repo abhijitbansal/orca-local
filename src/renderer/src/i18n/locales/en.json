@@ -14593,8 +14593,6 @@
             "reportTitle": "Report a crash",
             "uiErrorTitle": "Orca hit a recoverable UI error",
             "closedTitle": "Orca closed unexpectedly",
-            "reportDescription": "Send a privacy-safe crash report. Recent redacted diagnostic logs are included when available.",
-            "uiErrorDescription": "Send a privacy-safe diagnostic report to help us understand the failed UI surface.",
             "reportNotesPlaceholder": "Optional: what happened?",
             "uiErrorNotesPlaceholder": "Optional: what were you doing before this UI error?",
             "renderError": "React render error",
@@ -19816,7 +19814,6 @@
     "crash": {
       "report": {
         "CrashReportDialogSurface": {
-          "closedSummary": "Send a privacy-safe report so we can fix it.",
           "closedNotesQuestion": "What were you doing? (optional)"
         }
       }
@@ -24707,8 +24704,8 @@
     "message": "Orca was updated on this computer while it was running."
   },
   "crashReport": {
+    "copyOnlyDescriptionLocal": "Nothing is sent from this app. Copy the details if you want to report the problem.",
     "freeze": {
-      "description": "Send the saved freeze report to help us understand what happened.",
       "notes": "Optional: what were you doing before Orca froze?",
       "summary": "Orca stopped responding",
       "title": "Report a freeze"
