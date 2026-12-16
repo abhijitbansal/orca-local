@@ -114,7 +114,7 @@ export function CursorAccountsSection(): React.JSX.Element {
       }
       description={t(
         'auto.components.settings.CursorAccountsSection.subtitle',
-        'Shows your monthly Cursor plan usage from the sign-in already on this computer. Orca only reads it — it never changes your Cursor login.'
+        'Shows your Cursor plan usage from the sign-in already on this computer. Orca only reads it — it never changes your Cursor login.'
       )}
       action={
         <a
@@ -188,10 +188,7 @@ export function CursorAccountsSection(): React.JSX.Element {
 
       {pools.length > 0 || monthly ? (
         <SearchableSetting
-          title={t(
-            'auto.components.settings.CursorAccountsSection.usageTitle',
-            'Monthly plan usage'
-          )}
+          title={t('auto.components.settings.CursorAccountsSection.usageTitle', 'Plan usage')}
           description={t(
             'auto.components.settings.CursorAccountsSection.usageDescription',
             'Cursor bills two pools that reset with your billing cycle, plus on-demand spend once they run out.'

@@ -36,7 +36,7 @@ export function BotsSettingsPane({
     <SettingsSwitchRow
       label={t('settings.bots.enable', 'Enable bots')}
       description={t(
-        'settings.bots.enableDescription',
+        'settings.bots.enableDescriptionLocal',
         'Shows bots on this computer and lets them run automations. Turning this off hides them; their folders, memory and chats stay where they are.'
       )}
       checked={enabled}
@@ -64,7 +64,7 @@ export function BotsSettingsPane({
           <SettingsSwitchRow
             label={t('settings.bots.queueFollowUps', 'Queue follow-ups while a bot works')}
             description={t(
-              'settings.bots.queueFollowUpsDescription',
+              'settings.bots.queueFollowUpsDescriptionLocal',
               'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step.'
             )}
             checked={botQueueFollowUps(settings)}

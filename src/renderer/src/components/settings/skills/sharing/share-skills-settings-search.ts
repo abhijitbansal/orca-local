@@ -4,7 +4,7 @@ import { translateSearchKeyword } from '../../search/settings-search-keywords'
 
 export const getShareSkillsSettingsSearchEntries = createLocalizedCatalog(() => [
   {
-    title: translate('auto.components.settings.shareSkills.showButton', 'Show Skills Button'),
+    title: translate('auto.components.settings.shareSkills.showButton', 'Show Skills button'),
     description: translate(
       'auto.components.settings.shareSkills.showButtonDescription',
       'Show the Skills shortcut in the sidebar.'

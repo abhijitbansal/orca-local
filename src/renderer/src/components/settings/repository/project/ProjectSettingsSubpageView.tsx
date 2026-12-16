@@ -213,7 +213,7 @@ export function ProjectSettingsSubpageView(
     case 'source-control':
       content = !isFolder ? (
         <>
-          <SettingsGroup title={t('settings.project.hub.sourceControl', 'Source Control')}>
+          <SettingsGroup title={t('settings.project.hub.sourceControlLocal', 'Source Control')}>
             <RepositoryForkSyncSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
           </SettingsGroup>
           <RepositorySourceControlAiSection

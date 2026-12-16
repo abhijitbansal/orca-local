@@ -263,7 +263,7 @@ export function BrowserExtensionsSection({
       {enabled && active && result.extensions.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {t(
-            'settings.browser.extensions.empty',
+            'settings.browser.extensions.emptyLocal',
             'No extensions installed. Use Load unpacked to add one from a folder.'
           )}
         </p>

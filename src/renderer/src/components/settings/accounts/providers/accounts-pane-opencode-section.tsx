@@ -42,7 +42,7 @@ export function renderOpenCodeAccountsSection(
           'auto.components.settings.AccountsPane.opencodeGo.apiKey.description',
           'Optional override. Orca otherwise uses the key OpenCode saved when you ran /connect, then OPENCODE_API_KEY.'
         )}
-        keywords={['opencode', 'go', 'api', 'key', 'connect', 'rate limit', 'status bar']}
+        keywords={getAccountsOpencodeSearchEntries()[0]?.keywords ?? []}
         className="space-y-2"
       >
         <Label>

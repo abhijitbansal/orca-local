@@ -116,7 +116,7 @@ test('Korean bootstrap guards reviewed keys without contaminating the English ca
         { key: 'one', en: '<term>{{x}} {{y}} {{x}}</term>', ko: '<term>{{y}} {{x}} {{x}}</term>' },
         { key: 'two', en: 'Orca', ko: '가짜' },
         { key: 'auto.lib.agent.catalog.example', en: 'Example agent', ko: '가짜' },
-        { key: 'auto.components.status.bar.StatusBar.6d1042aa6f', en: 'test pin', ko: '가짜' }
+        { key: 'auto.App.03a14f6b5b', en: 'test pin', ko: '가짜' }
       ])
     )
     writeFileSync(
@@ -126,7 +126,7 @@ test('Korean bootstrap guards reviewed keys without contaminating the English ca
         two: 'Orca',
         auto: {
           lib: { agent: { catalog: { example: 'Example agent' } } },
-          components: { status: { bar: { StatusBar: { '6d1042aa6f': 'test pin' } } } }
+          App: { '03a14f6b5b': 'test pin' }
         }
       })
     )
@@ -137,7 +137,7 @@ test('Korean bootstrap guards reviewed keys without contaminating the English ca
     expect(pinned.one).toBe('<term>{{y}} {{x}} {{x}}</term>')
     expect(pinned.two).toBe('Orca')
     expect(pinned.auto.lib.agent.catalog.example).toBe('Example agent')
-    expect(pinned.auto.components.status.bar.StatusBar['6d1042aa6f']).toContain('사용량 구간')
+    expect(pinned.auto.App['03a14f6b5b']).toContain('다른 Orca 화면')
     writeFileSync(table, 'invalid JSON')
     writeFileSync(source, JSON.stringify({ ordinary: 'plain source' }))
     writeFileSync(
