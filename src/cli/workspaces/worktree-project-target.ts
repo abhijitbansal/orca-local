@@ -59,12 +59,9 @@ function selectSetupOnHost(
     `Ambiguous ${selectorLabel}: it is set up on ${hostIds.size} hosts. Pass --host to choose one.`,
     {
       knownProjectHostSetups: candidates.map(summarizeSetup),
-      nextSteps: [
-        ...candidates.map(
-          (candidate) => `Use --host ${setupHostId(candidate)} for ${candidate.path}.`
-        ),
-        'Run `orca host list` to see every machine you can target and the flag for each.'
-      ]
+      nextSteps: candidates.map(
+        (candidate) => `Use --host ${setupHostId(candidate)} for ${candidate.path}.`
+      )
     }
   )
 }
