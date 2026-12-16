@@ -12,7 +12,8 @@ export class ExportTimeoutError extends Error {
 
 const EXPORT_TIMEOUT_MS = 60_000
 
-// Printing captures the current paint; wait for remote images and image-backed diagrams to load.
+// Printing captures the current paint; wait for images and image-backed diagrams to load. An image
+// the document's CSP blocks (every remote one) fires `error`, so it never holds the export.
 const WAIT_FOR_IMAGES_SCRIPT = `
 new Promise((resolve) => {
   const imgs = Array.from(document.images || [])

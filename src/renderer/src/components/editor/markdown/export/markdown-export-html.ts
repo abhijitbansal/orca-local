@@ -17,12 +17,13 @@ function escapeHtml(value: string): string {
 /** Build a standalone printToPDF document with inline CSS so temp-file loading is independent of the working directory. */
 export function buildMarkdownExportHtml(args: BuildMarkdownExportHtmlArgs): string {
   const title = escapeHtml(args.title || 'Untitled')
-  // The export window enables JavaScript; CSP must block scripts leaked from untrusted Markdown while allowing document styles, images and fonts.
+  // The export window enables JavaScript; CSP must block scripts leaked from untrusted Markdown while allowing document styles, local images and fonts.
+  // No http: or https: source: a remote image would be requested by the export, as a tracking pixel in a cloned README would.
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http: file:; style-src 'unsafe-inline'; font-src data: https:;" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: file:; style-src 'unsafe-inline'; font-src data:;" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${title}</title>
 <style>${EXPORT_CSS}</style>
