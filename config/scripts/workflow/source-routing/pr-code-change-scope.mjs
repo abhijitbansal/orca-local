@@ -26,7 +26,10 @@ const DOCS_ONLY_PREFIXES = ['docs/', '.github/ISSUE_TEMPLATE/']
 export const PR_CHECK_JOBS = [
   'static_analysis',
   'typecheck',
+  'git_compatibility',
+  'codex_index_heal_contract',
   'xterm_patch_sync',
+  'shell_contracts',
   'test',
   'package',
   'package_windows',
@@ -45,6 +48,47 @@ const GLOBAL_FORCE_PREFIXES = [
 ]
 
 const GLOBAL_FORCE_FILES = new Set(['package.json', 'pnpm-lock.yaml'])
+
+const GIT_COMPAT_PREFIXES = [
+  '.github/actions/prepare-git-compatibility/',
+  'src/shared/git/',
+  'src/shared/file-search/text-search',
+  'src/shared/worktree/base-refs/local-base-branch-fast-forward',
+  'src/shared/worktree/hosted-review/review-head-tracking-ref',
+  'src/main/git/'
+]
+
+// Why narrow: the contract pins Codex's read-repair, so it runs when the heal that
+// depends on it, its app-server transport, or the contract itself changes. The same
+// job pins --no-daemon for Orca's codex shell wrapper and the project-trust key.
+const CODEX_INDEX_HEAL_CONTRACT_PREFIXES = [
+  'src/main/agent-launch/trust/',
+  'src/main/codex/trust/',
+  'src/main/codex/history/',
+  'src/main/codex/app-server/',
+  'src/main/codex-cli/',
+  'src/main/pty/shell-startup/codex-no-daemon-binary-contract',
+  'src/main/pty/shell-startup/codex-shell-launch-preflight',
+  'src/main/sqlite/sync-database',
+  'src/shared/shell/launch/agents/codex-shell-function',
+  'src/shared/shell/launch/windows-batch-spawn',
+  'src/shared/shell/command-resolution/node-cli-command-resolution'
+]
+
+const SHELL_PREFIXES = [
+  'src/main/daemon/shell-readiness/',
+  'src/main/daemon/pty-subprocess/node-pty-fd-leak',
+  'src/main/providers/local-pty/',
+  'src/main/providers/__tests__/shell-ready-framework-example',
+  'src/main/pty/',
+  'src/main/runtime/structured-session-',
+  'src/shared/shell/',
+  'src/shared/terminal/pty/ingress/',
+  'src/shared/agent-launch/startup/startup-shell-portability',
+  'config/patches/node-pty@',
+  'config/scripts/native-build/node-addons/ensure-native-runtime',
+  'config/scripts/native-build/node-addons/node-pty-job-ownership'
+]
 
 const NATIVE_CACHE_FILES = new Set([
   'package.json',
@@ -141,9 +185,6 @@ function readFormatIgnoredPrefixes() {
 
 const FORMAT_IGNORED_PREFIXES = readFormatIgnoredPrefixes()
 
-// Anything under these roots cannot be a desktop change, so a diff of only them skips the desktop jobs.
-const DESKTOP_IRRELEVANT_PREFIXES = ['mobile/', 'cloud/']
-
 export function isDocsOnlyPath(file) {
   return (
     DOCS_ONLY_FILES.has(file) ||
@@ -157,11 +198,7 @@ export function shouldRunPrChecks(changedFiles) {
   if (changedFiles.length === 0) {
     return true
   }
-  return changedFiles.some((file) => !isDocsOnlyPath(file) && !isDesktopIrrelevantPath(file))
-}
-
-function isDesktopIrrelevantPath(file) {
-  return DESKTOP_IRRELEVANT_PREFIXES.some((prefix) => file.startsWith(prefix))
+  return changedFiles.some((file) => !isDocsOnlyPath(file))
 }
 
 export const DAEMON_INIT_TEST_SUPPORT =
@@ -213,6 +250,13 @@ export function classifyPrJobs(
 
 function jobDetector(job) {
   switch (job) {
+    case 'git_compatibility':
+      return (files) => files.some((file) => matchesPrefix(file, GIT_COMPAT_PREFIXES))
+    case 'codex_index_heal_contract':
+      return (files) =>
+        files.some((file) => matchesPrefix(file, CODEX_INDEX_HEAL_CONTRACT_PREFIXES))
+    case 'shell_contracts':
+      return (files) => files.some((file) => matchesPrefix(file, SHELL_PREFIXES))
     case 'xterm_patch_sync':
       return (files) => files.some((file) => matchesPrefix(file, XTERM_PREFIXES))
     case 'package':
