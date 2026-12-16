@@ -137,8 +137,10 @@ export function useAccountOwnerUsage(
 ): OwnerUsageRateLimits {
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
-  const unavailable = owner === null
-  const ownerId = owner ? runtimeTargetEnvironmentId(owner.target) : null
+  const wslDistro = owner?.wslHostDistro ?? null
+  // Why: a WSL distro's accounts cannot be read here, and this device's usage is not theirs.
+  const unavailable = owner === null || wslDistro !== null
+  const ownerId = owner && !wslDistro ? runtimeTargetEnvironmentId(owner.target) : null
   const ownerName = useAppStoreKey(
     'runtimeEnvironments',
     (runtimeEnvironments) =>
@@ -186,11 +188,12 @@ export function useAccountOwnerUsage(
             label:
               hostLabel ||
               ownerName?.trim() ||
+              (wslDistro ? `WSL ${wslDistro}` : null) ||
               t('auto.components.status.bar.StatusBar.remoteServerLabel', 'Remote server')
           }
         : null,
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
-    [ownerId, ownerName, hostLabel, unavailable, languageRevision, t]
+    [ownerId, ownerName, hostLabel, unavailable, wslDistro, languageRevision, t]
   )
   const ownerState = useMemo<OwnerUsageState>(() => {
     if (!remoteOwner) {

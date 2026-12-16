@@ -199,4 +199,36 @@ describe('useOwnerUsageRateLimits', () => {
     expect(mocks.callRuntimeRpc).not.toHaveBeenCalled()
     expect(mocks.watchers).toEqual([])
   })
+
+  it('never leaks a paired snapshot into a WSL chat and restores it on return', () => {
+    mocks.owner = { kind: 'environment', environmentId: 'mini-d' }
+    const { result, rerender } = renderHook(() => useOwnerUsageRateLimits(local))
+    const paired = mocks.watchers[0]
+    act(() =>
+      paired.handlers.onSnapshot(
+        snapshot(createEmptyRateLimitState({ claude: provider('claude', 90) }))
+      )
+    )
+    mocks.owner = { kind: 'local' }
+    mocks.distro = 'Ubuntu'
+    rerender()
+    expect(paired.closed).toBe(true)
+    expect(result.current.rateLimits.claude?.session).toBeNull()
+    act(() =>
+      paired.handlers.onSnapshot(
+        snapshot(createEmptyRateLimitState({ claude: provider('claude', 99) }))
+      )
+    )
+    expect(result.current.rateLimits.claude?.session).toBeNull()
+    mocks.distro = null
+    mocks.owner = { kind: 'environment', environmentId: 'mini-d' }
+    rerender()
+    expect(result.current.rateLimits.claude?.session?.usedPercent).toBe(90)
+    act(() =>
+      mocks.watchers[1].handlers.onSnapshot(
+        snapshot(createEmptyRateLimitState({ claude: provider('claude', 20) }))
+      )
+    )
+    expect(result.current.rateLimits.claude?.session?.usedPercent).toBe(20)
+  })
 })
