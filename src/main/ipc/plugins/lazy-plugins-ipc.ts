@@ -159,8 +159,8 @@ export function registerLazyPluginHandlers(options: LazyPluginHandlersOptions): 
     }
     const settings = store.getSettings()
     return (
-      (settings.pluginSystemEnabled !== true && !Array.isArray(settings.devPluginPaths)) ||
-      settings.devPluginPaths.length === 0
+      settings.pluginSystemEnabled !== true &&
+      (!Array.isArray(settings.devPluginPaths) || settings.devPluginPaths.length === 0)
     )
   }
 
