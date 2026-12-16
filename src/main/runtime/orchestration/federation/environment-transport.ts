@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto'
-import type {
-  RuntimeRequestGuard,
-  RuntimeRequestPreparation
-} from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type { RuntimeRequestPreparation } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
 // Local-only: names kept for upstream's callers. No transport exists, so no worker server is ever reached.
 
@@ -18,7 +15,6 @@ export type OrchestrationWorkerServer = {
 /** Accepted and ignored: every worker-server call is refused before any of these are read. */
 export type OrchestrationEnvironmentCallOptions = {
   prepareRequest?: RuntimeRequestPreparation
-  prepareGuard?: RuntimeRequestGuard
   contractVerified?: boolean
   expectedEnvironmentPairingRevision?: number
   observeOnly?: true
