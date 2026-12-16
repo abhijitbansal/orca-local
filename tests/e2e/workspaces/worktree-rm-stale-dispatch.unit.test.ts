@@ -72,7 +72,7 @@ async function setupFixture() {
   runtime.setOrchestrationDb(db)
 
   const rpc = new RpcDispatcher({ runtime, methods: WORKTREE_METHODS })
-  const client = new RuntimeClient(testState.dir, undefined, null, 'test-host', 'orca')
+  const client = new RuntimeClient(testState.dir, undefined, null, null, 'orca')
   vi.spyOn(client, 'call').mockImplementation(async (method, params, options) => {
     const status = runtime.getStatus()
     if (method === 'status.get') {

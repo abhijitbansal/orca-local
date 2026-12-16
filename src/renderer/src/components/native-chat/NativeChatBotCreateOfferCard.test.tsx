@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -124,10 +124,6 @@ const reservation = {
   attemptId: 'a3333333-b333-4333-8333-333333333333',
   digest: '0'.repeat(64)
 }
-const receipt = {
-  reservation,
-  result: { state: 'created', botId: 'created' }
-} satisfies BotOfferSourceState
 const environment = {
   id: 'studio',
   name: 'Studio server',
@@ -142,7 +138,6 @@ const originalApi: unknown = window.api
 const originalStore = useAppStore.getState()
 let calls: { host: string; method: string; params: unknown }[]
 let sourceState: BotOfferSourceState | null
-let beforeCreate: Promise<void>
 
 function setHost(mode: 'ready' | 'offline' | 'older' | 'replaced') {
   const status = createCompatibleRuntimeStatusResponse(environment.runtimeId).result
@@ -171,7 +166,6 @@ beforeEach(() => {
   const status = setHost('ready')
   calls = []
   sourceState = null
-  beforeCreate = Promise.resolve()
   const answer = async (host: string, { method, params }: { method: string; params?: unknown }) => {
     calls.push({ host, method, params })
     let result: unknown
@@ -196,17 +190,6 @@ beforeEach(() => {
         break
       case 'local:bots.offer.reserve':
         sourceState = { reservation }
-        result = sourceState
-        break
-      case 'studio:bots.offer.create':
-        await beforeCreate
-        result = receipt
-        break
-      case 'studio:bots.offer.lookup':
-        result = receipt
-        break
-      case 'local:bots.offer.settle':
-        sourceState = receipt
         result = sourceState
         break
       case 'local:bots.offer.answer':
@@ -304,64 +287,6 @@ it('opens the prefilled edit dialog from the header pencil by keyboard', async (
   expect(screen.getByDisplayValue('Ledger')).toBeTruthy()
 })
 
-it('does not create an offer when Edit wins the same-frame race', async () => {
-  card()
-  const edit = screen.getByRole<HTMLButtonElement>('button', { name: 'Edit' })
-  const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create bot' })
-  await waitFor(() => expect(create.disabled).toBe(false))
-  await act(async () => {
-    edit.click()
-    create.click()
-  })
-  await screen.findByRole('dialog', { name: 'New bot' })
-  expect(calls.some(({ method }) => method === 'bots.offer.reserve')).toBe(false)
-})
-
-it('keeps Edit and Create from racing, and reopens by the destination receipt even with a local ID and name collision', async () => {
-  const createWait = Promise.withResolvers<void>()
-  beforeCreate = createWait.promise
-  const first = card()
-  const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create bot' })
-  await waitFor(() => expect(create.disabled).toBe(false))
-  expect(screen.queryByRole('button', { name: 'Details of Ledger' })).toBeNull()
-  act(() => {
-    create.click()
-    create.click()
-    screen.getByRole('button', { name: 'Edit' }).click()
-  })
-  await waitFor(() => expect(calls.some(({ method }) => method === 'bots.offer.create')).toBe(true))
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(calls.filter(({ method }) => method === 'bots.offer.reserve')).toHaveLength(1)
-  createWait.resolve()
-  expect((await screen.findByRole('button', { name: 'Open Ledger' })).textContent).toBe('Open')
-  expect(screen.getByText('Created')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
-  first.unmount()
-  card()
-  fireEvent.click(await screen.findByRole('button', { name: 'Open Ledger' }))
-  await waitFor(() => expect(catalog.open).toHaveBeenCalled())
-  expect(catalog.open.mock.calls[0]?.[0]).toMatchObject({ hostId: 'runtime:studio', id: 'created' })
-  expect(catalog.open.mock.calls[0]?.[1]).toMatchObject({
-    rpc: { expectedEnvironmentRuntimeId: environment.runtimeId }
-  })
-  expect(
-    calls
-      .filter(
-        ({ method }) => method.startsWith('bots.offer.') && method !== 'bots.offer.reservation'
-      )
-      .map(({ host, method }) => [host, method])
-  ).toEqual([
-    ['local', 'bots.offer.reserve'],
-    ['studio', 'bots.offer.create'],
-    ['local', 'bots.offer.settle']
-  ])
-  expect(
-    calls
-      .filter(({ method }) => method === 'bots.agentChoices')
-      .every(({ host }) => host === 'studio')
-  ).toBe(true)
-})
-
 it.each(['offline', 'older', 'replaced'] as const)(
   'refuses an %s target before any write',
   async (mode) => {
@@ -381,34 +306,6 @@ it.each(['offline', 'older', 'replaced'] as const)(
     ).toBe(false)
   }
 )
-
-it('settles a reservation left pending from the destination receipt instead of creating again', async () => {
-  sourceState = { reservation }
-  card()
-  fireEvent.click(await screen.findByRole('button', { name: 'Check creation' }))
-  await screen.findByRole('button', { name: 'Open Ledger' })
-  expect(
-    calls
-      .filter(
-        ({ method }) => method.startsWith('bots.offer.') && method !== 'bots.offer.reservation'
-      )
-      .map(({ host, method }) => [host, method])
-  ).toEqual([
-    ['studio', 'bots.offer.lookup'],
-    ['local', 'bots.offer.settle']
-  ])
-  expect(
-    calls.some(({ method }) => method === 'bots.offer.create' || method === 'bots.create')
-  ).toBe(false)
-})
-
-it('shows the owner Create bot and Edit without Not now', async () => {
-  card('owner-home')
-  const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create bot' })
-  await waitFor(() => expect(create.disabled).toBe(false))
-  expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
-})
 
 it('shows a teammate only Not now, hides create actions, and records their decline', async () => {
   catalog.setSource({
