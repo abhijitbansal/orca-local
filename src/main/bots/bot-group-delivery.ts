@@ -26,9 +26,7 @@ import { reserveGroupTurns } from './bot-group-turn-reservation'
 import { groupOperationTurn, isGroupTurnStopped } from './bot-group-stopped-turn'
 import { botGroupTurnBody } from './bot-group-turn-body'
 import { sendGroupTurnInMode } from './bot-group-follow-up-delivery'
-import { deliverRemoteAsks } from './bot-group-remote'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
-import { remoteAsksFor } from './bot-group-remote-question'
 import { presentBotGroupPageMessage } from './bot-group-turn-rows'
 
 export type SendBotGroupMessageOptions = {
@@ -41,8 +39,6 @@ export async function sendBotGroupMessage(
   input: z.infer<typeof BotGroupSend>,
   options: SendBotGroupMessageOptions = {}
 ): Promise<BotGroupMessage> {
-  // The remote questions of a post stored by this call; a replayed send dispatches none.
-  let remoteBodies: Map<string, string> | null = null
   const message = await runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
     const existing = groups.store.message(input.messageId)
     if (existing) {
@@ -86,20 +82,12 @@ export async function sendBotGroupMessage(
       input.text,
       requestedImages
     )
-    const { turns, contexts, history, completed } = await reserveGroupTurns(
+    const { turns, contexts } = await reserveGroupTurns(
       groups,
       group,
       input.threadId,
       bots,
       audience
-    )
-    const remote = remoteAsksFor(
-      group,
-      audience,
-      history,
-      completed,
-      { id: input.messageId, text: input.text, images },
-      groups.store.get(group.id).name
     )
     const stored = groups.store.append(
       {
@@ -111,8 +99,7 @@ export async function sendBotGroupMessage(
         ...(input.followUps ? { followUps: input.followUps } : {}),
         ...(images.length > 0 ? { images } : {}),
         createdAt: Date.now(),
-        turns,
-        ...(remote ? { remoteAsks: remote.asks } : {})
+        turns
       },
       contexts
     )
@@ -124,11 +111,8 @@ export async function sendBotGroupMessage(
     if (input.threadId) {
       titleThread(groups, input.threadId, stored)
     }
-    remoteBodies = remote?.bodies ?? null
     return stored
   })
-  // Marks its asks in flight before any reader can see the post.
-  void deliverRemoteAsks(groups, message, remoteBodies)
   groups.changed(message.groupId)
   for (const turn of message.turns) {
     void deliverTurn(groups, message, turn)

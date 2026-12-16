@@ -21,7 +21,7 @@ import { readSessionParties } from '../runtime/orchestration/addressing/session-
 import { createCanonicalOrcaSessionResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import type { BotConversationActsForSources } from './bot-conversation-acts-for'
 import type { AgentWorkerWorkspace } from '../runtime/workspaces/process-listing/agent-workspace-set'
-import { isWorkOf, readWorkPeople, type WorkPerson } from './team-share/work-person'
+import { isWorkOf, readWorkPeople, type WorkPerson } from './bot-work-person'
 
 /** Who reads, and what tells whose each piece of work is. Without it every chat is the reader's. */
 export type BotOwnWorkReader = {
@@ -82,7 +82,7 @@ export async function readBotOwnWork(
     ? await ownership.sources.readAgentWorkerWorkspaces(bots.map((bot) => bot.id))
     : new Map<string, AgentWorkerWorkspace[]>()
   const people = ownership
-    ? readWorkPeople(ownership.sources, {
+    ? readWorkPeople({
         chats: built.flatMap(({ build, inputs }) => [
           ...build.chats.values(),
           ...[...inputs.automationById.values()].flatMap((automation) =>

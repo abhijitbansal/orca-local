@@ -6,7 +6,6 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { AgentJournalTypedBy } from '../../shared/agent-session/journal/agent-journal-typed-by'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { Bot } from '../../shared/bot-types'
-import { typedByOf } from '../runtime/rpc/callers/rpc-caller-typed-by'
 import { localBotHomeFilesystem } from './bot-home'
 import { botFirstRun } from './bot-first-run'
 import { BOT_FIRST_RUN_RULES } from './bot-preamble'
@@ -26,40 +25,12 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true })
 })
 
-const TEAMMATE: NonNullable<Bot['shares']>[number] = {
-  kind: 'account',
-  shareId: 'share-1',
-  accountId: 'teammate-account',
-  name: 'Synthetic teammate',
-  email: 'teammate@example.test',
-  addedAt: 1
-}
-
-/** Typed on a paired desktop signed in to `accountId`, as an accountless host stamps it. */
-function pairedDesktop(accountId: string): AgentJournalTypedBy {
-  const typedBy = typedByOf({
-    caller: { kind: 'paired-device', deviceId: 'd1' },
-    runtime: {
-      pairedDeviceAccount: () => ({ id: accountId, name: 'Sam' }),
-      getConnectorCloud: () => null
-    }
-  })
-  if (!typedBy) {
-    throw new Error('expected a typed-by stamp for a paired device')
-  }
-  return typedBy
-}
-
 /** Whether the rules still ride the Chat's turn once the reply of one opened by `typedBy` is final.
  *  Its end is never told: a worker it started still holds it. */
-async function rulesAfterReplyBy(
-  typedBy: AgentJournalTypedBy | undefined,
-  shares?: Bot['shares']
-): Promise<boolean> {
-  let bot: Pick<Bot, 'firstRun' | 'chatSessionId' | 'shares'> = {
+async function rulesAfterReplyBy(typedBy: AgentJournalTypedBy | undefined): Promise<boolean> {
+  let bot: Pick<Bot, 'firstRun' | 'chatSessionId'> = {
     firstRun: true,
-    chatSessionId: CHAT,
-    ...(shares ? { shares } : {})
+    chatSessionId: CHAT
   }
   const context = createBotTurnContext(
     localBotHomeFilesystem,
@@ -105,14 +76,4 @@ async function rulesAfterReplyBy(
 
 it('ends once the owner reply is final, with a worker still holding the turn', async () => {
   expect(await rulesAfterReplyBy(undefined)).toBe(false)
-})
-
-it('keeps first run after a teammate opened the turn', async () => {
-  expect(await rulesAfterReplyBy(pairedDesktop(TEAMMATE.accountId), [TEAMMATE])).toBe(true)
-})
-
-// #64658: a WSL, SSH or `orca serve` host has no account to compare its paired desktop's with, so the
-// rules rode every message of the owner's for hours.
-it('ends on a host with no account of its own', async () => {
-  expect(await rulesAfterReplyBy(pairedDesktop('a1'))).toBe(false)
 })

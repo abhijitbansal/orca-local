@@ -14,7 +14,6 @@ import {
   type BotHomeOf
 } from '../../shared/bots/bot-home-of'
 import { createChatOrcaSessionIdResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
-import { chatWorkPerson } from './team-share/chat-work-person'
 
 export type BotConversationActsForSources = {
   getOrchestrationDb: () => OrchestrationDb
@@ -74,9 +73,8 @@ function legacyRunAutomationExists(sources: BotConversationActsForSources, root:
   }
 }
 
-/** Whose Home a chat's mail falls back to: the teammate whose chat it is (`chatWorkPerson`) while
- *  their share is usable, else the owner. Takes any session of the chat; the record is keyed by its
- *  /clear root. */
+/** Whose Home a chat's mail falls back to: a teammate's placeholder Home while their share is
+ *  usable, else the owner. Takes any session of the chat; the record is keyed by its /clear root. */
 export function botHomeOfChat(
   sources: BotConversationActsForSources,
   bot: Pick<Bot, 'shares'>,
@@ -86,20 +84,17 @@ export function botHomeOfChat(
   return botHomesOfChats(sources, bot, [root]).get(root) ?? 'owner'
 }
 
-/** Whose Home each chat (by /clear root) falls under, in one database read: a teammate's Home row not
- *  made yet is theirs while they may have one; any other chat is the teammate whose chat it is
- *  (`chatWorkPerson`) while they may have a Home, else the owner's. */
+/** Whose Home each chat (by /clear root) falls under: a teammate's Home row not made yet is theirs
+ *  while they may have one; any other chat is the owner's, since this build has no teammate. */
 export function botHomesOfChats(
-  sources: BotConversationActsForSources,
+  _sources: BotConversationActsForSources,
   bot: Pick<Bot, 'shares'>,
   roots: readonly string[]
 ): Map<string, BotHomeOf> {
-  const recorded = readBotConversationActsForMany(sources, roots)
   return new Map(
     roots.map((root): [string, BotHomeOf] => {
       const placeholder = botHomePlaceholderAccount(root)
-      const person =
-        placeholder !== null ? { accountId: placeholder } : chatWorkPerson(recorded.get(root))
+      const person = placeholder !== null ? { accountId: placeholder } : 'owner'
       return [root, botHomeOpenable(bot, person) ? person : 'owner']
     })
   )

@@ -68,12 +68,16 @@ const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
   git: [['log'], ['show'], ['diff'], ['status'], ['branch'], ['rev-parse'], ['ls-files']]
 }
 
+// The CLI takes no server selector in this build, but a command still naming one is refused (it may
+// carry a pairing credential) and an empty list must never build a pattern that matches any `--`.
+const SELECTOR_FLAGS: readonly string[] = [...CLI_GLOBAL_VALUE_FLAGS, 'pairing-code', 'environment']
+
 /** Arguments that make an otherwise-read command write, run something, or send something. */
 const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
   // Joining a channel, saving a downloaded file, showing a Connect card, and reaching another Orca.
   orca: (word) =>
     /^--(join|download|out|offer)/.test(word) ||
-    CLI_GLOBAL_VALUE_FLAGS.some((flag) => word === `--${flag}` || word.startsWith(`--${flag}=`)),
+    SELECTOR_FLAGS.some((flag) => word === `--${flag}` || word.startsWith(`--${flag}=`)),
   // Bundled short flags (`-iXPOST`, `-if`) count: any single-dash word naming X, f or F.
   gh: (word) => /^--(method|input|field|raw-field)/.test(word) || /^-[^-]*[XfF]/.test(word),
   // Output files, external programs, and pathspec magic.
@@ -190,7 +194,7 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
 }
 
 /** A selector flag, however its part reads: its value may be a pairing credential. */
-const SELECTOR_FLAG = new RegExp(`--(?:${CLI_GLOBAL_VALUE_FLAGS.join('|')})(?![A-Za-z0-9-])`)
+const SELECTOR_FLAG = new RegExp(`--(?:${SELECTOR_FLAGS.join('|')})(?![A-Za-z0-9-])`)
 
 /** Why a shell command is not reads the run may make, or null when it is: each part of a chain is
  *  held to the same rules, and one refused part refuses the whole command. */

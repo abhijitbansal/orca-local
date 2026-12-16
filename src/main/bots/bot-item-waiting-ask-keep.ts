@@ -17,6 +17,9 @@ import { eventRecordOf, eventViewOf, optionalInteger } from './bot-items-rows'
  *  whose bundle names none, its version), so any other build's are worked out again. */
 export const WAITING_ASK_RULES = 8
 
+// The bundler's build constant (electron.vite.config.ts); absent where nothing substitutes it.
+declare const ORCA_BUILD_COMMIT: string
+
 let keptBy: string | null = null
 
 function keptByThisBuild(): string {
