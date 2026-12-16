@@ -195,7 +195,6 @@ export const WINDOWS_BOUNDARY_TESTS = [
   'src/main/orca-profiles/profile-index-store.test.ts',
   'src/shared/secure-storage/secure-path-windows-acl.win32.test.ts',
   'src/main/runtime/terminal/input/windows-antigravity-prompt-file.win32.test.ts',
-  'src/main/runtime/rpc/server/pairing/unreadable-secret-store-preservation.win32.test.ts',
   'src/main/runtime/files/watch/windows-file-watch.win32.test.ts',
   'src/shared/agent-launch/startup/setup-agent-sequencing.windows.test.ts',
   'src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.windows.test.ts',

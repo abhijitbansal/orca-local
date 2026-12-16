@@ -7,7 +7,6 @@ import {
 } from './main-chunk-entry-groups'
 
 export const BACKEND_READY_BOOT_ROOT_SUFFIXES = [
-  '/src/main/startup/main-process-ready-backend.ts',
   '/src/main/startup/main-window/main-window-controller.ts',
   '/src/main/startup/main-window/main-process-i18n-menu.ts',
   '/src/main/core-desktop/desktop-core-startup-failure.ts',
@@ -16,8 +15,7 @@ export const BACKEND_READY_BOOT_ROOT_SUFFIXES = [
   '/src/main/wsl/discovery/wsl-installation.ts',
   '/src/main/startup/shell-environment/hydrate-shell-path.ts',
   '/src/main/startup/diagnostics/event-loop-stall-probe.ts',
-  '/src/main/startup/linux-runtime/linux-realtime-scheduling-guard.ts',
-  '/src/main/updater/lifecycle/serve-supervisor-install-park.ts'
+  '/src/main/startup/linux-runtime/linux-realtime-scheduling-guard.ts'
 ] as const
 
 export const DESKTOP_BOOT_ROOT_SUFFIXES = [
@@ -41,21 +39,16 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/startup/shell-environment/windows-desktop-shell-path-startup.ts',
   '/src/main/startup/windows-install-permissions/windows-install-dir-acl-recovery.ts',
   '/src/main/startup/serve-launch/serve-options.ts',
-  '/src/main/updater/windows-bridge-onehop/config.ts',
   '/src/main/startup/wsl-startup/wsl-cli-reconciliation-startup-barrier.ts',
   '/src/main/host/serve-keychain-guard.ts',
   '/src/main/window/clipboard/clipboard-remote-file-copy.ts',
   '/src/main/computer/macos-permissions/macos-permission-status-leftover-reap.ts',
   '/src/main/cli/appimage/appimage-copy-pre-extraction.ts',
-  '/src/main/runtime/push/desktop-push-service.ts',
-  '/src/main/notifications/execution-host-push-coverage.ts',
-  '/src/main/star-nag/service.ts',
   '/src/main/plugins/installation/plugin-git-temp-sweep.ts',
   '/src/main/workspaces/cleanup/workspace-cleanup-runner-startup.ts',
   '/src/main/workspaces/removal/worktree-trash.ts',
   '/src/main/claude/theme-sync/claude-code-theme-sync-schedule.ts',
   '/src/main/opencode/status-hooks/opencode-status-plugin-startup-refresh.ts',
-  '/src/main/orcad/artifact-slots/orcad-artifact-cache-retention.ts',
   '/src/main/codex/history/index/codex-state-db-backfill-recovery.ts',
   '/src/main/codex/configuration/homes/codex-home-paths.ts',
   '/src/main/mcp-servers/agent-files/mcp-agent-file-sync.ts',

@@ -4,9 +4,6 @@ import { CLI_MAIN_ENTRY_NAMES } from './cli-main-entry-names'
 /** Main-build Rollup inputs: output file name (without .js) to its source entry. */
 export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   index: resolve('src/main/index.ts'),
-  'runtime-environment-store-worker-entry': resolve(
-    'src/shared/remote-runtime/host-store/runtime-environment-store-worker-entry.ts'
-  ),
   'backend-entry': resolve('src/main/backend/backend-entry.ts'),
   'browser-extension-native-host-supervisor-entry': resolve(
     'src/main/browser/extensions/native-messaging/browser-extension-native-host-supervisor-entry.ts'
@@ -40,7 +37,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'agent-identity-worker-entry': resolve(
     'src/main/agent-hooks/identity/agent-identity-worker-entry.ts'
   ),
-  'imessage-worker-entry': resolve('src/main/imessage/imessage-worker-entry.ts'),
   'bots-db-worker-entry': resolve('src/main/bots/db-worker/bots-db-worker-entry.ts'),
   'orchestration-reader-entry': resolve(
     'src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts'
@@ -85,8 +81,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'worktree-catalog-worker-entry': resolve(
     'src/main/workspaces/catalog/worker/worktree-catalog-worker-entry.ts'
   ),
-  // A long PDF's text extraction would freeze the window on the main thread.
-  'google-pdf-text-worker-entry': resolve('src/main/google/google-pdf-text-worker-entry.ts'),
   // Tiled screenshot decoding, stitching, and PNG encoding would otherwise stall main.
   'cdp-screenshot-stitch-worker-entry': resolve(
     'src/main/browser/cdp/commands/cdp-screenshot-stitch-worker-entry.ts'
