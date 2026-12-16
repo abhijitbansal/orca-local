@@ -17,20 +17,17 @@ import {
   type WindowWriteAttribution
 } from '../observability/window-write-attribution'
 import type { Store } from '../persistence/loading-store/store'
-import { visibleSessionHostIds } from '../persistence/migrating-orcad-catalog/retained-source/orcad-retained-source-session'
-import { isFrozenOrcadSourceSessionPartition } from '../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
 import { isWslMoveWindowWriteHeld } from '../persistence/moving-wsl-projects/quiescence/wsl-move-window-write-hold'
 import { refusesWindowWrites } from '../persistence/window-session-write'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
 export function isSessionPartitionFenced(
-  store: Store,
+  _store: Store,
   runtime: OrcaRuntimeService,
   hostId?: string | null
 ): boolean {
   return (
     refusesWindowWrites(hostId) ||
-    isFrozenOrcadSourceSessionPartition(store, hostId) ||
     Boolean(runtime.remoteServerLayouts?.isRuntimePartitionFrozen(hostId)) ||
     isWslMoveWindowWriteHeld()
   )
@@ -204,7 +201,7 @@ export function registerSessionReadAndFlushHandlers(
     const lastSeenHostIds = runtime.remoteServerLayouts?.partitions.listLastSeenHostIds() ?? []
     const combined =
       lastSeenHostIds.length > 0 ? [...new Set([...hostIds, ...lastSeenHostIds])] : hostIds
-    return visibleSessionHostIds(store, combined)
+    return combined
   })
   ipcMain.handle(
     'session:set-pure-client-frozen',

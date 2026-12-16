@@ -2,7 +2,6 @@ import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-s
 import type { StoreRuntimeState } from '../store-runtime-state'
 import { refileHeldLayouts } from './held-layouts'
 import { WORKSPACE_SESSION_DOMAINS } from '../../workspace-session-domains'
-import { hasWslMoveFrozenSessions } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import type { MembershipRewrites } from '../../../runtime/terminal/surface/workspace-session-membership-rewrites'
 import { rowShareRef } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-slice'
 
@@ -70,11 +69,7 @@ export function notifyWorkspaceSessionWritten(
   // Refile views before listeners project the updated session.
   const refiled = refileHeldLayouts(runtime)
   // A refiled view can move between any of the partition's workspaces; writes re-add WSL-move-frozen workspaces last, reordering the partition beyond the reported ones.
-  const scoped =
-    workspaces !== undefined &&
-    hostId !== undefined &&
-    !refiled.has(hostId) &&
-    !hasWslMoveFrozenSessions()
+  const scoped = workspaces !== undefined && hostId !== undefined && !refiled.has(hostId)
   for (const listener of runtime.workspaceSessionWriteListeners) {
     if (scoped) {
       listener(hostId, workspaces, refs)

@@ -1,4 +1,3 @@
-import { isRecordedWslMovedRepo } from '../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
@@ -137,10 +136,6 @@ export function removeRepoFromHostWorkspaceSessions(
   sessions: Partial<Record<ExecutionHostId, WorkspaceSessionState>> | undefined,
   repoId: string
 ): Partial<Record<ExecutionHostId, WorkspaceSessionState>> {
-  // A moved repo's id names its host's live workspaces too; removing the local row spares them.
-  if (isRecordedWslMovedRepo(repoId)) {
-    return sessions ?? {}
-  }
   let next: Partial<Record<ExecutionHostId, WorkspaceSessionState>> | null = sessions ? null : {}
   for (const [hostId, session] of Object.entries(sessions ?? {})) {
     const updated = removeRepoFromWorkspaceSession(session, repoId)

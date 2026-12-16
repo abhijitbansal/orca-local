@@ -7,14 +7,13 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { withoutWslMovedRepos } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { resolveSenderWindow } from '../../window/app-window-routing'
 import { showSingleFlightOpenDialog } from '../dialogs/single-flight-open-dialog'
 
 // Why: the OS's last-used folder is shared with attachment and save dialogs, so start beside the newest local project.
 function newestLocalProjectParent(store: Pick<Store, 'getRepos'>): string | undefined {
   let newest: Repo | undefined
-  for (const repo of withoutWslMovedRepos(store.getRepos())) {
+  for (const repo of store.getRepos()) {
     if (
       getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID &&
       (!newest || repo.addedAt > newest.addedAt)

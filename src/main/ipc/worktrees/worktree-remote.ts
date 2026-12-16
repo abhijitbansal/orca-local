@@ -41,7 +41,6 @@ import type {
   Worktree,
   WorktreeHeadIdentity
 } from '../../../shared/worktree/types'
-import { isGitHubHostAuthenticated } from '../../github/repositories/github-enterprise-repository'
 import { addWorktree } from '../../git/worktrees/creation/worktree-add'
 import { addSparseWorktree } from '../../git/worktrees/creation/worktree-sparse-add'
 import { removeWorktree } from '../../git/worktrees/removal/worktree-removal'
@@ -700,7 +699,8 @@ export async function prepareWorktreePushTarget(
             hostId
           )
         : false,
-    (host) => isGitHubHostAuthenticated(host, repoPath, null, gitOptions)
+    // The gh CLI is not used in this build, so no Enterprise host counts as signed in.
+    async () => false
   )
   // Narrow legacy fork remotes opportunistically without adding migration latency to creation.
   if (store && repoId) {

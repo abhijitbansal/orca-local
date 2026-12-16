@@ -22,13 +22,11 @@ import {
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
 import { windowOfSender } from '../window/app-window-registry'
 import { runWithWindowWriteAttribution } from '../observability/window-write-attribution'
-import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
 import { WindowAgentSenderDeltaEncoder } from '../../shared/orchestration/mailbox/agent-sender-publication-delta'
 
 export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
-  void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
   const terminalFitHandlers = createRuntimeTerminalFitHandlers(runtime)
   const senderDeltaEncoder = new WindowAgentSenderDeltaEncoder()
   const trackedSenderWindowIds = new Set<number>()
@@ -42,22 +40,6 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   ipcMain.removeHandler('runtime:call')
   ipcMain.removeHandler('runtime:subscribe')
   ipcMain.removeAllListeners('runtime:unsubscribe')
-
-  // The window's wake shares the runtime's single VM wake path with its sleep's suspend.
-  replaceHandler('ephemeralVm:resumeWorkspace', async (_event, args: { workspaceId: string }) => {
-    const { toWorkspaceLifecycleResult } =
-      await import('../ephemeral-vm/workspace-lifecycle-result')
-    return toWorkspaceLifecycleResult(() => runtime.wakeWorkspaceVm(args.workspaceId))
-  })
-  // Suspend VM with nothing open; a workspace with open panels sleeps, which suspends it after.
-  replaceHandler('ephemeralVm:suspendWorkspace', async (_event, args: { workspaceId: string }) => {
-    const { toWorkspaceLifecycleResult } =
-      await import('../ephemeral-vm/workspace-lifecycle-result')
-    return toWorkspaceLifecycleResult(async () => {
-      await runtime.suspendWorkspaceVm(args.workspaceId)
-      return null
-    })
-  })
 
   ipcMain.handle(
     'runtime:syncWindowGraph',
@@ -118,8 +100,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     // Match status.get's capped name wait; later reads pick up a lookup that is still running.
     await Promise.all([
       runtime.machineNameReady(),
-      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS),
-      ensureBundledMobileWebBundleCheckedAsync()
+      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS)
     ])
     return runtime.getStatus()
   })

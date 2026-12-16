@@ -34,7 +34,6 @@ import {
 } from './workspace-session-write-listeners'
 import { orderTerminalRowsByTabGroups } from '../../../../shared/workspace-layout/terminal-topology/terminal-row-order'
 import { noteSlicedSessionPatch } from '../../../../shared/workspace-layout/persistence/workspace-layout-session-refs-cache'
-import { hasWslMoveFrozenSessions } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import {
   verifyBindingReplayOracle,
   verifyMembershipRebaseOracle,
@@ -181,7 +180,7 @@ export function setLocalWorkspaceSession(
     uiRemapped || remappedLeases.changed || pruned
       ? undefined
       : withStoreRewrites(written, rewrites, [...migratedTabIds, ...normalized.changedTabIds])
-  if (prior && !bindingsReplayed && saveScope && !hasWslMoveFrozenSessions()) {
+  if (prior && !bindingsReplayed && saveScope) {
     noteSlicedSessionPatch(
       prior,
       session,

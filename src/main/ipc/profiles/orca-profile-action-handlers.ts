@@ -26,7 +26,6 @@ import {
   flushActiveProfileBeforeRelaunch
 } from '../../orca-profiles/storage/profile-persistence-deadline'
 import { normalizeExecutionHostId } from '../../../shared/execution-host/execution-host'
-import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
 import { isSignInRequiredByManagedPolicy } from '../../orca-profiles/managed-policy/managed-policy-state'
 import { profileIdFromArgs } from './orca-profile-id-arg'
 import { scheduleProfileRelaunch } from './orca-profile-relaunch'
@@ -86,8 +85,6 @@ async function runBeforeProfileRelaunch(
 
 export function registerOrcaProfileActionHandlers(
   store: Store,
-  // Local-only: there is no Orca account to sign in to; the parameter keeps the caller's shape.
-  _orcaAccount: OrcaAccountService,
   options: RegisterOrcaProfileHandlersOptions = {},
   ipc: IpcHandleRegistrar = ipcMain
 ): void {

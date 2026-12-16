@@ -1,8 +1,6 @@
-import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
 import { app, ipcMain } from 'electron'
 import { registerAppHandlers } from '../app'
 import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
-import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
 import { registerNonWindowsWslIpcStubs } from '../wsl/non-windows-wsl-ipc-stubs'
 import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
 import type { Store } from '../../persistence/loading-store/store'
@@ -53,10 +51,7 @@ import type { CrashReportStore } from '../../crash-reporting/reports/crash-repor
 import type { KeybindingService } from '../../keybindings/keybinding-service'
 import type { PluginService } from '../../plugins/plugin-service'
 import type { PluginMarketplaceHandlerServicesSource } from '../plugins/lazy-plugin-marketplaces-ipc'
-import {
-  closeNotificationDismissalsBeforeRelaunch,
-  type CoreHandlerLifecycleOptions
-} from './core-handler-lifecycle'
+import type { CoreHandlerLifecycleOptions } from './core-handler-lifecycle'
 import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
@@ -93,16 +88,9 @@ export async function registerCoreHandlers(
       onQuit: lifecycleOptions.onQuit,
       // Restart/profile switching closes these through will-quit; this callback covers relaunch exit.
       onBeforeRelaunchExit: async () => {
-        // Settle both first: a failed dismissal close must not cut the cookie save short.
-        const [dismissals] = await Promise.allSettled([
-          closeNotificationDismissalsBeforeRelaunch(runtime),
-          import('../../browser/cookies/session-restore/browser-session-cookie-save-now').then(
-            ({ flushBrowserSessionCookiesBeforeExit }) => flushBrowserSessionCookiesBeforeExit()
-          )
-        ])
-        if (dismissals.status === 'rejected') {
-          throw dismissals.reason
-        }
+        const { flushBrowserSessionCookiesBeforeExit } =
+          await import('../../browser/cookies/session-restore/browser-session-cookie-save-now')
+        await flushBrowserSessionCookiesBeforeExit()
       }
     })
     registerWslDistroUnregisteredHandler()
@@ -118,14 +106,13 @@ export async function registerCoreHandlers(
     )
     registerLazyAccountAndDiagnosticIpcHandlers()
     registerLazyRateLimitHandlers(rateLimits, codexAccounts, () => store.getSettings())
-    registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)
+    registerLazySecondaryIpcHandlers(store, runtime, keybindings)
     if (crashReports) {
       registerLazyCrashReportingHandlers(crashReports)
     }
     registerStatsHandlers(stats)
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
-    registerDesktopReceipts(runtime)
     registerLazySkillsHandlers(store, runtime)
     registerLazySkillDeleteIpcHandlers(store, runtime)
     if (automations) {
@@ -158,11 +145,7 @@ export async function registerCoreHandlers(
       })
     }
     registerTelemetryHandlers(store)
-    const orcaAccount = lifecycleOptions.orcaAccount
-    if (!orcaAccount) {
-      throw new Error('Orca account service must be initialized before core handlers')
-    }
-    registerOrcaProfileHandlers(store, orcaAccount, {
+    registerOrcaProfileHandlers(store, {
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
       onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
     })
@@ -176,9 +159,9 @@ export async function registerCoreHandlers(
     )
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
-    if (process.platform === 'win32' || canCreateWslHostService()) {
+    if (process.platform === 'win32') {
       const { registerWslDriveProjectHandlers } = await import('../wsl/wsl-drive-project-handlers')
-      registerWslDriveProjectHandlers(store, runtime)
+      registerWslDriveProjectHandlers(store)
     } else {
       registerNonWindowsWslIpcStubs()
     }

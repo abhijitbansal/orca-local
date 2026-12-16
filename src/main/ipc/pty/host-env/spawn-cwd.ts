@@ -23,11 +23,7 @@ import {
   getResolvedFolderWorkspacePathStatus
 } from '../../../project-groups/folder-workspace-path-status'
 import {
-  isWslMoveCwdFenced,
   isWslMoveWorkspaceBlocked,
-  isWslMoveWorkspaceHostOwned,
-  wslMoveHostDistro,
-  wslMoveProjectRefForWorkspace,
   WslMoveProjectFencedError
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { isDaemonSessionProvenLive } from '../../../runtime/terminal/stop/terminal-update-admission'
@@ -57,13 +53,6 @@ export function assertWorkspaceAcceptsNewPty(
 ): Promise<void> | void {
   // A teammate's own workspace runs in its Home's folder.
   worktreeId = worktreeId && physicalWorkspaceOf(worktreeId)
-  // A moved project's terminals run on its host now. A session that outlived its move here (one
-  // restored after the move's gate looked) must not come back through the bridge on the old copy.
-  if (!connectionId && worktreeId && isWslMoveWorkspaceHostOwned(worktreeId)) {
-    return Promise.reject(
-      new WslMoveProjectFencedError(wslMoveHostDistro(wslMoveProjectRefForWorkspace(worktreeId)))
-    )
-  }
   // An offline bridge project starts no terminal or agent here; only a live session reattaches.
   const offlineDistro = connectionId ? null : wslBridgeOfflineDistroOfPty(store, worktreeId, cwd)
   if (offlineDistro) {
@@ -73,9 +62,8 @@ export function assertWorkspaceAcceptsNewPty(
       }
     })
   }
-  const fencedByCwd = !!cwd && isWslMoveCwdFenced(cwd)
-  if (fencedByCwd || isWslMoveWorkspaceBlocked(store, worktreeId)) {
-    return assertReattachesLiveSession(sessionId, worktreeId).then(() =>
+  if (isWslMoveWorkspaceBlocked(store, worktreeId)) {
+    return assertReattachesLiveSession(sessionId).then(() =>
       assertFolderWorkspacePtyPathUsable(store, worktreeId, passiveWslRestore, connectionId)
     )
   }
@@ -108,15 +96,9 @@ export function localPtySpawnCwd(args: {
   return args.connectionId ? undefined : args.cwd
 }
 
-async function assertReattachesLiveSession(
-  sessionId: string | undefined,
-  worktreeId: string | undefined
-): Promise<void> {
+async function assertReattachesLiveSession(sessionId: string | undefined): Promise<void> {
   if (!(await isDaemonSessionProvenLive(sessionId))) {
-    // A committed move's project names its host: "try again when the move finishes" never comes true.
-    throw new WslMoveProjectFencedError(
-      worktreeId ? wslMoveHostDistro(wslMoveProjectRefForWorkspace(worktreeId)) : null
-    )
+    throw new WslMoveProjectFencedError()
   }
 }
 

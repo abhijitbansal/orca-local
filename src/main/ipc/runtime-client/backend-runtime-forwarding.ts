@@ -12,7 +12,7 @@ import {
 } from '../../../shared/backend/backend-runtime-contract'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { backendRoleMessages } from '../../backend-desktop/backend-supervisor-state'
-import { applySavedProxySettings } from '../../host/desktop-http-relay'
+import { applyElectronProxySettings } from '../../network/proxy-settings'
 import { electronPRRefreshRenderer } from '../../host/electron-pr-refresh-renderer'
 import {
   broadcastGitHubWorkItemMutation,
@@ -211,7 +211,7 @@ export function createBackendRuntimeForwarder(
           return null
         }
         if (parsed.op === 'proxySettings') {
-          await applySavedProxySettings(parsed)
+          await applyElectronProxySettings(parsed)
           return null
         }
         if (parsed.channel === 'gh:prRefreshEvent') {

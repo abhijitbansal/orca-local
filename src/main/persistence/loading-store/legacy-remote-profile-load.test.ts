@@ -4,10 +4,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildProfileStateCutoverFixture } from '../profile-state-cutover-fixture'
-import {
-  openProfileStateDatabase,
-  profileStateDatabaseFile
-} from '../profile-state/database/profile-state-database'
+import { openProfileStateDatabase } from '../profile-state/database/profile-state-database'
+import { profileStateDatabaseFile } from '../../../shared/orca-profiles/profile-state-storage-paths'
 import {
   sshPtyOwnerLeaseSecretSlot,
   ProtectedSecretPersistence
