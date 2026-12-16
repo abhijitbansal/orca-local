@@ -292,20 +292,6 @@ export function ActivityInboxRow({
   )
 }
 
-/** How long until `at`, as compact as row times (`5m`, `3h`, `2d`), on the same 30s clock. */
-export function RowTimeLeft({
-  at,
-  children
-}: {
-  at: number
-  children: (left: string) => React.ReactNode
-}): React.JSX.Element {
-  const intlLocale = useIntlLocale()
-  const now = useNow(30_000)
-  // Under a minute still reads as one: "now" would say it already expired.
-  return <>{children(formatUiShortTimeAgo(now, intlLocale, Math.max(at, now + 60_000)))}</>
-}
-
 // Plain text, not EventTime's button: the whole row is the button, and buttons can't nest.
 function RowTime({
   timestamp,

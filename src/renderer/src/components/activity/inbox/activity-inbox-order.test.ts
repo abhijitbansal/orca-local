@@ -8,7 +8,7 @@ import {
   type ActivityInboxRanks
 } from './activity-inbox-order'
 
-type Kind = 'item' | 'agent' | 'access'
+type Kind = 'item' | 'agent'
 
 function entry(
   key: string,
@@ -32,7 +32,6 @@ describe('sortsAsUnread', () => {
     expect(sortsAsUnread(entry('a', 1))).toBe(true)
     expect(sortsAsUnread(entry('b', 1, { read: true }))).toBe(false)
     expect(sortsAsUnread(entry('c', 1, { read: true, todo: true }))).toBe(true)
-    expect(sortsAsUnread(entry('d', 1, { kind: 'access' }))).toBe(true)
   })
 })
 
@@ -58,7 +57,6 @@ describe('orderActivityInboxEntries', () => {
       entry('read-new', 50, { read: true }),
       entry('unread-old', 10),
       entry('todo-read', 20, { kind: 'agent', read: true, todo: true }),
-      entry('access', 5, { kind: 'access' }),
       entry('read-old', 1, { read: true }),
       entry('unread-new', 40)
     ]
@@ -66,7 +64,6 @@ describe('orderActivityInboxEntries', () => {
       'unread-new',
       'todo-read',
       'unread-old',
-      'access',
       'read-new',
       'read-old'
     ])

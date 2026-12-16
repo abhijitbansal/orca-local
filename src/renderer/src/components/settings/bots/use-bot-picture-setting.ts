@@ -17,7 +17,6 @@ import {
   useSavedPictureDescription
 } from '@/components/bots/generated-avatar-descriptions'
 import { isUploadAvatar, parseBotAvatar } from '../../../../../shared/bot-avatar'
-import { withSlackIconPublish } from '../../bots/use-bot-slack-icons'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import type { BotAvatarOutfit } from '../../../../../shared/bots/bot-avatar-outfit'
@@ -56,8 +55,6 @@ export function useBotPictureSetting(
    *  runs once it is read, whichever way. */
   beginIntake: () => () => void
 } {
-  // A saved look is drawn for Slack at once, without waiting for the Bots sidebar.
-  const update = withSlackIconPublish(save, bot.hostId)
   const t = useTranslate()
   const [kept, setKeptState] = useState(() => keptFrom(bot.avatar, 0, -1))
   const [shown, setShown] = useState(() => savedChoice(bot.avatar))
@@ -116,7 +113,7 @@ export function useBotPictureSetting(
   }
 
   const send = (choice: BotPictureValue): Promise<boolean> =>
-    sendBotPicture(choice, { bot, live, update, setKept })
+    sendBotPicture(choice, { bot, live, update: save, setKept })
 
   // One save in flight; when it lands, the latest choice is saved if it differs.
   const kick = (): void => {
@@ -249,7 +246,7 @@ export function useBotPictureSetting(
     })
   }
 
-  const look = useBotPictureLook(bot, update)
+  const look = useBotPictureLook(bot, save)
 
   useSaveOnClose(() => {
     commit()

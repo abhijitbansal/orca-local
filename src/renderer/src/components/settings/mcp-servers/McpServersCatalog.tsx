@@ -177,7 +177,7 @@ export function McpServersCatalog({
   return section(
     view === 'all'
       ? t('settings.mcpServers.catalog.caption', 'Servers')
-      : view === 'composio' || view === 'catalog'
+      : view === 'catalog'
         ? ''
         : mcpCategoryName(view, t),
     rows

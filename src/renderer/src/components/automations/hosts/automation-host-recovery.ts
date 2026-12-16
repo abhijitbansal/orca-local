@@ -11,11 +11,6 @@ export type AutomationHostRecoveryDeps = {
   openSettings: (target: SettingsNavigationTarget) => void
 }
 
-function versionSettingsTarget(entry: AutomationHostCatalogEntry): SettingsNavigationTarget {
-  // Repair unregistered desktop SSH targets by re-adding them rather than updating the server.
-  return { pane: entry.stableRef.selector.kind === 'ssh' ? 'ssh' : 'automations', repoId: null }
-}
-
 function reconnect(entry: AutomationHostCatalogEntry, deps: AutomationHostRecoveryDeps): void {
   const authority = entry.stableRef.authority
   // Authority first: an unreachable server cannot be asked to dial its own targets.
@@ -47,6 +42,6 @@ export function runAutomationHostRecovery(
       reconnect(entry, deps)
       return
     case 'update-server':
-      deps.openSettings(versionSettingsTarget(entry))
+      deps.openSettings({ pane: 'automations', repoId: null })
   }
 }

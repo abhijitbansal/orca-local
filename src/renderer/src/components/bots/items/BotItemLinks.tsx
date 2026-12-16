@@ -11,14 +11,11 @@ import {
   Link2,
   X
 } from 'lucide-react'
-import { useContext, useMemo, useState, type ReactNode, type Ref } from 'react'
+import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { HoverScrollText } from '@/components/hover-scroll-text'
 import { getReviewStateIcon } from '@/components/github/review-state-presentation'
-import { NativeChatLinkPeek } from '@/components/native-chat/links/previews/NativeChatLinkPeek'
-import { hasGitHubLinkPeek } from '@/components/native-chat/links/previews/NativeChatGitHubLinkPeek'
-import { NativeChatLinkPeekContext } from '@/components/native-chat/links/previews/native-chat-link-peek-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   getTaskPageGitHubPRIconTone,
@@ -41,11 +38,7 @@ import type { RoutableBotHome } from '@/lib/workspace/ownership/route-bot-open'
 import { createBotItemOwnerRoute, type BotItemFileContext } from './bot-item-file-open'
 import { useBotItemLinkOpened, useOpenBotItemFile, useOpenWeb } from './bot-item-link-opened'
 import { itemAutomationLabel, useItemAutomation } from './ItemAutomationChip'
-import {
-  checksLabel,
-  GITHUB_RETRY_KEY,
-  useGitHubLinkPeekFallback
-} from './bot-item-github-peek-content'
+import { checksLabel } from './bot-item-github-checks-label'
 
 const noFolders: never[] = []
 
@@ -165,8 +158,6 @@ function ciGlyph(t: Translate, row: BotItemGitHubRow): React.JSX.Element | null 
 function GitHubRow({ row }: { row: BotItemGitHubRow }): React.JSX.Element {
   const t = useTranslate()
   const openWeb = useOpenWeb()
-  // Under the item page's chips, "+N" rows show the chips' GitHub card instead of the tooltip.
-  const card = hasGitHubLinkPeek(useContext(NativeChatLinkPeekContext), row.url)
   const where = `${row.showRepo ? row.repo : ''}#${row.number}`
   const tip = [
     row.state
@@ -186,8 +177,7 @@ function GitHubRow({ row }: { row: BotItemGitHubRow }): React.JSX.Element {
       : t('bots.items.link.issue', 'Issue #{{number}}', {
           number: row.number
         }))
-  const fallback = useGitHubLinkPeekFallback(name, tip)
-  const line = (
+  return (
     <LinkRow
       icon={gitHubIcon(row)}
       title={
@@ -199,23 +189,9 @@ function GitHubRow({ row }: { row: BotItemGitHubRow }): React.JSX.Element {
       }
       meta={ciGlyph(t, row)}
       metaClassName="self-center"
-      tip={card ? undefined : tip}
+      tip={tip}
       onClick={(event) => openWeb(row.url, event)}
     />
-  )
-  return card ? (
-    // Beside the "+N" list, as a worker row's card opens, so it covers no other row.
-    <NativeChatLinkPeek
-      href={row.url}
-      side="left"
-      githubFallback={fallback.pending}
-      githubFailedFallback={fallback.failed}
-      retryKey={GITHUB_RETRY_KEY}
-    >
-      {line}
-    </NativeChatLinkPeek>
-  ) : (
-    line
   )
 }
 

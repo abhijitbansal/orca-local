@@ -121,27 +121,9 @@ describe('matchesActivityInboxStatusFilter', () => {
       bot: { id: 'bot-1', hostId: 'local', name: 'Eng - Jeff Dean' },
       item: { uid: 'u1', number: 42, title: 'Review PR #42', lastActivityAt: 1_000 }
     } as unknown as ActivityInboxEntry
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a partial fixture holding only the fields the filters read.
-    const accessEntry = {
-      kind: 'access',
-      key: 'access:1',
-      at: 1_000,
-      bot: null,
-      request: {
-        hostId: 'local',
-        requestId: 'r1',
-        botId: 'bot-1',
-        source: 'slack',
-        createdAt: 1_000,
-        expiresAt: 2_000,
-        requester: { name: 'Brennan', handle: 'brennan' }
-      }
-    } as unknown as ActivityInboxEntry
 
     expect(matchesActivityInboxStatusFilter(itemEntry, 'attention')).toBe(true)
     expect(matchesActivityInboxStatusFilter(itemEntry, 'done')).toBe(false)
-    expect(matchesActivityInboxStatusFilter(accessEntry, 'attention')).toBe(true)
-    expect(matchesActivityInboxStatusFilter(accessEntry, 'failed')).toBe(false)
   })
 })
 
@@ -192,26 +174,6 @@ function makeItemEntry(
   } as unknown as ActivityInboxEntry
 }
 
-function makeAccessEntry(overrides: { gone?: true } = {}): ActivityInboxEntry {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a partial fixture holding only the fields the filters read.
-  return {
-    kind: 'access',
-    key: 'access:1',
-    at: 1_000,
-    bot: null,
-    ...(overrides.gone ? { gone: true } : {}),
-    request: {
-      hostId: 'local',
-      requestId: 'r1',
-      botId: 'bot-1',
-      source: 'slack',
-      createdAt: 1_000,
-      expiresAt: 2_000,
-      requester: { name: 'Seeded requester', handle: 'seeded' }
-    }
-  } as unknown as ActivityInboxEntry
-}
-
 const unreadsOnly = (
   entries: readonly ActivityInboxEntry[],
   kept: ReadonlySet<string> = new Set()
@@ -233,7 +195,6 @@ describe('needsActivityInboxAttention', () => {
   })
 
   it('keeps to-dos and unread news, and lets read news go', () => {
-    expect(needsActivityInboxAttention(makeAccessEntry())).toBe(true)
     expect(
       needsActivityInboxAttention(
         makeAgentEntry({ state: 'waiting', ask: true, todo: true, read: true })
@@ -250,10 +211,9 @@ describe('filterActivityInboxEntries', () => {
       makeItemEntry('item:unread'),
       makeItemEntry('item:read', { read: true }),
       makeItemEntry('item:legacy', { read: true, todo: true }),
-      makeAgentEntry({ state: 'done', read: true }),
-      makeAccessEntry()
+      makeAgentEntry({ state: 'done', read: true })
     ]
-    expect(unreadsOnly(entries)).toEqual(['item:unread', 'item:read', 'item:legacy', 'access:1'])
+    expect(unreadsOnly(entries)).toEqual(['item:unread', 'item:read', 'item:legacy'])
   })
 
   it('keeps a blocked agent and an unread outcome under Unreads', () => {
@@ -268,8 +228,7 @@ describe('filterActivityInboxEntries', () => {
   it('drops a gone row under Unreads unless it was opened there this visit', () => {
     const goneItem = makeItemEntry('item:gone', { read: true, gone: true })
     const goneUnread = makeItemEntry('item:gone-unread', { gone: true })
-    const goneAccess = makeAccessEntry({ gone: true })
-    expect(unreadsOnly([goneItem, goneUnread, goneAccess])).toEqual([])
+    expect(unreadsOnly([goneItem, goneUnread])).toEqual([])
     expect(unreadsOnly([goneItem, goneUnread], new Set(['item:gone']))).toEqual(['item:gone'])
     // A read outcome kept this visit stays too.
     const readOutcome = makeAgentEntry({ state: 'done', read: true })
@@ -312,6 +271,5 @@ describe('keptListedOnOpen', () => {
     const agent = makeAgentEntry({ state: 'waiting', ask: true, todo: true, read: true })
     expect(keptListedOnOpen(agent)).toEqual([agent.key])
     expect(shownOnceGone(agent)).toEqual([agent.key])
-    expect(keptListedOnOpen(makeAccessEntry())).toEqual([])
   })
 })

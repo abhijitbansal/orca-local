@@ -2,7 +2,6 @@ import type { BotSessionHooks } from '../bots/bot-turn-ended'
 import { UNSET_BOT_SESSION_HOOKS } from '../bots/bot-session-hooks-unset'
 import { join } from 'node:path'
 import type { AgentStatusOrchestrationContext } from '../../shared/agent-status/contracts/agent-status-types'
-import type { BotAccessRequestWatch } from '../bots/bot-access-request-watch'
 import { BotChangeNotices } from '../bots/bot-change-notices'
 import { deleteAutomationsOfBot } from '../bots/bot-automations-removal'
 import { syncBotAutomationAgents, type BotAutomationSync } from '../bots/bot-automation-agent-sync'
@@ -47,9 +46,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithRepositoryComma
   serveOrcaProfile(profileId: string): void {
     this.servedOrcaProfileId = profileId
   }
-  /** The host's access-request store, once the desktop connector starts it; null on a host without one. */
-  botAccessWatch: Pick<BotAccessRequestWatch, 'list' | 'answered' | 'cachedPendingCount'> | null =
-    null
   private readonly botWriteListeners = new Set<() => void>()
   private lastProjectBoundBotMcpScopes: ProjectBoundBotMcpScopesSnapshot | null = null
   readonly unsettledBotSessions = new UnsettledBotSessions()
@@ -297,11 +293,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithRepositoryComma
   private emitBotsChanged(scope: BotChangeScope): void {
     this.notifier?.botsChanged?.(scope)
     this.emitClientEvent({ type: 'botsChanged', ...scope })
-  }
-
-  /** This host's waiting access requests changed; windows and phones re-read them. */
-  notifyBotAccessRequestsChanged(): void {
-    this.botChangeNotices.changed({ kinds: ['access'] })
   }
 
   /** A group's room, members or latest message changed; windows and phones re-read the groups, and

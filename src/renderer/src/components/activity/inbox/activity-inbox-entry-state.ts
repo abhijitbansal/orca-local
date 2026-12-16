@@ -1,14 +1,14 @@
-// What you can do to one inbox row. To-dos (an agent blocked on you, an access request, an old host's bot item)
+// What you can do to one inbox row. To-dos (an agent blocked on you, an old host's bot item)
 // are answered, not read or cleared; a row kept only because you opened it (`gone`) has nothing left to mark.
 import type { ActivityInboxEntry } from './activity-inbox-entries'
 
 /** Read/unread, clear and select apply: news, not a to-do. */
 export function isActivityInboxEntryNews(entry: ActivityInboxEntry): boolean {
-  return entry.kind !== 'access' && !entry.todo && !entry.gone
+  return !entry.todo && !entry.gone
 }
 
 export function isActivityInboxEntryUnread(entry: ActivityInboxEntry): boolean {
-  return entry.kind !== 'access' && !entry.read
+  return !entry.read
 }
 
 /**
@@ -16,7 +16,7 @@ export function isActivityInboxEntryUnread(entry: ActivityInboxEntry): boolean {
  * bot's Home counts it until it is answered); other news only while unread.
  */
 export function needsActivityInboxAttention(entry: ActivityInboxEntry): boolean {
-  return entry.kind === 'access' || entry.kind === 'item' || entry.todo === true || !entry.read
+  return entry.kind === 'item' || entry.todo === true || !entry.read
 }
 
 /** A live agent turn (a failed main agent with subagents still running) keeps its row until it settles. */
@@ -29,9 +29,8 @@ export function isActivityInboxEntryClearable(entry: ActivityInboxEntry): boolea
 
 /**
  * The rows opening `entry` keeps listed under Unreads, read or not: an agent or a bot item (a to-do too) stays until
- * you flip Unreads or leave, even once it is answered while its popover is open. An access request has no kept row:
- * once decided it leaves, opened or not.
+ * you flip Unreads or leave, even once it is answered while its popover is open.
  */
 export function keptListedOnOpen(entry: ActivityInboxEntry): string[] {
-  return entry.kind === 'access' ? [] : [entry.key]
+  return [entry.key]
 }
