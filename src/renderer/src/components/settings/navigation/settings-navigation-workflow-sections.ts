@@ -56,16 +56,16 @@ export function buildWorkflowSettingsSections(
       id: 'session-history',
       title: t('sessionHistory.settings.title', 'Agent Session Search'),
       description: t(
-        'sessionHistory.settings.description',
-        'Search everything your agents have said and done, on this computer and on any paired Orca server.'
+        'sessionHistory.settings.descriptionLocal',
+        'Search everything your agents have said and done on this computer.'
       ),
       icon: History,
       searchEntries: [
         {
           title: t('sessionHistory.settings.indexComputers', 'Search inside sessions'),
           description: t(
-            'sessionHistory.settings.searchDescription',
-            'Turn on session search for this computer and paired servers, or clear search data.'
+            'sessionHistory.settings.searchDescriptionLocal',
+            'Turn on session search for this computer, or clear search data.'
           )
         }
       ],

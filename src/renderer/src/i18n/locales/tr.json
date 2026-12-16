@@ -1774,7 +1774,6 @@
     "uninstall": {
       "groupTitle": "Kaldır",
       "title": "Orca’yı kaldır",
-      "searchDescription": "Ajan kancalarını, orca komutunu, orca serve sunucusunu ve SSH cihazlarındaki kancaları kaldırır.",
       "keywords": {
         "uninstall": "kaldırma",
         "remove": "kaldır",
@@ -9919,12 +9918,7 @@
             "72539aede4": "sistem",
             "51ae2183e1": "masaüstü",
             "0534c76311": "Orca masaüstü bildirimleri için ana anahtar.",
-            "machines": "Makineler",
-            "machinesDescription": "SSH makineleri veya eşleştirilmiş sunucular gibi hangi makinelerin bu bilgisayarda bildirim gösterebileceğini seçin.",
             "host": "sunucu",
-            "remote": "uzak",
-            "ssh": "ssh",
-            "mute": "sessize al",
             "55ecae5b7e": "Test Bildirimi Gönder",
             "25f58f061f": "Bildirimleri Etkinleştir",
             "fe11c91724": "Bildirim Ses Düzeyi",
@@ -10646,8 +10640,6 @@
           "followsGlobalDefault": "Bu proje Ayarlar > Proje çalışma zamanı'ndaki varsayılanı izler."
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "DO_NOT_TRACK=1 ayarlı; tanılama dosyaları oluşturma ve gönderme devre dışı.",
-          "63d03261d1": "ORCA_TELEMETRY_DISABLED=1 ayarlı; tanılama dosyaları oluşturma ve gönderme devre dışı.",
           "d37e92a06b": "ORCA_DIAGNOSTICS_DISABLED=1 ayarlı; uygulama tanılaması kapalı.",
           "5ebb31e1fb": "CI'de çalışıyor; tanılama kapalı.",
           "e27c8d45bf": "Tanılama bir ortam değişkeni tarafından devre dışı bırakıldı."
@@ -20409,8 +20401,6 @@
       "clearError": "Arama verileri temizlenemedi. Tekrar deneyin.",
       "webUnsupported": "Oturum aramasını o bilgisayardaki Orca masaüstü uygulamasından açın.",
       "title": "Ajan Oturumu Arama",
-      "description": "Bu bilgisayarda ve eşlenmiş herhangi bir Orca sunucusunda ajanlarınızın söylediği ve yaptığı her şeyi arayın.",
-      "searchDescription": "Bu bilgisayar ve eşlenmiş sunucular için oturum aramasını açın veya arama verilerini temizleyin.",
       "indexComputers": "Oturumların içinde ara",
       "serverVersion": "Orca v{{version}}",
       "rowSwitchLabel": "{{host}} üzerindeki oturumları ara",

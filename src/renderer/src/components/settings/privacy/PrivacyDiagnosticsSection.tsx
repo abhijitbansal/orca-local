@@ -190,13 +190,13 @@ function DiagnosticsDisabledStateNote({
   const message =
     reason === 'do_not_track'
       ? t(
-          'auto.components.settings.PrivacyDiagnosticsRows.5a7cbe069a',
-          'DO_NOT_TRACK=1 is set — creating and sending diagnostic files is disabled.'
+          'auto.components.settings.PrivacyDiagnosticsRows.doNotTrackLocal',
+          'DO_NOT_TRACK=1 is set — creating diagnostic files is disabled.'
         )
       : reason === 'orca_telemetry_disabled'
         ? t(
-            'auto.components.settings.PrivacyDiagnosticsRows.63d03261d1',
-            'ORCA_TELEMETRY_DISABLED=1 is set — creating and sending diagnostic files is disabled.'
+            'auto.components.settings.PrivacyDiagnosticsRows.telemetryDisabledLocal',
+            'ORCA_TELEMETRY_DISABLED=1 is set — creating diagnostic files is disabled.'
           )
         : reason === 'orca_diagnostics_disabled'
           ? t(

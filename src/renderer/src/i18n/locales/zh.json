@@ -811,7 +811,6 @@
     "uninstall": {
       "groupTitle": "卸载",
       "title": "卸载 Orca",
-      "searchDescription": "移除智能体钩子、orca 命令、orca serve 服务器和 SSH 主机上的钩子",
       "keywords": {
         "uninstall": "卸载",
         "remove": "移除",
@@ -8856,12 +8855,7 @@
             "72539aede4": "系统",
             "51ae2183e1": "桌面",
             "0534c76311": "Orca 桌面通知的主开关",
-            "machines": "机器",
-            "machinesDescription": "选择哪些机器可以在此电脑上显示通知，例如 SSH 机器或已配对的服务器",
             "host": "主机",
-            "remote": "远程",
-            "ssh": "ssh",
-            "mute": "静音",
             "55ecae5b7e": "发送测试通知",
             "25f58f061f": "启用通知",
             "fe11c91724": "通知音量",
@@ -9646,8 +9640,6 @@
           "followsGlobalDefault": "此项目遵循“设置 > 项目运行时”中的默认值"
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "已设置 DO_NOT_TRACK=1，创建和发送诊断文件已停用",
-          "63d03261d1": "已设置 ORCA_TELEMETRY_DISABLED=1，创建和发送诊断文件已停用",
           "d37e92a06b": "已设置 ORCA_DIAGNOSTICS_DISABLED=1，应用诊断已关闭",
           "5ebb31e1fb": "正在 CI 中运行，诊断已关闭",
           "e27c8d45bf": "诊断已被环境变量停用"
@@ -20348,8 +20340,6 @@
       "clearError": "无法清除搜索数据，请重试",
       "webUnsupported": "请在该计算机上的 Orca 桌面应用中开启会话搜索",
       "title": "智能体会话搜索",
-      "description": "搜索你的智能体在此计算机和任何已配对 Orca 服务器上说过的话和执行过的操作",
-      "searchDescription": "为此计算机和已配对服务器开启会话搜索，或清除搜索数据",
       "indexComputers": "搜索会话内容",
       "serverVersion": "Orca v{{version}}",
       "rowSwitchLabel": "在 {{host}} 上搜索会话",

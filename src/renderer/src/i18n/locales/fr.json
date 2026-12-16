@@ -1440,7 +1440,6 @@
     "uninstall": {
       "groupTitle": "Désinstallation",
       "title": "Désinstaller Orca",
-      "searchDescription": "Supprimer les hooks des agents, la commande orca, le serveur orca serve et les hooks sur les hôtes SSH.",
       "keywords": {
         "uninstall": "désinstaller",
         "remove": "retirer",
@@ -9683,12 +9682,7 @@
             "72539aede4": "système",
             "51ae2183e1": "bureau",
             "0534c76311": "Interrupteur principal des notifications de bureau d'Orca.",
-            "machines": "Machines",
-            "machinesDescription": "Choisissez les machines autorisées à afficher des notifications sur cet ordinateur, comme les machines SSH ou les serveurs associés.",
             "host": "hôte",
-            "remote": "distant",
-            "ssh": "ssh",
-            "mute": "muet",
             "c9b2b656e0": "Notifier lorsqu'un agent de code demande une autorisation ou pose une question.",
             "b8bf5471d1": "autorisation",
             "5b9dafd570": "question",
@@ -10411,8 +10405,6 @@
           "followsGlobalDefault": "Ce projet suit la valeur par défaut de Paramètres > Runtime du projet."
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "DO_NOT_TRACK=1 est défini — la création et l'envoi de fichiers de diagnostic sont désactivés.",
-          "63d03261d1": "ORCA_TELEMETRY_DISABLED=1 est défini — la création et l'envoi de fichiers de diagnostic sont désactivés.",
           "d37e92a06b": "ORCA_DIAGNOSTICS_DISABLED=1 est défini — les diagnostics de l'app sont désactivés.",
           "5ebb31e1fb": "Exécution en CI — diagnostics désactivés.",
           "e27c8d45bf": "Les diagnostics sont désactivés par une variable d'environnement."
@@ -20771,8 +20763,6 @@
       "clearError": "Impossible d'effacer les données de recherche. Essayer à nouveau.",
       "webUnsupported": "Activez la recherche de session à partir de l'application de bureau Orca sur cet ordinateur.",
       "title": "Recherche de session d'agent",
-      "description": "Recherchez tout ce que vos agents ont dit et fait, sur cet ordinateur et sur n'importe quel serveur Orca couplé.",
-      "searchDescription": "Activez la recherche de session pour cet ordinateur et les serveurs associés, ou effacez les données de recherche.",
       "indexComputers": "Rechercher dans les sessions",
       "computersConsent": "Chaque ordinateur conserve son propre index consultable des conversations des agents. Les clients appairés authentifiés peuvent recevoir des résultats de recherche.",
       "serverVersion": "Orca v{{version}}",

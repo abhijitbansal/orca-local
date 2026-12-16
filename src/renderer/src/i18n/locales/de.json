@@ -1950,7 +1950,6 @@
     "uninstall": {
       "groupTitle": "Deinstallieren",
       "title": "Orca deinstallieren",
-      "searchDescription": "Agenten-Hooks, den Befehl orca, den Server orca serve und Hooks auf SSH-Hosts entfernen.",
       "keywords": {
         "uninstall": "deinstallieren",
         "remove": "entfernen",
@@ -9913,12 +9912,7 @@
             "72539aede4": "System",
             "51ae2183e1": "Desktop",
             "0534c76311": "Hauptschalter für Desktop-Benachrichtigungen von Orca.",
-            "machines": "Computer",
-            "machinesDescription": "Festlegen, welche Computer auf diesem Computer Benachrichtigungen anzeigen dürfen, etwa SSH-Computer oder gekoppelte Server.",
             "host": "Host",
-            "remote": "entfernt",
-            "ssh": "ssh",
-            "mute": "Stummschalten",
             "55ecae5b7e": "Testbenachrichtigung senden",
             "25f58f061f": "Benachrichtigungen aktivieren",
             "fe11c91724": "Benachrichtigungslautstärke",
@@ -10640,8 +10634,6 @@
           "followsGlobalDefault": "Dieses Projekt folgt der Standardeinstellung unter Einstellungen > Projektlaufzeitumgebung."
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "DO_NOT_TRACK=1 ist gesetzt – das Erstellen und Senden von Diagnosedateien ist deaktiviert.",
-          "63d03261d1": "ORCA_TELEMETRY_DISABLED=1 ist gesetzt – das Erstellen und Senden von Diagnosedateien ist deaktiviert.",
           "d37e92a06b": "ORCA_DIAGNOSTICS_DISABLED=1 ist gesetzt – die App-Diagnose ist ausgeschaltet.",
           "5ebb31e1fb": "Ausführung in CI – die Diagnose ist ausgeschaltet.",
           "e27c8d45bf": "Die Diagnose ist durch eine Umgebungsvariable deaktiviert."
@@ -20406,8 +20398,6 @@
       "clearError": "Die Suchdaten konnten nicht gelöscht werden. Erneut versuchen.",
       "webUnsupported": "Die Sitzungssuche in der Orca-Desktop-App auf dem betreffenden Computer aktivieren.",
       "title": "Suche in Agentensitzungen",
-      "description": "Alles durchsuchen, was Agenten auf diesem Computer und auf gekoppelten Orca-Servern gesagt und getan haben.",
-      "searchDescription": "Die Sitzungssuche für diesen Computer und gekoppelte Server aktivieren oder Suchdaten löschen.",
       "indexComputers": "Innerhalb von Sitzungen suchen",
       "serverVersion": "Orca v{{version}}",
       "rowSwitchLabel": "Sitzungen auf {{host}} durchsuchen",

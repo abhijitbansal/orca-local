@@ -985,7 +985,6 @@
     "uninstall": {
       "groupTitle": "アンインストール",
       "title": "Orca をアンインストール",
-      "searchDescription": "Agent のフック、orca コマンド、orca serve サーバー、SSH ホスト上のフックを削除します。",
       "keywords": {
         "uninstall": "アンインストール",
         "remove": "削除",
@@ -8895,12 +8894,7 @@
             "72539aede4": "システム",
             "51ae2183e1": "デスクトップ",
             "0534c76311": "Orca デスクトップ通知のマスタースイッチ。",
-            "machines": "マシン",
-            "machinesDescription": "このコンピューターに通知を表示できるマシン（SSH マシンやペアリングしたサーバーなど）を選択します。",
             "host": "ホスト",
-            "remote": "リモート",
-            "ssh": "ssh",
-            "mute": "ミュート",
             "c9b2b656e0": "コーディング Agent が許可を求めたとき、または質問があるときに通知します。",
             "b8bf5471d1": "許可",
             "5b9dafd570": "質問",
@@ -9646,8 +9640,6 @@
           "followsGlobalDefault": "このプロジェクトは [設定] > [プロジェクトランタイム] の既定値に従います。"
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "DO_NOT_TRACK=1 が設定されています — 診断ファイルの作成と送信は無効です。",
-          "63d03261d1": "ORCA_TELEMETRY_DISABLED=1 が設定されています — 診断ファイルの作成と送信は無効です。",
           "d37e92a06b": "ORCA_DIAGNOSTICS_DISABLED=1 が設定されています — アプリ診断はオフです。",
           "5ebb31e1fb": "CI で実行中です — 診断はオフです。",
           "e27c8d45bf": "環境変数により診断は無効になっています。"
@@ -20348,8 +20340,6 @@
       "clearError": "検索データをクリアできませんでした。再試行。",
       "webUnsupported": "そのコンピュータ上の Orca デスクトップアプリからセッション検索をオンにします。",
       "title": "Agent セッションの検索",
-      "description": "このコンピュータおよびペアになっている Orca サーバー上で、Agent の言動をすべて検索します。",
-      "searchDescription": "このコンピュータとペアリングされたサーバーのセッション検索をオンにするか、検索データをクリアします。",
       "indexComputers": "セッション内を検索",
       "computersConsent": "各コンピュータは、Agent の会話を検索するための独自のインデックスを保持します。ペアリングされた認証済みクライアントは、検索結果を受け取ることができます。",
       "serverVersion": "Orca v{{version}}",

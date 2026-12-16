@@ -2258,7 +2258,6 @@
     "uninstall": {
       "groupTitle": "Uninstall",
       "title": "Uninstall Orca",
-      "searchDescription": "Remove agent hooks, the orca command, the orca serve server and hooks on SSH hosts.",
       "keywords": {
         "uninstall": "uninstall",
         "remove": "remove",
@@ -2338,7 +2337,8 @@
         "otherBuildUsesHooks": "{{otherBuild}} still uses these hooks.",
         "otherBuildUsesScripts": "{{otherBuild}} still uses them.",
         "stillUsedByAgents": "Still used by {{names}}."
-      }
+      },
+      "searchDescriptionLocal": "Remove agent hooks, the orca command and the orca serve server."
     },
     "notifications": {
       "dockUnreadBadge": {
@@ -9965,12 +9965,7 @@
             "72539aede4": "system",
             "51ae2183e1": "desktop",
             "0534c76311": "Master switch for Orca desktop notifications.",
-            "machines": "Machines",
-            "machinesDescription": "Choose which machines can show notifications on this computer, such as SSH machines or paired servers.",
             "host": "host",
-            "remote": "remote",
-            "ssh": "ssh",
-            "mute": "mute",
             "c9b2b656e0": "Notify when a coding agent asks for permission or has a question.",
             "b8bf5471d1": "permission",
             "5b9dafd570": "question",
@@ -10697,11 +10692,11 @@
           "followsGlobalDefault": "This project follows the default in Settings > Project Runtime."
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "DO_NOT_TRACK=1 is set — creating and sending diagnostic files is disabled.",
-          "63d03261d1": "ORCA_TELEMETRY_DISABLED=1 is set — creating and sending diagnostic files is disabled.",
           "d37e92a06b": "ORCA_DIAGNOSTICS_DISABLED=1 is set — app diagnostics are off.",
           "5ebb31e1fb": "Running in CI — diagnostics are off.",
-          "e27c8d45bf": "Diagnostics are disabled by an environment variable."
+          "e27c8d45bf": "Diagnostics are disabled by an environment variable.",
+          "doNotTrackLocal": "DO_NOT_TRACK=1 is set — creating diagnostic files is disabled.",
+          "telemetryDisabledLocal": "ORCA_TELEMETRY_DISABLED=1 is set — creating diagnostic files is disabled."
         },
         "ShortcutCommandBlock": {
           "retryAfterError": "Press another shortcut, or Esc to cancel.",
@@ -20489,8 +20484,6 @@
       "clearError": "Could not clear search data. Try again.",
       "webUnsupported": "Turn on session search from the Orca desktop app on that computer.",
       "title": "Agent Session Search",
-      "description": "Search everything your agents have said and done, on this computer and on any paired Orca server.",
-      "searchDescription": "Turn on session search for this computer and paired servers, or clear search data.",
       "indexComputers": "Search inside sessions",
       "computersConsent": "Each computer keeps its own searchable index of agent conversations. Authenticated paired clients can receive search results.",
       "serverVersion": "Orca v{{version}}",
@@ -20502,7 +20495,9 @@
       "showFewer": "Show fewer",
       "openInSidebar": "Open in the sidebar",
       "openInSidebarCopy": "Type what you remember, or ask an agent: “find the session where we fixed the login timeout.”",
-      "open": "Open"
+      "open": "Open",
+      "descriptionLocal": "Search everything your agents have said and done on this computer.",
+      "searchDescriptionLocal": "Turn on session search for this computer, or clear search data."
     },
     "dialog": {
       "select": "Select",

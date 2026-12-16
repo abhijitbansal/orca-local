@@ -59,8 +59,8 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
       uninstall: {
         title: translate('settings.uninstall.title', 'Uninstall Orca'),
         description: translate(
-          'settings.uninstall.searchDescription',
-          'Remove agent hooks, the orca command, the orca serve server and hooks on SSH hosts.'
+          'settings.uninstall.searchDescriptionLocal',
+          'Remove agent hooks, the orca command and the orca serve server.'
         ),
         keywords: [
           ...translateSearchKeyword('settings.uninstall.keywords.uninstall', 'uninstall'),

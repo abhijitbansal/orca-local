@@ -2096,7 +2096,6 @@
     "uninstall": {
       "groupTitle": "解除安裝",
       "title": "解除安裝 Orca",
-      "searchDescription": "移除代理程式鉤子、orca 指令、orca serve 伺服器，以及 SSH 主機上的鉤子。",
       "keywords": {
         "uninstall": "解除安裝",
         "remove": "移除",
@@ -9916,12 +9915,7 @@
             "72539aede4": "系統",
             "51ae2183e1": "桌面",
             "0534c76311": "Orca 桌面通知的主開關。",
-            "machines": "機器",
-            "machinesDescription": "選擇哪些機器可以在此電腦上顯示通知，例如 SSH 機器或已配對的伺服器。",
             "host": "主機",
-            "remote": "遠端",
-            "ssh": "ssh",
-            "mute": "靜音",
             "c9b2b656e0": "當程式設計代理程式要求權限或提出問題時發出通知。",
             "b8bf5471d1": "權限",
             "5b9dafd570": "問題",
@@ -10643,8 +10637,6 @@
           "followsGlobalDefault": "此專案遵循「設定 > 專案執行環境」中的預設值。"
         },
         "PrivacyDiagnosticsRows": {
-          "5a7cbe069a": "已設定 DO_NOT_TRACK=1，建立和傳送診斷檔案已停用。",
-          "63d03261d1": "已設定 ORCA_TELEMETRY_DISABLED=1，建立和傳送診斷檔案已停用。",
           "d37e92a06b": "已設定 ORCA_DIAGNOSTICS_DISABLED=1，應用程式診斷已關閉。",
           "5ebb31e1fb": "正在 CI 中執行，診斷已關閉。",
           "e27c8d45bf": "診斷已被環境變數停用。"
@@ -20409,8 +20401,6 @@
       "clearError": "無法清除搜尋資料。請重試。",
       "webUnsupported": "請從該電腦的 Orca 桌面 App 開啟工作階段搜尋。",
       "title": "代理程式工作階段搜尋",
-      "description": "搜尋此電腦及任何已配對 Orca 伺服器上代理程式說過或做過的事。",
-      "searchDescription": "啟用此電腦與已配對伺服器的工作階段搜尋，或清除搜尋資料。",
       "indexComputers": "搜尋工作階段內容",
       "computersConsent": "每台電腦都會保存各自的代理程式對話搜尋索引。經過驗證的已配對用戶端可以接收搜尋結果。",
       "serverVersion": "Orca v{{version}}",
