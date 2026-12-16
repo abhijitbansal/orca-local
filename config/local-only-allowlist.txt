@@ -133,6 +133,9 @@ src/main/bots/tool-relay/bot-tool-relay.ts:network-call
 src/main/bots/tool-relay/bot-tool-relay-loopback-fetch.ts:network-call
 src/main/daemon/tool-relay-front/daemon-tool-relay-front.ts:network-call
 src/main/daemon/transport/client/daemon-client-tool-relay-connection.ts:network-call
+# Loopback only: `orca mcp connect` dials its server through the MCP SDK's HTTP transport, and createHttpTransport
+# refuses any address that is not on this computer (requireLoopbackEndpoint) and follows redirects within one origin only.
+src/main/mcp-servers/agent-files/mcp-http-bridge-protocol.ts:network-call:@modelcontextprotocol/sdk/client/streamableHttp.js
 # Fetches of bundled assets, or of blob: and data: URLs the page already holds.
 src/main/browser/cdp/commands/cdp-page-image-content.ts:network-call
 src/renderer/src/components/bots/bot-mascot-look.ts:network-call

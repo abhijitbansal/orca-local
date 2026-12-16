@@ -87,6 +87,9 @@ const CONNECTING_WRAPPER =
 // Loading one of these is reason enough to vet a file; node:http and node:net are common for types
 // and servers, so there only the names that open a connection count.
 const CONNECTING_MODULE = /^(?:node:)?(?:https|http2|tls|dgram)$/
+// The MCP SDK's client transports dial a server by address; its stdio transport spawns a process.
+const MCP_CLIENT_TRANSPORT =
+  /^@modelcontextprotocol\/sdk\/client\/(?:streamableHttp|sse|websocket)(?:\.js)?$/
 const CONNECTING_IMPORT =
   /\bimport\s+(?!type\b)(?:\w+\s*,\s*)?\{[^}]*\b(?:request|get|connect|createConnection)\b[^}]*\}\s*from\s*['"](?:node:)?(?:http|net)['"]/g
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
@@ -157,7 +160,12 @@ function scanSource(rootDir, file) {
       if (isForbiddenModule(specifier)) {
         violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
       }
-      if (!isFixture && (CONNECTING_MODULE.test(specifier) || CONNECTING_WRAPPER.test(specifier))) {
+      if (
+        !isFixture &&
+        (CONNECTING_MODULE.test(specifier) ||
+          CONNECTING_WRAPPER.test(specifier) ||
+          MCP_CLIENT_TRANSPORT.test(specifier))
+      ) {
         violations.push({ file: rel, line, rule: 'network-call', match: specifier })
       }
     }
