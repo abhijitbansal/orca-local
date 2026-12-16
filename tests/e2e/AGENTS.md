@@ -22,5 +22,3 @@
 
 - Terminal-topology refactors must preserve behavior or fix a named bug. The retired
   layout-oracle and parity programs provide no current automated regression gate.
-- Inspect a profile with
-  `node config/scripts/static-analysis/repository-layout/check-workspace-layout-rules.mjs <userDataDir>`.

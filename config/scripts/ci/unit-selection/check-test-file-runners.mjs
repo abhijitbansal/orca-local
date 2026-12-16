@@ -58,6 +58,12 @@ const NON_UNIT_TEST_RUNNERS = [
     include: ['tests/tools/benchmarks/bot-chat-tree/*-benchmark.ts'],
     sources: ['tests/tools/benchmarks/bot-chat-tree/vitest.bot-chat-tree-bench.config.ts'],
     mirrors: ["'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'"]
+  },
+  {
+    name: 'docs site',
+    include: ['docs/site/tests/*.test.mjs'],
+    sources: ['docs/site/package.json'],
+    mirrors: ['node --test tests/*.test.mjs']
   }
 ]
 

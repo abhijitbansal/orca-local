@@ -6,11 +6,18 @@ import { createHash } from 'node:crypto'
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
-import { ORCAD_EXTERNAL_MODULES } from '../orcad-distribution/server-bundle/orcad-entry-build.mjs'
 import { verifyNativeBinaryFormat } from '../native-build/native-binary-format.mjs'
 
 const ROOT = join(import.meta.dirname, '../../..')
 const argv = process.argv.slice(2)
+// Native addons the compiled CLI loads from the app instead of bundling.
+const EXTERNAL_NATIVE_MODULES = [
+  'electron',
+  'node-pty',
+  '@parcel/watcher',
+  'fsevents',
+  'cpu-features'
+]
 
 function argValue(flag) {
   const index = argv.indexOf(flag)
@@ -40,7 +47,7 @@ const supportsNoSource = helpText.includes('--no-compile-function-source')
 mkdirSync(outDir, { recursive: true })
 
 const { version: cliVersion } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-const externals = [...ORCAD_EXTERNAL_MODULES, 'cpu-features']
+const externals = EXTERNAL_NATIVE_MODULES
 const bunArgs = [
   'build',
   join(ROOT, 'src', 'cli', 'index.ts'),

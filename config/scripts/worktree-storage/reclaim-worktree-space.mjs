@@ -59,8 +59,7 @@ export async function reclaimWorktreeSpace({
       'reclaim-typecheck-caches.mjs',
       'reclaim-vitest-module-caches.mjs',
       'reclaim-worktree-generated-files.mjs',
-      'reclaim-dev-worktree-profiles.mjs',
-      'reclaim-release-test-caches.mjs'
+      'reclaim-dev-worktree-profiles.mjs'
     ]
     for (const script of scripts) {
       // Children import src/shared/*.ts, which Node reparses as ESM with a noisy warning.

@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { XTERM_PREFIXES } from './pr-xterm-patch-prefixes.mjs'
+import { prAddsPackageImport } from './pr-added-package-imports.mjs'
+import {
+  isWindowsBoundaryPath,
+  LINUX_PACKAGE_PREFIXES,
+  WINDOWS_PACKAGE_PREFIXES
+} from './pr-package-test-paths.mjs'
 
 const DOCS_ONLY_FILES = new Set([
   'README.md',
@@ -20,13 +26,11 @@ const DOCS_ONLY_PREFIXES = ['docs/', '.github/ISSUE_TEMPLATE/']
 export const PR_CHECK_JOBS = [
   'static_analysis',
   'typecheck',
-  'git_compatibility',
-  'codex_index_heal_contract',
   'xterm_patch_sync',
-  'shell_contracts',
   'test',
   'package',
-  'package_windows'
+  'package_windows',
+  'package_windows_tests'
 ]
 
 const ALWAYS_ON_CODE_JOBS = new Set(['static_analysis', 'typecheck', 'test'])
@@ -34,209 +38,55 @@ const ALWAYS_ON_CODE_JOBS = new Set(['static_analysis', 'typecheck', 'test'])
 const GLOBAL_FORCE_PREFIXES = [
   '.github/workflows/pr.yml',
   '.github/actions/install-node-dependencies/',
-  'config/scripts/pr-code-change-scope'
+  'config/scripts/workflow/source-routing/pr-code-change-scope',
+  'config/scripts/workflow/source-routing/pr-xterm-patch-prefixes.mjs',
+  'config/scripts/workflow/source-routing/pr-added-package-imports',
+  'config/scripts/workflow/source-routing/pr-package-test-paths'
 ]
 
 const GLOBAL_FORCE_FILES = new Set(['package.json', 'pnpm-lock.yaml'])
-
-const GIT_COMPAT_PREFIXES = [
-  '.github/actions/prepare-git-compatibility/',
-  'src/shared/git-',
-  'src/shared/review-head-tracking-ref',
-  'src/shared/worktree/local-base-branch-fast-forward',
-  'src/main/git/',
-  'config/scripts/git-binary-compatibility'
-]
-
-// Why narrow: the contract pins Codex's read-repair, so it runs when the heal that
-// depends on it, its app-server transport, or the contract itself changes. The same
-// job pins --no-daemon for Orca's codex shell wrapper and the project-trust key.
-const CODEX_INDEX_HEAL_CONTRACT_PREFIXES = [
-  'src/main/agent-trust-presets',
-  'src/main/codex/config-toml-trust',
-  'src/main/pty/codex-no-daemon-binary-contract',
-  'src/main/pty/codex-shell-launch-preflight',
-  'src/shared/codex-shell-function',
-  'src/main/codex/codex-index-heal-binary-contract',
-  'src/main/codex/codex-session-index-heal',
-  'src/main/codex/codex-app-server-session',
-  'src/main/codex/codex-state-db',
-  'src/main/sqlite/sync-database',
-  'src/main/codex/codex-session-backfill',
-  'src/main/codex/codex-session-index-heal-state',
-  'src/main/codex-cli/command',
-  'src/main/win32-utils',
-  'src/shared/node-cli-command-resolution',
-  'src/shared/windows-batch-spawn'
-]
-
-const XTERM_PREFIXES = [
-  'config/patches/xterm-upstream.json',
-  'config/patches/@xterm',
-  'config/patches/xterm-src/',
-  'config/scripts/regenerate-xterm-patches'
-]
-
-const SHELL_PREFIXES = [
-  'src/main/daemon/repro-13767-shell-ready-marker-lost-to-exec',
-  'src/main/daemon/shell-ready',
-  'src/main/daemon/daemon-bash-shell-ready',
-  'src/main/daemon/daemon-shell-ready-wrapper',
-  'src/main/daemon/node-pty-fd-leak',
-  'src/main/providers/local-pty-shell-ready',
-  'src/main/providers/__tests__/shell-ready-framework-example',
-  'src/main/pty/',
-  'src/main/shell-templates',
-  'src/main/shell-startup-',
-  'src/main/shell-wrapper-',
-  'src/main/terminal-history-fish',
-  'src/main/zsh-',
-  'src/renderer/src/components/terminal-pane/fish-color-scheme',
-  'src/shared/fish-',
-  'src/shared/pty-reply-echo-shapes',
-  'src/shared/startup-shell-portability',
-  'src/shared/posix-command-path-lookup',
-  'config/patches/node-pty@',
-  'config/scripts/ensure-native-runtime',
-  'config/scripts/node-pty-job-ownership'
-]
-
-const NATIVE_RUNTIME_PREFIXES = [
-  'config/scripts/ensure-native-runtime',
-  'config/scripts/rebuild-native-deps',
-  'config/scripts/node-pty-job-ownership',
-  'config/scripts/windows-pe-machine',
-  'config/scripts/windows-pe-image-fixture',
-  'config/scripts/script-module-dependencies',
-  'config/scripts/windows-process-tree-creation-time',
-  'config/scripts/windows-process-tree-gyp-rebuild',
-  'config/scripts/electron-builder-native-rebuild',
-  'config/patches/node-pty@',
-  'config/patches/@vscode__windows-process-tree'
-]
 
 const NATIVE_CACHE_FILES = new Set([
   'package.json',
   'pnpm-lock.yaml',
   '.github/actions/install-node-dependencies/action.yml',
-  'config/scripts/ensure-native-runtime.mjs',
-  'config/scripts/rebuild-native-deps.mjs'
+  'pnpm-workspace.yaml',
+  '.npmrc',
+  'config/pnpmfile.cjs',
+  'config/scripts/native-build/node-addons/ensure-native-runtime.mjs',
+  'config/scripts/native-build/windows/initialize-windows-native-toolchain.mjs',
+  'config/scripts/native-build/windows/capture-windows-native-environment.cmd',
+  'config/scripts/native-build/node-addons/rebuild-native-deps.mjs',
+  'config/scripts/native-build/node-addons/node-pty-job-ownership.cjs',
+  'config/scripts/native-build/windows/windows-pe-machine.cjs',
+  'config/scripts/native-build/windows/windows-process-tree-gyp-rebuild.mjs',
+  'config/scripts/native-build/windows/windows-process-tree-creation-time.cjs',
+  'config/scripts/native-build/windows/windows-registry-contract.cjs',
+  'config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs',
+  'config/scripts/electron-installation/platform-layout/electron-platform-path.mjs',
+  'config/scripts/artifact-storage/reflink-copy/space-sharing-copy.mjs',
+  'config/scripts/native-build/node-addons/native-dependency-lock-digest.mjs',
+  'config/scripts/native-build/windows/msbuild-file-tracking.mjs'
 ])
 
 const NATIVE_CACHE_PREFIXES = [
+  'config/scripts/native-build/node-addons/native-build-entry',
+  'config/scripts/native-build/node-addons/shared-',
   'config/patches/node-pty@',
-  'config/patches/@vscode__windows-process-tree'
-]
-
-const SHARED_PACKAGE_PREFIXES = [
-  'electron.vite.config.ts',
-  'config/electron-builder',
-  'config/packaged-runtime',
-  'config/build-plugins/',
-  'config/scripts/build-',
-  'config/scripts/smoke-packaged',
-  'config/scripts/install-electron-package-binary',
-  'config/scripts/verify-packaged',
-  'config/scripts/verify-skills-cli-runtime',
-  'config/scripts/verify-linux-glibc',
-  'config/scripts/run-electron-vite',
-  'skills/',
-  'skill-guides/',
-  'resources/build/',
-  'resources/onboarding/',
-  'resources/plugins/',
-  'resources/skills/',
-  ...NATIVE_RUNTIME_PREFIXES
-]
-
-const LINUX_PACKAGE_PREFIXES = [
-  ...SHARED_PACKAGE_PREFIXES,
-  'config/scripts/package-linux-formats',
-  'config/scripts/script-child-process.mjs',
-  'config/scripts/space-sharing-copy.mjs',
-  '.github/actions/prepare-linux-package-fixture/',
-  'config/docker/cli-launch-contract/',
-  'config/docker/headless-serve-shutdown/',
-  'config/docker/daemon-shutdown-descendants/',
-  'config/scripts/run-linux-cli-launch-contract',
-  'config/scripts/run-daemon-shutdown-descendants-docker',
-  'config/scripts/static-appimage-package-contract',
-  'native/computer-use-linux/',
-  'resources/linux/',
-  'config/scripts/run-headless-serve'
-]
-
-const WINDOWS_PACKAGE_PREFIXES = [
-  ...SHARED_PACKAGE_PREFIXES,
-  'native/windows-cli-launcher/',
-  'native/computer-use-windows/',
-  'resources/win32/',
-  'config/scripts/build-windows-cli-launcher',
-  'config/scripts/windows-pty-native-capability',
-  'tests/tools/windows-pty-native-capability-smoke/'
-]
-
-const LINUX_PACKAGE_TESTS = [
-  'src/main/browser/browser-client-page-renderer-lifecycle.electron.test.ts',
-  'src/main/browser/browser-route-tcp-egress.electron.test.ts',
-  'src/main/browser/browser-route-webrtc-egress.electron.test.ts',
-  'src/main/browser/browser-route-h3-egress.electron.test.ts',
-  'src/main/browser/browser-route-dns-prefetch.electron.test.ts'
-]
-
-const WINDOWS_PACKAGE_TESTS = [
-  ...LINUX_PACKAGE_TESTS,
-  'config/scripts/rebuild-native-deps.test.mjs',
-  'config/scripts/rebuild-native-deps-windows-process-tree.test.mjs',
-  'config/scripts/rebuild-native-deps-node-pty.test.mjs',
-  'config/scripts/nsis-process-check.test.mjs',
-  'config/scripts/ensure-native-runtime-job-ownership.test.mjs',
-  'config/scripts/verify-packaged-node-pty-job-ownership.test.mjs',
-  'config/scripts/windows-pe-machine.test.mjs',
-  'config/scripts/script-module-dependencies.test.mjs',
-  'src/main/windows-registry-addon.test.ts',
-  'src/main/providers/windows-conpty-wide-char-duplication.node-pty.test.ts',
-  'src/main/providers/pty-repaint-wide-char-buffer.node-pty.test.ts',
-  'src/main/agent-hooks/windows-hook-payload-delivery.test.ts',
-  'src/main/agent-hooks/windows-direct-cmd-hook-command.test.ts',
-  'src/main/codex/windows-hook-command.test.ts',
-  'src/main/codex/windows-hook-upgrade.test.ts',
-  'src/main/codex/hook-service-managed-install.test.ts',
-  'src/main/windows/windows-pty-job.win32.test.ts',
-  'src/main/windows/windows-msys-job.win32.test.ts',
-  'src/main/providers/agent-foreground-process-git-bash.win32.test.ts',
-  'src/main/windows/windows-host-job.win32.test.ts',
-  'src/main/windows/windows-process-tree-command-line-patch.test.ts',
-  'src/main/windows/windows-process-table-native-addon.win32.test.ts',
-  'src/main/persistence/profile-state/profile-state-access-windows-native.win32.test.ts',
-  'src/main/windows-live-tree-kill.win32.test.ts',
-  'src/main/wsl/wsl-runner.test.ts',
-  'src/main/wsl/wsl-guest-environment.test.ts',
-  'src/main/wsl/wsl-executable-path.win32.test.ts',
-  'src/main/wsl/wsl-w1-w3-contract.test.ts',
-  'src/shared/source-scan/source-tree-scan.test.ts',
-  'src/main/cli/wsl-cli-powershell-boundary.test.ts',
-  'src/main/computer/desktop-script-runtime-host.win32.test.ts',
-  'src/main/cursor/hook-service.test.ts',
-  'src/main/orca-profiles/profile-index-store.test.ts',
-  'src/main/startup/windows-install-dir-acl-repair.win32.test.ts',
-  'src/main/runtime/repo-worktree-admin-fingerprint.test.ts',
-  'src/main/runtime/worktree-scan-admin-fingerprint-gate.test.ts',
-  'src/shared/secure-file-fsync-flags.test.ts',
-  'src/shared/secure-path-windows-acl.win32.test.ts',
-  'src/main/runtime/unreadable-secret-store-preservation.win32.test.ts',
-  'src/main/ipc/pty-codex-account-attribution.test.ts',
-  'src/main/ipc/pty-spawn-env-codex-resume-provenance.test.ts'
+  'config/patches/@vscode__windows-process-tree',
+  // The vendored addons' sources: build/ and bin/ beside them are ignored, so nothing else lands here.
+  'native/windows-notifications/',
+  'native/windows-registry/',
+  'native/windows-security/'
 ]
 
 const STATIC_ANALYSIS_AUDIT_SCRIPTS = [
+  'lint:js-plugins',
   'audit:code-quality:native',
-  'audit:code-quality:type-aware',
-  'audit:anti-slop'
+  'audit:code-quality:type-aware'
 ]
 
-// Positional arguments of an oxlint invocation are the trees it lints. `--config` consumes the
-// next token; every other flag here is valueless.
+// oxlint positional args name lint trees; --config consumes one value, other listed flags none.
 function oxlintScanRoots(command) {
   const roots = []
   for (const segment of command.split('&&')) {
@@ -255,10 +105,9 @@ function oxlintScanRoots(command) {
   return roots
 }
 
-// Why derived from the commands rather than listed here: a second, hand-maintained copy of "which
-// trees the gate reads" is what let #20702 land violations no PR check ran, so read it off the argv.
+// Derive lint trees from command argv so a second hand-kept list cannot let violations bypass the audits.
 function readStaticAnalysisScanRoots() {
-  const manifest = join(import.meta.dirname, '../../package.json')
+  const manifest = join(import.meta.dirname, '../../../../package.json')
   const { scripts = {} } = JSON.parse(readFileSync(manifest, 'utf8'))
   return [
     ...new Set(
@@ -271,39 +120,90 @@ export const STATIC_ANALYSIS_SCAN_ROOTS = readStaticAnalysisScanRoots()
 
 const STATIC_ANALYSIS_SCAN_PREFIXES = STATIC_ANALYSIS_SCAN_ROOTS.map((root) => `${root}/`)
 
+// Over-inclusive on purpose: a type oxfmt skips only costs this PR a static run.
+const FORMAT_CHECKED_EXTENSION =
+  /\.(?:[cm]?[jt]sx?|json[c5]?|css|less|scss|md|mdx|ya?ml|vue|html|graphql|gql|toml)$/i
+
+function readFormatIgnoredPrefixes() {
+  let config
+  try {
+    config = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../../../.oxfmtrc.json'), 'utf8')
+    )
+  } catch {
+    // Fail closed: with no ignores known, every formatted type keeps the gate.
+    return []
+  }
+  return (config.ignorePatterns ?? [])
+    .filter((pattern) => pattern.endsWith('/**'))
+    .map((pattern) => pattern.slice(0, -2))
+}
+
+const FORMAT_IGNORED_PREFIXES = readFormatIgnoredPrefixes()
+
+// Anything under these roots cannot be a desktop change, so a diff of only them skips the desktop jobs.
+const DESKTOP_IRRELEVANT_PREFIXES = ['mobile/', 'cloud/']
+
 export function isDocsOnlyPath(file) {
-  if (DOCS_ONLY_FILES.has(file)) {
-    return true
-  }
-  if (DOCS_ONLY_PREFIXES.some((prefix) => file.startsWith(prefix))) {
-    return true
-  }
-  return /^README\.[^/]+\.md$/.test(file)
+  return (
+    DOCS_ONLY_FILES.has(file) ||
+    DOCS_ONLY_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
+    /^README\.[^/]+\.md$/.test(file)
+  )
 }
 
 export function shouldRunPrChecks(changedFiles) {
-  // Why empty-run: a silent empty diff is more likely a detector bug than a
-  // genuine no-op PR, so fail closed and keep the expensive jobs.
+  // Empty diff likely signals detector failure; fail closed and retain expensive jobs.
   if (changedFiles.length === 0) {
     return true
   }
-  return changedFiles.some((file) => !isDocsOnlyPath(file))
+  return changedFiles.some((file) => !isDocsOnlyPath(file) && !isDesktopIrrelevantPath(file))
 }
 
-export function classifyPrJobs(changedFiles) {
+function isDesktopIrrelevantPath(file) {
+  return DESKTOP_IRRELEVANT_PREFIXES.some((prefix) => file.startsWith(prefix))
+}
+
+export const DAEMON_INIT_TEST_SUPPORT =
+  'src/main/daemon/providers/lifecycle/testing/daemon-init-dependency-mocks.ts'
+
+const DAEMON_INIT_TEST_SCOPE = new Set([DAEMON_INIT_TEST_SUPPORT])
+
+export function isDaemonInitTestSupportChange(files, modifiedOnly = false) {
+  return (
+    modifiedOnly &&
+    files.includes(DAEMON_INIT_TEST_SUPPORT) &&
+    new Set(files).size === files.length &&
+    files.every((file) => DAEMON_INIT_TEST_SCOPE.has(file))
+  )
+}
+
+export function classifyPrJobs(
+  changedFiles,
+  { allowDaemonInitTestSupport = false, addedPackageImport = false } = {}
+) {
   const emptyDiff = changedFiles.length === 0
   const shouldRun = shouldRunPrChecks(changedFiles)
   const forceAll = emptyDiff || changedFiles.some(isGlobalForcePath)
+  const bundleFiles = isDaemonInitTestSupportChange(changedFiles, allowDaemonInitTestSupport)
+    ? changedFiles.filter((file) => file !== DAEMON_INIT_TEST_SUPPORT)
+    : changedFiles
   const jobs = Object.fromEntries(
     PR_CHECK_JOBS.map((job) => [
       job,
-      shouldRun && (forceAll || ALWAYS_ON_CODE_JOBS.has(job) || jobDetector(job)(changedFiles))
+      shouldRun &&
+        (forceAll ||
+          ALWAYS_ON_CODE_JOBS.has(job) ||
+          (addedPackageImport && ['package', 'package_windows'].includes(job)) ||
+          jobDetector(job)(
+            ['package', 'package_windows'].includes(job) ? bundleFiles : changedFiles
+          ))
     ])
   )
-  // Why outside should_run: a diff the desktop checks skip can still touch a tree the repo-wide
-  // audits lint, and skipping them lands the violation on main, where it then fails this same gate
-  // on every later PR's merge ref.
-  jobs.static_analysis = jobs.static_analysis || changedFiles.some(isStaticAnalysisScannedPath)
+  // Keep repo-wide audits outside should_run: a formatted or linted tree can change in a docs-shaped diff.
+  jobs.static_analysis =
+    jobs.static_analysis ||
+    changedFiles.some((file) => isStaticAnalysisScannedPath(file) || isFormatCheckedPath(file))
   return {
     should_run: shouldRun,
     native_cache_changed: shouldRun && (emptyDiff || changedFiles.some(isNativeCacheInputPath)),
@@ -313,44 +213,37 @@ export function classifyPrJobs(changedFiles) {
 
 function jobDetector(job) {
   switch (job) {
-    case 'git_compatibility':
-      return (files) => files.some((file) => matchesPrefix(file, GIT_COMPAT_PREFIXES))
-    case 'codex_index_heal_contract':
-      return (files) =>
-        files.some((file) => matchesPrefix(file, CODEX_INDEX_HEAL_CONTRACT_PREFIXES))
     case 'xterm_patch_sync':
       return (files) => files.some((file) => matchesPrefix(file, XTERM_PREFIXES))
-    case 'shell_contracts':
-      return (files) => files.some((file) => matchesPrefix(file, SHELL_PREFIXES))
     case 'package':
-      return (files) => files.some(isLinuxPackagePath)
+      return (files) => files.some((file) => isPackageInput(file, LINUX_PACKAGE_PREFIXES))
     case 'package_windows':
-      return (files) => files.some(isWindowsPackagePath)
+      return (files) => files.some((file) => isPackageInput(file, WINDOWS_PACKAGE_PREFIXES))
+    case 'package_windows_tests':
+      return (files) => files.some(isWindowsBoundaryPath)
     default:
       return () => true
   }
 }
 
-function isLinuxPackagePath(file) {
-  return LINUX_PACKAGE_TESTS.includes(file) || isProductBundlePath(file, LINUX_PACKAGE_PREFIXES)
+function isPackageInput(file, prefixes) {
+  return !isTestFile(file) && matchesPrefix(file, prefixes)
 }
 
-function isWindowsPackagePath(file) {
-  return WINDOWS_PACKAGE_TESTS.includes(file) || isProductBundlePath(file, WINDOWS_PACKAGE_PREFIXES)
+// Fixtures, harnesses, and test-support modules consumed only by unit tests or component galleries.
+const UNIT_TEST_SUPPORT_RE =
+  /(?:^|\/)(?:test-support\/|testing\/[^/]+-fixtures?\.[cm]?[jt]sx?$|[^/]+[.-](?:test-fixtures?|test-fixture-contract|test-harness|test-helpers?|test-support|test-utils)\.[cm]?[jt]sx?$|[^/]+\.fixture\.[cm]?[jt]sx?$)/
+
+export function isUnitTestSupportSource(file) {
+  return UNIT_TEST_SUPPORT_RE.test(file)
 }
 
-function isProductBundlePath(file, extraPrefixes) {
-  if (isTestFile(file)) {
-    return false
-  }
-  if (file.startsWith('src/')) {
-    return true
-  }
-  return matchesPrefix(file, extraPrefixes)
-}
-
-function isTestFile(file) {
-  return /\.(?:test|spec)\.(?:js|cjs|mjs|ts|tsx)$/.test(file) || file.includes('/__tests__/')
+export function isTestFile(file) {
+  return (
+    isUnitTestSupportSource(file) ||
+    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) ||
+    file.includes('/__tests__/')
+  )
 }
 
 function isStaticAnalysisScannedPath(file) {
@@ -360,12 +253,20 @@ function isStaticAnalysisScannedPath(file) {
   )
 }
 
+function isFormatCheckedPath(file) {
+  return FORMAT_CHECKED_EXTENSION.test(file) && !matchesPrefix(file, FORMAT_IGNORED_PREFIXES)
+}
+
 function isNativeCacheInputPath(file) {
   return NATIVE_CACHE_FILES.has(file) || matchesPrefix(file, NATIVE_CACHE_PREFIXES)
 }
 
 function isGlobalForcePath(file) {
-  return GLOBAL_FORCE_FILES.has(file) || matchesPrefix(file, GLOBAL_FORCE_PREFIXES)
+  return (
+    GLOBAL_FORCE_FILES.has(file) ||
+    (matchesPrefix(file, GLOBAL_FORCE_PREFIXES) &&
+      !(file.startsWith('config/scripts/') && isTestFile(file)))
+  )
 }
 
 function matchesPrefix(file, prefixes) {
@@ -373,15 +274,18 @@ function matchesPrefix(file, prefixes) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // Why streamed, not readFileSync(0): a single read of fd 0 throws EAGAIN once the writer
-  // outgrows the 64 KB pipe buffer, which a stale PR base.sha reaches easily.
+  // Stream stdin: readFileSync(0) can throw EAGAIN beyond the 64KB pipe buffer on stale-base diffs.
   let input = ''
   process.stdin.setEncoding('utf8')
   for await (const chunk of process.stdin) {
     input += chunk
   }
-  const files = input.split(/\r?\n/).filter(Boolean)
-  const classification = classifyPrJobs(files)
+  const diffBaseIndex = process.argv.indexOf('--diff-base')
+  const diffBase = diffBaseIndex === -1 ? null : process.argv[diffBaseIndex + 1]
+  const classification = classifyPrJobs(input.split(/\r?\n/).filter(Boolean), {
+    allowDaemonInitTestSupport: process.argv.includes('--daemon-init-test-support'),
+    addedPackageImport: diffBase !== null && prAddsPackageImport(diffBase, isTestFile)
+  })
   for (const [name, value] of Object.entries(classification)) {
     process.stdout.write(`${name}=${value ? 'true' : 'false'}\n`)
   }

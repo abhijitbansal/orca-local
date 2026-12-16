@@ -14,7 +14,9 @@ it('warms the same Linux Node runtime the PR shards restore', () => {
   )
   const primer = readWorkflow('pr').jobs.static_analysis
   expect(arm['runs-on']).toBe(primer['runs-on'])
-  expect(arm.steps.at(-1).run).toBe('node config/scripts/ensure-native-runtime.mjs --check-only')
+  expect(arm.steps.at(-1).run).toBe(
+    'node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --check-only'
+  )
   expect(install.with).toMatchObject(primer.steps.find((step) => step.uses === install.uses).with)
 })
 
@@ -27,7 +29,9 @@ it('populates shared Electron archives on both Linux architectures without chang
     expect(install.with['native-runtime']).toBe('node')
     expect(install.with['cache-electron-package']).toBe('true')
     const populate = steps.find((step) => step.name === 'Populate shared Electron archive')
-    expect(populate.run).toBe('node config/scripts/install-electron-package-binary.mjs')
+    expect(populate.run).toBe(
+      'node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs'
+    )
     expect(steps.indexOf(populate)).toBeGreaterThan(steps.indexOf(install))
   }
 })
@@ -74,5 +78,7 @@ it('warms and probes both Windows images with the persistence job runtime', () =
     (step) => step.uses === './.github/actions/install-node-dependencies'
   )
   expect(install.with).toEqual({ 'native-runtime': 'node' })
-  expect(job.steps.at(-1).run).toBe('node config/scripts/ensure-native-runtime.mjs --check-only')
+  expect(job.steps.at(-1).run).toBe(
+    'node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --check-only'
+  )
 })

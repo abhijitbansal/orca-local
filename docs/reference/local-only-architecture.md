@@ -17,14 +17,14 @@ Design and plan: `docs/local-only/2026-10-01-local-only-spec-a-design.md` and
   - the embedded browser pane
   - `shell.openExternal`, which hands off to the OS browser
   - user-initiated speech-model and scrcpy downloads
-  - one zero byte sent to the LAN multicast address `224.0.0.251:5353` when the user requests the macOS Local Network permission, which is what makes macOS show the prompt (`src/main/ipc/developer-permissions.ts`)
+  - one zero byte sent to the LAN multicast address `224.0.0.251:5353` when the user requests the macOS Local Network permission, which is what makes macOS show the prompt (`src/main/ipc/developer-permissions/developer-permissions.ts`)
 
   Agent CLIs that Orca spawns (claude, codex, ...) talk to their vendors themselves. That traffic is out of scope.
 
 - **I2, ingress.** Nothing binds a non-loopback address. These listeners remain:
   - the CLI runtime Unix socket or Windows named pipe
   - the PTY daemon socket
-  - loopback-only helpers: the agent-hook HTTP server, the browser CDP proxy, and the label proxy
+  - loopback-only helpers: the agent-hook HTTP server, the bot and daemon tool relays, the plugin frame guest sessions, the browser CDP proxy, and the label proxy
 
   There is no `orca://` protocol handler, no cloud relay socket, and no inbound pairing.
 
@@ -40,38 +40,38 @@ Re-derive with:
 rg -n "\.listen\(|createServer\(|new WebSocketServer\(" src -g '!*.test.*'
 ```
 
-Production listeners (test fixtures and harnesses are listed separately below):
+Production listeners (test fixtures and harnesses are listed separately below). Sites are file paths without line numbers, which drift on every merge; the v1.4.311 merge added the tool-relay, plugin-frame, provider-process and desktop-owner rows:
 
-| Listener                                   | Site                                                                       | Bind address                                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| CLI runtime RPC                            | `src/main/runtime/rpc/unix-socket-transport.ts:59` (`listen` at `:66`)     | Unix socket `o-<pid>-*.sock` under `userData`, or a Windows named pipe. No TCP. |
-| PTY daemon                                 | `src/main/daemon/daemon-server-lifecycle.ts:44` (`listen` at `:58`)        | Unix socket or named pipe at the endpoint's `bindPath()`. No TCP.               |
-| Agent-hook HTTP server                     | `src/main/agent-hooks/server/server-lifecycle.ts:162` (`listen` at `:184`) | `127.0.0.1`, ephemeral port.                                                    |
-| Browser CDP proxy (HTTP + WebSocket)       | `src/main/browser/cdp-ws-proxy.ts:57-58` (`listen` at `:97`)               | `127.0.0.1`, ephemeral port.                                                    |
-| Localhost worktree label proxy             | `src/main/localhost-worktree-label-proxy.ts:73` (`listen` at `:81`)        | `127.0.0.1`, ephemeral port.                                                    |
-| Agent-hook HTTP server inside a WSL distro | `src/relay/agent-hook-server.ts:155` (`listen` at `:176`)                  | `127.0.0.1` of the distro, reached over the WSL hook relay (same machine).      |
+| Listener                                   | Site                                                                     | Bind address                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| CLI runtime RPC                            | `src/main/runtime/rpc/transports/unix-socket-transport.ts`               | Unix socket `o-<pid>-*.sock` under `userData`, or a Windows named pipe. No TCP. |
+| PTY daemon                                 | `src/main/daemon/server/daemon-server-lifecycle.ts`                      | Unix socket or named pipe at the endpoint's `bindPath()`. No TCP.               |
+| Desktop owner watch                        | `src/main/backend/backend-desktop-owner-watch.ts`                        | Unix socket or named pipe at `socketPath`. No TCP.                              |
+| Provider-process owner channels            | `src/main/provider-process/provider-owner-channels.ts`                   | Unix socket or named pipe at a generated path. No TCP.                          |
+| Agent-hook HTTP server                     | `src/shared/agent-hook-listener/transport/agent-hook-startup.ts`         | `127.0.0.1`, preferred or ephemeral port.                                       |
+| Bot tool relay                             | `src/main/bots/tool-relay/bot-tool-relay.ts`                             | `127.0.0.1`, ephemeral port.                                                    |
+| Daemon tool-relay front                    | `src/main/daemon/tool-relay-front/daemon-tool-relay-front.ts`            | `127.0.0.1`, ephemeral port.                                                    |
+| Plugin frame guest sessions                | `src/main/plugins/panels/guest-isolation/plugin-frame-guest-sessions.ts` | `127.0.0.1`, ephemeral port.                                                    |
+| Browser CDP proxy (HTTP + WebSocket)       | `src/main/browser/cdp/transport/cdp-ws-proxy.ts`                         | `127.0.0.1`, ephemeral port.                                                    |
+| Localhost worktree label proxy             | `src/main/ports/workspace-labels/localhost-worktree-label-proxy.ts`      | `127.0.0.1`, ephemeral port.                                                    |
+| Agent-hook HTTP server inside a WSL distro | `src/wsl-guest/agent-hooks/server/agent-hook-server-bind.ts`             | `127.0.0.1` of the distro, reached over the WSL hook relay (same machine).      |
 
-Test-only listeners (not shipped behavior, all `127.0.0.1`): the
-`browser-route-*-fixture.ts`, `browser-route-tcp-egress-socks-recorder.ts` and
-`browser-session-ua-wire-probe-server.ts` files in
-`src/main/browser/`. The
-`new WebSocketServer(` sites are `cdp-ws-proxy.ts:58`, which attaches to the
-loopback HTTP server above, and `browser-route-tcp-egress-fixture.ts:224`
-(`noServer: true`, a test fixture).
+Test-only listeners (not shipped behavior, all `127.0.0.1`): the `*-electron-fixture.ts`
+and probe files under `src/main/browser/element-grab/testing/` and
+`src/main/browser/electron-fixtures/`, and the test fixtures beside the bot tool relay
+and the CDP proxy. The only `new WebSocketServer(` construction in non-test source is
+`src/main/browser/cdp/transport/cdp-ws-proxy.ts`, which attaches to the loopback
+HTTP server above.
 
 There is no runtime WebSocket listener. `ws-transport.ts` and
 `runtime-rpc-network-exposure.ts` are gone, so `orca serve` accepts
 connections only over the Unix socket or named pipe. The guard's `wildcard-bind`
 rule fails on any `host`/`hostname`/`bindHost`/`address` of `0.0.0.0` or `::`, or a
-`.listen(`/`.bind(` call with such a host argument. The
-`websocket-server-loopback-bind` ratchet test
-(`config/scripts/websocket-server-loopback-bind.test.ts`) scans the whole tree for
-`new WebSocketServer(` constructions and fails on any whose options it cannot read
-or that bind a port without an explicit `host`. Its wildcard pin is 0 and its
-allowlist (`config/scripts/__fixtures__/websocket-server-wildcard-bind-allowlist.txt`)
-is empty. A floor on the number of recognized constructions keeps the scanner from
-going blind. Constructions with `noServer: true` or an attached `server` have no port
-of their own to bind.
+`.listen(`/`.bind(` call with such a host argument. The tree-wide
+`websocket-server-loopback-bind` ratchet test and its scanner were dropped in the
+v1.4.311 upstream merge (upstream deleted them), so that rule is now the only
+bind-address guard. Constructions with `noServer: true` or an attached `server` have
+no port of their own to bind.
 
 ## Remaining egress exceptions
 
@@ -156,7 +156,7 @@ Scans non-test sources under `src/`, `package.json`, and every
 - **Cloud speech-to-text:** the OpenAI (GPT-4o transcribe) provider, its API-key store, IPC, preload and settings UI. Local speech models and their downloads stay. A persisted selection of a removed cloud model hydrates to no model selected.
 - **U13, ephemeral VMs and VM recipes (B1):** the `orca vm` CLI, `EphemeralVmsPane`, `skill-guides/orca-per-workspace-env*`, `--recipe-json`/`--serve-recipe-json`/`--serve-project-root` on `orca serve`. `experimentalEphemeralVms` and the per-worktree checkout mode stay as inert persisted values.
 - **U14, serve-update handoff (B2):** the supervisor handoff in `src/cli/runtime/launch.ts` and `notifyServeSupervisorReady`. `orca serve` remains a local headless runtime driven by the local CLI over the unix socket or named pipe.
-- **U15, orcad (B3):** `src/main/orcad/**`, `src/main/ssh/orcad-*`, `src/shared/orcad-*`, the build-orcad scripts, the electron-builder orcad template, its CI, `docs/reference/orcad-operations.md`, and `src/main/orcad/**` (the last two files, `orcad-health.ts` and `orcad-profile-state-telemetry.ts`, went with the Spec B closing sweep along with the `health` field of the serve readiness payload).
+- **U15, orcad (B3):** `src/main/orcad/**`, `src/main/ssh/orcad-*`, `src/shared/orcad-*`, the build-orcad scripts, the electron-builder orcad template, its CI, its operations doc, and `src/main/orcad/**` (the last two files, `orcad-health.ts` and `orcad-profile-state-telemetry.ts`, went with the Spec B closing sweep along with the `health` field of the serve readiness payload). The v1.4.311 merge also removed the orcad server-bundle, prebuild and template scripts under `config/scripts/orcad-distribution/` (only `prebuilds/pinned-node-downloads.mjs` stays, for the builder) and the AppImage `serve` launcher.
 - **U16, transfer rails and pinned downloads (B4):** the `skills.install*` RPC family and upload methods, `skill-package-download.ts`, `skill-install-request-service.ts`, `runtime-archive-download.ts`, `pinned-runtime-materializer.ts`, `node-runtime-pin` and `check:node-runtime-pin`, and the WSL OpenCode vault reader (`opencode-wsl-runtime-preparation.ts`), so AI Vault on Windows no longer lists OpenCode sessions stored inside WSL. `scrcpy-server-download.ts` and the speech-model download stay.
 - **U17, remote runtime environments (B5):** the pairing client, `src/shared/pairing.ts` and fixtures, `src/shared/remote-runtime-*`, `ipc/runtime-environment*`, the runtime-environments pane, store and client, the remote-server-update client, the CLI remote dial (`websocket-transport.ts`, `ORCA_PAIRING_CODE`, `ORCA_ENVIRONMENT`, `orca environment`, `--host runtime:`), e2ee and `tweetnacl`. `activeRuntimeEnvironmentId` stays an inert, always-null field. **Not removed:** the renderer's remote-runtime terminal transport (`src/renderer/src/runtime/remote-runtime-*`, `components/terminal-pane/remote-runtime-pty-*`), the `runtime-environment-*` store slices and selectors, `src/shared/remote-runtime-*` and `runtime-environments.ts`, the preload `runtime-environments-bridge.ts`, and the orchestration federation modules (`rg -il federat src/main/runtime/orchestration`). Nothing can create a remote runtime environment, so none of it has a peer; see "What remains, and why".
 - **U18, SSH (B6 and the closing sweep):** connection management, the SSH filesystem and PTY providers, the `SshGit*Provider` class chain, the git response and file stream readers, relay deploy, the SSH UI, IPC, preload and CLI, port forwarding, SOCKS and browser tunnels, SSH e2e and CI, the `docs/reference/ssh-*` docs, the `ssh2` runtime dependency and its packaged-runtime entry. The provider registries (`getSshGitProvider`, `getSshFilesystemProvider`, `getSshProvider`, PTY `sshProviders`) remain as stubs that always return `undefined`, so ~80 `if (connectionId)` callers stay byte-identical to upstream. `SshGitProvider` survives only as a type alias of `IGitProvider` plus the few members those callers name. **Not removed:** the dormant modules listed under "What remains, and why".
@@ -166,8 +166,8 @@ Scans non-test sources under `src/`, `package.json`, and every
 
 The reachable network surface is now exactly I1's five exceptions. These are the deliberate remnants:
 
-- **WSL relay survivors.** WSL is on-machine execution, so its two bundles stay: `src/relay/wsl-agent-hook-relay.ts` and `src/relay/wsl-browser-network-relay.ts`, built by `config/scripts/build-wsl-guest.mjs` into `out/relay/` and shipped as `resources/relay`. Their import closure is the 40 non-test `src/relay` files (`dispatcher*`, `agent-hook-*`, `plugin-overlay*`, `protocol.ts`, `preflight-handler.ts`, `wsl-hook-fs-bridge.ts`, `wsl-install-plugins-handler.ts`, `relay-frame-decoder.ts`, ...). They stay **in place**, not relocated, so upstream merges stay small. Nothing in them opens a socket to another machine. `src/main/ssh` keeps 11 non-test files, for three different reasons:
-  - **WSL transport (4).** The Windows-side WSL hook relay manager (`src/main/agent-hooks/wsl-hook-relay-*.ts`) drives the guest relay over `ssh-channel-multiplexer.ts`, which uses `relay-protocol.ts` (frame and JSON-RPC types), `ssh-multiplexer-transport-writer.ts` and `ssh-multiplexer-writer-lane-scheduler.ts`. Re-derive this closure with `pnpm tc` and `pnpm run build:wsl-guest` after touching either bundle entry.
+- **WSL relay survivors.** WSL is on-machine execution, so its two bundles stay: `src/wsl-guest/wsl-agent-hook-relay.ts` and `src/wsl-guest/wsl-browser-network-relay.ts`, built by `config/scripts/remote-host-build/wsl-guest/build-wsl-guest.mjs` into `out/relay/wsl` and shipped as `resources/relay`. Their import closure is the non-test files under `src/wsl-guest` (`transport/**` dispatcher and wire files, `agent-hooks/**`, `plugins/**`, `commands/preflight-handler.ts`, `commands/wsl-hook-fs-bridge.ts`, ...); upstream moved this tree from `src/relay` in v1.4.311. Nothing in them opens a socket to another machine. `src/main/ssh` keeps 9 non-test files in this tree, for three different reasons:
+  - **WSL transport.** The Windows-side WSL hook relay manager (`src/main/agent-hooks/wsl-relay/wsl-hook-relay-*.ts`) drives the guest relay over the SSH channel multiplexer module in `src/main/ssh/protocol/` (that module is not in the tree at merge time; see the sync log), which uses `ssh-multiplexer-transport-writer.ts` and `ssh-multiplexer-writer-lane-scheduler.ts` (frame and JSON-RPC types come from `src/wsl-guest/transport/wire/protocol.ts`). Re-derive this closure with `pnpm tc` and `pnpm run build:wsl-guest` after touching either bundle entry.
   - **Kept for persisted-data and identity code, not for WSL (4).** `ssh-connection-generation.ts` (the mutation-expectation guards in the filesystem write handlers and the SSH profile operations), `ssh-target-identity.ts` (worktree retirement namespaces), `ssh-target-id-migration.ts` and `removed-ssh-target-tombstone-retention.ts` (the SSH target-state operations in `persistence/leasing-ssh-ptys`). They go away with those operations.
   - **Dead seams (3).** `ssh-target-registry.ts` is the registry stub (`getActiveMultiplexer` and friends always return `undefined`, `connectRegisteredSshTarget` throws the typed unsupported error). `ssh-provider-authority.ts` serves the authority checks on `connectionId` branches; nothing registers an authority, so every check fails closed. `ssh-remote-platform.ts` holds the remote path helpers that the dormant AI Vault remote scanner and the remote repo clone and creation handlers import.
 - **Inert types and keys.** `ExecutionHostKind`/`ExecutionHostId` keep `ssh`/`runtime`; `Repo.connectionId`/`executionHostId` and the folder-workspace and project-host-setup equivalents stay typed; the six SSH persisted keys and `activeRuntimeEnvironmentId` stay as empty/null defaults; `experimentalEphemeralVms` and the per-worktree checkout mode stay as dead settings. None can be set from any UI, IPC, RPC or CLI path.

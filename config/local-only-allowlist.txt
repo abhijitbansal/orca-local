@@ -26,7 +26,6 @@ src/main/codex-accounts/credentials/codex-auth-identity.ts:forbidden-host
 # The documented I1 exceptions: user-initiated speech-model and scrcpy downloads, page traffic of the
 # embedded browser (direct or through the user's proxy), and the Local Network permission prompt.
 src/main/host/electron-speech-services.ts:network-call
-src/main/speech/node-speech-download-request.ts:network-call
 src/main/emulator/android/scrcpy-server-download.ts:network-call
 src/main/browser/network/execution-routes/browser-network-execution-route.ts:network-call
 src/main/browser/network/tunnels/http-connect-tunnel-socket.ts:network-call
@@ -59,7 +58,6 @@ src/main/emulator/android/scrcpy-stream-session.ts:network-call
 src/main/emulator/mjpeg-frame-stream.ts:network-call
 src/main/emulator/serve-sim-endpoint-readiness.ts:network-call
 src/main/ports/workspace-port-page-probe.ts:network-call
-src/main/runtime/rpc/transports/websocket/shadowed-port-probe.ts:network-call
 src/main/browser/cdp/transport/cdp-ws-proxy.ts:network-call
 src/main/emulator/emulator-gesture-sender.ts:network-call
 src/main/emulator/serve-sim-accessibility-tree.ts:network-call
@@ -82,7 +80,6 @@ src/main/antigravity/native-account-test-fixtures.ts:forbidden-host:accounts.goo
 src/main/antigravity/native-credential-codec.ts:forbidden-host:accounts.google.com
 # Help, docs and share links at their v1.4.311 places: opened in the OS browser after a click.
 src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx:forbidden-host
-src/renderer/src/components/settings/general/GeneralSupportSection.tsx:forbidden-host:github.com/stablyai/orca
 src/renderer/src/components/settings/appearance/language-dropdown-groups.tsx:forbidden-host
 src/renderer/src/components/settings/repository/project/ProjectSecretsSection.tsx:forbidden-host://orca.dev
 src/renderer/src/components/settings/terminal/platform/TerminalWindowsAdministratorSection.tsx:forbidden-host

@@ -37,33 +37,8 @@ export const PR_E2E_SOURCE_ROUTES = [
       /^(?:src\/main\/(?:pty|ipc\/pty|runtime\/terminal\/layout)\/|src\/main\/runtime\/terminal\/surface\/(?:pane-start-statuses|restored-handle-pane-start)\.ts$|src\/renderer\/src\/(?:components\/terminal-pane\/(?:pty-connection|pty-transport|input)|store\/terminals\/tabs\/creation)\/|tests\/layout-owner-e2e\/helpers\/window-tab-main-start-harness\.ts$)/.test(
         file
       )
-  },
-  {
-    id: 'workspace-layout.empty-split-groups',
-    specs: ['tests/layout-owner-e2e/empty-split-group-lifecycle.spec.ts'],
-    // Covers held empty split groups across reloads, relaunches, sleep/wake, and downgrade reads.
-    matches: (file) =>
-      isProductSource(file) &&
-      /^(?:src\/shared\/workspace-layout\/(?:tab-groups\/|commands\/workspace-layout-(?:empty-group|group)-commands\.ts$)|src\/renderer\/src\/runtime\/workspace-layout\/(?:commands\/(?:empty-group-layout-owner|layout-owner-new-group-split|tab-group-layout-owner-commands)\.ts$|intents\/held-tab-group-follow\.ts$|server\/empty-group-holders\.ts$)|src\/renderer\/src\/store\/workspace-layout\/frames\/(?:held-empty-group-tree|workspace-layout-frame-held-tab-groups)\.ts$|src\/renderer\/src\/store\/slices\/tabs\/(?:collapse-emptied-kept-groups|split-landing-groups|tab-group-reference-repair|tab-group-state|tabs-group-actions)\.ts$|tests\/layout-owner-e2e\/empty-split-group-lifecycle\.spec\.ts$)/.test(
-        file
-      )
-  },
-  {
-    id: 'workspace-layout.persistence-downgrade',
-    specs: ['tests/layout-owner-e2e/layout-owner-downgrade-alternation.spec.ts'],
-    // Covers saved profile/session persistence compatibility across alternating current and released builds.
-    matches: (file) =>
-      isProductSource(file) &&
-      /^(?:src\/shared\/workspace-layout\/persistence\/|src\/main\/persistence\/(?:terminal-topology\/|workspace-session|window-sav|window-session-|profile-state\/(?:backup|startup|database|documents|document-parts)\/|loading-store\/(?:profile-writing\/workspace-session-save-|workspace-sessions\/|profile-loading\/))|src\/renderer\/src\/lib\/workspace\/persistence\/|tests\/layout-owner-e2e\/helpers\/persisted-profile-state\.ts$)/.test(
-        file
-      )
   }
 ]
-
-export const OLD_RELEASE_E2E_SPECS = new Set([
-  'tests/layout-owner-e2e/empty-split-group-lifecycle.spec.ts',
-  'tests/layout-owner-e2e/layout-owner-downgrade-alternation.spec.ts'
-])
 
 export function selectPrE2eSpecs(changedPaths, reportRoute = () => undefined) {
   // A changed spec always runs itself.
@@ -90,18 +65,6 @@ export function hasWslSourceChange(changedPaths) {
     (candidate) => candidate.id === 'terminal.windows-wsl-launch-and-paste'
   )
   return changedPaths.some(route.matches)
-}
-
-export function needsOldReleaseForPrE2e(changedPaths) {
-  return selectPrE2eSpecs(changedPaths).some((spec) => OLD_RELEASE_E2E_SPECS.has(spec))
-}
-
-export function needsLayoutCacheOracleForPrE2e(changedPaths) {
-  return selectPrE2eSpecs(changedPaths).some(
-    (spec) =>
-      spec.startsWith('tests/layout-owner-e2e/') ||
-      spec === 'tests/e2e/golden-journeys/golden-multi-window.spec.ts'
-  )
 }
 
 /** A route naming a deleted spec fails every later PR that touches its sources, so refuse it here. */
@@ -137,10 +100,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.stdout.write(`${shouldRunReusablePrE2e(changedPaths)}\n`)
   } else if (process.argv.includes('--wsl-source')) {
     process.stdout.write(`${hasWslSourceChange(changedPaths)}\n`)
-  } else if (process.argv.includes('--needs-old-release')) {
-    process.stdout.write(`${needsOldReleaseForPrE2e(changedPaths)}\n`)
-  } else if (process.argv.includes('--layout-cache-oracle')) {
-    process.stdout.write(`${needsLayoutCacheOracleForPrE2e(changedPaths)}\n`)
   } else {
     const specs = selectPrE2eSpecs(changedPaths, (message) => console.error(message))
     process.stdout.write(`${JSON.stringify(specs)}\n`)

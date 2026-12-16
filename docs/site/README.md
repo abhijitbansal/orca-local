@@ -115,9 +115,10 @@ deployment needs `basePath`, first move the route tree to an unprefixed
    - `VERCEL_ORG_ID`
    - `VERCEL_PROJECT_ID` (docs project, not the marketing site)
 4. Protect the `docs-production` GitHub environment with required reviewers and
-   custom deployment branch policies for `main` and `v*` tags. The release-cut
-   dispatch runs from `main`; the direct published-release fallback runs from a
-   stable tag, while the workflow still authorizes only exact stable tags.
+   custom deployment branch policies for `main` and `v*` tags. The manual dispatch
+   runs from `main`; the direct published-release fallback runs from a
+   stable tag, while the workflow still authorizes only exact stable tags. The
+   deploy job runs only in `stablyai/orca`, never in this fork.
 5. Prepare the three rewrites above in the `www.onorca.dev` marketing project,
    but leave them disabled until the docs deployment is verified. A Vercel
    custom domain cannot delegate only `/docs` by itself; the default zone must
