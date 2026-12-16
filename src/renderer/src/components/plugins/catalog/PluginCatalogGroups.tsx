@@ -16,7 +16,6 @@ import { PluginCategoryBadge } from '../list/PluginCategoryBadge'
 import { usePluginArtPalettes } from '../state/use-plugin-art-palettes'
 import { installedPluginControls, type InstalledRowHandlers } from '../list/PluginManagerRows'
 import type { usePluginCatalog } from '../state/use-plugin-catalog'
-import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 
 function sourceDetail(
@@ -73,7 +72,6 @@ export function CatalogNotice({
 
 export type CatalogCardHandlers = {
   install: ReturnType<typeof usePluginInstallAction>
-  prefetch: ReturnType<typeof usePluginHoverPrefetch>
   openEntry: (pluginKey: string) => void
   installedHandlers: InstalledRowHandlers
   busyPluginKeys: ReadonlySet<string>
@@ -146,8 +144,6 @@ export function CatalogCard({
         </>
       }
       onOpen={() => handlers.openEntry(entry.pluginKey)}
-      onIntent={listing && !entry.installed ? () => handlers.prefetch.intend(listing) : undefined}
-      onIntentEnd={handlers.prefetch.cancel}
       action={
         <PluginCardAction
           entry={entry}

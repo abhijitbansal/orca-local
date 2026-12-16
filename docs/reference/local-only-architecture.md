@@ -12,14 +12,15 @@ Design and plan: `docs/local-only/2026-10-01-local-only-spec-a-design.md` and
 
 ## Invariants
 
-- **I1, egress.** No Orca code opens a connection to a non-loopback host, with seven exceptions:
+- **I1, egress.** No Orca code opens a connection to a non-loopback host, with eight exceptions:
   - the user's git CLI against their own remotes (including its own `GIT_SSH_COMMAND` handling, which is git's SSH, not Orca's)
   - the embedded browser pane
   - `shell.openExternal`, which hands off to the OS browser
   - user-initiated speech-model and scrcpy downloads
   - one zero byte sent to the LAN multicast address `224.0.0.251:5353` when the user requests the macOS Local Network permission, which is what makes macOS show the prompt (`src/main/ipc/developer-permissions/developer-permissions.ts`)
   - the "Install ipykernel" button of the notebook kernel setup dialog, which runs `python -m pip install -U ipykernel` (also into a new virtual environment) and so downloads from the Python package index (`src/main/notebook/python-environments.ts`). Nothing runs it unless the user presses the button.
-  - the plugin catalog refresh: the Refresh button, adding a catalog, previewing an update and the `orca plugin` commands run git against the catalog sources the user added. Viewing a catalog, listing it or showing its images reads the cache only, and nothing refreshes a catalog on a timer.
+  - the plugin catalog refresh: the Refresh button, adding a catalog, previewing an update and the `orca plugin` commands run git against the catalog sources the user added. Viewing a catalog, listing it or showing its images reads the cache only, and nothing refreshes a catalog on a timer. Hovering a plugin card fetches nothing.
+  - the plugin page fetch: opening a plugin's own page (a click on its card) and pressing Install run a git checkout of that plugin's repository (`plugins:previewMarketplacePlugin`). That host is chosen by the catalog's author and may differ from the catalog source the user added.
 
   Agent CLIs that Orca spawns (claude, codex, ...) talk to their vendors themselves. That traffic is out of scope.
 
@@ -85,7 +86,7 @@ own to bind.
 
 ## Remaining egress exceptions
 
-Outside I1's seven exceptions, nothing in `src/` should name a cloud host. These
+Outside I1's eight exceptions, nothing in `src/` should name a cloud host. These
 are the exceptions as they exist in the tree.
 
 - **Git CLI.** `git fetch`, `push`, `clone` run the user's own git binary against
@@ -186,7 +187,7 @@ Scans non-test sources under `src/`, `package.json`, and every
 
 ## What remains, and why
 
-The reachable network surface is now exactly I1's seven exceptions, plus the code of plugins the user installs. These are the deliberate remnants:
+The reachable network surface is now exactly I1's eight exceptions, plus the code of plugins the user installs. These are the deliberate remnants:
 
 - **WSL relay survivors.** WSL is on-machine execution, so its two bundles stay: `src/wsl-guest/wsl-agent-hook-relay.ts` and `src/wsl-guest/wsl-browser-network-relay.ts`, built by `config/scripts/remote-host-build/wsl-guest/build-wsl-guest.mjs` into `out/relay/wsl` and shipped as `resources/relay`. Their import closure is the non-test files under `src/wsl-guest` (`transport/**` dispatcher and wire files, `agent-hooks/**`, `plugins/**`, `commands/preflight-handler.ts`, `commands/wsl-hook-fs-bridge.ts`, ...); upstream moved this tree from `src/relay` in v1.4.311. Nothing in them opens a socket to another machine. `src/main/ssh` keeps 13 non-test files, for three different reasons:
   - **WSL transport.** The Windows-side WSL hook relay manager (`src/main/agent-hooks/wsl-relay/wsl-hook-relay-*.ts`) drives the guest relay over `src/main/ssh/protocol/ssh-channel-multiplexer.ts`, which uses `ssh-multiplexer-transport-writer.ts` and `ssh-multiplexer-writer-lane-scheduler.ts` (frame and JSON-RPC types come from `src/wsl-guest/transport/wire/protocol.ts`). Re-derive this closure with `pnpm tc` and `pnpm run build:wsl-guest` after touching either bundle entry.
