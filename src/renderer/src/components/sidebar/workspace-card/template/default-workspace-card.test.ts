@@ -202,7 +202,6 @@ describe('default workspace card', () => {
     )
     expect(drawn.some(({ node }) => node.el === 'ProjectNameBadge')).toBe(true)
     expect(drawn.find(({ node }) => node.el === 'HostBadge')?.node.props.dropAtNarrow).toBe(true)
-    expect(drawn.some(({ node }) => node.el === 'SshControl')).toBe(true)
 
     const runtimeDrawn = flatten(
       compiled.render(
@@ -275,10 +274,6 @@ describe('default workspace card', () => {
         drawn.some(({ node }) => node.el === 'RepoChip'),
         style
       ).toBe(false)
-      expect(
-        drawn.some(({ node }) => node.el === 'SshControl'),
-        style
-      ).toBe(true)
       expect(
         drawn.some(({ node }) => node.el === 'ProjectNameBadge'),
         style

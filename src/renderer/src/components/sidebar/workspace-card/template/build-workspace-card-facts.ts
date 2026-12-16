@@ -37,7 +37,7 @@ function showOptions(cardProps: readonly WorktreeCardProperty[]): WorkspaceCardS
 
 /** Projects the card controller into the documented fact model a template reads. */
 export function buildWorkspaceCardFacts(card: WorktreeCardController): WorkspaceCardFacts {
-  const { worktree, repo, hoverReview } = card
+  const { worktree, repo } = card
   const attachments = getReadonlyWorkspaceAttachments(worktree)
   let nonReviewCount = 0
   let reviewAttachmentCount = 0
@@ -88,22 +88,8 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
         : null,
       cacheTimerActive: card.cacheStartedAt != null
     },
-    review: hoverReview
-      ? {
-          provider: hoverReview.provider,
-          number: hoverReview.number,
-          title: hoverReview.title,
-          state: hoverReview.state ?? null,
-          status: hoverReview.status ?? null,
-          url: hoverReview.url ?? null
-        }
-      : null,
-    checks: {
-      total: card.reviewChecks.total,
-      passing: card.reviewChecks.passed,
-      failing: card.reviewChecks.failed,
-      pending: card.reviewChecks.pending
-    },
+    review: null,
+    checks: { total: 0, passing: 0, failing: 0, pending: 0 },
     links: {
       count: attachments.length,
       nonReviewCount,

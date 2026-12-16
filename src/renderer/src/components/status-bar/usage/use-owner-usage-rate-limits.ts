@@ -1,6 +1,6 @@
 import { visibleAccountHostId } from '@/lib/workspace/ownership/visible-account-surface'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -25,16 +25,11 @@ import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import {
-  isOwnerReturnToLocal,
-  resolveOwnerUsageRateLimits,
-  type OwnerUsageState
-} from './owner-usage-rate-limits'
+import { resolveOwnerUsageRateLimits, type OwnerUsageState } from './owner-usage-rate-limits'
 import {
   getCodexStatusActiveId,
   scopeCodexAuthFailure
 } from '../accounts/status-bar-codex-accounts'
-import { useWslOwnerUsage } from './use-wsl-owner-usage'
 import { canRefreshProviderUsage } from './usage-row-actions'
 
 // Why: accounts.list({refreshUsage}) waits for the host's provider fetches.
@@ -130,37 +125,20 @@ export function useOwnerUsageRateLimits(
     const host = overrideHostId ?? visibleAccountHostId(s)
     return host ? selectExecutionHostDisplayLabel(s, host) : null
   })
-  const previousOwner = useRef(owner)
-
-  useEffect(() => {
-    const returnedToLocal = isOwnerReturnToLocal(previousOwner.current, owner)
-    previousOwner.current = owner
-    if (returnedToLocal) {
-      void window.api.rateLimits
-        .refreshOnOwnerReturn()
-        .catch((error) => console.warn('[usage] owner-return refresh failed', error))
-    }
-  }, [owner])
 
   return useAccountOwnerUsage(owner, local, visibleHostLabel)
 }
 
-export type AccountOwnerUsageOptions = {
-  includeAntigravity?: boolean
-}
-
-/** One owner's usage: this device's store, a host's accounts stream, or a WSL host's distro read; null shows unavailable. */
+/** One owner's usage: this device's store or a host's accounts stream; null shows unavailable. */
 export function useAccountOwnerUsage(
   owner: AccountOwner | null,
   local: RateLimitState,
-  hostLabel: string | null = null,
-  options?: AccountOwnerUsageOptions
+  hostLabel: string | null = null
 ): OwnerUsageRateLimits {
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
-  const wslDistro = owner?.wslHostDistro ?? null
   const unavailable = owner === null
-  const ownerId = owner && !wslDistro ? runtimeTargetEnvironmentId(owner.target) : null
+  const ownerId = owner ? runtimeTargetEnvironmentId(owner.target) : null
   const ownerName = useAppStoreKey(
     'runtimeEnvironments',
     (runtimeEnvironments) =>
@@ -202,22 +180,18 @@ export function useAccountOwnerUsage(
 
   const remoteOwner = useMemo<RemoteUsageOwner | null>(
     () =>
-      unavailable || ownerId || wslDistro
+      unavailable || ownerId
         ? {
             environmentId: ownerId,
-            ...(wslDistro ? { wslDistro } : {}),
             label:
               hostLabel ||
-              (wslDistro ? `WSL ${wslDistro}` : null) ||
               ownerName?.trim() ||
               t('auto.components.status.bar.StatusBar.remoteServerLabel', 'Remote server')
           }
         : null,
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
-    [ownerId, ownerName, hostLabel, unavailable, wslDistro, languageRevision, t]
+    [ownerId, ownerName, hostLabel, unavailable, languageRevision, t]
   )
-  const wsl = useWslOwnerUsage(wslDistro, local, remoteOwner?.label ?? '', options)
-
   const ownerState = useMemo<OwnerUsageState>(() => {
     if (!remoteOwner) {
       return { kind: 'local' }
@@ -229,9 +203,6 @@ export function useAccountOwnerUsage(
         reason: 'unsupported-owner',
         lastKnown: null
       }
-    }
-    if (wsl.state) {
-      return wsl.state
     }
     if (!owned) {
       return { kind: 'remote-pending' }
@@ -247,7 +218,7 @@ export function useAccountOwnerUsage(
     return owned.snapshot?.rateLimits
       ? { kind: 'remote', ownerLabel: remoteOwner.label, rateLimits: owned.snapshot.rateLimits }
       : { kind: 'remote-pending' }
-  }, [remoteOwner, owned, unavailable, wsl.state])
+  }, [remoteOwner, owned, unavailable])
 
   const rateLimits = useMemo(
     () => resolveOwnerUsageRateLimits(local, ownerState, t),
@@ -290,6 +261,6 @@ export function useAccountOwnerUsage(
     accounts: ownerId ? (owned?.snapshot ?? null) : null,
     remoteOwner,
     remoteUnreachable: unavailable || (ownerId !== null && owned?.failure === 'unreachable'),
-    refreshRemote: wslDistro ? wsl.refresh : ownerId || unavailable ? refreshRemote : null
+    refreshRemote: ownerId || unavailable ? refreshRemote : null
   }
 }

@@ -19,7 +19,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   const review = useWorktreeCardReviewDetails({
     worktree,
     repo,
-    settings: foundation.settings,
     hasProjectGroups: foundation.hasProjectGroups,
     cardProps: foundation.cardProps,
     newCardStyle: foundation.newCardStyle
@@ -28,11 +27,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     worktree,
     newCardStyle: foundation.newCardStyle,
     deleteState: foundation.deleteState,
-    branch: review.branch,
-    issueEntry: review.issueEntry,
-    linearIssueEntry: review.linearIssueEntry,
-    linearIssueFallbackEntry: review.linearIssueFallbackEntry,
-    prDisplay: review.prDisplay
+    branch: review.branch
   })
 
   // A bot's worker line on a disconnected server can't know its live state, so it shows none.
@@ -48,13 +43,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     comment: showComment,
     ports: showPorts
   } = foundation.cardDetails
-  // Why: PR focused (v1) draws the PR in its status lane, so the Status toggle owns its refresh.
-  const shouldRefreshHostedReview =
-    foundation.newCardStyle && !foundation.newCardStyleV2 ? showStatus : showPR
   const detailsHoverControl = useWorktreeCardDetailsHoverControl()
-  // No reference details load in this build, so nothing reads the hover count; the callback keeps
-  // the card contract that the details items call.
-  const reportReferenceHoverOpen = useCallback((_open: boolean) => {}, [])
   const { closeHover } = detailsHoverControl
   const { setTitleRenaming: setFoundationTitleRenaming } = foundation
   // The details hover stays mounted (held shut) while renaming; close it so it can't reopen when the rename ends.
@@ -72,8 +61,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     executionHostId: worktree.hostId,
     error: worktree.firstAgentMessageRenameError || undefined
   })
-  const referenceDetails = null
-  const reviewChecks = null
 
   const activation = useWorktreeCardActivationActions({
     worktree,
@@ -153,10 +140,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     ...linked,
     setTitleRenaming,
     detailsHoverControl,
-    reportReferenceHoverOpen,
     autoNameFailure,
-    referenceDetails,
-    reviewChecks,
     showStatus,
     showIssue,
     showLinearIssue,
@@ -166,7 +150,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     showCli,
     showComment,
     showPorts,
-    shouldRefreshHostedReview,
     ...activation,
     showDeleteQuickAction,
     ...workspaceActions,

@@ -141,6 +141,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
       groupBy: props.groupBy,
       newCardStyle: args.newCardStyle,
       settings: args.settings,
+      ownershipIndex: args.ownershipIndex,
       activeWorkspaceExecutionHostId: props.activeWorkspaceExecutionHostId,
       activeWorktreeId: props.activeWorktreeId,
       currentWorktreeId: props.currentWorktreeId,

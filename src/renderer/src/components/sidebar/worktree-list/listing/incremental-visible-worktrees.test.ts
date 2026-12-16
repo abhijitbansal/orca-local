@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { withoutHiddenVmWorktrees } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { NO_HIDDEN_PROJECTS } from '../../../../../../shared/project/catalog/hidden-projects'
-import {
-  indexPendingVmCheckouts,
-  type PendingVmCheckoutIndex
-} from '../../../../../../shared/remote-runtime/ephemeral-vm-store/pending-vm-checkouts'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import type { WorktreeWithInlineLineage } from '../../../../../../shared/worktree/lineage/workspace-lineage-graph'
@@ -42,7 +37,6 @@ function makeWorktree(overrides: Partial<Worktree> & Pick<Worktree, 'id' | 'repo
   }
 }
 
-const EMPTY_HIDDEN_VM = indexPendingVmCheckouts([])
 const EMPTY_ID_SET: ReadonlySet<string> = new Set()
 
 function makeVisibleOptions(
@@ -79,13 +73,9 @@ function makeVisibleOptions(
 function fullExpectedVisible(
   worktreesByRepo: Record<string, Worktree[]>,
   sortedIds: readonly string[],
-  options: VisibleWorktreeOptions,
-  hiddenVmCheckouts: PendingVmCheckoutIndex
+  options: VisibleWorktreeOptions
 ): Worktree[] {
-  return withoutHiddenVmWorktrees(
-    computeVisibleWorktrees(worktreesByRepo, sortedIds, options),
-    hiddenVmCheckouts
-  )
+  return computeVisibleWorktrees(worktreesByRepo, sortedIds, options)
 }
 
 describe('advanceIncrementalVisibleWorktrees', () => {
@@ -101,8 +91,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       null,
       { r1: [w1, w2, archived] },
       sortedIds,
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v0.visibleWorktrees).toEqual([w1, w2])
 
@@ -111,8 +100,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       v0,
       { r1: [w1, w2, archivedUpdated] },
       sortedIds,
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v1.visibleWorktrees).toBe(v0.visibleWorktrees)
 
@@ -121,8 +109,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       v1,
       { r1: [w1Updated, w2, archivedUpdated] },
       sortedIds,
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v2.visibleWorktrees).toEqual([w1Updated, w2])
     expect(v2.visibleWorktrees[1]).toBe(w2)
@@ -133,8 +120,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       v2,
       { r1: [w1Updated, w2Updated, archivedUpdated] },
       ['|w2', '|w1'],
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v3.visibleWorktrees).toEqual([w2Updated, w1Updated])
   })
@@ -169,8 +155,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       null,
       { r1: [parent, childWithoutInstance] },
       sortedIds,
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v0.visibleWorktrees).toEqual([childWithoutInstance])
 
@@ -180,8 +165,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       v0,
       { r1: [parent, childWithInstance] },
       sortedIds,
-      options,
-      EMPTY_HIDDEN_VM
+      options
     )
     expect(v1.visibleWorktrees).toEqual([parent, childWithInstance])
 
@@ -191,8 +175,7 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       null,
       { r1: [parent, childWithInstance] },
       sortedIds,
-      noMapOptions,
-      EMPTY_HIDDEN_VM
+      noMapOptions
     )
     expect(v2.visibleWorktrees).toEqual([childWithInstance])
 
@@ -204,13 +187,12 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       v2,
       { r1: [parent, childWithInline] },
       sortedIds,
-      noMapOptions,
-      EMPTY_HIDDEN_VM
+      noMapOptions
     )
     expect(v3.visibleWorktrees).toEqual([parent, childWithInline])
   })
 
-  it('matches full visible computation across forced-visible, unranked rows, hidden VMs, and option changes', () => {
+  it('matches full visible computation across forced-visible, unranked rows, and option changes', () => {
     const repoMap = new Map([['r1', makeRepo('r1', 'Repo One')]])
     const w1 = makeWorktree({ id: 'w1', repoId: 'r1', branch: 'refs/heads/feat', head: 'abc1234' })
     const w2 = makeWorktree({
@@ -224,7 +206,6 @@ describe('advanceIncrementalVisibleWorktrees', () => {
     const w4 = makeWorktree({ id: 'w4', repoId: 'r1', branch: 'refs/heads/dev', head: '1111111' })
     let byRepo: Record<string, Worktree[]> = { r1: [w1, w2, w3, w4] }
     let sortedIds = ['|w1', '|w2', '|w3', '|w4']
-    let hiddenVm = EMPTY_HIDDEN_VM
     let options = makeVisibleOptions(repoMap, {
       hideDetachedHeadWorkspaces: true,
       forcedVisibleWorktreeIds: ['w3']
@@ -233,10 +214,8 @@ describe('advanceIncrementalVisibleWorktrees', () => {
     const step = (
       prev: IncrementalVisibleWorktreesState | null
     ): IncrementalVisibleWorktreesState => {
-      const next = advanceIncrementalVisibleWorktrees(prev, byRepo, sortedIds, options, hiddenVm)
-      expect(next.visibleWorktrees).toEqual(
-        fullExpectedVisible(byRepo, sortedIds, options, hiddenVm)
-      )
+      const next = advanceIncrementalVisibleWorktrees(prev, byRepo, sortedIds, options)
+      expect(next.visibleWorktrees).toEqual(fullExpectedVisible(byRepo, sortedIds, options))
       return next
     }
 
@@ -257,14 +236,9 @@ describe('advanceIncrementalVisibleWorktrees', () => {
     state = step(state)
     expect(state.visibleWorktrees.map((w) => w.id)).toEqual(['w1', 'w2', 'w4'])
 
-    // Hidden VM checkout hides w2.
-    hiddenVm = indexPendingVmCheckouts([{ repoId: 'r1', path: w2.path }])
-    state = step(state)
-    expect(state.visibleWorktrees.map((w) => w.id)).toEqual(['w1', 'w4'])
-
     // Transitioning w1 to detached HEAD hides it when hideDetachedHeadWorkspaces is enabled.
     byRepo = { r1: [{ ...w1, branch: '', head: 'abc1234' }, w2, w3, w4] }
     state = step(state)
-    expect(state.visibleWorktrees.map((w) => w.id)).toEqual(['w4'])
+    expect(state.visibleWorktrees.map((w) => w.id)).toEqual(['w2', 'w4'])
   })
 })

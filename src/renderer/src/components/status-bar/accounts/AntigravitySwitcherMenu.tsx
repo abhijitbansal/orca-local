@@ -138,9 +138,7 @@ function AntigravitySwitcherForOwner({
   const [isSwitching, setIsSwitching] = useState(false)
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const openSettingsPage = appStoreActions.openSettingsPage
-  const fetchInactiveAntigravityAccountUsage = appStoreActions.fetchInactiveAntigravityAccountUsage
 
-  const targetRuntime = runtimeTarget.runtime
   const streamAccounts = antigravity.usageMetadata?.unverifiableOwner
     ? []
     : (ownerUsage.rateLimits.antigravityAccounts ?? [])
@@ -162,16 +160,6 @@ function AntigravitySwitcherForOwner({
   // If the usage stream reports a new active account while open (e.g. WSL or remote client switch),
   // re-list once instead of overriding store state with a potentially stale stream id.
   useOnLaterChange(open ? streamActiveId : null, () => void refresh({ fresh: true, quiet: true }))
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean): void => {
-      setOpen(nextOpen)
-      if (nextOpen && owner.target.kind === 'local' && targetRuntime === 'host') {
-        void fetchInactiveAntigravityAccountUsage()
-      }
-    },
-    [fetchInactiveAntigravityAccountUsage, owner.target.kind, targetRuntime]
-  )
 
   const openAccountSettings = useCallback((): void => {
     setOpen(false)
@@ -345,7 +333,7 @@ function AntigravitySwitcherForOwner({
         ) : undefined
       }
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
     >
       {rows.length > 0 ? (
         <AccountSwitchSection

@@ -18,10 +18,6 @@ import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { getSettingsFocusedExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import {
-  readHiddenVmCheckouts,
-  withoutHiddenVmWorktrees
-} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { computeRenderedSidebarRows } from './rendered-sidebar-worktree-order'
 import {
   getPinnedWorktreeDisplayPolicy,
@@ -132,14 +128,12 @@ function computeUnmountedVisibleWorktrees(projectWindowScope?: ProjectWindowScop
       (projectWindowScope !== undefined ||
         worktreeMatchesVisibleHost(worktree, visibleHostIds, repoMap, defaultHostId))
   )
-  // The mounted lists hide a VM's checkout until its create finishes; digits must not reach it.
-  const withoutHidden = withoutHiddenVmWorktrees(visible, readHiddenVmCheckouts())
   if (!projectWindowScope) {
-    return withoutHidden
+    return visible
   }
   return scopeWorktreesForProjectWindow({
     scope: projectWindowScope,
-    allWorktrees: withoutHidden,
+    allWorktrees: visible,
     repoOf: createHostScopedRepoOf(state.repos, repoMap),
     defaultHostId
   }).scopedWorktrees

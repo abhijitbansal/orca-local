@@ -1,4 +1,7 @@
-import { parseGitHubIssueOrPRLink, parseGitHubIssueOrPRNumber } from '@/lib/github-links'
+import {
+  parseGitHubIssueOrPRLink,
+  parseGitHubIssueOrPRNumber
+} from '../../../../shared/github/repositories/links'
 import {
   buildLinearIssueLinkUpdates,
   LINEAR_ISSUE_LINK_CLEARED

@@ -1,6 +1,4 @@
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
-import { withoutHiddenVmWorktrees } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import type { PendingVmCheckoutIndex } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/pending-vm-checkouts'
 import type { SidebarLineageParentIdentities } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import type { WorktreeWithInlineLineage } from '../../../../../../shared/worktree/lineage/workspace-lineage-graph'
@@ -13,7 +11,6 @@ export type IncrementalVisibleWorktreesState = {
   readonly rowsByRepo: Record<string, Worktree[]>
   readonly sortedIds: readonly string[]
   readonly options: VisibleWorktreeOptions
-  readonly hiddenVmCheckouts: PendingVmCheckoutIndex
   readonly visibleWorktrees: Worktree[]
   readonly repoKeyCount: number
   readonly hasSameHostDuplicates: boolean
@@ -212,20 +209,15 @@ function reorderVisibleBySortedHostIdentities(
 function fullComputeVisibleWorktrees(
   worktreesByRepo: Record<string, Worktree[]>,
   sortedIds: readonly string[],
-  options: VisibleWorktreeOptions,
-  hiddenVmCheckouts: PendingVmCheckoutIndex
+  options: VisibleWorktreeOptions
 ): IncrementalVisibleWorktreesState {
   const indexedAll = getIndexedAllWorktrees(worktreesByRepo)
   const { rawCount, repoKeyCount } = countRepoStats(worktreesByRepo)
-  const visibleWorktrees = withoutHiddenVmWorktrees(
-    computeVisibleWorktrees(worktreesByRepo, sortedIds, options),
-    hiddenVmCheckouts
-  )
+  const visibleWorktrees = computeVisibleWorktrees(worktreesByRepo, sortedIds, options)
   return {
     rowsByRepo: worktreesByRepo,
     sortedIds,
     options,
-    hiddenVmCheckouts,
     visibleWorktrees,
     repoKeyCount,
     hasSameHostDuplicates: rawCount !== indexedAll.length
@@ -238,16 +230,8 @@ export function createIncrementalVisibleWorktreesTracker() {
     advance: (
       worktreesByRepo: Record<string, Worktree[]>,
       sortedIds: readonly string[],
-      options: VisibleWorktreeOptions,
-      hiddenVmCheckouts: PendingVmCheckoutIndex
-    ) =>
-      advanceIncrementalVisibleWorktrees(
-        committed,
-        worktreesByRepo,
-        sortedIds,
-        options,
-        hiddenVmCheckouts
-      ),
+      options: VisibleWorktreeOptions
+    ) => advanceIncrementalVisibleWorktrees(committed, worktreesByRepo, sortedIds, options),
     commit: (state: IncrementalVisibleWorktreesState): void => {
       committed = state
     }
@@ -257,16 +241,10 @@ export function advanceIncrementalVisibleWorktrees(
   prev: IncrementalVisibleWorktreesState | null,
   worktreesByRepo: Record<string, Worktree[]>,
   sortedIds: readonly string[],
-  options: VisibleWorktreeOptions,
-  hiddenVmCheckouts: PendingVmCheckoutIndex
+  options: VisibleWorktreeOptions
 ): IncrementalVisibleWorktreesState {
-  if (
-    !prev ||
-    prev.hasSameHostDuplicates ||
-    prev.hiddenVmCheckouts !== hiddenVmCheckouts ||
-    !haveSameVisibleOptions(prev.options, options)
-  ) {
-    return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options, hiddenVmCheckouts)
+  if (!prev || prev.hasSameHostDuplicates || !haveSameVisibleOptions(prev.options, options)) {
+    return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options)
   }
 
   const checkBranchAndHead =
@@ -278,7 +256,7 @@ export function advanceIncrementalVisibleWorktrees(
     checkBranchAndHead
   )
   if (replacements === 'fallback') {
-    return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options, hiddenVmCheckouts)
+    return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options)
   }
 
   if (prev.sortedIds === sortedIds) {
@@ -287,7 +265,6 @@ export function advanceIncrementalVisibleWorktrees(
       rowsByRepo: worktreesByRepo,
       sortedIds,
       options,
-      hiddenVmCheckouts,
       visibleWorktrees: applyReplacementsInOrder(prev.visibleWorktrees, replacements)
     }
   }
@@ -307,11 +284,10 @@ export function advanceIncrementalVisibleWorktrees(
         rowsByRepo: worktreesByRepo,
         sortedIds,
         options,
-        hiddenVmCheckouts,
         visibleWorktrees
       }
     }
   }
 
-  return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options, hiddenVmCheckouts)
+  return fullComputeVisibleWorktrees(worktreesByRepo, sortedIds, options)
 }

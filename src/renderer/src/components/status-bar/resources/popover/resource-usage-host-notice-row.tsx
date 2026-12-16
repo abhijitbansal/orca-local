@@ -3,7 +3,6 @@ import { Download, ServerOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
-import { appStoreActions } from '@/store/actions'
 import { connectRuntimeHostAndReloadProjects } from '../../host-connections/runtime-environment-explicit-connect'
 
 // Stripes read as "unknown"; an empty or zero cell would read as idle.
@@ -32,13 +31,11 @@ export function HostRecoveryBlock({
   problem,
   environmentId,
   hostLabel,
-  onLeave,
   onReconnected
 }: {
   problem: 'unreachable' | 'update-required'
   environmentId: string
   hostLabel: string
-  onLeave: () => void
   onReconnected: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -83,38 +80,28 @@ export function HostRecoveryBlock({
           )}
         </div>
       </div>
-      <Button
-        size="sm"
-        disabled={connecting}
-        onClick={() => {
-          if (!unreachable) {
-            onLeave()
-            appStoreActions.openSettingsPage()
-            appStoreActions.openSettingsTarget({
-              pane: 'servers',
-              repoId: null,
-              sectionId: environmentId
-            })
-            return
-          }
-          setConnecting(true)
-          void connectRuntimeHostAndReloadProjects(environmentId)
-            .then((reachable) => {
-              if (reachable) {
-                onReconnected()
-              }
-            })
-            .finally(() => {
-              if (mountedRef.current) {
-                setConnecting(false)
-              }
-            })
-        }}
-      >
-        {unreachable
-          ? t('bots.page.serverReconnect', 'Reconnect')
-          : t('auto.components.automations.hostStatus.action.updateServer', 'Update server')}
-      </Button>
+      {unreachable ? (
+        <Button
+          size="sm"
+          disabled={connecting}
+          onClick={() => {
+            setConnecting(true)
+            void connectRuntimeHostAndReloadProjects(environmentId)
+              .then((reachable) => {
+                if (reachable) {
+                  onReconnected()
+                }
+              })
+              .finally(() => {
+                if (mountedRef.current) {
+                  setConnecting(false)
+                }
+              })
+          }}
+        >
+          {t('bots.page.serverReconnect', 'Reconnect')}
+        </Button>
+      ) : null}
     </div>
   )
 }

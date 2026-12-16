@@ -49,11 +49,6 @@ import {
   type SlotTarget
 } from '../slots/worktree-card-slot-targets'
 import { createWorkspaceUnreadSelector } from './worktree-card-workspace-unread-selector'
-import {
-  getEphemeralVmHostState,
-  type ExecutionHostVmState
-} from '../../../../../../shared/execution-host/execution-host-health'
-import type { EphemeralVmFailure } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-failure-copy'
 import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { LineageChildRef } from '../../../../../../shared/sidebar-list/row-types'
 
@@ -96,8 +91,6 @@ export type TitleStatus = {
   showStatus: boolean
   offline: boolean
   sleeping: boolean
-  vmState: ExecutionHostVmState | null
-  vmFailure: EphemeralVmFailure | null
   /** What the title speaks for: hidden agents, collapsed child workspaces, the workspace's own unread. */
   exceptions: readonly SlotException[]
   /** Bold title: any unread the card holds, including a visible agent line's. */
@@ -162,23 +155,6 @@ export function WorktreeCardTitleStatusProvider({
   const sleepingMail = useHasSleepingMail(worktree.id, v2)
   const pendingBrowserPrompt = useWorktreeHasHeldBrowserPrompt(worktree.id, v2)
   const offline = card.isRuntimeDisconnected || card.isSshDisconnected
-  // Why: only v2's title shows VM state; v1's status lane already subscribes to it.
-  const vmRuntime = useAppStoreKeyWhen(
-    v2,
-    'ephemeralVmRuntimesByWorkspaceId',
-    (map) => map[worktree.id] ?? null,
-    null
-  )
-  const vmWaking = useAppStoreKeyWhen(
-    v2,
-    'wakingEphemeralVmWorkspaceIds',
-    (map) => map[worktree.id] === true,
-    false
-  )
-  const vmState: ExecutionHostVmState | null = vmRuntime
-    ? getEphemeralVmHostState(vmRuntime.status, vmWaking)
-    : null
-  const vmFailure = vmRuntime?.failure ?? null
   const identity = composeWorktreeHostIdentity(worktree.hostId ?? 'local', worktree.id)
   const markedByUser = useAppStoreKeyWhen(
     worktree.isUnread,
@@ -344,8 +320,6 @@ export function WorktreeCardTitleStatusProvider({
       showStatus,
       offline,
       sleeping,
-      vmState,
-      vmFailure,
       exceptions,
       unread,
       pendingBrowserPrompt,
@@ -371,9 +345,7 @@ export function WorktreeCardTitleStatusProvider({
       signals,
       sleeping,
       unread,
-      v2,
-      vmFailure,
-      vmState
+      v2
     ]
   )
   return <TitleStatusContext.Provider value={value}>{children}</TitleStatusContext.Provider>

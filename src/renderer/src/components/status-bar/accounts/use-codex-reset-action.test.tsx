@@ -8,8 +8,6 @@ const mocks = vi.hoisted(() => {
   let activeLocalAccountId: string | null = 'acct-a'
   return {
     consume: vi.fn(async () => 'reset' as const),
-    consumeHost: vi.fn(async () => {}),
-    hasUnansweredHost: false,
     get activeLocalAccountId() {
       return activeLocalAccountId
     },
@@ -43,11 +41,6 @@ vi.mock('../../../store/index', () => {
   useAppStore.subscribe = () => () => {}
   return { useAppStore }
 })
-vi.mock('@/runtime/provider-accounts/usage/runtime-codex-reset-credit-client', () => ({
-  consumeHostCodexResetCredit: mocks.consumeHost,
-  hasUnansweredHostCodexReset: () => mocks.hasUnansweredHost,
-  hostSupportsCodexResetCredit: async () => true
-}))
 vi.mock('@/i18n/use-translate', () => ({
   useTranslate: () => (_key: string, fallback: string) => fallback
 }))
@@ -69,10 +62,8 @@ function codex(availableCount: number, usedPercent = 100): ProviderRateLimits {
 describe('useCodexResetAction', () => {
   beforeEach(() => {
     mocks.consume.mockClear()
-    mocks.consumeHost.mockClear()
     mocks.updateSettings.mockClear()
     mocks.activeLocalAccountId = 'acct-a'
-    mocks.hasUnansweredHost = false
   })
   afterEach(cleanup)
 
@@ -176,21 +167,6 @@ describe('useCodexResetAction', () => {
     act(() => result.current.handleResetMenuSelect())
     expect(result.current.resetConfirmOpen).toBe(true)
     expect(mocks.consume).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not skip confirmation on a remote refusal when no unanswered attempt key was kept', async () => {
-    mocks.consumeHost.mockRejectedValueOnce(new Error('host rejected'))
-    mocks.hasUnansweredHost = false
-    const { result } = renderHook(() => useCodexResetAction(codex(1), 'env-1', null, true))
-    act(() => result.current.handleResetMenuSelect())
-    await act(() => result.current.handleConfirmReset())
-    // Final refusal retained no idempotency key, so resetFailed stays false and retry re-confirms.
-    expect(result.current.resetFailed).toBe(false)
-    expect(mocks.consumeHost).toHaveBeenCalledTimes(1)
-
-    act(() => result.current.handleResetMenuSelect())
-    expect(result.current.resetConfirmOpen).toBe(true)
-    expect(mocks.consumeHost).toHaveBeenCalledTimes(1)
   })
 
   it('ignores a late reset failure after switching accounts and keeps confirmation on System default', async () => {

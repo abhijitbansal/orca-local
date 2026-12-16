@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The card mark reads a confirmed distro stop even while the host's runtime status reads connected.
+// A distro-stopped status never changes the card mark: WSL hosts are not runtime environments here.
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useRuntimeHostMarkState } from './worktree-card-runtime-host-mark'
@@ -31,12 +31,6 @@ function mark(environmentId: string, wslState: string | undefined, kind: string 
 afterEach(cleanup)
 
 describe('workspace card runtime host mark', () => {
-  it('shows a connected WSL host as stopped once main confirms its distro stopped', () => {
-    expect(mark('wsl:ubuntu', 'ready', 'wsl')).toBe('connected')
-    expect(mark('wsl:ubuntu', 'distro-stopped', 'wsl')).toBe('distro-stopped')
-    expect(mark('wsl:ubuntu', 'unverifiable', 'wsl')).toBe('connected')
-  })
-
   it('ignores a stopped status for a host whose WSL link is hidden', () => {
     expect(mark('wsl:ubuntu', 'distro-stopped', 'ssh')).toBe('connected')
     expect(mark('wsl:ubuntu', 'distro-stopped', null)).toBe('connected')

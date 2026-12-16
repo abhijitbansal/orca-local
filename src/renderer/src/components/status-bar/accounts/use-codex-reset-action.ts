@@ -6,11 +6,6 @@ import {
   type CodexResetCreditExpectedScope
 } from '../../../../../shared/agent-accounts/codex/codex-reset-credit-scope'
 import type { ProviderAccountsSnapshot } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
-import {
-  consumeHostCodexResetCredit,
-  hasUnansweredHostCodexReset,
-  hostSupportsCodexResetCredit
-} from '@/runtime/provider-accounts/usage/runtime-codex-reset-credit-client'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -32,7 +27,7 @@ export function useCodexResetAction(
   codex: ProviderRateLimits,
   hostEnvironmentId: string | null,
   hostSnapshot: ProviderAccountsSnapshot | null,
-  menuOpen: boolean,
+  _menuOpen: boolean,
   enabled = true
 ) {
   const t = useTranslate()
@@ -40,10 +35,6 @@ export function useCodexResetAction(
   const [skipFutureResetConfirm, setSkipFutureResetConfirm] = useState(false)
   const [isRedeemingReset, setIsRedeemingReset] = useState(false)
   const [failedScopeKey, setFailedScopeKey] = useState<string | null>(null)
-  const [hostSupport, setHostSupport] = useState<{
-    environmentId: string
-    supported: boolean
-  } | null>(null)
   const [confirmedScope, setConfirmedScope] = useState<CodexResetCreditExpectedScope | null>(null)
   const mountedRef = useRef(true)
   const resetConfirmationRevision = useRef(0)
@@ -79,10 +70,7 @@ export function useCodexResetAction(
   const resetScopeKey = hostEnvironmentId
     ? `${hostEnvironmentId}:${hostScope?.accountId ?? ''}:${hostScope?.accountRevision ?? ''}:${hostScope?.offerRevision ?? ''}:${offerKey}`
     : `local:${localActiveAccountId ?? ''}:${codex.usageMetadata?.readingAccount?.accountId ?? ''}:${offerKey}`
-  const canReusePendingAttempt =
-    hostEnvironmentId !== null
-      ? hasUnansweredHostCodexReset(hostEnvironmentId)
-      : localActiveAccountId !== null
+  const canReusePendingAttempt = hostEnvironmentId === null && localActiveAccountId !== null
   const resetFailed =
     failedScopeKey !== null && failedScopeKey === resetScopeKey && canReusePendingAttempt
 
@@ -116,41 +104,21 @@ export function useCodexResetAction(
     }
   }, [resetScopeKey])
 
-  useEffect(() => {
-    if (!enabled || !menuOpen || !hostEnvironmentId) {
-      return
-    }
-    let live = true
-    hostSupportsCodexResetCredit(hostEnvironmentId)
-      .then((supported) => {
-        if (live) {
-          setHostSupport({ environmentId: hostEnvironmentId, supported })
-        }
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [enabled, menuOpen, hostEnvironmentId])
-
   const canRedeemCurrentReset = (): boolean =>
     enabled &&
     (offerAvailableRef.current || resetFailed) &&
     mountedRef.current &&
-    (hostEnvironmentId !== null || useAppStore.getState().rateLimits.codexTarget.runtime === 'host')
+    hostEnvironmentId === null &&
+    useAppStore.getState().rateLimits.codexTarget.runtime === 'host'
 
-  const redeem = async (scope: CodexResetCreditExpectedScope | null): Promise<void> => {
+  const redeem = async (): Promise<void> => {
     if (resetBlocked || isRedeemingReset || !canRedeemCurrentReset()) {
       return
     }
     const attemptScopeKey = resetScopeKey
     setIsRedeemingReset(true)
     setFailedScopeKey(null)
-    const succeeded = await runResetAttempt(() =>
-      hostEnvironmentId
-        ? consumeHostCodexResetCredit(hostEnvironmentId, scope)
-        : consumeLocalResetCredit()
-    )
+    const succeeded = await runResetAttempt(consumeLocalResetCredit)
     if (mountedRef.current) {
       setFailedScopeKey(succeeded ? null : attemptScopeKey)
       setIsRedeemingReset(false)
@@ -162,7 +130,7 @@ export function useCodexResetAction(
       return
     }
     if (skipResetConfirm || resetFailed) {
-      void redeem(hostScope)
+      void redeem()
       return
     }
     // Why: the confirmation names one account; a host switch while it is open must not spend another's credit.
@@ -190,14 +158,10 @@ export function useCodexResetAction(
     }
     setResetConfirmOpen(false)
     setSkipFutureResetConfirm(false)
-    await redeem(confirmedScope)
+    await redeem()
   }
 
-  const redeemable = hostEnvironmentId
-    ? hostScope !== null &&
-      hostSupport?.environmentId === hostEnvironmentId &&
-      hostSupport.supported
-    : true
+  const redeemable = hostEnvironmentId === null
   return {
     ...getCodexResetProjection(codex, enabled && redeemable, t),
     /** The host account the open confirmation will spend for, so its label can't drift. */

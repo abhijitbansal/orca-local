@@ -26,13 +26,6 @@ const LazyAutoNameFailedIndicator = lazyWithRetry(
   { reloadKey: 'auto-name-failed-indicator' }
 )
 
-const LazyWorktreeCardSshHostControl = lazyWithRetry(
-  () =>
-    import('../host/WorktreeCardSshHostControl').then((module) => ({
-      default: module.WorktreeCardSshHostControl
-    })),
-  { reloadKey: 'worktree-card-ssh-host-control' }
-)
 import {
   WorktreeCardConflictBadge,
   WorktreeCardFolderPath
@@ -42,8 +35,7 @@ import { WorktreeTitleInlineRename } from '../identity/WorktreeTitleInlineRename
 import { useWorktreeCardRolledUpUnread } from '../surface/worktree-card-title-status'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import { ReviewIcon } from '@/components/github/review-status-icon'
-import { getReviewStatusLabel, STALE_REVIEW_SHIMMER } from '../review/worktree-review-presentation'
-import { useWslHostOffForRepo } from '../review/use-wsl-host-off-review'
+import { getReviewStatusLabel } from '../review/worktree-review-presentation'
 import { WorktreeReferenceStack } from '../review/WorktreeReferenceStack'
 import { getWorktreeCardTitleReview } from '../review/worktree-card-title-review'
 import { isStoredLinkForReview } from '../review/workspace-hover-attachments'
@@ -53,8 +45,6 @@ import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/worksp
 import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
-import { handleShimmerAnimationStart } from '@/components/ui/shared-animation-clock'
 import { cardElement } from './card-template-compiler'
 
 type Card = WorktreeCardController
@@ -90,26 +80,6 @@ function CardTitle({
         affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
       }
     />
-  )
-}
-
-function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React.ReactNode {
-  const { repo } = card
-  if (!repo?.connectionId) {
-    return null
-  }
-  return (
-    <React.Suspense fallback={null}>
-      <LazyWorktreeCardSshHostControl
-        targetId={repo.connectionId}
-        targetLabel={card.sshTargetLabel || repo.displayName}
-        status={card.sshStatus}
-        targetRemoved={card.sshTargetRemoved}
-        sshOwnerEnvironmentId={card.sshOwnerEnvironmentId}
-        iconOnly={props.iconOnly === true}
-        onPointerDown={card.stopQuickActionPointerPropagation}
-      />
-    </React.Suspense>
   )
 }
 
@@ -153,7 +123,6 @@ function CardTitlePrSlot({
   hasHoverDetails: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const reviewStale = useWslHostOffForRepo(card.repo)
   const attachments = getReadonlyWorkspaceAttachments(card.worktree)
   let reviewItems: WorkspaceAttachment[] | null = null
   for (let index = 0; index < attachments.length; index += 1) {
@@ -165,14 +134,11 @@ function CardTitlePrSlot({
     }
   }
   const titleReview = reviewItems
-    ? getWorktreeCardTitleReview(reviewItems, card.referenceDetails, card.hoverReview)
+    ? getWorktreeCardTitleReview(reviewItems, undefined, card.hoverReview)
     : card.statusLaneReview
   if (!reviewItems && !titleReview) {
     return null
   }
-  const staleProps = reviewStale
-    ? { ref: observeOffscreenAnimation, onAnimationStart: handleShimmerAnimationStart }
-    : undefined
   if (reviewItems && !titleReview) {
     return (
       <WorktreeCardReferenceDetailsHover
@@ -181,42 +147,30 @@ function CardTitlePrSlot({
         linkedItems="reviews"
       >
         <span
-          {...staleProps}
           tabIndex={0}
           data-worktree-title-pr-slot=""
           className="inline-flex min-w-4 shrink-0 items-center justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className={cn('inline-flex items-center', reviewStale && STALE_REVIEW_SHIMMER)}>
-            <WorktreeReferenceStack items={reviewItems} details={card.referenceDetails} />
+          <span className="inline-flex items-center">
+            <WorktreeReferenceStack items={reviewItems} />
           </span>
-          {reviewStale ? (
-            <span className="sr-only">
-              {t('workspace.links.lastKnownStatus', 'Last known status')}
-            </span>
-          ) : null}
         </span>
       </WorktreeCardReferenceDetailsHover>
     )
   }
-  const baseLabel = getReviewStatusLabel(titleReview!, t)
-  const label = reviewStale
-    ? `${baseLabel} · ${t('workspace.links.lastKnownStatus', 'Last known status')}`
-    : baseLabel
+  const label = getReviewStatusLabel(titleReview!, t)
   // Why: when the title shows a live review that is not the stored link, the hover lists both so
   // each row's Unlink acts on its own review.
   const titleIsUnstoredLiveReview =
-    reviewItems !== null &&
-    !isStoredLinkForReview(reviewItems[0], titleReview!, card.referenceDetails)
+    reviewItems !== null && !isStoredLinkForReview(reviewItems[0], titleReview!)
   return (
     <WorktreeCardReferenceDetailsHover
       card={card}
       hasHoverDetails={hasHoverDetails}
       review={titleReview}
-      reviewItem={reviewItems && !titleIsUnstoredLiveReview ? reviewItems[0] : null}
       linkedItems={titleIsUnstoredLiveReview ? 'reviews' : false}
     >
       <span
-        {...staleProps}
         data-worktree-title-pr-slot=""
         className="inline-flex min-w-4 shrink-0 items-center justify-end"
         onPointerDown={(event) => event.stopPropagation()}
@@ -229,10 +183,7 @@ function CardTitlePrSlot({
           workspaceId={card.worktree.id}
           tooltip={false}
         >
-          <ReviewIcon
-            review={titleReview!}
-            className={cn('size-3.5 shrink-0', reviewStale && STALE_REVIEW_SHIMMER)}
-          />
+          <ReviewIcon review={titleReview!} className="size-3.5 shrink-0" />
         </MetadataActionIcon>
       </span>
     </WorktreeCardReferenceDetailsHover>
@@ -270,7 +221,6 @@ export const CARD_IDENTITY_PARTS = {
       />
     ) : null
   ),
-  SshControl: part(['iconOnly'], (props, _children, card) => sshControl(props, card)),
   RuntimeHostMark: part(['narrowOnly'], (props, _children, card) => (
     <WorktreeCardRuntimeHostMark
       hostId={card.runtimeHostId}

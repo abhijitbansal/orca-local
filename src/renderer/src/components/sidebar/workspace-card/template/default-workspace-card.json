@@ -73,11 +73,6 @@
                   "props": { "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming" }
                 },
                 {
-                  "el": "SshControl",
-                  "when": "!vars.hasWindowMarker && host.kind == 'ssh'",
-                  "props": { "iconOnly": "=!vars.classic" }
-                },
-                {
                   "el": "RuntimeHostMark",
                   "when": "!vars.hasWindowMarker && host.kind == 'runtime' && place.lineHostLabel == null && (!vars.v2 || !vars.hostBadge || vars.tightMetaRow)",
                   "props": { "narrowOnly": "=vars.v2 && vars.hostBadge && vars.tightMetaRow" }
