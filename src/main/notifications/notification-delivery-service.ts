@@ -5,21 +5,18 @@ import type {
   NotificationDispatchResult,
   NotificationSettings
 } from '../../shared/notifications/notification-settings-types'
-import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
   buildNotificationOptions,
   notificationNeedsSlackReplyCheck
 } from '../ipc/notifications/notification-options'
 import { translateMain } from '../i18n/main-i18n'
 import { reserveNotificationCooldown } from '../../shared/notifications/notification-burst-cooldown'
-import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-surface-id'
 import { isQuietBotResult } from '../../shared/bot-quiet-result'
 import {
   alertsOnViewedPrompts,
   isNotificationSourceEnabled
 } from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
-import { unscopeSharedFolderWorkspaceKey } from '../../shared/workspace/identity/shared-folder-workspace-id'
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -32,7 +29,6 @@ export type NotificationDeliveryDependencies = {
   isWindowVisible: (window: BrowserWindow | null) => boolean
   setTrayAttention: (attention: boolean) => void
   isNotificationSupported: () => boolean
-  dispatchMobileNotification: OrcaRuntimeService['dispatchMobileNotification'] | null
   readAuthorizationStatus: () => Promise<
     'authorized' | 'denied' | 'not-determined' | 'unknown' | null
   >
@@ -50,7 +46,7 @@ export type NotificationDeliveryDependencies = {
   wasRead?: (request: NotificationDispatchRequest) => boolean
   /** The prompt was answered before its dispatch arrived, so a viewer has no banner to keep. */
   promptWasSettled?: (request: NotificationDispatchRequest) => boolean
-  /** Called for each actual desktop banner or mobile alert. */
+  /** Called for each actual desktop banner. */
   recordAnnounced?: (request: NotificationDispatchRequest) => void
   /** Whether the chat behind a structured notification answers a Slack thread. */
   repliesInSlack?: (sessionId: string) => boolean
@@ -68,7 +64,6 @@ export function createNotificationDeliveryService(
   deps: NotificationDeliveryDependencies
 ): NotificationDeliveryService {
   const recentDesktopNotifications = new Map<string, number>()
-  const recentMobileNotifications = new Map<string, number>()
 
   // Keyed news is announced once by its producer, so only its own repeat may collapse it.
   const dedupeKeyFor = (request: NotificationDispatchRequest): string =>
@@ -139,7 +134,6 @@ export function createNotificationDeliveryService(
       const hostMuted =
         request.notificationSourceId !== undefined &&
         settings.mutedNotificationSourceIds.includes(request.notificationSourceId)
-      // Machine mutes leave mobile eligibility and its cooldown unchanged.
       const desktopAllowed = isNotificationSourceEnabled(
         settings,
         request.source,
@@ -168,65 +162,6 @@ export function createNotificationDeliveryService(
           )
         }
         return notificationOptions
-      }
-
-      // Desktop focus need not silence phones; execution hosts retire their own delivered alerts.
-      // A viewed prompt the user already read alerts only this desktop, never phones.
-      if (
-        !request.mobileDeliveredByHost &&
-        !alreadyRead &&
-        deps.dispatchMobileNotification &&
-        request.source !== 'test'
-      ) {
-        if (
-          reserveNotificationCooldown(
-            recentMobileNotifications,
-            JSON.stringify([
-              desktopAllowed,
-              request.source,
-              request.agentState,
-              dedupeKeyFor(request)
-            ]),
-            deps.now()
-          )
-        ) {
-          const options = readNotificationOptions()
-          const mobileWorktreeId = request.worktreeId
-            ? unscopeSharedFolderWorkspaceKey(request.worktreeId)
-            : request.worktreeId
-          const mobileStructuredOrigin = request.structuredOrigin
-            ? {
-                ...request.structuredOrigin,
-                scope: {
-                  ...request.structuredOrigin.scope,
-                  workspaceId: unscopeSharedFolderWorkspaceKey(
-                    request.structuredOrigin.scope.workspaceId
-                  )
-                }
-              }
-            : undefined
-          deps.dispatchMobileNotification({
-            type: 'notification',
-            emittedAt: deps.now(),
-            source: request.source,
-            ...(!desktopAllowed ? { desktopAllowed: false } : {}),
-            title: options.title,
-            body: options.body,
-            worktreeId: mobileWorktreeId,
-            ...(request.workspaceExecutionHostId !== undefined
-              ? { workspaceExecutionHostId: request.workspaceExecutionHostId }
-              : {}),
-            // The phone asks the execution host for tabs, which never name this window's mirror tabs.
-            ...(request.paneKey ? { paneKey: toHostSessionPaneKey(request.paneKey) } : {}),
-            ...(request.executionHost ? { executionHost: request.executionHost } : {}),
-            ...(request.notificationId ? { notificationId: request.notificationId } : {}),
-            // Push needs real agent state to distinguish input/completion and silence running agents.
-            ...(request.agentState ? { agentState: request.agentState } : {}),
-            ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
-            ...(mobileStructuredOrigin ? { structuredOrigin: mobileStructuredOrigin } : {})
-          })
-          deps.recordAnnounced?.(request)
-        }
       }
 
       if (!desktopAllowed || hostMuted) {

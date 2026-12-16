@@ -37,14 +37,12 @@ function viewedPromptDelivery(suppressWhenFocused: boolean) {
   const announced = createAnnouncedNotificationRegistry()
   announced.take('chat:s1', view)
   const deliverNative = vi.fn(() => ({ delivered: true }) as const)
-  const dispatchMobileNotification = vi.fn()
   const service = createNotificationDeliveryService({
     readNotificationSettings: () => ({ ...getDefaultNotificationSettings(), suppressWhenFocused }),
     findActiveWindow: () => null,
     isWindowVisible: () => true,
     setTrayAttention: () => {},
     isNotificationSupported: () => true,
-    dispatchMobileNotification,
     readAuthorizationStatus: async () => 'authorized',
     recordDeliveryOutcome: () => {},
     deliverNative,
@@ -60,15 +58,13 @@ function viewedPromptDelivery(suppressWhenFocused: boolean) {
       }
     }
   })
-  return { announced, service, deliverNative, dispatchMobileNotification }
+  return { announced, service, deliverNative }
 }
 
-it('alerts this desktop, not phones, on a viewed prompt when focus suppression is off', () => {
-  const { announced, service, deliverNative, dispatchMobileNotification } =
-    viewedPromptDelivery(false)
+it('alerts this desktop on a viewed prompt when focus suppression is off', () => {
+  const { announced, service, deliverNative } = viewedPromptDelivery(false)
   expect(service.dispatch(request)).toEqual({ delivered: true })
   expect(deliverNative).toHaveBeenCalledOnce()
-  expect(dispatchMobileNotification).not.toHaveBeenCalled()
   // The next view of the chat leaves the banner up.
   expect(announced.take('chat:s1', view)).toEqual([])
 })

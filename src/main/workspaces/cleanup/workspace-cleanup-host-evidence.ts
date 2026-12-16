@@ -206,12 +206,13 @@ export async function findBotCleanupPRBackfillIds(args: {
     args.preGit.orchestrationSnapshot.status === 'ok'
       ? args.preGit.orchestrationSnapshot.byWorktreeId
       : null
-  const { store, runtime } = args
+  const { store } = args
   const readPrVerifiedAt = (
     targetRepo: Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'>,
     branch: string,
     prNumber: number
-  ) => readWorkspaceCleanupPRVerifiedAt({ store, runtime, repo: targetRepo, branch, prNumber })
+  ) =>
+    readWorkspaceCleanupPRVerifiedAt({ store, runtime: null, repo: targetRepo, branch, prNumber })
 
   const inFlightIds: string[] = []
   const candidates: { sortAt: number; target: { worktreeId: string; repo: Repo } }[] = []
@@ -282,7 +283,7 @@ export async function findBotCleanupPRBackfillIds(args: {
     seenAttemptKeys.add(attemptKey)
     const state = readWorkspaceCleanupPRBackfillState({
       store,
-      runtime,
+      runtime: null,
       repo,
       branch: summary.branch,
       prNumber: eligible.linkedPR

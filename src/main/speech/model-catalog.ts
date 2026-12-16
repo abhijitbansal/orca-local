@@ -195,28 +195,6 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     licence: 'OpenMDW-1.1',
     sampleRate: 16000,
     streaming: true
-  },
-  {
-    id: 'openai-gpt-transcribe',
-    label: 'GPT Transcribe',
-    type: 'openai',
-    provider: 'openai',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false
-  },
-  {
-    id: 'openai-compatible',
-    label: 'OpenAI-compatible',
-    type: 'openai',
-    provider: 'openai-compatible',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false
   }
 ]
 

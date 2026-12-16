@@ -7,46 +7,21 @@ import {
   streamsPreviewByRange,
   type FilePreview
 } from '../../shared/file-preview/file-preview-kind'
-import {
-  assertLocalPreviewRasterHeader,
-  assertPreviewableRasterHeader,
-  assertRemotePreviewRasterHeader,
-  incrementalPrefixReader
-} from './preview-raster-header-check'
-import {
-  DOCUMENT_SIGNATURE_PROBE_BYTES,
-  prefixFitsDocumentPreview
-} from './preview-document-signature'
+import { assertLocalPreviewRasterHeader } from './preview-raster-header-check'
 import { openLocalPreviewGrantFile } from './local-preview-grant-file'
 import type { RemoteFilePreviewAddress } from '../../shared/file-preview/remote-file-preview-address'
-import { remoteFilePath } from '../../shared/file-access/remote-file-locator'
+import { LocalOnlyUnsupportedError } from '../../shared/local-only-unsupported-error'
 import { resolveLocalFileRequestPath } from '../ipc/filesystem/access/local-file-access-resolution'
 import { openLocalRegularFile } from '../filesystem/local-file-io/local-regular-file-read'
 import { abortWhenRendererGone } from '../ipc/renderer-requests/renderer-lifetime-abort'
 import { createMediaRangeResponse } from './media-range-response'
 import {
-  REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE,
-  RemotePreviewPairingChangedError,
-  assertRemoteChunkReadsSupported,
-  readRemotePreviewChunk,
-  readRemotePreviewRange,
-  statRemotePreviewFile,
-  type RemotePreviewFileSnapshot
-} from './remote-file-preview-reader'
-import { readRegisteredPairingRevision } from '../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import {
   grants,
   mintPreviewUrl,
-  remotePreviewReader,
-  remotePreviewVersion,
-  revokeGrant,
   type LocalPreviewTarget,
-  type PreviewGrant,
   type PreviewSender,
   type PreviewUrl
 } from './preview-grant-registry'
-
-export { revokeRemoteFilePreviewGrants } from './preview-grant-registry'
 
 export const MEDIA_PREVIEW_CUSTOM_SCHEME: Electron.CustomScheme = {
   scheme: MEDIA_PREVIEW_SCHEME,
@@ -97,108 +72,16 @@ export async function readLocalFilePreview(
   } finally {
     lifetime.dispose()
   }
-  return mintPreviewUrl(event.sender, target, store, preview, undefined, size)
+  return mintPreviewUrl(event.sender, target, store, preview, size)
 }
 
-/** A paired runtime's file as an `orca-media://` URL, streamed by range over its stat/readChunk methods. */
+/** A paired runtime's file has no preview in this build: runtimes are unsupported. */
 export async function grantRemoteFilePreview(
-  event: { sender: PreviewSender },
-  address: RemoteFilePreviewAddress,
-  store: Store
+  _event: { sender: PreviewSender },
+  _address: RemoteFilePreviewAddress,
+  _store: Store
 ): Promise<PreviewUrl | null> {
-  const preview = filePreviewForPath(remoteFilePath(address))
-  if (!preview) {
-    return null
-  }
-  // Why: proving the file and range reads here makes a missing file or an old host fail in the tab, not as a silent player error.
-  // An unpinned grant would follow a re-pair to another host; pin the pairing it was minted on.
-  const lifetime = abortWhenRendererGone(event.sender)
-  let pinned: RemoteFilePreviewAddress
-  let snapshot: RemotePreviewFileSnapshot
-  try {
-    pinned = {
-      ...address,
-      expectedEnvironmentPairingRevision:
-        address.expectedEnvironmentPairingRevision ??
-        (await readRegisteredPairingRevision(address.environmentId))
-    }
-    lifetime.signal.throwIfAborted()
-    snapshot = await statRemotePreviewFile(pinned, lifetime.signal)
-    if (snapshot.size > 0) {
-      await assertRemoteChunkReadsSupported(pinned, lifetime.signal)
-    }
-  } catch (error) {
-    lifetime.dispose()
-    // An older host still previews images and PDFs whole through files.readPreview.
-    if (
-      isDocumentPreview(preview) &&
-      error instanceof Error &&
-      error.message === REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE
-    ) {
-      return null
-    }
-    throw error
-  }
-  try {
-    const readPrefix = incrementalPrefixReader((offset, length) =>
-      readRemotePreviewRange(pinned, offset, length, snapshot.size, lifetime.signal)
-    )
-    // files.stat names no link target, but the host's readPreview classifies it; defer on a mislabel.
-    if (
-      isDocumentPreview(preview) &&
-      !prefixFitsDocumentPreview(preview, await readPrefix(DOCUMENT_SIGNATURE_PROBE_BYTES))
-    ) {
-      return null
-    }
-    await assertPreviewableRasterHeader(preview, readPrefix, snapshot.size)
-    // A renderer gone mid-mint would leave a grant no teardown ever drops.
-    lifetime.signal.throwIfAborted()
-  } finally {
-    lifetime.dispose()
-  }
-  return mintPreviewUrl(event.sender, { remote: pinned }, store, preview, snapshot)
-}
-
-async function handleRemotePreviewRequest(
-  request: Request,
-  token: string,
-  grant: PreviewGrant
-): Promise<Response> {
-  // Electron's request.signal may never abort; close() also cancels the in-flight chunk.
-  const controller = new AbortController()
-  const forwardAbort = (): void => controller.abort()
-  if (request.signal.aborted) {
-    forwardAbort()
-  } else {
-    request.signal.addEventListener('abort', forwardAbort, { once: true })
-  }
-  try {
-    // Re-stat (at most once a second) like a local file re-opens per request, so a growing recording keeps playing.
-    const version = await remotePreviewVersion(grant)
-    const { size } = version.snapshot
-    const read = remotePreviewReader(grant, version)
-    // The file can change after mint; check the bytes this response serves.
-    await read((remote) =>
-      assertRemotePreviewRasterHeader(grant.preview, remote, size, controller.signal)
-    )
-    return await createMediaRangeResponse(request, grant.mimeType, {
-      size,
-      read: (offset, length) =>
-        read((remote) => readRemotePreviewChunk(remote, offset, length, controller.signal)),
-      close: async () => {
-        request.signal.removeEventListener('abort', forwardAbort)
-        controller.abort()
-      }
-    })
-  } catch (error) {
-    request.signal.removeEventListener('abort', forwardAbort)
-    if (error instanceof RemotePreviewPairingChangedError) {
-      revokeGrant(token)
-      return new Response(null, { status: 410 })
-    }
-    // A lost server is not "file missing".
-    return new Response(null, { status: 502 })
-  }
+  throw new LocalOnlyUnsupportedError('runtime', 'files.grantPreview')
 }
 
 export async function handleMediaPreviewRequest(request: Request): Promise<Response> {
@@ -212,9 +95,6 @@ export async function handleMediaPreviewRequest(request: Request): Promise<Respo
     return new Response(null, { status: 405 })
   }
   const { target, store, mimeType } = grant
-  if ('remote' in target) {
-    return handleRemotePreviewRequest(request, token, grant)
-  }
   try {
     // This process cannot serve SSH filesystems.
     if (target.connectionId) {
