@@ -23,6 +23,9 @@ env:
 jobs:
   seed:
     if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: xterm-cache-seed-${{ github.ref }}-ubuntu-24.04-arm
+      cancel-in-progress: true
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:

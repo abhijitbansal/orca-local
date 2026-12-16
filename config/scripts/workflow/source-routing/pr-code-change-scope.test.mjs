@@ -9,22 +9,22 @@ it.each([
   expect(classifyPrJobs([file]).package_windows_tests).toBe(true)
 })
 
-it.each([
-  'src/shared/workspace-layout/persistence/workspace-layout-save.ts',
-  'src/shared/__fixtures__/layout-owner-written-session.json',
-  'src/shared/workspace-session/workspace-session-state-types.ts',
-  'src/shared/workspace-layout/wire-samples/wire-sample-scenario.test-fixture.ts',
-  'src/shared/workspace-layout/commands/workspace-layout-command.test-fixture.ts',
-  'tests/e2e/cross-version-wire/workspace-layout/layout-owner-written-session-release-load.unit.test.ts'
-])('runs cross-version-wire when %s changes', (file) => {
-  expect(classifyPrJobs([file])['cross-version-wire']).toBe(true)
+it('runs the fork-owned gates on a source-only change and skips the package jobs it cannot affect', () => {
+  const jobs = classifyPrJobs(['src/renderer/src/lib/format-duration.ts'])
+  expect(jobs).toMatchObject({
+    should_run: true,
+    static_analysis: true,
+    typecheck: true,
+    test: true,
+    xterm_patch_sync: false,
+    package_windows_tests: false
+  })
 })
 
-it.each([
-  'src/shared/workspace-layout/workspace-layout-round-trip.test.ts',
-  'src/shared/workspace-layout/persistence/workspace-layout-profile.test-fixture.ts',
-  'src/shared/workspace-session/workspace-session-salvage.test.ts',
-  'src/shared/workspace-layout/wire-samples/wire-samples.test.ts'
-])('skips cross-version-wire for unit-only %s', (file) => {
-  expect(classifyPrJobs([file])['cross-version-wire']).toBe(false)
+it('keeps only the fork job names in the routing output', () => {
+  const jobs = Object.keys(classifyPrJobs(['README.md']))
+  expect(jobs).not.toContain('orcad_browser')
+  expect(jobs).not.toContain('mobile_web_app')
+  expect(jobs).not.toContain('cross-version-wire')
+  expect(jobs).not.toContain('relay_integration')
 })

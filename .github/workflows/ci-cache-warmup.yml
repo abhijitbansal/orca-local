@@ -9,9 +9,7 @@ on:
     paths:
       - '.github/workflows/ci-cache-warmup.yml'
       - '.github/actions/install-node-dependencies/**'
-      - '.github/actions/prepare-git-compatibility/**'
       - '.github/actions/prepare-linux-package-fixture/**'
-      - 'config/docker/headless-serve-shutdown/**'
       - 'config/docker/cli-launch-contract/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -25,9 +23,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ci-cache-warmup.yml'
-      - '.github/actions/prepare-git-compatibility/**'
       - '.github/actions/prepare-linux-package-fixture/**'
-      - 'config/docker/headless-serve-shutdown/**'
       - 'config/docker/cli-launch-contract/**'
       - 'config/scripts/ci-cache-warmup-workflow.test.mjs'
 
@@ -58,8 +54,6 @@ jobs:
 
       - name: Populate shared Electron archive
         run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
-
-      - uses: ./.github/actions/prepare-git-compatibility
 
       - name: Cache TypeScript incremental state
         id: typecheck-cache
@@ -121,10 +115,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: ./.github/actions/prepare-linux-package-fixture
-        with:
-          fixture: headless-serve-shutdown
-          save-cache: ${{ github.event_name != 'pull_request' }}
       - uses: ./.github/actions/prepare-linux-package-fixture
         with:
           fixture: cli-launch-contract
