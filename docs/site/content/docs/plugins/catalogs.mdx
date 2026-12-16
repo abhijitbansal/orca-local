@@ -1,6 +1,6 @@
 ---
 title: Add a custom catalog
-description: Connect Orca to a public or private Git catalog, find team plugins, troubleshoot missing listings, and learn about centrally managed enterprise catalogs.
+description: Connect Orca to a public or private Git catalog, find team plugins and troubleshoot missing listings.
 ---
 
 import { ImagePlaceholder } from '@/components/docs/prose'
@@ -38,16 +38,13 @@ In **Settings → Plugins**, open **⋯** next to **Add plugin** and choose **Ca
 
 ### Private repositories
 
-Set up Git access on the machine running Orca. For HTTPS, use a Git credential helper. For SSH, use a key available to your SSH agent. Keep tokens and passwords out of the URL. If you're targeting a remote Orca server, check access there too.
+Set up Git access on the machine running Orca. For HTTPS, use a Git credential helper. For SSH, use a key available to your SSH agent. Keep tokens and passwords out of the URL.
 
 Make sure members can read both the catalog and the repositories it lists. Someone who can browse the catalog but can't read a private plugin repository will see the listing and fail at install time.
 
-## Official and community catalogs
+## Built-in catalogs
 
-- [Orca Official Plugins](https://github.com/stablyai/orca-plugins) contains the source for Orca's own plugins and the catalog that distributes them.
-- [Orca Community Plugins](https://github.com/stablyai/orca-community-plugins) lists plugins from independent publishers. Listings go through automated checks. Review the publisher and requested access yourself.
-
-Orca normally includes the community catalog by default. If you removed it, you can add it again with Git URL `https://github.com/stablyai/orca-community-plugins.git` and ref `main`.
+This build ships no catalog source. Add only catalogs from publishers you trust, and review a plugin's requested access before you install it.
 
 ## Refresh or remove a source
 
@@ -66,7 +63,3 @@ orca plugin install acme.dusk --catalog https://github.com/acme/orca-plugins.git
 - **Catalog won't load.** Check the clone URL, read access, and whether the selected ref contains `orca-catalog.json` at the root.
 - **Catalog loads but the plugin is missing.** Clear search and filters, then refresh. Ask the maintainer to [validate the catalog](/docs/plugins/publish#validate-and-share). Orca can skip an invalid entry while displaying the others.
 - **Needs Orca X.** None of the listed releases supports your current version. Update Orca or ask the maintainer to list an earlier compatible release.
-
-## Centrally managed catalogs
-
-Enterprises can centrally manage custom catalogs for their teams and disable community catalogs. Sources managed by your organization are labeled in **Catalog sources…**. For setup and policy details, contact [help@stably.ai](mailto:help@stably.ai).
