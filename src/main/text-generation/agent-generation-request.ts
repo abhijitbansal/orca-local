@@ -26,7 +26,6 @@ import { managedGenerationBinary } from './execution/managed-generation-binary'
 import { runCancelableLocalGeneration } from './execution/source-control-generation-lanes'
 import { runOpenCodeTextTask } from '../opencode/text-tasks/opencode-text-task'
 import { cleanAgentAnswer, emptyResultFailure } from './failures/source-control-agent-failure'
-import { runRemoteSourceControlPlan } from './execution/source-control-remote-generation'
 import type {
   CommitMessageGenerationTarget,
   InternalTextGenerationResult,
@@ -66,8 +65,7 @@ export async function runGenerationRequest(input: {
   }
   // Chats already run Orca's copy of an agent the user hasn't installed; its text tasks must too.
   // The lookup awaits before the agent registers its cancel token, so the lane token covers it.
-  const local = input.target.kind === 'local' ? input.target : null
-  const lookupTarget = local && !params.agentCommandOverride?.trim() ? local : null
+  const lookupTarget = params.agentCommandOverride?.trim() ? null : input.target
   const lookupStartedAt = Date.now()
   const managedBinary = lookupTarget
     ? await runCancelableLocalGeneration(
@@ -93,10 +91,11 @@ export async function runGenerationRequest(input: {
   }
   const remainingTimeoutMs =
     lookupElapsedMs > 0 ? SOURCE_CONTROL_GENERATION_TIMEOUT_MS - lookupElapsedMs : undefined
-  const localPlan = (result: Extract<typeof planned, { ok: true }>) =>
-    input.target.kind === 'local'
-      ? { ...result.plan, args: result.localArgs, binary: managedBinary ?? result.plan.binary }
-      : result.plan
+  const localPlan = (result: Extract<typeof planned, { ok: true }>) => ({
+    ...result.plan,
+    args: result.localArgs,
+    binary: managedBinary ?? result.plan.binary
+  })
   const plainPlan = (plan: CommitMessagePlan<GenerationArgument>): CommitMessagePlan => ({
     ...plan,
     args: plan.args.map(generationArgumentText)
@@ -105,32 +104,26 @@ export async function runGenerationRequest(input: {
   const launch = (
     plan: CommitMessagePlan<GenerationArgument>
   ): Promise<InternalTextGenerationResult> =>
-    input.target.kind === 'remote'
-      ? runRemoteSourceControlPlan({
+    plan.openCodeTask
+      ? runOpenCodeTextTask({
           plan: plainPlan(plan),
           target: input.target,
-          operation: input.operation
+          operation: input.operation,
+          spawnAgent: input.spawnAgent,
+          shouldExecute: input.shouldExecute,
+          ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {}),
+          legacyVariantFlag:
+            input.params.agentId === 'opencode' && input.operation !== 'jira-issue-summary'
         })
-      : plan.openCodeTask
-        ? runOpenCodeTextTask({
-            plan: plainPlan(plan),
-            target: input.target,
-            operation: input.operation,
-            spawnAgent: input.spawnAgent,
-            shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {}),
-            legacyVariantFlag:
-              input.params.agentId === 'opencode' && input.operation !== 'jira-issue-summary'
-          })
-        : runLocalPlanForAgent({
-            agentId: input.params.agentId,
-            plan,
-            target: input.target,
-            operation: input.operation,
-            spawnAgent: input.spawnAgent,
-            shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
-          })
+      : runLocalPlanForAgent({
+          agentId: input.params.agentId,
+          plan,
+          target: input.target,
+          operation: input.operation,
+          spawnAgent: input.spawnAgent,
+          shouldExecute: input.shouldExecute,
+          ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
+        })
   const execute = (
     plan: CommitMessagePlan<GenerationArgument>
   ): Promise<InternalTextGenerationResult> =>

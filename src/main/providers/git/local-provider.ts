@@ -166,11 +166,8 @@ export function createLocalGitProvider(options: LocalGitProviderOptions = {}): L
       gitPullRebaseFromBase(worktreePath, baseRef, interactive),
     fetchRemote: (worktreePath, pushTarget, forSync) =>
       gitFetch(worktreePath, pushTarget, interactive, forSync),
-    syncForkDefaultBranch: (worktreePath, expectedUpstream, resolveForkParent) =>
-      gitSyncForkDefaultBranch(worktreePath, expectedUpstream, {
-        ...interactive,
-        ...(resolveForkParent ? { resolveForkParent } : {})
-      }),
+    syncForkDefaultBranch: (worktreePath, expectedUpstream) =>
+      gitSyncForkDefaultBranch(worktreePath, expectedUpstream, interactive),
     getCommitDiff: (worktreePath, args) =>
       getCommitDiff(worktreePath, args, { ...interactive, ...diffEncoding }),
     listWorktrees: (repoPath, listOptions) =>
