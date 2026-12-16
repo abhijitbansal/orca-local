@@ -115,7 +115,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['once', ...AUTOMATION_STATE_SWITCHES],
     positionalArgs: ['id'],
     notes: [
-      '--trigger none removes the schedule; a bot automation with --once --by still runs at that time.',
+      '--trigger none removes the schedule only with --once --by, which then starts it at that time.',
       '--runs-in and --results-to change where a bot automation runs and where its results go, as on create; the automation keeps its id and run history.',
       "--agent, --model and --effort change a bot automation's own agent: --model or --effort alone keeps its agent and other choices; another --agent starts that agent on its defaults; --agent bot goes back to the bot's agent.",
       'Use --setup run|skip only for new-per-run automations. Omit it to preserve the saved setup choice.',

@@ -170,9 +170,9 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
   'automations edit': async ({ flags, client, cwd, json }) => {
     const setupDecision = getAutomationSetupFlag(flags)
     const target = await getExplicitTarget(flags, cwd, client)
-    // `--trigger none` on edit removes the schedule; only a one-time --once reminder still starts it.
-    const schedule = getScheduleFlag(flags, { allowEventOnly: true })
     const once = getOnceFlags(flags)
+    // Like create, a schedule can only be dropped when a one-time --once --by reminder still starts it.
+    const schedule = getScheduleFlag(flags, { allowEventOnly: once?.by !== undefined })
     const botEdits = getBotTargetEditFlags(flags)
     const agentEdit = getBotAgentSetupEdit(flags)
     const sourceContext = getSourceContextFlag(flags)
