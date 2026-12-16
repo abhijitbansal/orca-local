@@ -2,7 +2,6 @@
 # Every entry needs a one-line justification comment above it. Keep this list short.
 
 # Help, docs and issue links: opened in the OS browser via shell.openExternal; Orca opens no connection.
-src/renderer/src/components/sidebar/chrome/SidebarSettingsHelpMenu.tsx:forbidden-host
 src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx:forbidden-host
 src/renderer/src/components/terminal-pane/errors/TerminalErrorToast.tsx:forbidden-host
 src/shared/feature-education/explore/feature-wall-tiles.ts:forbidden-host
@@ -14,8 +13,6 @@ src/renderer/src/components/stats/share-card-utils.tsx:forbidden-host
 src/cli/specs/project.ts:forbidden-host
 src/shared/agent-launch/catalog/tui-agent-config.ts:forbidden-host
 src/shared/skills/installation/agent-feature-install-commands.ts:forbidden-host
-# Proxy resolution only: session.resolveProxy(url) classifies the URL and never connects.
-src/main/network/proxy-settings.ts:forbidden-host
 # Port-scan address classification, not a listener bind.
 src/main/ports/local-workspace-port-address.ts:wildcard-bind
 # JWT claim namespace key read from a local Codex auth file, not a request URL.
@@ -86,8 +83,6 @@ src/renderer/src/components/settings/terminal/platform/TerminalWindowsAdministra
 src/renderer/src/components/onboarding/ThemeLookCarousel.tsx:forbidden-host://orca.dev
 # Host names only: classify a Git remote or pasted URL, or build a web link the user clicks. No request is made.
 src/shared/git/remotes/public-forge-host.ts:forbidden-host:dev.azure.com
-src/shared/workspace-attachments/workspace-reference-identity.ts:forbidden-host:dev.azure.com
-src/main/runtime/workspaces/task-folder/companion-compare-url.ts:forbidden-host:dev.azure.com
 src/renderer/src/components/settings/repository/project/ProjectMemberCard.tsx:forbidden-host:dev.azure.com
 # Compares the agent's own ANTHROPIC_BASE_URL with the vendor default; Orca never calls it.
 src/main/claude/structured/startup/claude-external-auth.ts:forbidden-host:api.anthropic.com
@@ -109,7 +104,6 @@ src/cli/plugins/authoring/plugin-template-files.ts:forbidden-host
 # Git address of the community catalog, offered as a source the user may add.
 src/shared/plugins/catalog/plugin-install-link.ts:forbidden-host:github.com/stablyai/orca
 # Strings only: CLI help example, and a setup command shown for the user to run.
-src/cli/specs/automations.ts:forbidden-host:github.com/stablyai/orca
 src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts:forbidden-host:raw.githubusercontent.com
 # Presets for MCP servers the user may add; the agent connects to the chosen one, Orca does not.
 src/shared/mcp-servers/mcp-server-catalog.ts:forbidden-host
@@ -180,5 +174,4 @@ src/renderer/src/components/repo/project-peek/ProjectPeek.fixture.tsx:forbidden-
 src/renderer/src/components/settings/mcp-servers/McpServerRows.fixture.tsx:forbidden-host
 src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardDetailsHover.fixture.tsx:forbidden-host
 src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardDetailsRow.fixture.tsx:forbidden-host
-src/renderer/src/components/sidebar/worktree-card-slot-fixture-seeds.ts:forbidden-host
 src/renderer/src/components/status-bar/accounts/CodexSwitcherMenu.fixture.tsx:forbidden-host
