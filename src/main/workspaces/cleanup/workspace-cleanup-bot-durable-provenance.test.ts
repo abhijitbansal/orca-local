@@ -276,7 +276,6 @@ describe('bot durable provenance, paired-server fail-closed, host-scoped meta, a
         prCache: { 'repo-1::bot/direct': { data: { ...BASE_PR, state: 'open' }, fetchedAt: 0 } }
       })
     ).toEqual(keep('open-pr'))
-    expect(backfilled).toContain(direct.id)
     expect(await runD({ lastActivityAt: NOW - 300_000 })).toEqual(keep('recently-active'))
     expect(await runD({ summaryExtra: { isPinned: true } })).toEqual(PIN)
     expect(await runD({ prCache: prOf('bot/direct', { state: 'open' }) })).toEqual(keep('open-pr'))

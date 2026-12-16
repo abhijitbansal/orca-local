@@ -599,7 +599,7 @@ describe('bot worktree auto-cleanup recheck and freshness invariants', () => {
     }
   })
 
-  it('scopes preview repoOverride to one repo, folder siblings, and bot PR backfill without mutating saved policy', async () => {
+  it('scopes preview repoOverride to one repo, folder siblings, and an unverified bot PR without mutating saved policy', async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'orca-cleanup-override-')))
     const g = (cwd: string, ...a: string[]) =>
       execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@e', ...a], { cwd })
@@ -714,7 +714,8 @@ describe('bot worktree auto-cleanup recheck and freshness invariants', () => {
       globalPolicy = defaults
       const botSum = makeSummary(botWtId, 'a', botWt, `refs/heads/${botBr}`)
       worktrees = [{ ...botSum, createdAt: OLD_ACTIVITY - 60_000 }, b.summary]
-      expect(evals(await run(null))).toEqual([['a', { action: 'delete', reason: 'bot-workspace' }]])
+      // The closed PR cannot be re-checked in this build, so the workspace stays.
+      expect(evals(await run(null))).toEqual([['a', expect.objectContaining({ action: 'keep' })]])
     } finally {
       dateSpy.mockRestore()
       rmSync(root, { recursive: true, force: true })

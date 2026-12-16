@@ -16,6 +16,9 @@ const NODE_RUNTIME_INCLUDE = [
   'src/renderer/src/components/terminal-pane/pty-transport/input/pty-input-write-queue.test.ts',
   // Electron main's spawn finds a bare name in the cwd through an empty PATH entry; Bun's skips it.
   'src/main/agent-launch/preflight/agent-cli-version-probe.test.ts',
+  // Real shells over node-pty, which delivers no output under Bun.
+  'src/main/daemon/shell-readiness/shell-ready.test.ts',
+  'src/main/pty/shell-startup/shell-startup-feature-channel.test.ts',
   'src/cli/**/*.test.ts',
   'src/main/persistence/**/*.test.ts',
   'src/main/persistence*.test.ts',
