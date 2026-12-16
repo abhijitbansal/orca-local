@@ -22,18 +22,7 @@ const FULL_SUITE_TRIGGER =
 // Only module-graph files can make Vitest's `related` selection meaningful.
 const IMPORTABLE = /\.(?:[cm]?[jt]sx?|json|css|scss|svg|html|wasm|ya?ml|txt|sql)$/
 const UNIT_TEST_FILE = /\.test\.[cm]?[jt]sx?$/
-const COLOCATED_TEST_STEMS = new Map([
-  ['config/scripts/preflight/changed-checks/check-changed-mobile-tests.mjs', 'check-changed'],
-  // The collector's rules live beside it; their fixture suite is the collector's.
-  [
-    'config/scripts/static-analysis/ratchets/react-compiler/mobile-module-graph.mjs',
-    'check-mobile-react-compiler-hazard-ratchet'
-  ],
-  [
-    'config/scripts/static-analysis/ratchets/react-compiler/react-compiler-render-ownership-hazards.mjs',
-    'check-mobile-react-compiler-hazard-ratchet'
-  ]
-])
+const COLOCATED_TEST_STEMS = new Map([])
 
 const SOURCE_ROOTS = ['src/', 'mobile/', 'tests/', 'config/']
 const TEST_FILE = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
@@ -68,11 +57,6 @@ const RATCHET_INPUTS = {
     'src/preload/',
     'config/main-blocking-worker-entries.json',
     'config/scripts/static-analysis/process-boundaries/main-blocking-source-paths.mjs'
-  ],
-  'check-mobile-react-compiler-hazard-ratchet.mjs': [
-    'mobile/app/',
-    'mobile/src/',
-    'mobile/web-entry/'
   ],
   'check-react-compiler-compat-ratchet.mjs': ['src/renderer/src/'],
   'check-recurring-timer-ratchet.mjs': [
@@ -388,18 +372,11 @@ const RATCHET_SHARED_MODULES = {
     'check-main-blocking-api-ratchet.mjs',
     'check-main-blocking-helper-ratchet.mjs'
   ],
-  'config/scripts/static-analysis/ratchets/react-compiler/mobile-module-graph.mjs': [
-    'check-mobile-react-compiler-hazard-ratchet.mjs'
-  ],
-  'config/scripts/static-analysis/ratchets/react-compiler/react-compiler-render-ownership-hazards.mjs':
-    ['check-mobile-react-compiler-hazard-ratchet.mjs'],
   'config/scripts/static-analysis/ratchets/react-compiler/react-compiler-hazards.mjs': [
-    'check-mobile-react-compiler-hazard-ratchet.mjs',
     'check-react-compiler-compat-ratchet.mjs'
   ],
   'config/react-compiler-uncompiled-files.txt': ['check-react-compiler-compat-ratchet.mjs'],
   'config/scripts/localization/reactive-translate/render-path-translate.mjs': [
-    'check-mobile-react-compiler-hazard-ratchet.mjs',
     'check-render-path-translate-ratchet.mjs'
   ]
 }
