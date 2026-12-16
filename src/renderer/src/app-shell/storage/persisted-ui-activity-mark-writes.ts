@@ -16,9 +16,6 @@ import { livePaneKeysToRetain } from '@/store/slices/ui/hydrate-chat-read-marks'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { noteActivityMarkPatchInFlight } from '@/store/slices/ui/activity-mark-write-rebase'
-import { getActiveWebEnvironmentOrNull } from '@/web/runtime/client/web-active-environment-ref'
-import { readCachedRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
-import { AGENT_ACTIVITY_MARKS_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/activity-marks-runtime-capabilities'
 
 /** Sends a desktop window's UI changes: the marks as a per-key patch, everything else as before. */
 export function sendDesktopPersistedUIUpdates(
@@ -95,15 +92,4 @@ function livePaneKeysNearCap(next: Partial<ActivityMarks>, state: AppState): str
     (field) => Object.keys(next[field] ?? {}).length >= ACTIVITY_MARK_EVICT_TO
   )
   return nearCap ? Object.keys(livePaneKeysToRetain(state) ?? {}) : undefined
-}
-
-/**
- * Whether a web client's host keeps its read marks itself (activity-mark-host-sync), so ui.set must not resend
- * them; null until its capabilities are known, when they are neither sent whole nor taken as delivered.
- */
-export function webHostOwnsActivityMarks(): boolean | null {
-  const environmentId = getActiveWebEnvironmentOrNull()?.id
-  return environmentId === undefined
-    ? false
-    : readCachedRuntimeEnvironmentCapability(environmentId, AGENT_ACTIVITY_MARKS_RUNTIME_CAPABILITY)
 }

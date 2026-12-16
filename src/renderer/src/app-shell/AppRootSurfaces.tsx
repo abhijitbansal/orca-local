@@ -243,7 +243,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         activeView={activeView}
         chatUiHereCornerCardOpen={onboardingGate.chatUiHereCornerCardOpen}
         onChatUiHereCornerCardClose={() => onboardingGate.setChatUiHereCornerCardOpen(false)}
-        onboardingClosedAt={onboardingGate.onboarding?.closedAt}
       />
       <OverlayBoundary boundaryId="overlay.native-chat-resume-on-restart" resetKey={activeView}>
         <NativeChatResumeToasts />

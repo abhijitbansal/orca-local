@@ -15,7 +15,6 @@ import { useOsc52ClipboardDefaultOnNotice } from '../components/terminal-pane/cl
 import { useWindowsTerminalFontWeightNotice } from '../components/terminal-pane/appearance/windows-terminal-font-weight-notice'
 import { useTerminalAttentionDeprecationNotice } from '../components/terminal-pane/attention-deprecation/terminal-attention-deprecation-notice'
 import { useLocalStructuredSessionTabsSync } from '../runtime/local-structured-session-tabs-sync/use-local-structured-session-tabs-sync'
-import { useTeammateViewLifetime } from '../runtime/teammate-view/teammate-view-lifetime'
 import { useHostStructuredAgentsSync } from '../runtime/native-chat/agent-catalogs/host-structured-agents-sync'
 import { useLegacyChatRenameMigration } from '../runtime/native-chat/naming/legacy-chat-rename-migration'
 import { useHostModelCatalogSnapshotsSync } from '../runtime/native-chat/model-catalogs/host-model-catalog-snapshots-sync'
@@ -39,7 +38,6 @@ export function useAppShellServices(): void {
   useClosedEditorTabCleanup()
   useRadixBodyPointerEventsRecovery()
   useLocalStructuredSessionTabsSync()
-  useTeammateViewLifetime()
   useUnsavedEditorHostReport()
   useBotHomeTabPlacement()
   useHostStructuredAgentsSync()
