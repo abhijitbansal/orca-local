@@ -49,8 +49,11 @@ src/main/opencode/status-hooks/plugin-source/status-plugin-post-source.ts:networ
 src/main/opencode2/status-plugin-tui-source.ts:network-call
 src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts:network-call
 src/shared/agent-hook-listener/transport/agent-hook-startup.ts:network-call
-# Loopback only: browser debugging proxy, simulator and emulator helpers, the workspace-label proxy and
-# page probe (connectableLoopbackHost), the port-shadow check, and the agent's own sign-in callback.
+# Loopback only: browser debugging proxy, simulator and emulator helpers, the page probe (loopbackOrigin
+# admits only loopback hosts) and the port-shadow check. The workspace-label proxy is loopback only when the
+# target is a loopback host; assertAllowedTarget (src/main/ipc/ports/localhost-worktree-labels.ts) also admits
+# a host a workspace port scan reported, whose advertised hostname is resolved by DNS
+# (connectableLoopbackHost only rewrites wildcard addresses, it checks nothing).
 src/main/emulator/android/scrcpy-stream-session.ts:network-call
 src/main/emulator/mjpeg-frame-stream.ts:network-call
 src/main/emulator/serve-sim-endpoint-readiness.ts:network-call
@@ -120,7 +123,9 @@ src/main/provider-process/worker-provider-owner-launch.ts:network-call
 src/main/pty/rust-pty-host/rust-pty-host-endpoint.ts:network-call
 src/main/windows/windows-job-suspended-child.ts:network-call
 src/main/worker-thread-child-process/worker-thread-provider-owner-server.ts:network-call
-# Loopback only: the sign-in callback of a user-added MCP server, and the proxy that refuses every plugin panel request.
+# Loopback only: the GET that hands a pasted Codex MCP sign-in callback to Codex's own loopback listener
+# (matchingCodexMcpCallback accepts only http on 127.0.0.1, localhost or [::1], with the origin and path of the
+# login's redirect_uri, and redirects are not followed), and the proxy that refuses every plugin panel request.
 src/main/codex/structured/session-lifecycle/codex-mcp-sign-in-callback.ts:network-call
 src/main/plugins/panels/guest-isolation/plugin-frame-guest-sessions.ts:network-call
 # Loopback only, enforced by requireLoopbackEndpoint: the OpenCode text-task server and the simulator video stream.
