@@ -22,7 +22,6 @@ import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { resolveCheckedReplyRecipient } from './reply-follow-up'
 import { replyAccess } from './reply-access'
 import { replyToRemoteRunHome } from '../../../../orchestration/legacy-remote/reply-remote'
-import { replyOverPeerMail } from './peer-mail-reply'
 import { withAnswerNext } from '../receipt-next'
 import { ReplyParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
 import {
@@ -67,7 +66,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
   },
   handler: async (
     params,
-    { orchestrationCaller, runtime, recordMutationReceipt, orchestrationMutation, signal },
+    { orchestrationCaller, runtime, recordMutationReceipt, signal },
     access
   ) => {
     const db = runtime.getOrchestrationDb()
@@ -142,18 +141,6 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
       )
     }
 
-    const peerRoute = db.getPeerMailMessage(original.id)
-    if (peerRoute) {
-      return await replyOverPeerMail({
-        runtime,
-        original,
-        route: peerRoute,
-        params,
-        orchestrationCaller,
-        orchestrationMutation,
-        recordMutationReceipt
-      })
-    }
     if (params.on !== undefined) {
       throw new OrchestrationError(
         'invalid_argument',

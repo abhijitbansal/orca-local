@@ -1,6 +1,7 @@
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { retainFederatedWorker } from '../../../../orchestration/legacy-remote-home/federated-worker-release'
+import { resolvePinnedFederatedServer } from '../../../../orchestration/legacy-remote-home/pinned-federated-server'
 import { ORCHESTRATION_WORKER_LIST_METHOD } from './worker-list-method'
 import {
   archiveSummary,

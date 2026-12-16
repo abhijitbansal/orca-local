@@ -1,8 +1,6 @@
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { ResetParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
-import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { structuredWorkerIdentities } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
-import { listLiveRemoteRunLinkEnvironments } from '../../../../orchestration/db/remote-owned/remote-run-links'
 
 export const ORCHESTRATION_RESET_METHODS = [
   defineOrchestrationMethod({
@@ -29,14 +27,12 @@ export const ORCHESTRATION_RESET_METHODS = [
         runtime.stopOrchestrationFederationRelay()
         db.resetAll()
         runtime.disposeChatWorkerModelWaits()
-        resumeOwedCancels(runtime)
         return resettingWork({ reset: 'all' })
       }
       if (params.tasks) {
         runtime.stopOrchestrationFederationRelay()
         const removed = db.resetTasks()
         runtime.disposeChatWorkerModelWaits()
-        resumeOwedCancels(runtime)
         return resettingWork(removed ? { reset: 'tasks', removed } : { reset: 'tasks' })
       }
       if (params.messages) {
@@ -47,10 +43,3 @@ export const ORCHESTRATION_RESET_METHODS = [
     }
   })
 ]
-
-/** A reset owes each paired server a cancel of the Runs it coordinated there; their pull loop sends it. */
-function resumeOwedCancels(runtime: OrcaRuntimeService): void {
-  if (listLiveRemoteRunLinkEnvironments(runtime.getOrchestrationDb()).length > 0) {
-    runtime.ensureOrchestrationFederationRelay()
-  }
-}

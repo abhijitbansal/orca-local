@@ -24,7 +24,6 @@ import type {
 import { checkRunPendingMail, type RecoveredRunChecker } from './check-run-pending-mail'
 import type { CheckMailReconciliation } from './check-mail-reconciliation'
 import { withTakenRunCheckNext } from '../receipt-next'
-import { FEDERATION_RELAY_WAIT_REARM_MS } from '../../../../orchestration/federation/relay/federation-relay-scheduler'
 import { currentRunCoordinatorOrcaSessionId } from '../../../../orchestration/db/runs/run-coordinator-orca-session'
 import { resolveRunMailboxAudienceReader } from './check-mail-audience'
 import { ORCHESTRATION_MESSAGE_WAIT_DEFAULT_TIMEOUT_MS } from '../../../../../../shared/orchestration/mailbox/orchestration-message-wait-timeout'
@@ -231,64 +230,52 @@ export async function checkRunMailbox(
   }
 
   const deadline = Date.now() + (params.timeoutMs ?? ORCHESTRATION_MESSAGE_WAIT_DEFAULT_TIMEOUT_MS)
-  const rearmRelays = setInterval(() => {
+  for (;;) {
+    const remainingMs = deadline === undefined ? undefined : Math.max(0, deadline - Date.now())
+    const waitResult =
+      remainingMs === 0
+        ? 'timed_out'
+        : await runtime.waitForMessage(address, {
+            typeFilter: typeFilter as string[] | undefined,
+            timeoutMs: remainingMs,
+            signal
+          })
     try {
-      runtime.ensureOrchestrationFederationRelay(run.id, { keepAwake: true })
+      revalidateConsumer()
     } catch (error) {
-      console.warn('[orchestration] federation relay re-arm failed during check --wait', error)
+      if (!acknowledged) {
+        throw error
+      }
+      return interruptedAcknowledgedCheck(run.id, acknowledged, 'consumer_fenced')
     }
-  }, FEDERATION_RELAY_WAIT_REARM_MS)
-  rearmRelays.unref?.()
-  try {
-    for (;;) {
-      const remainingMs = deadline === undefined ? undefined : Math.max(0, deadline - Date.now())
-      const waitResult =
-        remainingMs === 0
-          ? 'timed_out'
-          : await runtime.waitForMessage(address, {
-              typeFilter: typeFilter as string[] | undefined,
-              timeoutMs: remainingMs,
-              signal
-            })
-      try {
-        revalidateConsumer()
-      } catch (error) {
-        if (!acknowledged) {
-          throw error
-        }
+    const latestRun = db.getRun(run.id)
+    if (!latestRun || latestRun.consumer_generation !== generation) {
+      if (acknowledged) {
         return interruptedAcknowledgedCheck(run.id, acknowledged, 'consumer_fenced')
       }
-      const latestRun = db.getRun(run.id)
-      if (!latestRun || latestRun.consumer_generation !== generation) {
-        if (acknowledged) {
-          return interruptedAcknowledgedCheck(run.id, acknowledged, 'consumer_fenced')
-        }
-        throw new OrchestrationError(
-          'consumer_fenced',
-          'This mailbox consumer was replaced while waiting.'
-        )
-      }
-      if (waitResult === 'timed_out' || waitResult === 'cancelled') {
-        const ended = {
-          timedOut: waitResult === 'timed_out',
-          cancelled: waitResult === 'cancelled',
-          connectionLost: waitResult === 'cancelled' && signal?.aborted === true
-        }
-        return params.peek ? { ...peekResult([]), ...ended } : { ...result(undefined), ...ended }
-      }
-      if (params.peek) {
-        const peeked = readPeek()
-        if (peeked.length > 0 || !audienceReader) {
-          return { ...peekResult(peeked), timedOut: false, cancelled: false, connectionLost: false }
-        }
-        continue
-      }
-      const batch = await takeDelivery(typeFilter, waitResult)
-      if (batch || !audienceReader) {
-        return result(batch)
-      }
+      throw new OrchestrationError(
+        'consumer_fenced',
+        'This mailbox consumer was replaced while waiting.'
+      )
     }
-  } finally {
-    clearInterval(rearmRelays)
+    if (waitResult === 'timed_out' || waitResult === 'cancelled') {
+      const ended = {
+        timedOut: waitResult === 'timed_out',
+        cancelled: waitResult === 'cancelled',
+        connectionLost: waitResult === 'cancelled' && signal?.aborted === true
+      }
+      return params.peek ? { ...peekResult([]), ...ended } : { ...result(undefined), ...ended }
+    }
+    if (params.peek) {
+      const peeked = readPeek()
+      if (peeked.length > 0 || !audienceReader) {
+        return { ...peekResult(peeked), timedOut: false, cancelled: false, connectionLost: false }
+      }
+      continue
+    }
+    const batch = await takeDelivery(typeFilter, waitResult)
+    if (batch || !audienceReader) {
+      return result(batch)
+    }
   }
 }
