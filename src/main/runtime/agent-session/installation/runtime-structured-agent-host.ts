@@ -38,7 +38,6 @@ import {
   usageLimitAutoContinueSwitchDeps,
   withSavedAccounts
 } from './usage-limit-account-usage'
-import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
 import type { AutomaticAccountSwitchProvider } from '../../../../shared/settings/host-owned-settings'
 import { continuesAfterUsageLimit } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
 import { hostSleepKey } from '../../terminal/stop/worktree-terminal-sleep-key'
@@ -93,8 +92,7 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
     return structuredAgentLaunchEnv(agent, settings, this.accounts.hostLaunchEnvFor(agent))
   }
 
-  protected structuredAgentCatalogDependencies(): StructuredAgentModelCatalogDeps &
-    Pick<StructuredAgentSessionRuntimeDeps, 'bindClaudeRateLimits'> {
+  protected structuredAgentCatalogDependencies(): StructuredAgentModelCatalogDeps {
     return {
       stateDirectory: getProfileUserDataPath(),
       // Resolve plain folder workspaces as well as git worktrees (using TaskFolder root for multi-repo workspaces).
@@ -119,8 +117,6 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
       resolveAgentCommandSettings: () => this.requireStore().getSettings(),
       resolveCodexAccountKind: (home) =>
         resolveStructuredCodexAccountKind(home, this.requireStore().getSettings()),
-      bindClaudeRateLimits: (home, accountId) =>
-        this.accounts.usageRateLimits()?.bindClaudeRateLimits(home, accountId),
       resolveAgentAccountHome: (agent) => this.resolveStructuredAgentAccountHome(agent, 'catalog'),
       ...(this.prepareCodexCatalogProbeHomeFn
         ? { prepareCodexCatalogProbeHome: this.prepareCodexCatalogProbeHomeFn }
@@ -152,7 +148,8 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
         ? isWslGuestProcessAsync().then((wsl) => (agyHost = !wsl))
         : Promise.resolve(agyHost)
     const sources = usageLimitAccountSources({
-      rateLimits: () => this.accounts.usageRateLimits(),
+      // Why: no vendor usage is polled in this build, so no account is ever read from a poller.
+      rateLimits: () => null,
       settings,
       shellEnvironment: () => hostShellEnvironment(true),
       shellEnvironmentRevision: hostShellEnvironmentRevision,

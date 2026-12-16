@@ -1,6 +1,5 @@
 import type { TeammateHomeBots } from './agent-session-record-home-names'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { withPRWatchRecovery } from '../lifecycle/pr-watch-runtime'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import {
   createStructuredAgentSessionLogger,
@@ -23,13 +22,13 @@ export function localAgentSessionRecordStoreLocation(
   legacySessionTabIds: readonly string[],
   teammateHomeBots: TeammateHomeBots
 ): AgentSessionRecordStoreLocation {
-  return withPRWatchRecovery({
+  return {
     stateDirectory: getProfileUserDataPath(),
     legacySessionTabIds,
     teammateHomeBots,
     hostId: LOCAL_EXECUTION_HOST_ID,
     logger: neverThrowingStructuredAgentSessionLogger(createStructuredAgentSessionLogger())
-  })
+  }
 }
 
 /** Opens saved chats early; old-history cleanup on empty profiles depends on the serving open. */

@@ -216,22 +216,6 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
     return (await openAgentSessionRecordStoreOnce(this.recordStoreLocation())).store
   }
 
-  /** CI-line watches run on every host once it serves (`admit`), whether or not a chat was ever opened. */
-  startPullRequestWatches(options: { admit?: boolean } = {}): void {
-    void import('../../agent-session/installation/runtime-structured-agent-session-bootstrap').then(
-      ({ startRuntimePullRequestWatches }) =>
-        startRuntimePullRequestWatches(
-          {
-            legacySessionTabIds: this.legacyStructuredSessionTabIds,
-            teammateHomeBots: this.teammateHomeBots,
-            resolveRuntimeFileTarget: (selector) => this.resolveRuntimeFileTarget(selector),
-            store: () => this.requireStore()
-          },
-          options
-        )
-    )
-  }
-
   /** Defer host creation until profile paths are final and chat is used; reuse an admission-opened record store. */
   async ensureStructuredAgentSessionHost(
     request?: StructuredAgentSessionHostRequest
@@ -288,10 +272,6 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
         structuredChatMailOwed: (sessionId, from) => this.structuredChatMailOwed(sessionId, from),
         assertStructuredChatAcquireAdmissible: (record) =>
           this.assertStructuredChatAcquireAdmissible(record),
-        botAttentionDeliveryDeps: () => this.botAttentionDeliveryDeps(),
-        readOrchestrationForPaneKey: (paneKey) =>
-          this.agentOrchestrationProjection.getForPaneKey(paneKey),
-        dispatchMobileNotification: (event) => this.mobileNotifications.dispatch(event),
         // Through the command surface, so a kept desktop banner hears its prompt settle too.
         reconcileStructuredPromptAttention: (state) =>
           this.reconcileStructuredPromptAttention(state),
@@ -305,7 +285,5 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       },
       request
     )
-    // Starts watches not yet running once the host has served: a failed first start or a teardown retries here.
-    this.startPullRequestWatches()
   }
 }

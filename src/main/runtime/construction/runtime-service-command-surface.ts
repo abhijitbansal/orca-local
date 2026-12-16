@@ -34,23 +34,12 @@ export type RuntimeServiceCommandSurface = {
   cleanupSubscriptionIfOwnedByConnection: RuntimeSubscriptionRegistry['cleanupIfOwnedByConnection']
   getSubscriptionRegistrationVersion: RuntimeSubscriptionRegistry['getRegistrationVersion']
   releaseSubscriptionByRequest: RuntimeSubscriptionRegistry['releaseByRequest']
-  onNotificationDispatched: RuntimeMobileNotificationController['onDispatched']
-  getMobileNotificationListenerCount: RuntimeMobileNotificationController['getListenerCount']
-  dispatchMobileNotification: RuntimeMobileNotificationController['dispatch']
-  reportDesktopClientPresence: RuntimeMobileNotificationController['reportDesktopClientPresence']
-  getMissedNotificationsSince: RuntimeMobileNotificationController['getMissedSince']
-  configureNotificationDismissalStore: RuntimeMobileNotificationController['configureDismissalStore']
-  closeNotificationDismissals: RuntimeMobileNotificationController['closeDismissals']
-  reconcileDismissedPushes: RuntimeMobileNotificationController['reconcileDismissedPushes']
-  getMobileNotificationEpoch: RuntimeMobileNotificationController['getEpoch']
-  dismissMobileNotification: RuntimeMobileNotificationController['dismiss']
-  retireNotificationAttention: RuntimeMobileNotificationController['acknowledgeAttention']
   /** A teammate's read leaves the owner's attention (rule 6). */
   acknowledgeNotificationAttention(
     acknowledgement: NotificationAttentionAcknowledgement,
     reader: RpcCallerScope | undefined
   ): void
-  reconcileStructuredPromptAttention: RuntimeMobileNotificationController['reconcileStructuredPromptAttention']
+  reconcileStructuredPromptAttention(state: StructuredAttentionState): void
   /** Hears each prompt settlement: the local host's pending prompts, or a remote session's settle. */
   onStructuredPromptsSettled(listener: (state: StructuredAttentionState) => void): () => void
   dispatchPluginNotification: RuntimeMobileNotificationController['dispatchPlugin']
@@ -138,17 +127,6 @@ export function installRuntimeServiceCommandSurface(
       subscriptions.cleanupIfOwnedByConnection.bind(subscriptions),
     getSubscriptionRegistrationVersion: subscriptions.getRegistrationVersion.bind(subscriptions),
     releaseSubscriptionByRequest: subscriptions.releaseByRequest.bind(subscriptions),
-    onNotificationDispatched: notifications.onDispatched.bind(notifications),
-    getMobileNotificationListenerCount: notifications.getListenerCount.bind(notifications),
-    dispatchMobileNotification: notifications.dispatch.bind(notifications),
-    reportDesktopClientPresence: notifications.reportDesktopClientPresence.bind(notifications),
-    getMissedNotificationsSince: notifications.getMissedSince.bind(notifications),
-    configureNotificationDismissalStore: notifications.configureDismissalStore.bind(notifications),
-    closeNotificationDismissals: notifications.closeDismissals.bind(notifications),
-    reconcileDismissedPushes: notifications.reconcileDismissedPushes.bind(notifications),
-    getMobileNotificationEpoch: notifications.getEpoch.bind(notifications),
-    dismissMobileNotification: notifications.dismiss.bind(notifications),
-    retireNotificationAttention: notifications.acknowledgeAttention.bind(notifications),
     acknowledgeNotificationAttention: (
       acknowledgement: NotificationAttentionAcknowledgement,
       reader: RpcCallerScope | undefined
@@ -156,11 +134,9 @@ export function installRuntimeServiceCommandSurface(
       if (!ownsHostReadMarks(reader)) {
         return
       }
-      notifications.acknowledgeAttention(acknowledgement)
       events.emit({ type: 'notificationAttentionAcknowledged', acknowledgement })
     },
     reconcileStructuredPromptAttention: (state: StructuredAttentionState) => {
-      notifications.reconcileStructuredPromptAttention(state)
       notifyRuntimeListeners(
         promptSettlementListeners,
         (listener) => listener(state),

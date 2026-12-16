@@ -5,19 +5,11 @@ import {
   ensureStructuredAgentSessionHost as installStructuredAgentSessionHost,
   type StructuredAgentSessionHostRequest
 } from './structured-agent-session-runtime'
-import {
-  createStructuredAttentionMobileDelivery,
-  readStructuredAttentionWorkspaceLabels
-} from '../lifecycle/structured-agent-session-mobile-attention'
-import {
-  createStructuredAgentSessionLogger,
-  neverThrowingStructuredAgentSessionLogger
-} from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
+import { createStructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { maybeAutoRenameWorkspaceOnFirstStructuredTurn } from '../../../agent-hooks/first-work/first-work-structured-session-rename'
 import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-rename-runtime'
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
-import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
 import {
@@ -30,8 +22,6 @@ import { structuredAgentSettingGates } from '../launch/structured-agent-setting-
 import { structuredChatWorkspaceTrustDecision } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import { claudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import { nativeChatIdleStopMs } from '../../../../shared/native-chat/settings/native-chat-idle-stop'
-import { prWatchWorkspaceSources } from '../lifecycle/pr-watch-workspace-sources'
-import { startPRWatchRuntime } from '../lifecycle/pr-watch-runtime'
 import { workerDockFailureSink } from '../../orchestration/dock/worker-dock-provider-failures'
 import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-source'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
@@ -45,45 +35,18 @@ type StructuredHostDeps = Exclude<
   Parameters<typeof installStructuredAgentSessionHost>[0],
   () => unknown
 >
-type StructuredAttentionDeps = Parameters<typeof createStructuredAttentionMobileDelivery>[0]
 type TurnStopReporterDeps = Parameters<typeof chatWorkerTurnStopReporter>[0]
 type FirstWorkRenameStore = Parameters<typeof firstWorkRenameDeps>[0]
 type FirstWorkRenameRuntime = Parameters<typeof firstWorkRenameDeps>[1]
 type NamingStore = ReturnType<Parameters<typeof structuredChatNamingDeps>[0]>
 type NamingRuntime = Parameters<typeof structuredChatNamingDeps>[1]
-type PrWatchSourcesRuntime = Parameters<typeof prWatchWorkspaceSources>[0]
-
-export type RuntimePullRequestWatchBootstrapContext = PrWatchSourcesRuntime & {
-  legacySessionTabIds: readonly string[]
-  teammateHomeBots: StructuredHostDeps['teammateHomeBots']
-}
-
-export function startRuntimePullRequestWatches(
-  context: RuntimePullRequestWatchBootstrapContext,
-  options: { admit?: boolean } = {}
-): Promise<void> {
-  return startPRWatchRuntime(
-    {
-      stateDirectory: getProfileUserDataPath(),
-      legacySessionTabIds: context.legacySessionTabIds,
-      teammateHomeBots: context.teammateHomeBots,
-      hostId: LOCAL_EXECUTION_HOST_ID,
-      logger: neverThrowingStructuredAgentSessionLogger(createStructuredAgentSessionLogger()),
-      ...prWatchWorkspaceSources({
-        resolveRuntimeFileTarget: context.resolveRuntimeFileTarget,
-        store: context.store
-      })
-    },
-    options
-  )
-}
 
 export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   legacySessionTabIds: StructuredHostDeps['legacySessionTabIds']
   teammateHomeBots: StructuredHostDeps['teammateHomeBots']
   claimKeyId: StructuredHostDeps['claimKeyId']
   requireStore: () => RuntimeStore & FirstWorkRenameStore & NamingStore
-  resolveRuntimeFileTarget: PrWatchSourcesRuntime['resolveRuntimeFileTarget']
+  resolveRuntimeFileTarget: OrcaRuntimeService['resolveRuntimeFileTarget']
   getCommitMessageAgentEnvironmentResolvers: NamingRuntime['getAgentEnvResolvers']
   getOrchestrationDbIfAvailable: () => OrchestrationDb | null
   getExistingOrchestrationDb: () => OrchestrationDb | null
@@ -125,10 +88,7 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   onStructuredSessionTabHidden: NonNullable<StructuredHostDeps['onSessionTabHidden']>
   structuredChatMailOwed: NonNullable<StructuredHostDeps['queuedAgentMessageOwed']>
   assertStructuredChatAcquireAdmissible: NonNullable<StructuredHostDeps['assertNoTerminalWriter']>
-  botAttentionDeliveryDeps: () => ReturnType<OrcaRuntimeService['botAttentionDeliveryDeps']>
-  readOrchestrationForPaneKey: NonNullable<StructuredAttentionDeps['readOrchestration']>
-  dispatchMobileNotification: StructuredAttentionDeps['dispatch']
-  reconcileStructuredPromptAttention: StructuredAttentionDeps['reconcile']
+  reconcileStructuredPromptAttention: NonNullable<StructuredHostDeps['onPromptsSettled']>
   workerTurnStopReportDeps: Omit<TurnStopReporterDeps, 'openExistingDb'>
   backfillBotBackgroundChats: () => Promise<void>
   /** One bounded pass at host start to close finished task and quiet side chats, then the
@@ -238,16 +198,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       onSessionTabHidden: (sessionId) => context.onStructuredSessionTabHidden(sessionId),
       queuedAgentMessageOwed: (sessionId, from) => context.structuredChatMailOwed(sessionId, from),
       assertNoTerminalWriter: (record) => context.assertStructuredChatAcquireAdmissible(record),
-      attentionDelivery: createStructuredAttentionMobileDelivery({
-        readNotificationSettings: () => context.requireStore().getSettings().notifications,
-        readWorkspaceLabels: (scope) =>
-          readStructuredAttentionWorkspaceLabels(context.requireStore(), scope),
-        ...context.botAttentionDeliveryDeps(),
-        // The same contexts the session's chat row carries.
-        readOrchestration: (paneKey) => context.readOrchestrationForPaneKey(paneKey),
-        dispatch: (event) => context.dispatchMobileNotification(event),
-        reconcile: (state) => context.reconcileStructuredPromptAttention(state)
-      }),
+      onPromptsSettled: (state) => context.reconcileStructuredPromptAttention(state),
       createTurnAttention: () =>
         chatWorkerTurnStopReporter({
           ...context.workerTurnStopReportDeps,

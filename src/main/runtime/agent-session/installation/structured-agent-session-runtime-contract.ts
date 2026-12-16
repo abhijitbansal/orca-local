@@ -6,7 +6,6 @@ import type { AgentSessionAccountKind } from '../../../../shared/agent-session/f
 import type { StructuredAgentSessionTransportOverrides } from './structured-agent-session-transport-overrides'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { StructuredAttentionMobileDelivery } from '../lifecycle/structured-agent-session-mobile-attention'
 import type {
   StructuredAgentCommand,
   StructuredAgentCommandSettings
@@ -18,8 +17,8 @@ import type { ClaudeCliFlagSupport } from '../../../claude/cli-capabilities/clau
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionTurnCompletionEvent } from '../../../../shared/agent-session/view/agent-session-turn-completion-wire'
+import type { StructuredAttentionState } from '../../../../shared/agent-session/view/agent-session-attention'
 import type { LinkedSkills } from '../../../native-chat/native-chat-skill-roots'
-import type { ClaudeStructuredSessionAdapterDeps } from '../../../claude/structured/claude-structured-session-state'
 import type { StructuredChatWorkspaceTrust } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 
 export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportOverrides & {
@@ -67,7 +66,6 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   sharedCodexServers?: () => boolean
   /** This desktop's current Codex selection is the real System Default, read without side effects. */
   codexSystemDefaultHomeSelected?: () => boolean
-  bindClaudeRateLimits?: ClaudeStructuredSessionAdapterDeps['bindAccountRateLimits']
   /** Required, and asserted at install time — saved Arguments must never be silently omitted. */
   resolveLaunchArgs: (provider: AgentSessionRecord['provider']) => Promise<string[]> | string[]
   /** Required, and asserted at install time — an absent policy must not degrade to a guess. */
@@ -150,8 +148,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   /** See `StructuredAgentSessionHostDeps.onPermissionPicked`. */
   onPermissionPicked?: StructuredAgentSessionHostDeps['onPermissionPicked']
   assertNoTerminalWriter?: StructuredAgentSessionHostDeps['assertNoTerminalWriter']
-  /** Host-owned phone delivery and reconciliation from the current journal projection. */
-  attentionDelivery?: StructuredAttentionMobileDelivery
+  /** Hears each prompt settlement, so a desktop banner for an answered prompt retires. */
+  onPromptsSettled?: (state: StructuredAttentionState) => void
   /** Every live turn completion and pending prompt, with the host's status at that edge. */
   createTurnAttention?: () => {
     onTurnAttention: (

@@ -117,7 +117,7 @@ export class RuntimeAccountController {
     return {
       claude: await claudeAccounts.listAccountsAsync(),
       codex: await codexAccounts.listAccounts(),
-      rateLimits: rateLimits.getState()
+      rateLimits: await rateLimits.getState()
     }
   }
 
@@ -220,18 +220,18 @@ export class RuntimeAccountController {
 
   onChanged(listener: (snapshot: AccountsSnapshot) => void): () => void {
     const services = this.requireServices()
-    const publish = async (rateLimits: RateLimitState): Promise<void> => {
+    const publish = async (rateLimits: RateLimitState | Promise<RateLimitState>): Promise<void> => {
       try {
         listener({
           claude: services.claudeAccounts.listAccounts(),
           codex: await services.codexAccounts.listAccounts(),
-          rateLimits
+          rateLimits: await rateLimits
         })
       } catch (error) {
         console.warn('[accounts] Failed to publish account snapshot', error)
       }
     }
-    const unsubscribeUsage = services.rateLimits.onStateChange((rateLimits) => {
+    const unsubscribeUsage = services.rateLimits.onStateChange(({ rateLimits }) => {
       void publish(rateLimits)
     })
     // A rename changes no usage, so without this other clients would show the old name.
