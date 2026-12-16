@@ -87,7 +87,7 @@ export type WorktreeApi = {
   /** Local creates report progress by creationId; remote/runtime creates emit nothing. */
   onCreateProgress: (callback: (data: CreateWorktreeProgressEvent) => void) => () => void
   prefetchCreateBase: (args: { repoId: string; baseBranch?: string }) => Promise<void>
-  previewNestedRemoval?: (args: {
+  previewNestedRemoval: (args: {
     worktreeId: string
     hostId?: ExecutionHostId
   }) => Promise<GitWorktreeInfo[]>

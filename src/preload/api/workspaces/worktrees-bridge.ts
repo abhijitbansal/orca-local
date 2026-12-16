@@ -39,6 +39,7 @@ export const worktreesApi = {
   },
 
   prefetchCreateBase: (args) => ipcRenderer.invoke('worktrees:prefetchCreateBase', args),
+  previewNestedRemoval: (args) => ipcRenderer.invoke('worktrees:previewNestedRemoval', args),
 
   sleep: (request) => ipcRenderer.invoke('worktrees:sleep', request),
   resumeSleptPane: (pane, automatic) =>

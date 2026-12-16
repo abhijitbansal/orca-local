@@ -244,7 +244,6 @@ export type FilesystemApi = {
         access?: LocalFileAccess
       } & SshMutationExpectation
     ) => Promise<{ results: ImportItemResult[] }>
-    nameExtensionlessImages?: boolean
     resolveDroppedPathsForAgent: (
       args: {
         paths: string[]

@@ -10,7 +10,8 @@ import type { PreloadApi } from '../../api-types'
 export const reposApi = {
   list: () => ipcRenderer.invoke('repos:list'),
 
-  listWslMoved: () => ipcRenderer.invoke('repos:listWslMoved'),
+  // Projects cannot move to a WSL host in this build.
+  listWslMoved: () => Promise.resolve([]),
 
   listHostCatalogSnapshots: () => ipcRenderer.invoke('repos:listHostCatalogSnapshots'),
 
