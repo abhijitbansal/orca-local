@@ -29,7 +29,6 @@ export class RuntimeRpcState {
   protected readonly userDataPath: string
   protected readonly pid: number
   protected readonly platform: NodeJS.Platform
-  protected readonly requirePinnedWsPort: boolean
   protected readonly authToken = randomBytes(24).toString('hex')
   protected readonly keepaliveIntervalMs: number
   protected readonly longPollCap: number
@@ -42,7 +41,6 @@ export class RuntimeRpcState {
   protected activeTransports: RpcTransport[] = []
   protected transports: RuntimeTransportMetadata[] = []
   protected metadataOwnershipWatch: RuntimeMetadataOwnershipWatch | null = null
-  protected detachPairedServerRows: (() => void) | null = null
   // Count long-running dispatches separately from socket maxConnections (design §§3.1, 7).
   protected activeLongPolls = 0
   protected activeAgentWaitLongPolls = 0
@@ -56,7 +54,6 @@ export class RuntimeRpcState {
     userDataPath,
     pid = process.pid,
     platform = process.platform,
-    requirePinnedWsPort = false,
     keepaliveIntervalMs = KEEPALIVE_INTERVAL_MS,
     longPollCap = LONG_POLL_CAP,
     metadataOwnershipPollMs = RUNTIME_METADATA_OWNERSHIP_POLL_MS,
@@ -76,7 +73,6 @@ export class RuntimeRpcState {
     this.userDataPath = userDataPath
     this.pid = pid
     this.platform = platform
-    this.requirePinnedWsPort = requirePinnedWsPort
     this.keepaliveIntervalMs = keepaliveIntervalMs
     this.longPollCap = longPollCap
     this.agentWaitLongPollCap = AGENT_WAIT_LONG_POLL_CAP
@@ -89,6 +85,5 @@ export class RuntimeRpcState {
     )
     this.browserHostLongPollCapPerDevice = Math.max(1, Math.floor(this.browserHostLongPollCap / 2))
     this.specializedLongPollCap = Math.max(1, Math.floor(longPollCap * SPECIALIZED_LONG_POLL_SHARE))
-    this.runtime.configureNotificationDismissalStore(userDataPath)
   }
 }

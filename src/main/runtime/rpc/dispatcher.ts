@@ -1,4 +1,3 @@
-import { MOBILE_TASK_FILE_METHODS } from './server/runtime-rpc-mobile-method-routing'
 import { afterRequestWrites } from '../../persistence/request-write-scope'
 import {
   isStreamingMethod,
@@ -233,18 +232,6 @@ export class RpcDispatcher {
       return compatibility.result
     }
     const effectiveParams = compatibility.params ?? params
-    // Before this Orca's receipts: the server that owns the worker keeps the receipt, under the caller's scoped key.
-    const remote = await this.orchestrationRouting.routeRemoteOwned(
-      method,
-      request,
-      effectiveParams,
-      context
-    )
-    if (remote.handled) {
-      const { result } = remote
-      recordRuntimeFeatureInteraction(runtime, request.method, result, undefined, request.params)
-      return result
-    }
     const result = await this.orchestrationRouting.runWithMutationReceipt(
       request,
       effectiveParams,
@@ -279,11 +266,7 @@ export class RpcDispatcher {
                 orchestrationCompatibilityEvidence: request.orchestrationCompatibilityEvidence
               })
             ),
-          request.orchestrationCompatibilityEvidence?.agentSessionId,
-          context.deviceSelf?.clientInstanceId(),
-          context.clientKind === 'mobile' &&
-            context.clientCapabilities?.includes('mobile.task-folders.v1') === true &&
-            MOBILE_TASK_FILE_METHODS.has(request.method)
+          request.orchestrationCompatibilityEvidence?.agentSessionId
         )
       }
     )
