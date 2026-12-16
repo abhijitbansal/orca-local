@@ -14,7 +14,6 @@ import { installBackgroundRunAwakeHold } from '../power/background-run-awake-hol
 import { holdPowerSaveBlocker } from '../power/power-save-blocker-hold'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { initTelemetry, isTelemetryEnabled, track } from '../telemetry/client'
-import { setBunAotRuntimeHealthSink } from '../runtime/bun-aot-runtime-health'
 import { trackRustNativeDaemonLaunch } from '../telemetry/rust-native-daemon-telemetry'
 import {
   getLastRustPtyHostLaunchStatus,
@@ -75,34 +74,9 @@ export function initializeMainProcessObservers(store: Store): void {
   // Hydrated rows preserve UI only; only this runtime's live hook events may keep the machine awake.
   state.agentAwakeService.setStatuses([])
   const unsubscribeHookStatus = bindAgentAwakeToHookStatus(agentHookServer, state.agentAwakeService)
-  // WSL-host agents never reach the hook server; their host's own stream reports them on Windows.
-  let stopWslHostAgentAwake: (() => void) | null = null
-  let wslAwakeDisposed = false
-  if (process.platform === 'win32') {
-    const awakeService = state.agentAwakeService
-    void import('../ipc/wsl/wsl-host-agent-awake-wiring')
-      .then(({ startWslHostAgentAwake }) => {
-        if (wslAwakeDisposed) {
-          return
-        }
-        stopWslHostAgentAwake = startWslHostAgentAwake(awakeService)
-      })
-      .catch((error: unknown) =>
-        console.warn('[power] Could not load WSL host agent-awake wiring:', error)
-      )
-  }
-  state.unsubscribeAgentAwakeStatusChanges = () => {
-    wslAwakeDisposed = true
-    unsubscribeHookStatus()
-    stopWslHostAgentAwake?.()
-    stopWslHostAgentAwake = null
-  }
+  state.unsubscribeAgentAwakeStatusChanges = unsubscribeHookStatus
   // Why: telemetry must init before any IPC handler/renderer can call track(); without an AppEnvironment it is a no-op, so it is safe early.
   initTelemetry(store)
-  setBunAotRuntimeHealthSink({
-    isEnabled: isTelemetryEnabled,
-    track: (payload) => track('bun_aot_runtime_health', payload)
-  })
   // Inject tracking because plain-Node daemon/CLI imports of pty-backend cannot load Electron telemetry.
   const reportMainRustPtyHostLaunch = (status: RustPtyHostLaunchStatus): void => {
     trackRustNativeDaemonLaunch({

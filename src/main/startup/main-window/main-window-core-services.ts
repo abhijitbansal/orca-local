@@ -134,17 +134,7 @@ async function installMainWindowCoreServices(
             throw new Error('Plugin marketplace services are not available')
           }
           const { marketplace, installer } = await ensure()
-          return {
-            marketplace,
-            installer,
-            ...(state.core.pluginAutoUpdater ? { autoUpdater: state.core.pluginAutoUpdater } : {}),
-            ...(state.core.pluginInstallStatsService
-              ? { installStats: state.core.pluginInstallStatsService }
-              : {}),
-            ...(state.core.pluginUpdateReviewNotices
-              ? { reviewNotices: state.core.pluginUpdateReviewNotices }
-              : {})
-          }
+          return { marketplace, installer }
         }
       : undefined
   )
@@ -155,7 +145,6 @@ async function installMainWindowCoreServices(
   await attachMainWindowServices(
     window,
     store,
-    nativeSettings,
     runtime,
     prepareCodexRuntimeHomeForLaunch,
     (target) => claudeRuntimeAuth.prepareForClaudeLaunch(target),
@@ -165,7 +154,6 @@ async function installMainWindowCoreServices(
           await import('../agent-accounts/codex-session-resume-launch')
         return prepareCodexSessionResumeForLaunch(...args)
       },
-      deferSshInitialization: true,
       hostInitialization: deps.hostInitialization,
       awaitLocalPtyStartup: () => state.localPtyStartupReady,
       awaitLocalPtyProviderStartup: () => state.localPtyProviderStartupReady,
