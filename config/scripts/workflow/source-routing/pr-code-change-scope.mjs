@@ -141,6 +141,9 @@ function readFormatIgnoredPrefixes() {
 
 const FORMAT_IGNORED_PREFIXES = readFormatIgnoredPrefixes()
 
+// Anything under these roots cannot be a desktop change, so a diff of only them skips the desktop jobs.
+const DESKTOP_IRRELEVANT_PREFIXES = ['mobile/', 'cloud/']
+
 export function isDocsOnlyPath(file) {
   return (
     DOCS_ONLY_FILES.has(file) ||
@@ -154,7 +157,11 @@ export function shouldRunPrChecks(changedFiles) {
   if (changedFiles.length === 0) {
     return true
   }
-  return changedFiles.some((file) => !isDocsOnlyPath(file))
+  return changedFiles.some((file) => !isDocsOnlyPath(file) && !isDesktopIrrelevantPath(file))
+}
+
+function isDesktopIrrelevantPath(file) {
+  return DESKTOP_IRRELEVANT_PREFIXES.some((prefix) => file.startsWith(prefix))
 }
 
 export const DAEMON_INIT_TEST_SUPPORT =

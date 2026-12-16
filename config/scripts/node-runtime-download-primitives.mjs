@@ -5,7 +5,10 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { runProcessSync } from '@orca/process-host'
 import { NODE_RUNTIME_PIN } from '../../src/shared/node-runtime/node-runtime-pin.ts'
-import { getTarProgram, getZipExtractorCommand } from './zip-extractor-command.mjs'
+import {
+  getTarProgram,
+  getZipExtractorCommand
+} from '../../src/shared/archives/zip-extractor-command.ts'
 
 const NODE_RUNTIME_BASE_URLS = {
   official: 'https://nodejs.org/dist',
