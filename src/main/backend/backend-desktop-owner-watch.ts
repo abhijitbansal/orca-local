@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { readFile, readlink, unlink } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, readlink, rm, unlink } from 'node:fs/promises'
 import { createConnection, createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,7 +15,19 @@ export async function createDesktopOwnerWatchServer(): Promise<
   if (process.platform !== 'linux') {
     return undefined
   }
-  const socketPath = join(tmpdir(), `orca-owner-${randomUUID().slice(0, 12)}.sock`)
+  // A private directory, as the provider-owner channels use: the shared tmpdir would let another
+  // local user connect to the socket first, depending on umask.
+  let directory: string
+  try {
+    directory = await mkdtemp(join(tmpdir(), 'orca-owner-'))
+    await chmod(directory, 0o700)
+  } catch {
+    return undefined
+  }
+  const socketPath = join(directory, 'owner.sock')
+  const removeDirectory = (): void => {
+    void rm(directory, { recursive: true, force: true }).catch(() => {})
+  }
   const sockets = new Set<Socket>()
   let closed = false
   const server: Server = createServer((socket) => {
@@ -33,7 +44,7 @@ export async function createDesktopOwnerWatchServer(): Promise<
     await new Promise<void>((res, rej) => server.once('error', rej).listen(socketPath, () => res()))
     server.unref()
   } catch {
-    void unlink(socketPath).catch(() => {})
+    removeDirectory()
     return undefined
   }
   return {
@@ -46,7 +57,7 @@ export async function createDesktopOwnerWatchServer(): Promise<
         try {
           server.close()
         } catch {}
-        void unlink(socketPath).catch(() => {})
+        removeDirectory()
       }
     }
   }
