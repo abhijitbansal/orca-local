@@ -1,6 +1,6 @@
 # Recovery and cleanup
 
-Act only on proof. `worker-list --run <run_id> --include-remote` gives
+Act only on proof. `worker-list --run <run_id>` gives
 each worker's liveness and `next`; follow it.
 
 Retry a failed or stopped attempt on the same Task; `--spec` would create a new
@@ -9,12 +9,6 @@ one. Placement is not inherited:
 ```text
 ORCA orchestration worker-start --task <task_id> --retry-of <dispatch_id> --worktree <placement> --agent <agent>
 ```
-
-An attempt that ran on a paired server may be retried on that server, or here
-once it is settled, and nowhere else. Choose between the two with "Which
-machine" in `references/placement-and-remote.md`, which also covers a machine
-the user named earlier. A retry or a fresh start here carries
-`--environment local`; one on a server carries `--on <server>` instead.
 
 `--retry-of` names the newest failed attempt. Retry only after the cause
 changes; the same start against an unchanged failure (an unreachable host)
@@ -88,6 +82,6 @@ ORCA orchestration worker-start --task <task_id> --run <owning_run_id> --termina
 ```
 
 It starts in that terminal's workspace; omit `--agent`, `--model`, `--effort`, and
-new-worktree creation. Follow [Placement and remote execution](placement-and-remote.md)
-for execution-host selection and Dispatch-addressed follow-ups. After starting
+new-worktree creation. Follow [Placement](placement.md)
+for project selection. After starting
 independent work, end your turn; Orca wakes you. Follow a receipt's `next` action.
