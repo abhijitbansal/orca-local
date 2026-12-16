@@ -64,6 +64,11 @@ Run on a topic branch, not on the branch you ship from.
 7. `pnpm run check:local-only`
 8. `pnpm test`
 
+Record the merged release in `config/upstream-release.json` (tag and full commit). On a
+branch named `local-only/upstream-sync*`, CI compares changed lines with that commit, so
+upstream's own lines are not linted again. Locally, do the same:
+`ORCA_UPSTREAM_SYNC_BASE="$(jq -r .commit config/upstream-release.json)" pnpm lint`.
+
 Then run `pnpm lint` (it includes the guard, the localization gates, the RPC catalog
 check, and the reliability-gates check). Compare failing test files with
 `notes/local-only/before/failing-files.txt`; the failures listed there are present

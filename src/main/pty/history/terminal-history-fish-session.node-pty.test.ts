@@ -57,7 +57,7 @@ describe('fish keeps per-worktree history under the session Orca names', () => {
       )
 
       const session = fishHistorySessionName(WORKTREE_HASH)
-      const term = nodePty.spawn(FISH.path as string, ['-l', '-i'], {
+      const term = nodePty.spawn(FISH.path ?? 'fish', ['-l', '-i'], {
         name: 'xterm-256color',
         cols: 120,
         rows: 30,
@@ -112,7 +112,7 @@ describe('fish keeps per-worktree history under the session Orca names', () => {
         `${session}_history`
       )
       expect(scopedPath).toBe(path.join(dataHome, 'fish', `${session}_history`))
-      const scoped = readFileSync(scopedPath as string, 'utf8')
+      const scoped = readFileSync(scopedPath ?? '', 'utf8')
       expect(scoped).toContain(`- cmd: ${MARKER}`)
       expect(scoped).toMatch(/^ {2}when: \d+$/m)
 

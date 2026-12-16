@@ -17,6 +17,7 @@ describe('privileged window navigation policy', () => {
         handlers.set(event, handler)
       })
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the policy uses only the three members defined above.
     installPrivilegedWindowNavigationPolicy(contents as never)
     return {
       willNavigate(url: string) {

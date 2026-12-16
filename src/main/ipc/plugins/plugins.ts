@@ -69,10 +69,7 @@ export function registerPluginHandlers(
   // All handlers must await startup discovery to avoid returning a pre-discovery empty list.
   ipc.handle('plugins:list', async () => listPluginsForClients(pluginService))
   // Required plugins were a managed-policy feature; none is ever required here.
-  ipc.handle('plugins:takeRequiredPluginFailures', () => ({
-    pluginKeys: [] as readonly string[],
-    notify: false
-  }))
+  ipc.handle('plugins:takeRequiredPluginFailures', () => ({ pluginKeys: [], notify: false }))
   ipc.handle('plugins:getInstalledManifest', async (_event, args: unknown) => {
     const { pluginKey } = logsArgsSchema.parse(args)
     return readInstalledPluginManifest(pluginService, pluginKey)

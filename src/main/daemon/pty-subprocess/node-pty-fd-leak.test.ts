@@ -20,8 +20,10 @@ function currentOpenFdCount(): number {
 
 function getExistingSpawnHelper(): string {
   const helperPath = getNodePtySpawnHelperCandidates().find((candidate) => existsSync(candidate))
-  expect(helperPath).toBeTruthy()
-  return helperPath as string
+  if (!helperPath) {
+    throw new Error('node-pty spawn helper not found')
+  }
+  return helperPath
 }
 
 async function spawnExitingPty(index: number): Promise<void> {
@@ -36,6 +38,7 @@ async function spawnExitingPty(index: number): Promise<void> {
   await new Promise<void>((resolve) => {
     proc.onExit(() => resolve())
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: node-pty has destroy() but does not type it.
   ;(proc as unknown as { destroy?: () => void }).destroy?.()
 }
 
@@ -104,6 +107,7 @@ const O_CLOEXEC = 0o2000000
 const LISTING_READY = '__fd_listing_ready__'
 
 function ptyMasterFd(term: pty.IPty): number {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: node-pty has fd on Unix but does not type it.
   return (term as unknown as { fd: number }).fd
 }
 

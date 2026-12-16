@@ -214,7 +214,7 @@ function admitDetectedPort(value: unknown): EnrichedDetectedPort | null {
 }
 
 function isNonNegativeSafeInteger(value: unknown): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= 0
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 function isStringWithinLimit(value: unknown, maxBytes: number): value is string {

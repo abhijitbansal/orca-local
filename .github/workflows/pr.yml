@@ -205,6 +205,14 @@ jobs:
 
       - wait: native-code-quality
 
+      # Why: upstream's lines already passed upstream's gate; a sync is judged on this fork's edits only.
+      - name: Compare an upstream sync with its release
+        if: startsWith(github.head_ref, 'local-only/upstream-sync')
+        run: |
+          base="$(jq -er '.commit | select(test("^[0-9a-f]{40}$"))' config/upstream-release.json)"
+          git fetch --no-tags --depth=1 origin "$base"
+          echo "ORCA_UPSTREAM_SYNC_BASE=$base" >> "$GITHUB_ENV"
+
       - name: Enforce changed-code quality
         id: changed-code-quality
         background: true

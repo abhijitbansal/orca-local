@@ -469,7 +469,7 @@ describe('Codex shell launch preflight command', () => {
     const command = resolveCodexShellLaunchPreflightCommand(wslOptions(resourcesPath))
 
     expect(command).toBe(launcherPath)
-    expect(isAbsolute(command as string)).toBe(true)
+    expect(isAbsolute(command ?? '')).toBe(true)
   })
 
   it.each([

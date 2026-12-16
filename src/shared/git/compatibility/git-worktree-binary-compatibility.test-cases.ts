@@ -67,9 +67,10 @@ export function registerGitWorktreeBinaryCompatibilityCases(
       )
       expect(refusal).not.toBeNull()
       expect(isBranchCheckedOutInWorktreeError(refusal)).toBe(true)
-      const streams = refusal as { stdout?: string; stderr?: string }
-      expect(streams.stderr ?? '').toMatch(/delete branch .*compat-held/i)
-      expect(streams.stdout ?? '').toBe('')
+      expect(refusal).toMatchObject({
+        stderr: expect.stringMatching(/delete branch .*compat-held/i),
+        stdout: ''
+      })
     } finally {
       await runGit(['worktree', 'remove', '--force', 'held-wt'])
       await runGit(['branch', '-D', 'compat-held'])

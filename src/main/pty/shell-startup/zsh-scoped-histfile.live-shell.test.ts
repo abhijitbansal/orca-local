@@ -275,7 +275,7 @@ describe.skipIf(process.platform === 'win32')(
       }
       const home = makeZshHome({
         ...USER_FILES,
-        [file]: `${USER_FILES[file as keyof typeof USER_FILES]}${statement}\n`
+        [file]: `${new Map(Object.entries(USER_FILES)).get(file)}${statement}\n`
       })
       try {
         const scoped = join(home, 'orca-history', 'zsh_history')

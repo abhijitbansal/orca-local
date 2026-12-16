@@ -46,6 +46,7 @@ it('never runs an SSH automation precheck on this computer', async () => {
 
 it('refuses a browser tunnel for an SSH host instead of routing it locally', async () => {
   const context = { executionHost: { kind: 'ssh', connectionId: 'devbox' } }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the refusal reads only executionHost.
   await expect(resolveBrowserNetworkExecutionRoute(context as never)).rejects.toMatchObject({
     code: 'unsupported_in_local_only_build',
     capability: 'ssh'

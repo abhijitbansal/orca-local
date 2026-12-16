@@ -173,5 +173,6 @@ export function createWslHookSftpAdapter(mux: SshChannelMultiplexer): HookSftp {
     }
   }
 
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: hook installers call only the methods defined above.
   return adapter as unknown as HookSftp
 }

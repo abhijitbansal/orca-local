@@ -53,8 +53,8 @@ describeCodexContract(
     })
 
     afterEach(() => {
-      while (disposableHomes.length > 0) {
-        rmSync(disposableHomes.pop() as string, { recursive: true, force: true })
+      for (const home of disposableHomes.splice(0)) {
+        rmSync(home, { recursive: true, force: true })
       }
     })
 
@@ -134,6 +134,7 @@ describeCodexContract(
       }
       const db = new SyncDatabase(stateDbPath, { readonly: true, fileMustExist: true })
       try {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the query selects exactly the ThreadRow columns.
         return db
           .prepare('SELECT id, archived FROM threads ORDER BY id')
           .all() as unknown as ThreadRow[]

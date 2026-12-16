@@ -40,6 +40,7 @@ function readStatus(repos: readonly Record<string, unknown>[], hostId?: string) 
   const runtime = new OrcaRuntimeService(store as never)
   const worktreeId = `repo-shared::${repoPath}`
   vi.spyOn(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: spies on a private method that exists on the class.
     runtime as unknown as { resolveGitWorktreeSelector: () => Promise<unknown> },
     'resolveGitWorktreeSelector'
   ).mockResolvedValue({

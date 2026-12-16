@@ -38,7 +38,7 @@ function consentStore(optedIn: boolean): Store {
     installId: '11111111-1111-4111-8111-111111111111',
     existedBeforeTelemetryRelease: false
   }
-  // SAFETY: track() reads consent through getSettings() only.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: track() reads consent through getSettings() only.
   return { getSettings: () => ({ telemetry }) } as unknown as Store
 }
 

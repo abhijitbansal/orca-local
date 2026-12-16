@@ -38,7 +38,7 @@ describePosix('live zsh subprocess tests', () => {
       const { getShellReadyLaunchConfig } = await importFreshLocalPtyShellReady()
       const config = getShellReadyLaunchConfig('/bin/zsh')
 
-      const cleanEnv: Record<string, string | undefined> = {
+      const cleanEnv: NodeJS.ProcessEnv = {
         ...process.env,
         HOME: testHome,
         TMUX: '/tmp/tmux-501/default,12345,0',
@@ -49,7 +49,7 @@ describePosix('live zsh subprocess tests', () => {
       cleanEnv.ZDOTDIR = config.env.ZDOTDIR
 
       const result = spawnSync('zsh', ['-c', 'echo "ZDOTDIR=${ZDOTDIR}"'], {
-        env: cleanEnv as NodeJS.ProcessEnv,
+        env: cleanEnv,
         encoding: 'utf8'
       })
 
@@ -65,7 +65,7 @@ describePosix('live zsh subprocess tests', () => {
       const { getShellReadyLaunchConfig } = await importFreshLocalPtyShellReady()
       const config = getShellReadyLaunchConfig('/bin/zsh')
 
-      const cleanEnv: Record<string, string | undefined> = {
+      const cleanEnv: NodeJS.ProcessEnv = {
         ...process.env,
         HOME: testHome,
         SSH_CONNECTION: '10.0.0.1 12345 10.0.0.2 22',
@@ -77,7 +77,7 @@ describePosix('live zsh subprocess tests', () => {
       cleanEnv.ZDOTDIR = config.env.ZDOTDIR
 
       const result = spawnSync('zsh', ['-c', 'echo "ZDOTDIR=${ZDOTDIR}"'], {
-        env: cleanEnv as NodeJS.ProcessEnv,
+        env: cleanEnv,
         encoding: 'utf8'
       })
 
@@ -129,7 +129,7 @@ describePosix('live zsh subprocess tests', () => {
         const { getShellReadyLaunchConfig } = await importFreshLocalPtyShellReady()
         const config = getShellReadyLaunchConfig('/bin/zsh')
 
-        const cleanEnv: Record<string, string | undefined> = {
+        const cleanEnv: NodeJS.ProcessEnv = {
           ...process.env,
           HOME: testHome,
           ORCA_ORIG_ZDOTDIR: '/opt/orca-old/shell-ready/zsh'
@@ -138,7 +138,7 @@ describePosix('live zsh subprocess tests', () => {
         cleanEnv.ZDOTDIR = config.env.ZDOTDIR
 
         const result = spawnSync('zsh', ['-c', 'echo "ZDOTDIR=${ZDOTDIR}"'], {
-          env: cleanEnv as NodeJS.ProcessEnv,
+          env: cleanEnv,
           encoding: 'utf8'
         })
 
@@ -167,7 +167,7 @@ describePosix('live zsh subprocess tests', () => {
         const { getShellReadyLaunchConfig } = await importFreshLocalPtyShellReady()
         const config = getShellReadyLaunchConfig('/bin/zsh')
 
-        const cleanEnv: Record<string, string | undefined> = {
+        const cleanEnv: NodeJS.ProcessEnv = {
           ...process.env,
           HOME: testHome,
           ORCA_ORIG_ZDOTDIR: oldZdotdir
@@ -176,7 +176,7 @@ describePosix('live zsh subprocess tests', () => {
         cleanEnv.ZDOTDIR = config.env.ZDOTDIR
 
         const result = spawnSync('zsh', ['-c', 'echo "ZDOTDIR=${ZDOTDIR}"'], {
-          env: cleanEnv as NodeJS.ProcessEnv,
+          env: cleanEnv,
           encoding: 'utf8'
         })
 
@@ -219,7 +219,7 @@ describePosix('live zsh subprocess tests', () => {
         // reads .zshenv through it.
         expect(config.env.ORCA_ORIG_ZDOTDIR).toBe(inheritedZdotdir)
 
-        const cleanEnv: Record<string, string | undefined> = {
+        const cleanEnv: NodeJS.ProcessEnv = {
           ...process.env,
           ...config.env,
           HOME: testHome
@@ -229,7 +229,7 @@ describePosix('live zsh subprocess tests', () => {
           'zsh',
           ['-c', 'echo "ZDOTDIR=${ZDOTDIR}" && echo "SOURCE_MARKER=${SOURCE_MARKER:-unset}"'],
           {
-            env: cleanEnv as NodeJS.ProcessEnv,
+            env: cleanEnv,
             encoding: 'utf8'
           }
         )

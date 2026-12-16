@@ -144,8 +144,10 @@ export function collectAddedLineRanges(
 ) {
   // PR checkout HEAD is the merge commit: first parent identifies base without shallow-clone missing payload ancestry.
   // Local branch tips still need merge-base to isolate their changes.
+  // An upstream sync names its release commit, so only this fork's own lines are judged.
   const comparisonBase =
-    resolvePullRequestDiffBase(root, null) ??
+    process.env.ORCA_UPSTREAM_SYNC_BASE ||
+    resolvePullRequestDiffBase(root, null) ||
     runGit(root, ['merge-base', resolveBase(root, requestedBase), 'HEAD']).trim()
   const changedEntries = splitNullDelimited(
     runGit(root, ['diff', '--name-status', '--find-renames', '-z', comparisonBase, '--'])

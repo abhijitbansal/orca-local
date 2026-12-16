@@ -107,7 +107,7 @@ describe('a held query reply never reaches the next child process (#13892)', () 
       )
 
       const nodePty = await import('node-pty')
-      const term = nodePty.spawn(FISH.path as string, ['-l', '-i'], {
+      const term = nodePty.spawn(FISH.path ?? 'fish', ['-l', '-i'], {
         name: 'xterm-256color',
         cols: 120,
         rows: 30,
