@@ -43,6 +43,7 @@ import { isAgentStatusHooksEnabled } from '../../shared/agent-hook-listener/conf
 import { reportProfileStateWriteFailure } from './profile-startup/profile-state-write-failure'
 import { reportProfileStateSaveDelay } from './profile-startup/profile-state-save-delay'
 import { loadWslMappedDriveStartup } from '../wsl/filesystem/wsl-mapped-drive-startup'
+import { disableSpellcheckerDictionaryDownloads } from './spellchecker-dictionary-policy'
 
 export async function initializeReadyFoundation(): Promise<void> {
   logStartupMilestone('app-ready')
@@ -52,6 +53,7 @@ export async function initializeReadyFoundation(): Promise<void> {
     serveWithoutDesktopWindow: state.isServeMode,
     warn: console.warn
   })
+  disableSpellcheckerDictionaryDownloads(session.defaultSession)
   installElectronProxyRequestGuard(session.defaultSession)
   app.on('login', (event, webContents, details, authInfo, callback) => {
     handleElectronProxyLogin(

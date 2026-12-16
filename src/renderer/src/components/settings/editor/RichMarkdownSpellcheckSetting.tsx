@@ -3,6 +3,7 @@ import { getGeneralEditorSettingKeywords } from './general-editor-search'
 import type React from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 
@@ -14,9 +15,14 @@ type RichMarkdownSpellcheckSettingProps = {
 export function RichMarkdownSpellcheckSetting({
   settings,
   updateSettings
-}: RichMarkdownSpellcheckSettingProps): React.JSX.Element {
+}: RichMarkdownSpellcheckSettingProps): React.JSX.Element | null {
   const t = useTranslate()
   const enabled = settings.richMarkdownSpellcheckEnabled ?? true
+
+  // Only macOS keeps a spellchecker: elsewhere main turns it off rather than download dictionaries.
+  if (!isMacUserAgent()) {
+    return null
+  }
 
   return (
     <SearchableSetting
