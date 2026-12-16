@@ -265,7 +265,7 @@ describe('JSON schema cache, SSRF guard, and fetch policy', () => {
     }
   })
 
-  it('bypasses cache for workspace schemas, gates remote schemas on setting, bounds LRU/TTL, and aborts oversized streams', async () => {
+  it('bypasses cache for workspace schemas, gates remote schemas on setting, bounds LRU/TTL, and refuses remote downloads in this build', async () => {
     let enabled = true
     const load = vi
       .fn()
