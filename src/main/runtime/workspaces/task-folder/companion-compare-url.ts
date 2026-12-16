@@ -1,8 +1,18 @@
 import { normalizeForgeWebHost } from '../../../../shared/git/remotes/git-remote-host-alias'
-import { azureDevOpsRepoWebUrl } from '../../../../shared/git/remotes/azure-devops-repo-web-url'
 
 function normalizeRepoPath(rawPath: string): string {
   return rawPath.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
+}
+
+/** Azure DevOps serves a repo at `<project>/_git/<repo>` and has no /compare/ page; its SSH remotes are `ssh.<web host>:v3/<org>/<project>/<repo>`. */
+function azureRepoPage(host: string, repoPath: string): string | null {
+  if (/^(?:.+\/)?_git\/[^/]+$/i.test(repoPath)) {
+    return `${host}/${repoPath}`
+  }
+  const ssh = /^v3\/([^/]+)\/([^/]+)\/([^/]+)$/i.exec(repoPath)
+  return ssh && host.startsWith('ssh.')
+    ? `${host.slice('ssh.'.length)}/${ssh[1]}/${ssh[2]}/_git/${ssh[3]}`
+    : null
 }
 
 export function buildComparePrUrl(remoteUrl: string, branch: string): string | null {
@@ -43,10 +53,10 @@ export function buildComparePrUrl(remoteUrl: string, branch: string): string | n
   } else if (host.includes('bitbucket')) {
     candidate = `${protocol}//${host}/${repoPath}/pull-requests/new?source=${encodedBranch}`
   } else {
-    // Why: Azure has no /compare/ page and ssh.dev.azure.com serves no web pages; it follows GitLab and Bitbucket because `_git` can appear in their paths.
-    const azureWebUrl = azureDevOpsRepoWebUrl(trimmed)
-    candidate = azureWebUrl
-      ? `${azureWebUrl}/pullrequestcreate?sourceRef=${encodedBranch}`
+    // Why last: `_git` can appear in GitLab and Bitbucket paths too.
+    const azurePage = azureRepoPage(host, repoPath)
+    candidate = azurePage
+      ? `${protocol}//${azurePage}/pullrequestcreate?sourceRef=${encodedBranch}`
       : `${protocol}//${host}/${repoPath}/compare/${encodedBranch}?expand=1`
   }
   try {
