@@ -68,8 +68,8 @@ export function SkillsEmptyState({ onRefresh }: { onRefresh: () => void }): Reac
         </h2>
         <p className="max-w-sm text-xs leading-5 text-muted-foreground">
           {t(
-            'auto.components.skills.SkillsPage.emptyCopy',
-            'The scanned skill folders are empty. Install a shared bundle, or refresh after adding a skill.'
+            'auto.components.skills.SkillsPage.emptyCopyLocal',
+            'The scanned skill folders are empty. Refresh after adding a skill.'
           )}
         </p>
       </div>
@@ -104,7 +104,7 @@ export function SkillsScanErrorBand({
             {t('auto.components.skills.SkillsPage.ea72d6185b', 'Could not scan skills')}
           </p>
           {detail ? (
-            // Preserve multi-line git and SSH errors.
+            // Preserve multi-line git errors.
             <p className="whitespace-pre-line break-words text-xs leading-snug text-destructive">
               {detail}
             </p>

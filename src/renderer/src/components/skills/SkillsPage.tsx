@@ -33,7 +33,7 @@ import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
 } from '@/hooks/skills/discovery/installed-agent-skills-change-event'
-import { updatedSkillSelection } from './sharing/skill-share-selection'
+import { updatedSkillSelection } from './catalog/skill-selection'
 import {
   addDeletableSkillResults,
   eligibleDeleteSkillCount,

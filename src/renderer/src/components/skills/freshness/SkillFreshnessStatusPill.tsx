@@ -92,10 +92,13 @@ export function SkillUnsupportedStatusPill({
   return (
     <IntegrationStatusPill tone="neutral">
       {reason === 'connect-host'
-        ? t('auto.components.skills.SkillFreshnessStatusPill.connectHost', 'Connect the SSH host')
+        ? t(
+            'auto.components.skills.SkillFreshnessStatusPill.hostUnsupported',
+            'Not supported in this build'
+          )
         : t(
-            'auto.components.skills.SkillFreshnessStatusPill.updateServer',
-            'Update Orca on the server'
+            'auto.components.skills.SkillFreshnessStatusPill.updateUnsupported',
+            'Can’t be updated in this build'
           )}
     </IntegrationStatusPill>
   )

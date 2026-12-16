@@ -134,12 +134,12 @@ function DialogHeadline({
       <p className="text-xs text-muted-foreground">
         {unsupported === 'connect-host'
           ? t(
-              'auto.components.skills.SkillFreshnessUpdateDialog.connectHost',
-              'Connect to this SSH host to check its Orca skills.'
+              'auto.components.skills.SkillFreshnessUpdateDialog.hostUnsupported',
+              'This build can’t check the Orca skills on that host.'
             )
           : t(
-              'auto.components.skills.SkillFreshnessUpdateDialog.updateServer',
-              'Update Orca on the server to update its Orca skills.'
+              'auto.components.skills.SkillFreshnessUpdateDialog.updateUnsupported',
+              'This build can’t update the Orca skills on that host.'
             )}
       </p>
     )
