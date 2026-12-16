@@ -278,8 +278,7 @@ export function useComposerSourceState(
     openSettingsTarget: target.composerTargetStore.openSettingsTarget,
     selectedProjectGroup: target.initialTargetState.selectedProjectGroup,
     setActiveRuntimeEnvironmentPreference:
-      target.composerTargetStore.setActiveRuntimeEnvironmentPreference,
-    sourceIntentBlocksCreate: target.workspaceIdentityState.sourceIntentBlocksCreate
+      target.composerTargetStore.setActiveRuntimeEnvironmentPreference
   })
   return {
     sourceIdentityActions,
