@@ -87,14 +87,15 @@ const CONNECTING_WRAPPER =
 // Loading one of these is reason enough to vet a file; node:http and node:net are common for types
 // and servers, so there only the names that open a connection count.
 const CONNECTING_MODULE = /^(?:node:)?(?:https|http2|tls|dgram)$/
-// The MCP SDK's client transports dial a server by address; its stdio transport spawns a process.
-const MCP_CLIENT_TRANSPORT =
-  /^@modelcontextprotocol\/sdk\/client\/(?:streamableHttp|sse|websocket)(?:\.js)?$/
+// Every MCP SDK client module can dial a server (transports, auth, middleware); only the client
+// class and the stdio transport, which spawns a process, are exempt.
+const MCP_CLIENT_TRANSPORT = /^@modelcontextprotocol\/sdk\/client\/(?!(?:index|stdio)(?:\.js)?$)/
 const CONNECTING_IMPORT =
   /\bimport\s+(?!type\b)(?:\w+\s*,\s*)?\{[^}]*\b(?:request|get|connect|createConnection)\b[^}]*\}\s*from\s*['"](?:node:)?(?:http|net)['"]/g
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
 const FIXTURE_FILE = /fixtures?\.[cm]?tsx?$/
-const MODULE_SPECIFIER = /(?:from\s*|import\(\s*|require\(\s*)['"]([^'"]+)['"]/g
+// Covers `from 'x'`, a side-effect `import 'x'`, and `import(...)`/`require(...)` with any quote or a template string.
+const MODULE_SPECIFIER = /(?:from\s*|\bimport\s*\(\s*|\bimport\s+|require\(\s*)['"`]([^'"`]+)['"`]/g
 // `import type … from 'x'` is erased by TypeScript and loads nothing at runtime. The specifier
 // clause is matched exactly (`* as x`, an identifier, or one brace block) so a multi-line type
 // import is recognised without letting the match run into a later value import.
