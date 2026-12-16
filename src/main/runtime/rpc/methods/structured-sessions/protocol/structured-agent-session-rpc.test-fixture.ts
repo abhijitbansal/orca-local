@@ -1,5 +1,3 @@
-import { statusFeed, prepareStatusFeed } from './structured-agent-session-rpc-status.test-fixture'
-
 import {
   SESSION,
   FINGERPRINT,
@@ -117,10 +115,10 @@ export function hostStub(): StructuredAgentSessionHost {
       submissions: []
     })),
     subscribe: vi.fn(() => () => undefined),
-    // Use a real projected feed rather than restating its shape in the stub.
-    subscribeStatus: vi.fn((subscriber: StructuredAgentSessionStatusSubscriber) =>
-      statusFeed().subscribe(subscriber)
-    ),
+    subscribeStatus: vi.fn((subscriber: StructuredAgentSessionStatusSubscriber) => {
+      subscriber.emit({ type: 'snapshot', sessions: [] })
+      return () => undefined
+    }),
     subscribeTurnCompletions: vi.fn(() => () => undefined),
     unsubscribe: vi.fn()
   })
@@ -223,9 +221,6 @@ export async function openStream(
   runtimeOverrides: Record<string, unknown> = {},
   methods?: readonly RpcAnyMethodDeclaration[]
 ): Promise<RpcResponse[]> {
-  if (method === 'agentSession.subscribeStatus') {
-    await prepareStatusFeed()
-  }
   const replies: RpcResponse[] = []
   await dispatcher(runtimeOverrides, methods).dispatchStreaming(
     request(method, params),

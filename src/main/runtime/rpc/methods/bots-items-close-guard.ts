@@ -1,9 +1,7 @@
 // RPC-side close guard enforcement for bot item writes (`done`, `cancel`, `set --status done|canceled`).
-import {
-  assertBotItemCloseAllowed,
-  inspectBotItemCloseGuard
-} from '../../../bots/bot-item-close-guard'
-import { assertBotItemCloseForceArgs, linkWords } from '../../../bots/bot-items-input'
+// Local-only build: no hosted pull request state exists to hold a close open, so only the owner and
+// force-argument rules remain.
+import { assertBotItemCloseForceArgs } from '../../../bots/bot-items-input'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
 import { assertBotItemOwnerWrite } from '../../../bots/bot-items-tables'
 import type { RpcContext } from '../core'
@@ -22,24 +20,5 @@ export async function checkBotItemCloseGuard(args: {
   context.signal?.throwIfAborted()
   assertBotItemOwnerWrite(item, writer.actor, to)
   assertBotItemCloseForceArgs({ to, note, reason, force })
-  if (force) {
-    return {}
-  }
-  const { botItems } = context.runtime
-  const rawLinks = await botItems.store().links(item.uid)
-  if (rawLinks.length === 0) {
-    return { checkedLinks: [] }
-  }
-  context.signal?.throwIfAborted()
-  const links = await botItems.join.readCloseGuardLinkViews(rawLinks)
-  context.signal?.throwIfAborted()
-  const { openWork } = await inspectBotItemCloseGuard(
-    links,
-    botItems.refreshPrState,
-    Date.now,
-    context.signal
-  )
-  context.signal?.throwIfAborted()
-  assertBotItemCloseAllowed(item, to, openWork)
-  return { checkedLinks: rawLinks.map(linkWords) }
+  return {}
 }

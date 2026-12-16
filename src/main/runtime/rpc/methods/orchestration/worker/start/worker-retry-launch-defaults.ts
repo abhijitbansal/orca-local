@@ -2,10 +2,8 @@ import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui
 import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
-import { getRemoteDispatch } from '../../../../../orchestration/db/remote-owned/remote-dispatch-records'
-import { getRemoteRunLink } from '../../../../../orchestration/db/remote-owned/remote-run-links'
-import { remoteServerName } from '../../../../../orchestration/federation/remote-owned/remote-owned-reads'
 import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
+import { LocalOnlyUnsupportedError } from '../../../../../../../shared/local-only-unsupported-error'
 import {
   createPendingWorkerLaunchReceipt,
   formatDroppedInheritedLaunchWarning,
@@ -16,14 +14,11 @@ import {
   type RecordedWorkerLaunchOptions
 } from './launch/worker-launch-preferences'
 import {
-  retryRemoteHostMismatchError,
   retryWorkspaceGoneError,
   translateRemoteRetryWorkspaceError
 } from './worker-start-selector-refusal'
 
-type RetryLaunchRuntime = Partial<
-  Pick<OrcaRuntimeService, 'resolveOrchestrationAgentLauncher' | 'resolveOrchestrationWorkerServer'>
->
+type RetryLaunchRuntime = Partial<Pick<OrcaRuntimeService, 'resolveOrchestrationAgentLauncher'>>
 
 const REMOTE_LAUNCH_PREFERENCE_MESSAGE =
   /launch-time model selection|only supports --model and --effort in Chat mode|needs a provider\/id model|does not support effort|requested launch preferences|^--effort requires --model\.$/
@@ -52,24 +47,7 @@ export async function withRetryWorkerLaunchDefaults<
   }
   const priorContext = db.getDispatchContextById(params.retryOf)
   if (!priorContext) {
-    const remotePrior = getRemoteDispatch(db, params.retryOf)
-    if (!remotePrior || (taskId !== undefined && remotePrior.task_id !== taskId)) {
-      return params
-    }
-    const agent = params.agent ?? remotePrior.agent ?? undefined
-    const inherited =
-      params.worktree === undefined
-        ? await inheritRemoteRetryWorktree(runtime, params.retryOf, params.on, {
-            environmentId: remotePrior.environment_id,
-            worktreeId: remotePrior.worktree_id,
-            recordedName: getRemoteRunLink(db, remotePrior.conversation_id)?.server_name,
-            peerResolvesMissing: true
-          })
-        : {}
-    if (agent === params.agent && inherited.worktree === undefined) {
-      return params
-    }
-    return { ...params, ...(agent !== undefined ? { agent } : {}), ...inherited }
+    return params
   }
   if (taskId !== undefined && priorContext.task_id !== taskId) {
     return params
@@ -82,22 +60,17 @@ export async function withRetryWorkerLaunchDefaults<
     return params
   }
   const prior = parseRecordedWorkerLaunchOptions(priorWorker.start_options)
-  const federatedPrior = db.getFederatedDispatch(params.retryOf)
   let inherited: { worktree?: string; inheritedWorktree?: true } = {}
-  if (params.worktree === undefined) {
-    if (federatedPrior) {
-      inherited = await inheritRemoteRetryWorktree(runtime, params.retryOf, params.on, {
-        environmentId: federatedPrior.environment_id,
-        worktreeId: federatedPrior.remote_worktree_id ?? priorWorker.worktree_id,
-        recordedName: federatedPrior.environment_name
-      })
-    } else if (!params.on) {
-      const priorWorktreeId = priorWorker.worktree_id ?? prior.resolvedWorktreeId
-      if (!priorWorktreeId) {
-        throw retryWorkspaceGoneError(params.retryOf)
-      }
-      inherited = { worktree: `id:${priorWorktreeId}`, inheritedWorktree: true }
+  if (params.worktree === undefined && db.getFederatedDispatch(params.retryOf)) {
+    // A Dispatch placed on another server before this build cannot be retried on this computer.
+    throw new LocalOnlyUnsupportedError('runtime', 'orchestration.workerStart retry')
+  }
+  if (params.worktree === undefined && !params.on) {
+    const priorWorktreeId = priorWorker.worktree_id ?? prior.resolvedWorktreeId
+    if (!priorWorktreeId) {
+      throw retryWorkspaceGoneError(params.retryOf)
     }
+    inherited = { worktree: `id:${priorWorktreeId}`, inheritedWorktree: true }
   }
   const agent = params.agent ?? prior.agent
   const sameAgent = matchesRetriedAgent(runtime, Boolean(params.on), agent, prior)
@@ -262,42 +235,6 @@ function matchesRetriedAgent(
     resolveLauncher(runtime, prior.agent) ??
     (prior.requestedAgent ? resolveLauncher(runtime, prior.requestedAgent) : undefined)
   return resolvedEffective !== undefined && resolvedEffective === resolvedPrior
-}
-
-async function inheritRemoteRetryWorktree(
-  runtime: RetryLaunchRuntime,
-  retryOf: string,
-  on: string | undefined,
-  prior: {
-    environmentId: string
-    worktreeId: string | null
-    recordedName?: string | null
-    peerResolvesMissing?: boolean
-  }
-): Promise<{ worktree?: string; inheritedWorktree?: true }> {
-  if (!on) {
-    const serverName = hasServerResolver(runtime)
-      ? await remoteServerName(runtime, prior.environmentId, prior.recordedName)
-      : (prior.recordedName ?? prior.environmentId)
-    throw retryRemoteHostMismatchError(retryOf, serverName)
-  }
-  const targetServer = await runtime.resolveOrchestrationWorkerServer?.(on)
-  if (targetServer?.environmentId !== prior.environmentId) {
-    return {}
-  }
-  if (!prior.worktreeId) {
-    if (prior.peerResolvesMissing) {
-      return {}
-    }
-    throw retryWorkspaceGoneError(retryOf)
-  }
-  return { worktree: `id:${prior.worktreeId}`, inheritedWorktree: true }
-}
-
-function hasServerResolver(
-  runtime: RetryLaunchRuntime
-): runtime is Pick<OrcaRuntimeService, 'resolveOrchestrationWorkerServer'> {
-  return typeof runtime.resolveOrchestrationWorkerServer === 'function'
 }
 
 function resolveLauncher(runtime: RetryLaunchRuntime, selector: string): string | undefined {

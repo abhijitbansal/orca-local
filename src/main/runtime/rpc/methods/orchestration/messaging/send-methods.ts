@@ -15,7 +15,6 @@ import {
   type SendRecipientWarning
 } from './recipient-routing'
 import { replayAcceptedSend } from './send-replay'
-import { withPeerMailSend } from './peer-mail-send'
 import { routeBotMail } from './bot-chat-address'
 import { prepareSessionRecipient } from './session-recipient'
 import { sendRecipientRefusal } from './legacy-attachment-recipient-refusal'
@@ -51,7 +50,18 @@ export const ORCHESTRATION_SEND_METHODS = [
     params: SendParams,
     replay: (params, { runtime, replayedMutationReceipt, orchestrationMutation }) =>
       replayAcceptedSend(runtime, params, replayedMutationReceipt, orchestrationMutation),
-    handler: withPeerMailSend(async (params, context) => {
+    handler: async (params, context) => {
+      // Sending to a paired server or computer is not part of this build; a replay never gets here.
+      if (
+        (params.on !== undefined || params.onClient !== undefined) &&
+        context.replayedMutationReceipt === undefined
+      ) {
+        throw new OrchestrationError(
+          'server_required',
+          'Sending to another server or computer is unavailable in this build. Nothing was sent.',
+          { effectsApplied: false }
+        )
+      }
       const {
         runtime,
         revalidateLegacyCoordinator,
@@ -278,6 +288,6 @@ export const ORCHESTRATION_SEND_METHODS = [
         recordMutationReceipt,
         withSendWarnings
       })
-    })
+    }
   })
 ]

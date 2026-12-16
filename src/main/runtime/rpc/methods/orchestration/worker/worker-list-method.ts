@@ -20,7 +20,6 @@ import {
 } from './fleet/worker-list-snapshot-store'
 import { projectWorkerListFleet, type WorkerListPageParams } from './fleet/worker-list-projection'
 import { exposeWorkerTerminalResource } from './release/worker-terminal-resource-presentation'
-import { withRemoteWorkerRows } from '../../../../orchestration/federation/remote-owned/remote-owned-reads'
 import {
   WORKER_TERMINAL_LIST_STATES,
   WorkerListParams
@@ -38,16 +37,7 @@ export const ORCHESTRATION_WORKER_LIST_METHOD = defineOrchestrationMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: WorkerListParams,
-  handler: async (params, { runtime }) => {
-    const page = await listLocalWorkerPage(runtime, params)
-    const paged =
-      params.paginate === true || params.limit !== undefined || params.cursor !== undefined
-    // Remote rows get their own page limit, since later pages hold only local rows; an unpaged list keeps its cap.
-    const remoteRows = paged
-      ? (params.limit ?? ORCHESTRATION_FLEET_PAGE_MAX)
-      : ORCHESTRATION_WORKER_LIST_SNAPSHOT_MAX_ROWS - page.workers.length
-    return await withRemoteWorkerRows(runtime, params, page, remoteRows)
-  }
+  handler: async (params, { runtime }) => await listLocalWorkerPage(runtime, params)
 })
 
 async function listLocalWorkerPage(

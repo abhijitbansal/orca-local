@@ -2,7 +2,7 @@ import { isDurableMutation } from '../../../../shared/orchestration/orchestratio
 import { ORCHESTRATION_REPLAY_ONLY_CONTRACT_VERSION } from '../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { OrchestrationEntryCaller } from '../../orchestration/addressing/orchestration-caller-identity'
-import type { RpcContext, RpcMethod, RpcRequest } from '../core'
+import type { RpcContext, RpcRequest } from '../core'
 import type {
   DurableMutationInvocation,
   OrchestrationMutationExecutor
@@ -13,9 +13,7 @@ import type {
   OrchestrationLegacyCompatibility
 } from './compatibility/orchestration-legacy-compatibility'
 
-type RemoteOwnedRouteResult = { handled: false } | { handled: true; result: unknown }
-
-/** Lazy-loads orchestration compatibility, remote-owned forwarding, and durable mutation tracking on first use. */
+/** Lazy-loads orchestration compatibility and durable mutation tracking on first use. */
 export class OrchestrationDispatchRouting {
   private mutationsPromise: Promise<OrchestrationMutationExecutor> | null = null
   private legacyPromise: Promise<OrchestrationLegacyCompatibility> | null = null
@@ -46,24 +44,6 @@ export class OrchestrationDispatchRouting {
         compatibility.legacyCoordinatorAuthority
       )
     }
-  }
-
-  async routeRemoteOwned(
-    method: RpcMethod,
-    request: RpcRequest,
-    params: unknown,
-    context: RpcContext
-  ): Promise<RemoteOwnedRouteResult> {
-    const access = method.orchestrationAccess
-    if (!access || access.kind === 'localOnly' || context.orchestrationCaller?.kind === 'peer') {
-      return { handled: false }
-    }
-    const { routeRemoteOwnedCall } =
-      await import('../../orchestration/federation/remote-owned/remote-owned-route')
-    return routeRemoteOwnedCall(this.runtime, method, request, params, {
-      ...context,
-      orchestrationCompatibilityEvidence: request.orchestrationCompatibilityEvidence
-    })
   }
 
   async runWithMutationReceipt(

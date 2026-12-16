@@ -11,18 +11,12 @@ import {
 } from '../../../../../shared/rpc-contract/client-ui/client-events-params'
 import { BROWSER_CLIENT_HOST_REQUEST_CAPABILITY } from '../../../../../shared/browser/client-hosting/browser-client-host-request-protocol'
 import { getBrowserHostRequestRegistry } from '../../../browser-host/leases/browser-host-request-registry'
-import { GOOGLE_SETUP_CARDS_CLIENT_CAPABILITY } from '../../../../../shared/google/google-connect-types'
-import { registerGoogleCardRenderer } from '../../../../google/google-card-reach'
 import {
   STRUCTURED_CHAT_START_TELEMETRY_CLIENT_CAPABILITY,
   STRUCTURED_CHAT_PROMPT_TELEMETRY_CLIENT_CAPABILITY
 } from '../../../../../shared/agent-session/requests/structured-chat-dispatch-telemetry'
 import { subscribeStructuredChatTelemetry } from '../../../../telemetry/structured-chat-dispatch'
 import { structuredCallerFor } from '../structured-sessions/creation/structured-agent-session-gate'
-import {
-  AgentWorkspaceTracker,
-  workspaceTeammateOf
-} from '../../../../bots/team-share/agent-workspace-tracker'
 import { callerTakesTabList } from '../../../session-tabs/person/person-workspace-target'
 import { getLegacyJournalRetirementRelay } from '../../../../native-chat/agent-session-journal/journal-legacy-retirement-relay'
 import {
@@ -67,20 +61,15 @@ export const CLIENT_EVENT_METHODS = [
     params: ClientEventsSubscribeParams,
     handler: async (params, ctx, emit) => {
       const { runtime, connectionId, clientKind, pairedDeviceId, clientCapabilities } = ctx
-      const teammate = workspaceTeammateOf(ctx)
-      // Built before this stream listens, so its re-reads run ahead of the events they decide.
-      const tracker = teammate ? new AgentWorkspaceTracker(runtime, teammate) : null
-      await tracker?.ready()
       if (ctx.signal?.aborted) {
-        tracker?.dispose()
         return
       }
-      const deliver = tracker ? tracker.orderedClientEvents(emit) : emit
-      // The lists this caller's own tabs are: a teammate's in their agent's Home, else the host's.
+      const deliver = emit
+      // The lists this caller's own tabs are: the host's.
       const tabLists = (list: string) =>
         callerTakesTabList(runtime.bots.list(), list, ctx.callerScope)
       await new Promise<void>((resolve) => {
-        const legacyNeedsYou = !tracker && needsLegacyBotCounts(ctx)
+        const legacyNeedsYou = needsLegacyBotCounts(ctx)
         let lastBotNotice = Promise.resolve()
         let subscribed = true
         // Mobile discards terminalSideEffects; filter per-OSC batch frames before they cross the relay.
@@ -96,8 +85,8 @@ export const CLIENT_EVENT_METHODS = [
             ) {
               return
             }
-            // A teammate's own marks reach their streams alone (the tracker's decision), never the owner's.
-            if (event.type === 'activityMarksChanged' && event.accountId && !tracker) {
+            // A teammate's own marks never reach the owner's streams.
+            if (event.type === 'activityMarksChanged' && event.accountId) {
               return
             }
             if (event.type === 'botsChanged' && legacyNeedsYou) {
@@ -131,11 +120,6 @@ export const CLIENT_EVENT_METHODS = [
           clientCapabilities?.includes(BROWSER_CLIENT_HOST_REQUEST_CAPABILITY)
             ? getBrowserHostRequestRegistry(runtime).register({ pairedDeviceId, emit })
             : undefined
-        const unregisterCardRenderer =
-          clientKind === 'runtime' &&
-          clientCapabilities?.includes(GOOGLE_SETUP_CARDS_CLIENT_CAPABILITY)
-            ? registerGoogleCardRenderer()
-            : undefined
         const readsStarts = clientCapabilities?.includes(
           STRUCTURED_CHAT_START_TELEMETRY_CLIENT_CAPABILITY
         )
@@ -164,9 +148,7 @@ export const CLIENT_EVENT_METHODS = [
             subscribed = false
             unsubscribe()
             unregisterHostVolunteer?.()
-            unregisterCardRenderer?.()
             unsubscribeTelemetry?.()
-            tracker?.dispose()
             unsubscribeRetirement?.()
             emit({ type: 'end' })
             resolve()
@@ -195,7 +177,7 @@ export const CLIENT_EVENT_METHODS = [
           subscriptionId,
           snapshot: {
             // The host's SSH targets are its own, as `sshStateChanged` is.
-            sshStates: teammate ? [] : sshStates,
+            sshStates,
             botQueueFollowUps: settings.botFollowUps === 'queue',
             nativeChatQueueFollowUps: settings.nativeChatQueueFollowUps,
             nativeChatCiResultLines: settings.nativeChatCiResultLines

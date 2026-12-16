@@ -17,7 +17,6 @@ import type {
 import { workspaceOf } from '../../../../../bots/bot-stamped-askers'
 import type { AgentJournalMessageItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
-import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { canonicalOrcaSessionId } from '../../../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
@@ -39,9 +38,9 @@ export async function readBotTurn(
   actsFor: BotRequestAsker[]
   triggeredBy: AutomationTriggeredBy | null
 }> {
-  const key = runtime.getExternalConversationSeam()?.replyTarget(chatPaneKey(sessionId))?.key
-  const conversation = key ? { source: key.source, externalId: key.externalId } : null
-  const workspaceId = conversation ? workspaceOf(conversation.externalId) : null
+  // No chat app conversation answers through a turn in this build.
+  const conversation: BotRequestConversation | null = null
+  const workspaceId = null
   const host = await requireStructuredHost(runtime)
   const root = isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
   const people = botTurnPeople(runtime, sessionId)

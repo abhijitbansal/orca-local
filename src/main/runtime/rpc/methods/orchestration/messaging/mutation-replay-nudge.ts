@@ -56,9 +56,8 @@ export function replayMutationNudge(
   replayNudge: MutationReplayNudge
 ): void {
   if (replayNudge.kind === 'federation') {
-    if (replayNudge.environmentId !== undefined) {
-      runtime.ensureOrchestrationPeerMailRelay(replayNudge.environmentId)
-    } else {
+    // A receipt from a peer-mail relay has no environment to wake here: only a Run's relay remains.
+    if (replayNudge.environmentId === undefined) {
       runtime.ensureOrchestrationFederationRelay(replayNudge.runId)
     }
     return

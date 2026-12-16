@@ -3,8 +3,6 @@ import type { OrchestrationDb } from '../../../../orchestration/db/orchestration
 import type { BotRequestRecord } from '../../../../../bots/bot-request-view'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotRequestActsFor } from '../../../../../bots/bot-request-asker'
-import type { OrcaRuntimeService } from '../../../../orca-runtime'
-import { runtimeChatHost } from '../../../../../external-conversations/external-conversation-chat'
 import type { ActingMail, ActingSender } from './bot-recipient'
 
 /** The record this host wrote for a request; null for mail that isn't one. */
@@ -41,20 +39,6 @@ export function botRequestActsFor(
       ? { originPlace: record.originPlace }
       : {})
   }
-}
-
-/** A chat's request sent while its conversation's turn ran: a thread ask passed on to another bot,
- *  whose answer finishes it there (conversation-ask-answer.ts reads it). A worker's is its own. */
-export function askedInConversation(
-  runtime: OrcaRuntimeService,
-  acting: Pick<ActingSender, 'sessionId' | 'worker'>
-): Pick<BotRequestRecord, 'askedInConversation'> {
-  const { sessionId } = acting
-  const asked =
-    !acting.worker &&
-    sessionId &&
-    runtime.getExternalConversationSeam()?.conversationTurn(runtimeChatHost(runtime), sessionId)
-  return asked ? { askedInConversation: sessionId } : {}
 }
 
 /** The first request from another chat that the sending turn answers, when that request wants an answer

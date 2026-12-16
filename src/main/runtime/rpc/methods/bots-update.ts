@@ -1,7 +1,6 @@
 // `bots.update`: the owner-only fields refused to anyone else, then the update and what follows it.
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
 import { ownerOnly } from './bots-caller-gates'
-import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
 import { releaseHeldBotMail } from '../../../bots/bot-paused-mail'
 import { InvalidArgumentError, type RpcContext } from '../core'
@@ -21,7 +20,6 @@ import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-c
 import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
-import { telegramConnectorOn } from '../../../telegram/telegram-switch'
 
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
@@ -40,7 +38,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       throw new InvalidArgumentError(refusal)
     }
   }
-  if ((u.telegramBots !== undefined || u.telegramMirror !== undefined) && !telegramConnectorOn()) {
+  if (u.telegramBots !== undefined || u.telegramMirror !== undefined) {
     throw new Error(BOT_TELEGRAM_OFF)
   }
   if (
@@ -141,6 +139,5 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       deviceId: context.pairedDeviceId ?? null
     })
   }
-  // A teammate's copy, as their list has it: never the share list, and their own Home.
-  return { bot: botShareScopedView(context)?.['bots.list']([bot])[0] ?? bot }
+  return { bot }
 }

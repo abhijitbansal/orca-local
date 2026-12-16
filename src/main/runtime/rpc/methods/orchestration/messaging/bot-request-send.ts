@@ -37,7 +37,7 @@ import { botChatMailReachNow } from '../../bots-chats'
 import { resolveItem } from '../../bots-items-write-support'
 import { recordReceiptForPostCommitNudge } from './mutation-replay-nudge'
 import { botRequestChain, botRequestSendKey } from './bot-request-chain'
-import { answersRequest, askedInConversation, botRequestSender } from './bot-request-record'
+import { answersRequest, botRequestSender } from './bot-request-record'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { handoffMailbox } from '../../../../orchestration/dock/worker-dock-delegations'
@@ -103,7 +103,8 @@ export async function sendToBot(
 
 /** Every refusal, from the first check to a blocked admission, leaves the owner's card. */
 async function sendBotRequest(args: SendBotRequestArgs): Promise<unknown> {
-  const asked = askedInConversation(args.runtime, args.acting)
+  // No chat app conversation runs a turn in this build, so no request is asked from one.
+  const asked: Pick<BotRequestRecord, 'askedInConversation'> = {}
   const card = ownerChatCard(args.acting, args.receiving, args.params, asked)
   try {
     return await admitBotRequestMail(args, card, asked)

@@ -2,7 +2,7 @@ import type { RuntimeMetadata } from '../../../../shared/remote-runtime/bootstra
 import { watchRuntimeMetadataOwnership } from './runtime-metadata-ownership-watch'
 import { writeRuntimeMetadata } from './runtime-metadata'
 import type { RpcMessageContext } from '../transport'
-import type { PairingAdminRpcContext, RpcRequest, RpcResponse } from '../core'
+import type { RpcRequest, RpcResponse } from '../core'
 import { errorResponse } from '../responses/rpc-response'
 import { RuntimeRpcState } from './runtime-rpc-state'
 import { classifyRuntimeLongPoll, type RuntimeLongPollClass } from './runtime-rpc-long-poll'
@@ -10,11 +10,7 @@ import { OWNER_RPC_CALLER_SCOPE, type RpcCallerScope } from '../callers/rpc-call
 import { LOCAL_CLI_RPC_CALLER } from '../callers/rpc-caller-identity'
 
 // Short calls that stop on disconnect without long-poll keepalives or admission slots.
-const DISCONNECT_FORWARDED_METHODS = new Set([
-  'browser.eval',
-  'linear.commentEdit',
-  'linear.commentDelete'
-])
+const DISCONNECT_FORWARDED_METHODS = new Set(['browser.eval'])
 
 export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
   // One-shot Unix requests use shared tokens from mode-0600 metadata (design §3.1).
@@ -22,9 +18,6 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
     rawMessage: string,
     context?: RpcMessageContext
   ): Promise<RpcResponse> {
-    if (this.idleStopFenced || this.candidateFenced) {
-      return this.idleStopRefusal(rawMessage)
-    }
     // Oversized clients arrive as empty messages before transport closes them.
     if (!rawMessage) {
       return this.buildError('unknown', 'request_too_large', 'RPC request exceeds the maximum size')
@@ -50,18 +43,12 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
     try {
       return await this.dispatcher.dispatch(request, {
         signal:
-          longPoll ||
-          request.method.startsWith('linear.') ||
-          DISCONNECT_FORWARDED_METHODS.has(request.method)
+          longPoll || DISCONNECT_FORWARDED_METHODS.has(request.method)
             ? context?.signal
             : undefined,
         connectionSignal: context?.signal,
         caller: LOCAL_CLI_RPC_CALLER,
-        callerScope,
-        pairingAdmin:
-          callerScope.kind === 'owner' && request.method.startsWith('pairing.')
-            ? this.ownerPairingAdmin()
-            : undefined
+        callerScope
       })
     } finally {
       this.releaseLongPoll(longPoll)
@@ -74,10 +61,6 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
     reply: (response: string) => void,
     context?: RpcMessageContext
   ): Promise<void> {
-    if (this.idleStopFenced || this.candidateFenced) {
-      reply(JSON.stringify(this.idleStopRefusal(rawMessage)))
-      return
-    }
     if (!rawMessage) {
       reply(
         JSON.stringify(
@@ -124,18 +107,11 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
       reply(JSON.stringify(this.buildError(id, 'internal_error', message)))
     }
     if (context?.sendBinary) {
-      return this.trackClientRequest(() => this.handleStreamingMessage(msg, reply, context)).catch(
-        fail
-      )
+      return this.handleStreamingMessage(msg, reply, context).catch(fail)
     }
-    void this.trackClientRequest(() => this.handleMessage(msg, context))
+    void this.handleMessage(msg, context)
       .then((response) => reply(JSON.stringify(response)))
       .catch(fail)
-    return undefined
-  }
-
-  // Pairing lives above this class in the server chain; RuntimeRpcMobilePairing provides it.
-  protected ownerPairingAdmin(): PairingAdminRpcContext | undefined {
     return undefined
   }
 
@@ -245,9 +221,9 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
     return errorResponse(id, { runtimeId: this.runtime.getRuntimeId() }, code, message)
   }
 
-  /** Republishes metadata lost to a dead runtime. A fenced candidate has published none, so it starts at commit. */
+  /** Republishes metadata lost to a dead runtime. */
   protected watchMetadataOwnership(): void {
-    if (this.candidateFenced || this.metadataOwnershipWatch) {
+    if (this.metadataOwnershipWatch) {
       return
     }
     this.metadataOwnershipWatch = watchRuntimeMetadataOwnership({
@@ -271,9 +247,6 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcState {
   }
 
   protected writeMetadata(): void {
-    if (this.candidateFenced) {
-      return
-    }
     const metadata: RuntimeMetadata = {
       runtimeId: this.runtime.getRuntimeId(),
       pid: this.pid,

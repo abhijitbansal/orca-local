@@ -1,4 +1,3 @@
-import { splitFocuses } from '../../../../bots/team-share/teammate-rules'
 import {
   windowTabCreateReply,
   windowTabStartOptions
@@ -88,8 +87,6 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         // One call writes the tab and starts it: its refusal or failed start answers with a frame.
         return windowTabCreateReply(started)
       }
-      // A teammate's create in their own Home runs there, in their own workspace.
-      const holder = await runtime.tabListHolderOf(params.worktree, context.callerScope)
       const terminal = await runtime.dedupeTerminalCreate(
         pairedDeviceId ?? clientId ?? 'local',
         params.worktree,
@@ -133,8 +130,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
             ...(params.spawnIntent ? { spawnIntent: params.spawnIntent } : {}),
             // A paired window starts its mounted panes here, activation spawns included, and can't tell them apart.
             ...(clientKind === 'runtime' ? { reopensPane: true as const } : {}),
-            ...(preAllocatedHandle ? { preAllocatedHandle } : {}),
-            ...(holder ? { holder } : {})
+            ...(preAllocatedHandle ? { preAllocatedHandle } : {})
           }),
         { wslUserAct: true }
       )
@@ -191,9 +187,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         ...viewer,
         telemetrySource: params.telemetrySource,
         retrySplit: params.retrySplit,
-        ...(caller?.kind === 'local-cli' || !splitFocuses(runtime, context.callerScope, params)
-          ? { activate: false }
-          : {}),
+        ...(caller?.kind === 'local-cli' ? { activate: false } : {}),
         wslUserAct: true
       })
       bindCreatedTerminal(runtime, context, split.handle, params.keepOpen === true)

@@ -22,7 +22,6 @@ import type {
 } from '../../../../../shared/workspace-layout/published-layout/workspace-layout-stream-frames'
 import { defineMethod, defineStreamingMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
-import { openTeammateLayoutStream } from '../../../../bots/team-share/teammate-layout-stream'
 
 let layoutSubscriptionSeq = 0
 
@@ -127,8 +126,6 @@ export const WORKSPACE_LAYOUT_METHODS = [
         }
         return
       }
-      // A workspace teammate's frames carry only the agent's workspaces, its home per person.
-      const teammate = await openTeammateLayoutStream(context)
       await new Promise<void>((resolve) => {
         const subscriptionId = `layout-${connectionId ?? 'inproc'}-${++layoutSubscriptionSeq}`
         const cleanupKey = layoutCleanupKey(connectionId, subscriptionId)
@@ -145,11 +142,10 @@ export const WORKSPACE_LAYOUT_METHODS = [
           windowKey !== undefined
             ? runtime.subscribeWorkspaceLayoutsForWindow(windowKey, (event) => emit(event), wanted)
             : runtime.subscribeWorkspaceLayouts(
-                (event) => (teammate ? teammate.event(event, forward) : forward(event)),
+                forward,
                 connectionId !== undefined ? { remote: true } : undefined
               )
-        const { seq, epoch, unsubscribe } = subscribed
-        const snapshot = teammate ? teammate.snapshot(subscribed.snapshot) : subscribed.snapshot
+        const { seq, epoch, unsubscribe, snapshot } = subscribed
         if (windowKey !== undefined) {
           runtime.noteWindowLayoutSubscriptionOpened(windowKey)
         }
@@ -160,7 +156,6 @@ export const WORKSPACE_LAYOUT_METHODS = [
             if (windowKey !== undefined) {
               runtime.noteWindowLayoutSubscriptionClosed(windowKey)
             }
-            teammate?.dispose()
             signal?.removeEventListener('abort', release)
             emit({ type: 'end' })
             resolve()

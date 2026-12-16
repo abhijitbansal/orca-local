@@ -23,8 +23,8 @@ const IMAGE_REPLY_FIELDS_BYTES = 512
 // Bound fork lineage walks so deep or malformed chains cannot spin.
 const MAX_FORK_LINEAGE_DEPTH = 16
 
-const OWNER_ANCESTOR_SCOPES = new Set(['owner', 'runtime-paired', 'mobile'])
-/** Fail-closed owner allowlist: only owner/paired-desktop/mobile callers walk fork ancestors. */
+const OWNER_ANCESTOR_SCOPES = new Set(['owner'])
+/** Fail-closed owner allowlist: only owner callers walk fork ancestors. */
 const allowsForkAncestorFallback = (scope: RpcContext['callerScope']): boolean =>
   scope === undefined || OWNER_ANCESTOR_SCOPES.has(scope.kind)
 

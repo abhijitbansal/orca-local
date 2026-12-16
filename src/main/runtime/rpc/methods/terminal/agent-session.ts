@@ -12,15 +12,10 @@ import {
   EnsureAgentSessionParams
 } from '../../../../../shared/rpc-contract/terminal/agent-session-params'
 
-async function callerContext(
-  context: RpcContext,
-  worktree: string | undefined
-): Promise<RuntimeAgentSessionRpcCaller> {
+function callerContext(context: RpcContext): RuntimeAgentSessionRpcCaller {
   const { pairedDeviceId, clientId, clientKind, signal } = context
   const viewerSupported = terminalImageViewerSupported(context)
-  const holder = await context.runtime.tabListHolderOf(worktree, context.callerScope)
   return {
-    ...(holder ? { holder } : {}),
     ...((pairedDeviceId ?? clientId) !== undefined ? { clientId: pairedDeviceId ?? clientId } : {}),
     ...(clientKind !== undefined ? { clientKind } : {}),
     ...(signal ? { signal } : {}),
@@ -56,7 +51,7 @@ export const AGENT_SESSION_METHODS = [
     handler: async (params, context) =>
       context.runtime.ensureAgentSession(
         withExecutionHostAgentPresentation(params, context.clientKind),
-        await callerContext(context, 'worktree' in params ? params.worktree : undefined)
+        callerContext(context)
       )
   }),
   defineLayoutWriteMethod({
@@ -69,7 +64,7 @@ export const AGENT_SESSION_METHODS = [
       assertOperationTimestampWithinFutureSkew(params.clientOperationId)
       return context.runtime.createAgentSession(
         withExecutionHostAgentPresentation(params, context.clientKind),
-        await callerContext(context, params.worktree)
+        callerContext(context)
       )
     }
   })

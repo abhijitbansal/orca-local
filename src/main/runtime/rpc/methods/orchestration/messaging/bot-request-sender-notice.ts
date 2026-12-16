@@ -25,14 +25,6 @@ import { botRequestRecord } from './bot-request-record'
 import { resolveBareOrchestrationRecipient, resolveReplyRecipient } from './recipient-routing'
 import { mayNameSession } from './session-recipient'
 import {
-  peerMailSender,
-  peerMailSenderLabel,
-  queuePeerMailNotice,
-  queuePeerMailReply
-} from '../../../../orchestration/federation/peer-mail/peer-mail-delivery'
-import { notifyPeerMailQueued } from '../../../../orchestration/federation/peer-mail/peer-mail-waiters'
-import { generateId } from '../../../../orchestration/db/generated-id'
-import {
   readAgentSessionRecordStore,
   resolveLineageRunningSession
 } from '../../../../orchestration/addressing/session-lineage/structured-session-lineage'
@@ -151,13 +143,12 @@ type Notice = {
   claim: () => boolean
   /** The request's end, which names it and its thread; otherwise a word that names neither. */
   ends: boolean
-  /** Claims without mailing a local sender; a paired sender is still told. */
+  /** Claims without mailing the local sender. */
   passiveLocally?: boolean
 }
 
-/** Sends a notice by the route the request came on: over its paired conversation, from the bot's
- *  own address, or to its local sender once Orca can verify it. The claim and the mail commit
- *  together. */
+/** Sends a notice from the bot's own address to its local sender once Orca can verify it. The claim
+ *  and the mail commit together. */
 function deliverNotice(
   runtime: OrcaRuntimeService,
   db: OrchestrationDb,
@@ -166,39 +157,6 @@ function deliverNotice(
 ): 'told' | 'skipped' | 'unverified' {
   const subject = replySubject(request.subject)
   const threadId = request.thread_id ?? request.id
-  const route = db.getPeerMailMessage(request.id)
-  const conversation = route ? db.getPeerMailConversation(route.conversation_id) : undefined
-  if (conversation?.role === 'peer') {
-    const reply = {
-      senderLabel: peerMailSenderLabel(runtime, request.to_handle),
-      fromAddress: request.to_handle,
-      subject,
-      body: notice.body,
-      sender: peerMailSender(runtime, request.to_handle)
-    }
-    const queued = runLifecycleWriteTransaction(db.db, 'bot_request_peer_notice', () => {
-      notice.settled()
-      if (!notice.claim()) {
-        return false
-      }
-      const id = generateId('msg')
-      if (notice.ends) {
-        queuePeerMailReply(db, conversation.conversation_id, id, {
-          ...reply,
-          threadId,
-          replyTo: request.id,
-          notice: { requestId: request.id }
-        })
-      } else {
-        queuePeerMailNotice(db, conversation.conversation_id, id, reply)
-      }
-      return true
-    })
-    if (queued) {
-      queueMicrotask(() => notifyPeerMailQueued(db.db))
-    }
-    return queued ? 'told' : 'skipped'
-  }
   const sender = notice.passiveLocally ? 'gone' : reachableSender(runtime, db, request)
   if (sender === 'unverified') {
     return 'unverified'

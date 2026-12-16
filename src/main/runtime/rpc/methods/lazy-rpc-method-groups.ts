@@ -76,11 +76,6 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   }),
   group(['git.'], async () => (await import('./source-control/git/git')).GIT_METHODS),
   group(['clipboard.'], async () => (await import('./clipboard/clipboard')).CLIPBOARD_METHODS),
-  group(
-    ['notifications.'],
-    async () => (await import('./notifications/notifications')).NOTIFICATION_METHODS,
-    { streamingNames: ['notifications.subscribe'] }
-  ),
   group([], async () => (await import('./agent-launch/agent-launch')).AGENT_LAUNCH_METHODS, {
     exactNames: ['agent.launch', 'agent.launchReplay']
   }),
@@ -103,12 +98,6 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       exactNames: [AGENT_SESSION_AGENTS_METHOD, AGENT_SESSION_AVAILABILITY_METHOD],
       streamingNames: [AGENT_SESSION_AVAILABILITY_METHOD]
     }
-  ),
-  group(
-    [],
-    async () =>
-      (await import('./terminal/session-terminal-scrollback')).SESSION_TERMINAL_SCROLLBACK_METHODS,
-    { exactNames: ['session.readTerminalScrollback'] }
   ),
   group(
     [],

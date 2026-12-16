@@ -11,7 +11,6 @@ import {
 } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { defineMethod, InvalidArgumentError } from '../../core'
-import { isPersonCaller } from '../orchestration/access/worker-approval-access'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../../shared/settings/host-owned-settings'
 import { keepSessionPicksOnBot } from '../../../../bots/bot-session-option-picks'
 import { assertTeamAllowsBots, botsBlockedByTeam } from '../../../../bots/bot-team-policy'
@@ -123,17 +122,9 @@ export const CLIENT_UI_METHODS = [
     share: 'not-shared',
     params: SettingsUpdate,
     handler: async (params, context) => {
-      const { runtime, callerScope, clientKind, caller, plugin } = context
-      // A person at a paired desktop app: never the orca CLI (this host's or a pairing's), a phone or a browser.
-      if (
-        PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) &&
-        !(
-          callerScope?.kind === 'runtime-paired' &&
-          !callerScope.browser &&
-          context.caller?.kind === 'paired-device' &&
-          isPersonCaller(context)
-        )
-      ) {
+      const { runtime, clientKind, caller, plugin } = context
+      // These are written by the desktop app itself, never over RPC: no paired desktop app exists in this build.
+      if (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined)) {
         throw new InvalidArgumentError('Change this setting from the Orca desktop app.')
       }
       if (
@@ -249,10 +240,7 @@ export const CLIENT_UI_METHODS = [
         delete next[worktreeId]
       }
       return {
-        ui: uiForCaller(
-          context.runtime.updateUIState({ notificationsMutedByWorktree: next }),
-          context
-        )
+        ui: uiForCaller(context.runtime.updateUIState({ notificationsMutedByWorktree: next }))
       }
     }
   }),

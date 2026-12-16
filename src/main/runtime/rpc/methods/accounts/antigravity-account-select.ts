@@ -12,6 +12,7 @@ import {
   type AgyLaunchSettingsRuntime
 } from './antigravity-chat-backend'
 import { forgetAgyLogin } from './agy-login-change'
+import { rateLimitTargetOf } from './antigravity-rate-limit-target'
 import { answerAntigravityTerminalsAsk } from './antigravity-terminals-ask-answer'
 import type { AntigravityAccountService } from '../../../../antigravity/native-account-service'
 import type {
@@ -86,7 +87,7 @@ export async function applyAntigravityAccountSelection(
         }
       }
       void rateLimits
-        ?.refreshForAntigravityAccountChange(target, {
+        ?.refreshForAntigravityAccountChange(rateLimitTargetOf(target), {
           outgoingAccountId: switched.outgoingAccountId,
           ...(guard ? { skipFetch: true } : {})
         })
@@ -114,14 +115,14 @@ export async function applyAntigravityAccountSelection(
   // Clears stale active bars synchronously before background cache seed + fetch so terminal handling never waits on Keychain I/O.
   void (
     changed
-      ? rateLimits?.refreshForAntigravityAccountChange(target, {
+      ? rateLimits?.refreshForAntigravityAccountChange(rateLimitTargetOf(target), {
           outgoingAccountId:
             switched.previous !== undefined
               ? switched.outgoingAccountId
               : (verified.pendingFrom ?? null),
           ...(guard ? { skipFetch: true } : {})
         })
-      : rateLimits?.syncAntigravityAccountsSnapshot(target)
+      : rateLimits?.syncAntigravityAccountsSnapshot(rateLimitTargetOf(target))
   )?.catch(() => {})
   // Chats and terminals here run only on the host's agy; a WSL distro's run their own.
   if (target.runtime !== 'host' || !changed) {

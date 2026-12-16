@@ -21,8 +21,7 @@ import { botAnswerPayload, groupAnswerTurn } from './bot-request-outcome'
 import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { resolveCheckedReplyRecipient } from './reply-follow-up'
 import { replyAccess } from './reply-access'
-import { replyToRemoteRunHome } from '../../../../orchestration/legacy-remote/reply-remote'
-import { replyOverPeerMail } from './peer-mail-reply'
+import { LocalOnlyUnsupportedError } from '../../../../../../shared/local-only-unsupported-error'
 import { withAnswerNext } from '../receipt-next'
 import { ReplyParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
 import {
@@ -65,11 +64,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     replayMutationNudge(runtime, nudge)
     return { receipt: stripMutationReplayNudge(replayedMutationReceipt) }
   },
-  handler: async (
-    params,
-    { orchestrationCaller, runtime, recordMutationReceipt, orchestrationMutation, signal },
-    access
-  ) => {
+  handler: async (params, { orchestrationCaller, runtime, recordMutationReceipt }, access) => {
     const db = runtime.getOrchestrationDb()
     const { original } = access
     if (access.kind === 'helper') {
@@ -142,18 +137,6 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
       )
     }
 
-    const peerRoute = db.getPeerMailMessage(original.id)
-    if (peerRoute) {
-      return await replyOverPeerMail({
-        runtime,
-        original,
-        route: peerRoute,
-        params,
-        orchestrationCaller,
-        orchestrationMutation,
-        recordMutationReceipt
-      })
-    }
     if (params.on !== undefined) {
       throw new OrchestrationError(
         'invalid_argument',
@@ -162,7 +145,8 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
       )
     }
     if (db.getRun(original.run_id)?.home_database === 'remote') {
-      return await replyToRemoteRunHome({ runtime, db, original, params, signal })
+      // A Run homed on another server cannot be answered from this build; nothing is queued for a relay.
+      throw new LocalOnlyUnsupportedError('runtime', 'orchestration.reply')
     }
     // Await first, so the refusals and routing below read state as it is after the wait.
     const terminalRecipient = await resolveTerminalAgentRecipient(original.from_handle)

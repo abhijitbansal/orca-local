@@ -30,7 +30,6 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import { itemWaitFacts, type ItemWaitFacts } from '../../../../shared/automations/item-wait-events'
 import { commentAsMaker, requireMakerCommentChat } from './bots-items-maker-comment'
-import { runtimeChatHost } from '../../../external-conversations/external-conversation-chat'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { checkBotItemCloseGuard } from './bots-items-close-guard'
@@ -82,18 +81,6 @@ const SET = defineMethod({
       comment = attached.text
     }
     const images = attached.images.length > 0 ? attached.images : undefined
-    // Asked by the item's own thread chat while its thread's turn ran, the owner's answer, mailed to
-    // that chat, goes back to that thread. Home Chat, which the bot's direct messages share with its
-    // owner in Orca, keeps it in Orca, as does an ask about another chat's item.
-    const asked =
-      ask &&
-      writer.source.kind === 'thread' &&
-      writer.actor.chatId === item.chatId &&
-      context.runtime
-        .getExternalConversationSeam()
-        ?.conversationTurn(runtimeChatHost(context.runtime), writer.sessionId)
-        ? { askedInConversation: writer.sessionId }
-        : {}
     // The chat's open async question rides this ask, so the owner's answer here settles it there.
     const chat = ask
       ? getStructuredAgentSessionHost()?.readStatusSummary(writer.sessionId)
@@ -116,7 +103,6 @@ const SET = defineMethod({
       comment,
       ask,
       images,
-      ...asked,
       ...chatQuestion
     }
     const defined = Object.fromEntries(

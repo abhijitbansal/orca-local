@@ -2,8 +2,8 @@ import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { OpenFileTab } from '../../../../../shared/rpc-contract/session-tabs/session-tab-open-file-params'
 import { resolveSessionTabTarget } from './session-tab-target'
 
-/** A teammate's file tab in their agent's Home (teammate-rules.ts, rule 4): their own workspace holds
- *  it; nothing opens in the host's window. Everyone else opens files there with `files.open`. */
+/** Opens a file or diff beside the workspace's tabs in this computer's window, as `files.open` does:
+ *  moving no screen but the caller's. */
 export const SESSION_TAB_OPEN_FILE_METHOD = defineLayoutWriteMethod({
   name: 'session.tabs.openFile',
   permission: 'workspace',
@@ -11,20 +11,15 @@ export const SESSION_TAB_OPEN_FILE_METHOD = defineLayoutWriteMethod({
   params: OpenFileTab,
   handler: async (params, context) => {
     const tabTarget = await resolveSessionTabTarget(params, context)
-    return context.runtime.openTabListFile(
-      params.worktree,
-      {
-        relativePath: params.relativePath,
-        mode: params.mode ?? 'edit',
-        ...(params.oldPath ? { oldPath: params.oldPath } : {})
-      },
-      {
-        person: tabTarget.person,
-        ...(tabTarget.clientNavigationId
-          ? { clientNavigationId: tabTarget.clientNavigationId }
-          : {}),
-        ...(params.activate === false ? { activate: false } : {})
-      }
-    )
+    await (params.mode === 'diff'
+      ? context.runtime.openMobileDiff(
+          params.worktree,
+          params.relativePath,
+          false,
+          'caller',
+          params.oldPath
+        )
+      : context.runtime.openMobileFile(params.worktree, params.relativePath, 'caller'))
+    return context.runtime.listMobileSessionTabs(params.worktree, tabTarget.clientNavigationId)
   }
 })
