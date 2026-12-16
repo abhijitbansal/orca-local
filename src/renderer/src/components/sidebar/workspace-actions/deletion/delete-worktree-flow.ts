@@ -2,6 +2,9 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 import { useAppStore } from '@/store/index'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { resolveWorktreeOperationRouteForHost } from '@/lib/workspace/ownership/worktree-operation-route'
+import { resolveSshWorkspaceForget } from './ssh-workspace-forget-resolution'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   showNoDeletableWorkspacesToast,
@@ -52,6 +55,34 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     state.clearWorktreeDeleteState(worktreeId, target.hostId)
   } else {
     state.clearWorktreeDeleteState(worktreeId)
+  }
+
+  // A saved ssh: row cannot be reached from this build, so Delete forgets only Orca's own record of it.
+  const matchingRepos = state.repos.filter((entry) => entry.id === target.repoId)
+  const repo = target.hostId
+    ? findRepoForHost(matchingRepos, target.repoId, { hostId: target.hostId })
+    : matchingRepos.length === 1
+      ? matchingRepos[0]
+      : null
+  const sshResolution = isPairedWebClientWindow()
+    ? { kind: 'not-ssh' as const }
+    : resolveSshWorkspaceForget({
+        route: resolveWorktreeOperationRouteForHost(
+          state,
+          worktreeId,
+          getWorktreeExecutionHostId(target, repo ?? undefined)
+        ),
+        sshTargetLabels: state.sshTargetLabels
+      })
+  if (sshResolution.kind !== 'not-ssh') {
+    state.openModal('forget-ssh-workspace', {
+      worktreeId,
+      // A same-id replacement must not inherit this confirmation.
+      worktreeDeleteIdentities: toWorktreeDeleteIdentities([target]),
+      displayName: target.displayName,
+      resolution: sshResolution
+    })
+    return
   }
 
   const deleteLineage = getWorkspaceDeleteLineage(
