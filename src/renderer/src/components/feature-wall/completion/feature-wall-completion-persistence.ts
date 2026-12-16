@@ -15,7 +15,7 @@ const COMPLETED_AGENT_STEPS_STORAGE_KEY = 'orca.featureWall.completedAgentSteps.
 const PERSISTED_WORKBENCH_STEP_IDS = new Set<WorkbenchStepId>(['terminal', 'editor', 'browser'])
 const VISITED_WORKBENCH_STEPS_STORAGE_KEY = 'orca.featureWall.visitedWorkbenchSteps.v1'
 const COMPLETED_WORKBENCH_STEPS_STORAGE_KEY = 'orca.featureWall.completedWorkbenchSteps.v1'
-const PERSISTED_REVIEW_STEP_IDS = new Set<ReviewStepId>(['notes', 'pr-view', 'ship'])
+const PERSISTED_REVIEW_STEP_IDS = new Set<ReviewStepId>(['notes', 'ship'])
 const VISITED_REVIEW_STEPS_STORAGE_KEY = 'orca.featureWall.visitedReviewSteps.v1'
 const COMPLETED_REVIEW_STEPS_STORAGE_KEY = 'orca.featureWall.completedReviewSteps.v1'
 

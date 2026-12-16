@@ -12,7 +12,6 @@ export const FEATURE_WALL_TOUR_DEPTH_STEPS = [
   'workbench_editor',
   'workbench_browser',
   'review_notes',
-  'review_pr_view',
   'review_ship'
 ] as const
 
@@ -61,7 +60,6 @@ const WORKBENCH_DEPTH_STEP: Record<WorkbenchStepId, FeatureWallTourDepthStep> = 
 
 const REVIEW_DEPTH_STEP: Record<ReviewStepId, FeatureWallTourDepthStep> = {
   notes: 'review_notes',
-  'pr-view': 'review_pr_view',
   ship: 'review_ship'
 }
 

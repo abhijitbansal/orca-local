@@ -13,7 +13,7 @@ export const FEATURE_WALL_WORKBENCH_STEP_IDS: readonly WorkbenchStepId[] = [
   'editor',
   'browser'
 ]
-export const FEATURE_WALL_REVIEW_STEP_IDS: readonly ReviewStepId[] = ['notes', 'pr-view', 'ship']
+export const FEATURE_WALL_REVIEW_STEP_IDS: readonly ReviewStepId[] = ['notes', 'ship']
 
 export type FeatureWallCompletionProgress = {
   workflowDone: Record<FeatureWallWorkflowId, boolean>
@@ -73,14 +73,12 @@ export function getFeatureWallCompletionProgress(
     (workbenchVisited && workbenchTerminalDone && workbenchEditorDone && workbenchBrowserDone)
   const reviewNotesDone =
     input.completedReviewSteps?.has('notes') === true || input.visitedReviewSteps.has('notes')
-  const reviewPrViewDone =
-    input.completedReviewSteps?.has('pr-view') === true || input.visitedReviewSteps.has('pr-view')
   const reviewShipDone =
     input.completedReviewSteps?.has('ship') === true ||
     (input.visitedReviewSteps.has('ship') && input.aiCommitPrConfigured)
   const reviewAllStepsDone =
     input.completedWorkflows?.has('review') === true ||
-    (reviewVisited && reviewNotesDone && reviewPrViewDone && reviewShipDone)
+    (reviewVisited && reviewNotesDone && reviewShipDone)
 
   return {
     workflowDone: {
@@ -101,7 +99,6 @@ export function getFeatureWallCompletionProgress(
     },
     reviewStepDone: {
       notes: reviewNotesDone,
-      'pr-view': reviewPrViewDone,
       ship: reviewShipDone
     }
   }
