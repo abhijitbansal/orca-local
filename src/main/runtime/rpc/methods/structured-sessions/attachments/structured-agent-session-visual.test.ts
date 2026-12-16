@@ -141,21 +141,21 @@ describe('agentSession.readVisual', () => {
     ])
     await symlink(outside, join(parentDir, 'linked.png')).catch(() => {})
 
-    const paired: CallClient = {
+    const owner: CallClient = {
       ...STRUCTURED_CLIENT,
-      callerScope: { kind: 'runtime-paired', grants: [] }
+      callerScope: { kind: 'owner' }
     }
     const share: CallClient = {
       ...STRUCTURED_CLIENT,
       callerScope: { kind: 'bot-share', botId: 'b1', accountId: 'a1', workspaceTier: true }
     }
-    const rpc = async (method: string, params: Record<string, unknown>, client = paired) => {
+    const rpc = async (method: string, params: Record<string, unknown>, client = owner) => {
       const reply = await call(method, params, client)
       return reply.ok ? reply.result : reply
     }
-    const img = (params: Record<string, unknown>, client = paired) =>
+    const img = (params: Record<string, unknown>, client = owner) =>
       rpc('agentSession.readVisualImage', { sessionId: 'fork-child', ...params }, client)
-    const doc = (sessionId: string, file: string, client = paired) =>
+    const doc = (sessionId: string, file: string, client = owner) =>
       rpc('agentSession.readVisual', { sessionId, file }, client)
 
     const notFound = { ok: false, error: 'not_found' }

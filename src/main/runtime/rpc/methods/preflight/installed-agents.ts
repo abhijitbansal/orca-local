@@ -1,11 +1,9 @@
 import type { z } from 'zod'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import { AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS } from '../../../../../shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { parseRoutableExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { PreflightAgentDetection } from '../../../../../shared/rpc-contract/preflight/preflight-params'
-import { getSshHostServerStatus } from '../../../../ssh/host-server/ssh-host-server-status'
-import { SshHostNotServedError } from '../../../../providers/ssh-host-not-served-error'
+import { LocalOnlyUnsupportedError } from '../../../../../shared/local-only-unsupported-error'
 import {
   assertAgentDetectionHostRunning,
   detectAgentsOnHost,
@@ -14,7 +12,6 @@ import {
 import { getPreflightWslTarget } from '../../../../ipc/preflight/preflight-runtime-target'
 import { agentCommandOverrideDetectionOptions } from '../../../../preflight/installed-agent-detection'
 import { resolveQualifiedAgentDetectionHost } from './preflight-workspace-target'
-import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { installedStructuredChatAgents } from '../../../agent-session/launch/structured-agent-availability'
@@ -25,8 +22,6 @@ type InstalledAgentsRuntime = Pick<
   | 'resolveManagedFolderWorkspace'
   | 'requireStore'
   | 'resolveAgentDetectionHost'
-  | 'resolveOrchestrationWorkerServer'
-  | 'callOrchestrationWorkerServer'
 >
 
 type AgentHostRead =
@@ -63,52 +58,9 @@ export async function readOnWorkspaceAgentHost(
     if (!host || (params.worktreeHostId && params.worktreeHostId !== worktree.hostId)) {
       throw new Error('worktree_execution_host_unresolved')
     }
-    let environmentId: string | undefined
-    if (host.kind === 'runtime') {
-      environmentId = host.environmentId
-    } else if (host.kind === 'ssh') {
-      const server = getSshHostServerStatus(host.targetId)
-      if (server?.kind !== 'managed') {
-        throw new SshHostNotServedError(host.targetId)
-      }
-      environmentId = server.environmentId
-    }
-    if (environmentId) {
-      const server = await runtime.resolveOrchestrationWorkerServer(environmentId)
-      try {
-        return await runtime.callOrchestrationWorkerServer(
-          environmentId,
-          read.method,
-          // The execution owner must hold this workspace locally; never follow a pairing cycle.
-          {
-            worktreeId: worktree.id,
-            worktreeHostId: 'local',
-            ...(read.method === 'preflight.agentModels' ? { agent: read.agent } : {})
-          },
-          read.method === 'preflight.agentModels'
-            ? AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS
-            : undefined,
-          undefined,
-          { expectedEnvironmentPairingRevision: server.pairingRevision }
-        )
-      } catch (error) {
-        if (error instanceof OrchestrationError && error.code === 'method_not_found') {
-          throw new OrchestrationError(
-            'incompatible_runtime',
-            read.method === 'preflight.agentModels'
-              ? 'Update Orca on the workspace host to list its agent models.'
-              : 'Update Orca on the workspace host to list its installed agents.'
-          )
-        }
-        if (
-          host.kind === 'ssh' &&
-          error instanceof OrchestrationError &&
-          error.code === 'selector_not_found'
-        ) {
-          throw new SshHostNotServedError(host.targetId)
-        }
-        throw error
-      }
+    // A saved ssh: or runtime: workspace has no host to ask here; it never falls back to this computer.
+    if (host.kind === 'runtime' || host.kind === 'ssh') {
+      throw new LocalOnlyUnsupportedError(host.kind, read.method)
     }
   }
   const host = await resolveQualifiedAgentDetectionHost(

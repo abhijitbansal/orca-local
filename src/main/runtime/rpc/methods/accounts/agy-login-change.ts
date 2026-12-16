@@ -18,6 +18,7 @@ import {
   forgetAntigravityHostAcpChecks
 } from '../../../../antigravity/antigravity-host-acp'
 import { sharedAgyLaunchHome, type AgyLaunchSettingsRuntime } from './antigravity-chat-backend'
+import { rateLimitTargetOf } from './antigravity-rate-limit-target'
 import type { AntigravityAccountTarget } from '../../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { getAntigravityAccountService } from '../../../../antigravity/native-account-host'
 
@@ -68,7 +69,7 @@ export async function syncAntigravityUsageAfterAccountMutation(
 ): Promise<void> {
   await runtime
     .getUsageRateLimits?.()
-    ?.syncAntigravityAccountsSnapshot(target, { refreshIfActiveChanged: true })
+    ?.syncAntigravityAccountsSnapshot(rateLimitTargetOf(target), { refreshIfActiveChanged: true })
     .catch(() => {})
 }
 

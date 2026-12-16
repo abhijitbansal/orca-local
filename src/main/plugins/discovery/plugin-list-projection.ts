@@ -12,6 +12,7 @@ import {
 } from '../../../shared/plugins/images/plugin-image-url'
 import { pluginInstalledHostImages } from '../media/plugin-manifest-images'
 import { markCommandReplacementOwners } from '../commands/plugin-command-replacement-owners'
+import { pluginMcpServerListing } from '../../../shared/plugins/contributions/plugin-mcp-server-contribution'
 import type { PluginListProjectionContext } from './plugin-list-projection-context'
 import {
   isOfficialMarketplaceGitSource,
@@ -270,6 +271,7 @@ export async function buildPluginList(
         statusBarItems: plugin.manifest.contributes.statusBarItems,
         hooks: plugin.manifest.contributes.hooks.map((hook) => hook.event),
         hasWorker: Boolean(plugin.manifest.main),
+        mcpServers: plugin.manifest.contributes.mcpServers.map(pluginMcpServerListing),
         restarts: worker.restarts,
         ...(killListEntry
           ? {

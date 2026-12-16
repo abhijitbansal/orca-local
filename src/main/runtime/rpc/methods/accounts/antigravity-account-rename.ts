@@ -6,6 +6,7 @@ import {
   UNRESOLVED_WSL_DEFAULT
 } from '../../../../wsl/discovery/wsl-default-distro'
 import { defineMethod } from '../../core'
+import { rateLimitTargetOf } from './antigravity-rate-limit-target'
 
 export const antigravityAccountRenameMethod = defineMethod({
   name: 'accounts.antigravityRename',
@@ -20,7 +21,11 @@ export const antigravityAccountRenameMethod = defineMethod({
     const renamed = await service.renameAccount(accountId, displayName)
     runtime
       .getUsageRateLimits?.()
-      ?.updateAntigravityAccountDisplayName(target, renamed.accountId, renamed.displayName)
+      ?.updateAntigravityAccountDisplayName(
+        rateLimitTargetOf(target),
+        renamed.accountId,
+        renamed.displayName ?? undefined
+      )
     if (target.runtime === 'wsl') {
       const trimmed = target.wslDistro?.trim()
       const resolved =

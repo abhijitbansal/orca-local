@@ -20,7 +20,6 @@ import {
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/bot-wait-cancel'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
-import { automationForClient, readsGoogleRules } from '../../google-rules-for-client'
 import {
   assertBotGroupRoomAutomationCaller,
   targetInCallerChat,
@@ -91,11 +90,6 @@ export const AUTOMATION_METHODS = [
       const fired = firedWaits(context.runtime, listed.automations)
       return {
         ...listed,
-        ...(readsGoogleRules(context)
-          ? {}
-          : {
-              automations: listed.automations.map((entry) => automationForClient(entry, context))
-            }),
         ...(fired.length > 0 ? { firedWaits: fired } : {})
       }
     }
@@ -108,10 +102,7 @@ export const AUTOMATION_METHODS = [
     // Return optional owner metadata for CLI mutations; older hosts omit it and older clients ignore it.
     handler: (params, context) => {
       const { runtime } = context
-      const automation = automationForClient(
-        runtime.showAutomation(params.id, params.expectedOwner),
-        context
-      )
+      const automation = runtime.showAutomation(params.id, params.expectedOwner)
       const owner = runtime.automationOwnerPrecondition(params.id)
       return owner ? { automation, owner } : { automation }
     }
@@ -144,7 +135,7 @@ export const AUTOMATION_METHODS = [
           )
         : await context.runtime.createAutomation(input)
       recordAutomationSavedCard(caller, 'created', automation)
-      return { automation: automationForClient(automation, context) }
+      return { automation }
     }
   }),
   defineMethod({
@@ -166,7 +157,7 @@ export const AUTOMATION_METHODS = [
         unchangedSince: current
       })
       recordAutomationSavedCard(caller, 'updated', automation)
-      return { automation: automationForClient(automation, context) }
+      return { automation }
     }
   }),
   defineMethod({

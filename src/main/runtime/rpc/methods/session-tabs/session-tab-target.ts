@@ -60,10 +60,9 @@ export async function resolveSessionTabTarget(
     }
   }
   let own: Promise<RuntimeMobileSessionTabsResult> | undefined
-  const selector = await runtime.tabListSelectorOf(params.worktree, callerScope)
   return {
     person: callerTabPerson(callerScope),
-    selector,
+    selector: params.worktree,
     watched: false,
     ...(pairedDeviceId ? { clientNavigationId: pairedDeviceId } : {}),
     list: () =>

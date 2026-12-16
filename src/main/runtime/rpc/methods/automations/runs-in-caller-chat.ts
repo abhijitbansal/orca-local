@@ -6,7 +6,6 @@ import {
   botGroupRoomSeatOfTarget,
   isBotGroupMemberSession
 } from '../../../../../shared/bots/bot-group'
-import { runtimeChatHost } from '../../../../external-conversations/external-conversation-chat'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { InvalidArgumentError, type RpcContext } from '../../core'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
@@ -103,14 +102,9 @@ export async function targetInCallerChat(
   if (!chat) {
     return target
   }
-  const toConversation =
-    once &&
-    runtime
-      .getExternalConversationSeam()
-      ?.conversationTurn(runtimeChatHost(runtime), chat.sessionId)
   return {
     ...target,
     runsIn: 'chat',
-    chat: { sessionId: chat.id, homeIfGone: true, ...(toConversation ? { toConversation } : {}) }
+    chat: { sessionId: chat.id, homeIfGone: true }
   }
 }

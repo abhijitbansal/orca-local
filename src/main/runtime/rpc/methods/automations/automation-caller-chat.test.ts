@@ -78,9 +78,6 @@ it('saves a caller-bound wait by the stable chat ID using only keyed record read
       getRuntimeId: () => 'test-runtime',
       ensureStructuredAgentSessionHost: async () => {},
       getOrchestrationDb: () => db,
-      getExternalConversationSeam: () => ({
-        conversationTurn: (_host: unknown, id: string) => id === CLEARED_THREAD
-      }),
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
       createAutomation: async (input: { bot: AutomationBotTarget }) => ({ ...input, id: 'wait-1' })
     }
@@ -115,7 +112,7 @@ it('saves a caller-bound wait by the stable chat ID using only keyed record read
     expect(await send({ once })).toMatchObject(
       at({
         ...target,
-        chat: { sessionId: THREAD, homeIfGone: true, toConversation: true }
+        chat: { sessionId: THREAD, homeIfGone: true }
       })
     )
     // The same durable ID follows /clear even with the pre-change mail-admission contract.

@@ -2,6 +2,7 @@ import { AntigravityAccountReorderParams } from '../../../../../shared/rpc-contr
 import { getAntigravityAccountService } from '../../../../antigravity/native-account-host'
 import { defineMethod } from '../../core'
 import { withAntigravityChatBackend } from './antigravity-chat-backend'
+import { rateLimitTargetOf } from './antigravity-rate-limit-target'
 
 export const antigravityAccountReorderMethod = defineMethod({
   name: 'accounts.antigravityReorder',
@@ -13,7 +14,7 @@ export const antigravityAccountReorderMethod = defineMethod({
     await service.reorderAccounts(accountIds)
     void runtime
       .getUsageRateLimits?.()
-      ?.syncAntigravityAccountsSnapshot(target)
+      ?.syncAntigravityAccountsSnapshot(rateLimitTargetOf(target))
       .catch(() => {})
     return withAntigravityChatBackend(runtime, target, await service.listAccounts())
   }
