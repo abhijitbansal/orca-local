@@ -221,14 +221,6 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Shift+G'])
   },
   {
-    id: 'sidebar.checks.toggle',
-    title: 'Show Checks',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'checks', 'ci'],
-    defaultBindings: platformBindings([])
-  },
-  {
     id: 'sidebar.ports.toggle',
     title: 'Show Ports',
     group: 'Global',

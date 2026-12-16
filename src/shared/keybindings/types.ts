@@ -47,7 +47,6 @@ export type KeybindingActionId =
   | 'sidebar.explorer.toggle'
   | 'sidebar.search.toggle'
   | 'sidebar.sourceControl.toggle'
-  | 'sidebar.checks.toggle'
   | 'sidebar.ports.toggle'
   | 'sidebar.sleepingWorkspaces.toggle'
   | 'sidebar.childWorkspaces.toggle'

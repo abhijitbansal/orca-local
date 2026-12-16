@@ -14,7 +14,12 @@ const explorer: ActivityBarItem = {
   icon: () => null,
   shortcut: ''
 }
-const checks: ActivityBarItem = { id: 'checks', title: 'Checks', icon: () => null, shortcut: '' }
+const checks: ActivityBarItem = {
+  id: 'bot-activity',
+  title: 'Activity',
+  icon: () => null,
+  shortcut: ''
+}
 const plugin: ActivityBarItem = {
   id: 'plugin:test/panel',
   pluginKey: 'test',
@@ -95,24 +100,24 @@ afterEach(() => {
 
 it('keeps bot-page and workspace move orders apart in both directions', async () => {
   const { rerender } = render(bar({ isBotPage: true }))
-  openMenuOn('Checks')
+  openMenuOn('Activity')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Move left' }))
   const state = useAppStore.getState()
-  expect(state.activityBarBotOrder).toEqual(['checks', 'explorer', 'plugin:test/panel'])
+  expect(state.activityBarBotOrder).toEqual(['bot-activity', 'explorer', 'plugin:test/panel'])
   expect(state.activityBarOrder).toEqual([])
 
   rerender(bar({ isBotPage: false }))
   openMenuOn('Plugin')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Move left' }))
   const after = useAppStore.getState()
-  expect(after.activityBarOrder).toEqual(['explorer', 'plugin:test/panel', 'checks'])
-  expect(after.activityBarBotOrder).toEqual(['checks', 'explorer', 'plugin:test/panel'])
+  expect(after.activityBarOrder).toEqual(['explorer', 'plugin:test/panel', 'bot-activity'])
+  expect(after.activityBarBotOrder).toEqual(['bot-activity', 'explorer', 'plugin:test/panel'])
 })
 
 it('Reset clears the workspace and bot-page orders and hidden plugins together', async () => {
   useAppStore.setState({
-    activityBarOrder: ['explorer', 'plugin:test/panel', 'checks'],
-    activityBarBotOrder: ['checks', 'explorer', 'plugin:test/panel'],
+    activityBarOrder: ['explorer', 'plugin:test/panel', 'bot-activity'],
+    activityBarBotOrder: ['bot-activity', 'explorer', 'plugin:test/panel'],
     activityBarHidden: ['plugin:test/panel']
   })
   render(bar({ isBotPage: false, visibleItems: [explorer, checks] }))
@@ -207,7 +212,7 @@ function builtIn(id: ActiveRightSidebarTab, title: string): ActivityBarItem {
 it('moves a strip tab without re-inserting tabs under More when nothing is saved', async () => {
   // Strip shows Explorer and Checks; Source Control, Ports, Vault and the plugin sit under More.
   const a = builtIn('explorer', 'Explorer')
-  const b = builtIn('checks', 'Checks')
+  const b = builtIn('bot-activity', 'Activity')
   const c = builtIn('source-control', 'Source Control')
   const d = builtIn('ports', 'Ports')
   const e = builtIn('vault', 'Agents')
@@ -219,10 +224,10 @@ it('moves a strip tab without re-inserting tabs under More when nothing is saved
       arrangementItems: [a, b, c, d, e, plugin]
     })
   )
-  openMenuOn('Checks')
+  openMenuOn('Activity')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Move left' }))
   expect(useAppStore.getState().activityBarOrder).toEqual([
-    'checks',
+    'bot-activity',
     'explorer',
     'source-control',
     'ports',
@@ -234,7 +239,7 @@ it('moves a strip tab without re-inserting tabs under More when nothing is saved
 it('moves an active tab pinned into the strip without pushing a strip tab under More', async () => {
   // Explorer, Checks and Workspaces are shown; Source Control, Ports and Agents sit under More.
   const a = builtIn('explorer', 'Explorer')
-  const b = builtIn('checks', 'Checks')
+  const b = builtIn('bot-activity', 'Activity')
   const c = builtIn('source-control', 'Source Control')
   const d = builtIn('ports', 'Ports')
   const e = builtIn('vault', 'Agents')
@@ -253,7 +258,7 @@ it('moves an active tab pinned into the strip without pushing a strip tab under 
   expect(useAppStore.getState().activityBarOrder).toEqual([
     'explorer',
     'workspaces',
-    'checks',
+    'bot-activity',
     'source-control',
     'ports',
     'vault'
@@ -262,7 +267,7 @@ it('moves an active tab pinned into the strip without pushing a strip tab under 
 
 it('offers no Move items for a tab under More in the top layout', async () => {
   const a = builtIn('explorer', 'Explorer')
-  const b = builtIn('checks', 'Checks')
+  const b = builtIn('bot-activity', 'Activity')
   const c = builtIn('vault', 'Agents')
   render(
     bar({ isBotPage: false, visibleItems: [a, b], overflowItems: [c], arrangementItems: [a, b, c] })
@@ -282,7 +287,7 @@ it('offers no Move items for a tab under More in the top layout', async () => {
 
 it('moves a strip tab past a pinned active tab without pushing the pinned tab under More', async () => {
   const a = builtIn('explorer', 'Explorer')
-  const b = builtIn('checks', 'Checks')
+  const b = builtIn('bot-activity', 'Activity')
   const c = builtIn('source-control', 'Source Control')
   const d = builtIn('ports', 'Ports')
   const e = builtIn('vault', 'Agents')
@@ -296,12 +301,12 @@ it('moves a strip tab past a pinned active tab without pushing the pinned tab un
       arrangementItems: [a, b, c, d, e, f]
     })
   )
-  openMenuOn('Checks')
+  openMenuOn('Activity')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Move right' }))
   expect(useAppStore.getState().activityBarOrder).toEqual([
     'explorer',
     'workspaces',
-    'checks',
+    'bot-activity',
     'source-control',
     'ports',
     'vault'

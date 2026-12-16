@@ -401,7 +401,7 @@ describe('multi-window per-window UI state isolation and restore', () => {
     invokeSetUI(winB, {
       rightSidebarOpen: true,
       rightSidebarWidth: 290,
-      rightSidebarTab: 'checks',
+      rightSidebarTab: 'ports',
       botSidebarView: {
         sortBy: 'name',
         hidePausedBots: false,
@@ -447,7 +447,7 @@ describe('multi-window per-window UI state isolation and restore', () => {
     expect(aPush.hideBotCreatedWorkspaces).toBe(true)
     expect(aPush.hideDetachedHeadWorkspaces).toBe(true)
     expect(bPush.rightSidebarWidth).toBe(290)
-    expect(bPush.rightSidebarTab).toBe('checks')
+    expect(bPush.rightSidebarTab).toBe('ports')
     expect(bPush.botSidebarView).toEqual({
       sortBy: 'name',
       hidePausedBots: false,
@@ -513,7 +513,7 @@ describe('multi-window per-window UI state isolation and restore', () => {
     invokeSetUI(wsB1, {
       rightSidebarOpen: false,
       rightSidebarWidth: 295,
-      rightSidebarTab: 'checks',
+      rightSidebarTab: 'ports',
       activityBarPosition: 'top',
       uiZoomLevel: -1,
       editorFontZoomLevel: -2,
@@ -591,7 +591,7 @@ describe('multi-window per-window UI state isolation and restore', () => {
 
     expect(wsBUI.rightSidebarOpen).toBe(false)
     expect(wsBUI.rightSidebarWidth).toBe(295)
-    expect(wsBUI.rightSidebarTab).toBe('checks')
+    expect(wsBUI.rightSidebarTab).toBe('ports')
     expect(wsBUI.activityBarPosition).toBe('top')
     expect(wsBUI.uiZoomLevel).toBe(-1)
     expect(wsBUI.editorFontZoomLevel).toBe(-2)
