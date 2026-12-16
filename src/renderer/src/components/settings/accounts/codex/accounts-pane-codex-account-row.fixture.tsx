@@ -104,10 +104,6 @@ function model(
     systemCodexNeedsSignIn: false,
     visibleCodexAccounts: accounts,
     usageActions: {
-      refreshingClaude: false,
-      refreshingCodex: false,
-      refreshClaude: () => {},
-      refreshCodex: () => {},
       codexReset: {
         canRedeem: true,
         creditCount: 2,

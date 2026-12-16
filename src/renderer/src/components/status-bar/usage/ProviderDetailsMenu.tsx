@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useRef } from 'react'
+import React, { useRef } from 'react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,13 +12,10 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { ProviderPanel } from './provider-usage-panel'
-import { UsageRefreshButton } from './UsageRefreshButton'
-import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { ProviderIdentityCard } from '../accounts/ProviderIdentityCard'
 import { UsageDisplayToggle } from './usage-meter'
 import { ProviderLetterBadge, ProviderSegment } from './StatusBarProviderSegment'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
-import { canRefreshProviderUsage } from './usage-row-actions'
 import { appStoreActions } from '@/store/actions'
 
 export function isUsageDialogTarget(target: EventTarget | null): boolean {
@@ -27,13 +24,6 @@ export function isUsageDialogTarget(target: EventTarget | null): boolean {
     target.closest('[data-slot="dialog-content"], [data-slot="dialog-overlay"]') !== null
   )
 }
-
-export type UsageProviderRefresh = {
-  onRefreshProvider: (provider: ProviderRateLimits['provider']) => void
-  isProviderRefreshing: (provider: ProviderRateLimits['provider']) => boolean
-}
-
-export const UsageProviderRefreshContext = createContext<UsageProviderRefresh | null>(null)
 
 export function ProviderDetailsMenu({
   provider,
@@ -77,7 +67,6 @@ export function ProviderDetailsMenu({
     useAppStoreKey('usagePercentageDisplay')
   )
   const menuFocusHandoff = useStatusBarMenuFocusHandoff()
-  const refreshContext = useContext(UsageProviderRefreshContext)
 
   const handleOpenChange = (nextOpen: boolean): void => {
     if (nextOpen) {
@@ -86,17 +75,6 @@ export function ProviderDetailsMenu({
     }
     onOpenChange?.(nextOpen)
   }
-
-  const providerRefresh =
-    provider &&
-    refreshContext &&
-    canRefreshProviderUsage(provider.provider) &&
-    !provider.usageMetadata?.unverifiableOwner &&
-    !provider.usageMetadata?.ownerNotSetUp
-      ? () => refreshContext.onRefreshProvider(provider.provider)
-      : undefined
-  const isRefreshing =
-    provider && refreshContext ? refreshContext.isProviderRefreshing(provider.provider) : false
 
   const panelBody = (
     <>
@@ -111,8 +89,6 @@ export function ProviderDetailsMenu({
               usageSignInHint={usageSignInHint}
               statusContent={accountStatus}
               usagePercentageDisplay={usagePercentageDisplay}
-              onRefresh={providerRefresh}
-              isRefreshing={isRefreshing}
               inMenu
             />
           ) : (
@@ -120,15 +96,6 @@ export function ProviderDetailsMenu({
               p={provider}
               usagePercentageDisplay={usagePercentageDisplay}
               headerAction={<UsageDisplayToggle asMenuItem />}
-              refreshButton={
-                providerRefresh ? (
-                  <UsageRefreshButton
-                    providerName={getProviderDisplayName(provider.provider)}
-                    isRefreshing={isRefreshing}
-                    onRefresh={providerRefresh}
-                  />
-                ) : undefined
-              }
             />
           )}
         </div>

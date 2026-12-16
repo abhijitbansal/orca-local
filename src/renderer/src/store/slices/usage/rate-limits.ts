@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand'
 import type {
-  ProviderRateLimits,
   RateLimitRuntimeTarget,
   RateLimitState,
   RuntimeTargetUsageProvider
@@ -12,7 +11,6 @@ export type RateLimitSlice = {
   rateLimits: RateLimitState
   fetchRateLimits: () => Promise<void>
   refreshRateLimits: (displayedAccounts?: readonly RuntimeTargetUsageProvider[]) => Promise<void>
-  refreshProviderUsage: (provider: ProviderRateLimits['provider']) => Promise<void>
   refreshClaudeRateLimitsForTarget: (target: RateLimitRuntimeTarget) => Promise<void>
   refreshCodexRateLimitsForTarget: (target: RateLimitRuntimeTarget) => Promise<void>
   consumeCodexRateLimitResetCredit: () => Promise<void>
@@ -95,10 +93,6 @@ export const createRateLimitSlice: StateCreator<AppState, [], [], RateLimitSlice
 
   // Local-only: provider usage endpoints are removed, so these refreshes only re-read local state.
   refreshRateLimits: async () => {
-    await get().fetchRateLimits()
-  },
-
-  refreshProviderUsage: async () => {
     await get().fetchRateLimits()
   },
 

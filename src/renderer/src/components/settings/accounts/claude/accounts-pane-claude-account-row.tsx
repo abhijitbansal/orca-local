@@ -235,18 +235,13 @@ export function renderClaudeAccountRow(
       usage={
         account.needsSignIn ? undefined : (
           <AccountCardUsage
-            provider="claude"
             reading={reading}
-            isRefreshing={usageActions?.refreshingClaude === true}
-            onRefresh={usageActions?.refreshClaude}
-            refreshDisabled={accountRuntimeUnavailable}
             unreadAccountId={
               !isRemoteAccountScope && accountRuntimeView.runtime === 'host'
                 ? account.id
                 : undefined
             }
             reset={resetAction}
-            t={t}
           />
         )
       }

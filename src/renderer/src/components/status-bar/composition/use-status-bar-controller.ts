@@ -28,7 +28,6 @@ import {
   getUsageOwnerHostScope,
   useOwnerUsageRateLimits
 } from '../usage/use-owner-usage-rate-limits'
-import { useProviderUsageRefresh } from '../usage/UsageRefreshButton'
 import { useUsageMachine } from '../usage/use-usage-host-options'
 import { usageAreaSurface } from '../../../../../shared/agent-usage/display/usage-machine'
 import { sortUsageRosterProviders } from '../usage/usage-headline-sections'
@@ -46,7 +45,6 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const remoteOwned = remoteOwner !== null
   const settings = useAppStoreKey('settings')
   const refreshRateLimits = appStoreActions.refreshRateLimits
-  const refreshProviderUsage = appStoreActions.refreshProviderUsage
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const openSettingsPage = appStoreActions.openSettingsPage
   const usagePercentageDisplay = normalizeUsagePercentageDisplay(
@@ -94,14 +92,6 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   }, [ensureDetectedAgents])
 
   const hostScope = getUsageOwnerHostScope(remoteOwner)
-  const { handleRefreshProvider, isProviderRefreshing: isProviderRefreshInFlight } =
-    useProviderUsageRefresh({
-      canRefresh: hostScope !== null,
-      isAllRefreshing: isRefreshing,
-      refreshRemote,
-      refreshLocal: refreshProviderUsage
-    })
-
   if (!statusBarVisible) {
     return null
   }
@@ -208,11 +198,6 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     : t('auto.components.status.bar.floatingWorkspace.show', 'Show Floating Workspace')
   const showFloatingWorkspaceAttentionDot = !floatingTerminalOpen && hasFloatingUnread
 
-  const isProviderRefreshing = (provider: ProviderRateLimits['provider']): boolean =>
-    isProviderRefreshInFlight(
-      provider,
-      rosterProviders.find((entry) => entry.provider === provider)?.status
-    )
   const handleRefresh = async (): Promise<void> => {
     if (isRefreshing || !hostScope) {
       return
@@ -280,12 +265,10 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     handleManageAccounts: () => handleOpenProviderAccounts(null),
     handleOpenProviderAccounts,
     handleRefresh,
-    handleRefreshProvider,
     handleUsageDetails,
     handleUsageMenuOpenChange,
     hasVisibleUsageMeters,
     isEmptyUsageState: usageSurface === 'empty',
-    isProviderRefreshing,
     isRefreshing,
     menuOpen,
     menuPoint,

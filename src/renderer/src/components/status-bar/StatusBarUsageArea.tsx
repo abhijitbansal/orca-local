@@ -52,12 +52,10 @@ export function StatusBarUsageArea({
     handleManageAccounts,
     handleOpenProviderAccounts,
     handleRefresh,
-    handleRefreshProvider,
     handleUsageDetails,
     handleUsageMenuOpenChange,
     hasVisibleUsageMeters,
     isEmptyUsageState,
-    isProviderRefreshing,
     isRefreshing,
     ownerUsage,
     remoteOwner,
@@ -202,8 +200,6 @@ export function StatusBarUsageArea({
                   statusBarUsageMode={statusBarUsageMode}
                   isRefreshing={isRefreshing || anyFetching}
                   onRefresh={handleRefresh}
-                  isProviderRefreshing={isProviderRefreshing}
-                  onRefreshProvider={(provider) => void handleRefreshProvider(provider)}
                   onOpenProvider={handleOpenProviderAccounts}
                   onSignIn={handleOpenProviderAccounts}
                   canSignIn={canSignInFromUsageRow}

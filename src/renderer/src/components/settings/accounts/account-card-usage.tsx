@@ -1,14 +1,7 @@
-import { useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
-import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import {
-  getProviderDisplayName,
-  getUsageWindowSections
-} from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { getBlockedUsageWindows } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -19,7 +12,7 @@ import {
   isClaudeAccountNotChecked
 } from '../../status-bar/accounts/AccountUsageGauge'
 import { CodexResetActionButton } from '../../status-bar/accounts/CodexResetCredits'
-import { canOfferReset, needsUsageRefresh } from '../../status-bar/usage/usage-row-actions'
+import { canOfferReset } from '../../status-bar/usage/usage-row-actions'
 import {
   getTopScopedSection,
   getUsageHeadlineSection,
@@ -37,10 +30,6 @@ import { UsageUnitLabel } from '../../status-bar/usage/usage-unit-label'
 import { validResetAt } from '../../status-bar/usage/usage-reset-caption'
 import { formatBlockedUsageReason } from '../../status-bar/usage/usage-blocked-reason'
 import { useResetCountdownClock } from '../../status-bar/usage/useResetCountdownClock'
-import { AccountRowActionButton } from './provider-account-list'
-
-const MAX_TIMEOUT_MS = 2_147_483_647
-const RESET_WAKE_SLACK_MS = 50
 
 export type AccountCardResetAction = {
   canRedeem: boolean
@@ -49,50 +38,6 @@ export type AccountCardResetAction = {
   failed: boolean
   tooltip?: string
   onReset: () => void
-}
-
-/** True when a free re-read could change what a Claude or Codex card displays. */
-export function needsAccountUsageRefresh(
-  reading: ProviderRateLimits | null,
-  now = Date.now()
-): boolean {
-  return Boolean(
-    reading &&
-    (reading.provider === 'claude' || reading.provider === 'codex') &&
-    needsUsageRefresh(reading, now)
-  )
-}
-
-/** Earliest future reset time across used windows so Refresh appears once a window expires. */
-export function getNextAccountUsageResetAt(
-  reading: ProviderRateLimits | null,
-  now: number
-): number | null {
-  if (!reading || (reading.provider !== 'claude' && reading.provider !== 'codex')) {
-    return null
-  }
-  let earliest: number | null = null
-  for (const { window } of getUsageWindowSections(reading)) {
-    if (!window || window.resetsAt === null || !Number.isFinite(window.resetsAt)) {
-      continue
-    }
-    if (!Number.isFinite(window.usedPercent) || window.usedPercent <= 0) {
-      continue
-    }
-    if (window.resetsAt > now && (earliest === null || window.resetsAt < earliest)) {
-      earliest = window.resetsAt
-    }
-  }
-  const retryAtMs = reading.status === 'error' ? reading.usageMetadata?.retryAtMs : undefined
-  if (
-    typeof retryAtMs === 'number' &&
-    Number.isFinite(retryAtMs) &&
-    retryAtMs > now &&
-    (earliest === null || retryAtMs < earliest)
-  ) {
-    earliest = retryAtMs
-  }
-  return earliest
 }
 
 /** True when an account card can offer the confirmed Use reset action. */
@@ -270,26 +215,15 @@ function AccountLimit({
 }
 
 export function AccountCardUsage({
-  provider,
   reading,
-  isRefreshing,
-  onRefresh,
-  refreshDisabled = false,
   unreadAccountId,
-  reset,
-  t = translate
+  reset
 }: {
-  provider: 'claude' | 'codex' | 'antigravity'
   reading: ProviderRateLimits | null
-  isRefreshing: boolean
-  onRefresh?: () => void
-  refreshDisabled?: boolean
   /** Local Claude account whose missing reading shows as reading or unavailable. */
   unreadAccountId?: string
   reset?: AccountCardResetAction | null
-  t?: Translate
 }): React.JSX.Element | null {
-  const [now, setNow] = useState(() => Date.now())
   const accountReadInFlight = useAppStoreKey('rateLimits', (rateLimits) =>
     unreadAccountId === undefined || (reading && !isClaudeAccountNotChecked(reading))
       ? false
@@ -298,32 +232,13 @@ export function AccountCardUsage({
         )
   )
   const showReset = Boolean(reset && (reset.canRedeem || reset.isRedeeming || reset.failed))
-  const showRefresh = Boolean(onRefresh && needsAccountUsageRefresh(reading, now))
-  const nextResetAt = onRefresh && !showRefresh ? getNextAccountUsageResetAt(reading, now) : null
 
-  useEffect(() => {
-    if (nextResetAt === null) {
-      return
-    }
-    const remaining = nextResetAt - Date.now()
-    const delay = remaining <= 0 ? 0 : Math.min(remaining + RESET_WAKE_SLACK_MS, MAX_TIMEOUT_MS)
-    const timer = setTimeout(() => {
-      setNow(Date.now())
-    }, delay)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [nextResetAt])
-
-  const readInFlight = isRefreshing || accountReadInFlight
+  const readInFlight = accountReadInFlight
   const lapsedWhileReading =
     unreadAccountId !== undefined && readInFlight && isClaudeAccountNotChecked(reading)
   const summary =
     reading && !lapsedWhileReading ? (
-      <AccountUsageSummary
-        limits={reading}
-        refreshing={isRefreshing || reading.status === 'fetching'}
-      />
+      <AccountUsageSummary limits={reading} refreshing={reading.status === 'fetching'} />
     ) : readInFlight ? (
       <AccountUsageReading />
     ) : unreadAccountId === undefined ? (
@@ -331,12 +246,6 @@ export function AccountCardUsage({
     ) : (
       <AccountUsageUnavailable />
     )
-
-  const refreshLabel = t(
-    'auto.components.status.bar.UsageRosterPanel.refreshProvider',
-    'Refresh {{provider}} usage',
-    { provider: getProviderDisplayName(provider) }
-  )
 
   return (
     <>
@@ -348,18 +257,6 @@ export function AccountCardUsage({
           tooltip={reset.tooltip}
           onReset={reset.onReset}
           stopRowEvents
-        />
-      ) : null}
-      {showRefresh && onRefresh ? (
-        <AccountRowActionButton
-          icon={<RefreshCw className="size-3.5" />}
-          label={refreshLabel}
-          pending={isRefreshing}
-          disabled={refreshDisabled}
-          onClick={(event) => {
-            event.stopPropagation()
-            onRefresh()
-          }}
         />
       ) : null}
       {summary}

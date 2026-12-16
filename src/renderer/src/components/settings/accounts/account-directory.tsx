@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, RefreshCw, Search, X } from 'lucide-react'
+import { ChevronDown, Search, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { Button } from '../../ui/button'
@@ -117,7 +117,6 @@ export function AccountDirectory({
     setQuery('')
     input.current?.focus()
   }
-  const usage = model.usageActions
   const label = t('accounts.directory.search', 'Search all providers and accounts')
   return (
     <div
@@ -204,18 +203,6 @@ export function AccountDirectory({
               />
             )}
           </div>
-          {usage && (
-            <AccountRowActionButton
-              icon={<RefreshCw className="size-3.5" />}
-              label={t('accounts.directory.refresh', 'Refresh Claude and Codex usage')}
-              pending={usage.refreshingClaude || usage.refreshingCodex}
-              disabled={model.wslCapabilitiesLoading || model.accountRuntimeUnavailable}
-              onClick={() => {
-                usage.refreshCodex()
-                usage.refreshClaude()
-              }}
-            />
-          )}
         </div>
       )}
       <AccountQuery value={filter}>
