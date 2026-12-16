@@ -172,6 +172,10 @@ jobs:
         with:
           bun-version-file: config/.bun-version
 
+      # Why its own step: this job lists its checks one by one, so the guard inside `pnpm lint` never ran here.
+      - name: Enforce local-only contract
+        run: pnpm run check:local-only
+
       # Keep each check in its own log while sharing this runner.
       - name: Lint
         id: root-lint
