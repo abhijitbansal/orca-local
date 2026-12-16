@@ -1416,7 +1416,6 @@
       "extensions": {
         "remove": "Удалить",
         "description": "Расширения Chrome для выбранного локального профиля браузера.",
-        "heldUpdate": "Версия {{version}} ожидает предоставления дополнительных разрешений.",
         "keywordChrome": "chrome",
         "keywordExtension": "расширение",
         "keywordPassword": "менеджер паролей",
@@ -1429,7 +1428,6 @@
         "removeDescription": "Расширение будет удалено из всех профилей браузера Orca вместе с сохранёнными данными.",
         "removeTitle": "Удалить {{name}}?",
         "removeUnpackedDescription": "Расширение будет удалено из всех профилей браузера Orca вместе с сохранёнными данными. Папка на диске останется на месте.",
-        "reviewAccess": "Просмотреть разрешения",
         "sourceUnpacked": "Распакованное",
         "sourceWebStore": "Chrome Web Store",
         "title": "Расширения",

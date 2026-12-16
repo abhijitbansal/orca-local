@@ -1345,8 +1345,6 @@
         "removeTitle": "{{name}} entfernen?",
         "removeUnpackedDescription": "Die Erweiterung wird samt gespeicherten Daten aus allen Orca-Browser-Profilen entfernt. Der Ordner auf dem Datenträger bleibt erhalten.",
         "removeDescription": "Die Erweiterung wird samt gespeicherten Daten aus allen Orca-Browser-Profilen entfernt.",
-        "heldUpdate": "Version {{version}} wartet auf zusätzliche Zugriffsrechte.",
-        "reviewAccess": "Zugriffsrechte prüfen",
         "loadError": "Start fehlgeschlagen: {{error}}",
         "profileDescription": "Hier aktivierte Erweiterungen laufen in Tabs, die das Profil {{profile}} verwenden.",
         "loadUnpacked": "Entpackte Erweiterung laden…",

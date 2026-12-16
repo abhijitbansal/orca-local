@@ -35,11 +35,6 @@ export const browserExtensionsApi = {
     extensionId: string
   }): Promise<BrowserExtensionActionResult> =>
     ipcRenderer.invoke('browserExtensions:openOptions', args),
-  extensionsReviewUpdate: (args: {
-    profileId: string
-    extensionId: string
-  }): Promise<BrowserExtensionActionResult> =>
-    ipcRenderer.invoke('browserExtensions:reviewUpdate', args),
   onExtensionsChanged: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     return subscribeToIpc(BROWSER_EXTENSIONS_CHANGED_CHANNEL, listener)

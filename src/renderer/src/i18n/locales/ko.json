@@ -364,8 +364,6 @@
         "removeTitle": "{{name}}을(를) 제거하시겠습니까?",
         "removeUnpackedDescription": "저장된 데이터와 함께 모든 Orca 브라우저 프로필에서 제거됩니다. 디스크의 폴더는 그대로 유지됩니다.",
         "removeDescription": "저장된 데이터와 함께 모든 Orca 브라우저 프로필에서 제거됩니다.",
-        "heldUpdate": "버전 {{version}}이(가) 추가 액세스 권한을 기다리고 있습니다.",
-        "reviewAccess": "액세스 검토",
         "loadError": "시작할 수 없음: {{error}}",
         "profileDescription": "여기에서 켠 확장 프로그램은 {{profile}} 프로필을 사용하는 탭에서 실행됩니다.",
         "loadUnpacked": "압축 해제된 확장 프로그램 로드…",

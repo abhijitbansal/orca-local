@@ -32,7 +32,6 @@ function ExtensionRow({
   onToggle,
   onOpenOptions,
   onReload,
-  onReviewUpdate,
   onRemove
 }: {
   extension: BrowserExtensionListing
@@ -40,7 +39,6 @@ function ExtensionRow({
   onToggle: () => void
   onOpenOptions: () => void
   onReload: () => void
-  onReviewUpdate: () => void
   onRemove: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -61,15 +59,6 @@ function ExtensionRow({
         <p className="truncate text-2xs text-muted-foreground">
           {extension.version} · {sourceLabel}
         </p>
-        {extension.heldUpdateVersion ? (
-          <p className="text-2xs text-muted-foreground">
-            {t(
-              'settings.browser.extensions.heldUpdate',
-              'Version {{version}} is waiting for more access.',
-              { version: extension.heldUpdateVersion }
-            )}
-          </p>
-        ) : null}
         {unsupported ? <p className="text-2xs text-muted-foreground">{unsupported}</p> : null}
         {extension.loadError ? (
           <p className="text-2xs break-words text-destructive">
@@ -80,11 +69,6 @@ function ExtensionRow({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {extension.heldUpdateVersion ? (
-          <Button variant="outline" size="xs" onClick={onReviewUpdate} disabled={busy}>
-            {t('settings.browser.extensions.reviewAccess', 'Review access')}
-          </Button>
-        ) : null}
         {extension.hasOptionsPage && extension.enabled ? (
           <Button variant="ghost" size="xs" onClick={onOpenOptions} disabled={busy}>
             <Settings2 className="size-3" />
@@ -292,14 +276,6 @@ export function BrowserExtensionsSection({
               onReload={() =>
                 void run(extension.id, () =>
                   window.api.browser.extensionsReload({ profileId, extensionId: extension.id })
-                )
-              }
-              onReviewUpdate={() =>
-                void run(extension.id, () =>
-                  window.api.browser.extensionsReviewUpdate({
-                    profileId,
-                    extensionId: extension.id
-                  })
                 )
               }
               onRemove={() => void remove(extension)}

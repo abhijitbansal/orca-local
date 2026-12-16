@@ -14,6 +14,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import { areFloatingWorkspaceShortcutsActive } from '../../../shared/settings/floating-workspace-cohort'
 import { getInitialCodexRateLimitTarget } from '../../rate-limits/providers/codex/codex-rate-limit-target'
 import { getInitialClaudeRateLimitTarget } from '../../rate-limits/providers/claude/claude-rate-limit-target'
+import { installProviderAccountCatalogWarmup } from '../../providers/accounts/provider-account-catalog-warmup'
 import { createAccountRuntimeTargetSettingsSync } from '../../rate-limits/service/account-runtime-target-sync'
 
 export type DesktopAccountServiceDeps = {
@@ -58,6 +59,7 @@ export async function initializeMainProcessAccountServices(
   core.claudeAccounts = new ClaudeAccountService(store, rateLimits, claudeRuntimeAuth)
   // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
   core.codexSessionMigration.scheduleInitialRun()
+  installProviderAccountCatalogWarmup(store)
   rateLimits.setCodexFetchTarget(getInitialCodexRateLimitTarget(store.getSettings()))
   rateLimits.setClaudeFetchTarget(getInitialClaudeRateLimitTarget(store.getSettings()))
   const syncAccountRuntimeTargets = createAccountRuntimeTargetSettingsSync(

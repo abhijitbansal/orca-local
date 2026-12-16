@@ -1345,8 +1345,6 @@
         "removeTitle": "要移除 {{name}} 嗎？",
         "removeUnpackedDescription": "此擴充功能及其已儲存的資料會從所有 Orca 瀏覽器設定檔中移除。磁碟上的資料夾會保留在原處。",
         "removeDescription": "此擴充功能及其已儲存的資料會從所有 Orca 瀏覽器設定檔中移除。",
-        "heldUpdate": "{{version}} 版正等待取得更多存取權限。",
-        "reviewAccess": "審查存取權限",
         "loadError": "無法啟動：{{error}}",
         "profileDescription": "在此啟用的擴充功能會在使用 {{profile}} 設定檔的分頁中執行。",
         "loadUnpacked": "載入未封裝的擴充功能…",

@@ -966,8 +966,6 @@
         "removeTitle": "Supprimer {{name}} ?",
         "removeUnpackedDescription": "Elle est supprimée de tous les profils de navigateur Orca, avec ses données enregistrées. Le dossier sur le disque reste à sa place.",
         "removeDescription": "Elle est supprimée de tous les profils de navigateur Orca, avec ses données enregistrées.",
-        "heldUpdate": "La version {{version}} attend un accès supplémentaire.",
-        "reviewAccess": "Examiner l'accès",
         "loadError": "Impossible de démarrer : {{error}}",
         "profileDescription": "Les extensions activées ici s'exécutent dans les onglets qui utilisent le profil {{profile}}.",
         "loadUnpacked": "Charger l'extension non empaquetée…",

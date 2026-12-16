@@ -36,10 +36,6 @@ import {
   profileHasState,
   seedDevProfile
 } from '../profile-seeding/dev-profile-seed.mjs'
-import {
-  captureDevWebClientInputs,
-  recordDevWebClientInputs
-} from '../web-client/dev-web-client-freshness.mjs'
 import { withDevRolldownRuntimeEnv } from './dev-rolldown-runtime-env.mjs'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
 import { buildDevSwiftCliHelpers } from '../../native-build/macos/swift-cli-helper-macos.mjs'
@@ -488,8 +484,6 @@ if (!useStableElectronName && process.env.ORCA_SKIP_DEV_ELECTRON_APP_PREPARE !==
 const electronViteCli =
   process.env.ORCA_ELECTRON_VITE_CLI ||
   path.join(path.dirname(require.resolve('electron-vite/package.json')), 'bin', 'electron-vite.js')
-const inputs = captureDevWebClientInputs(repoRoot)
-recordDevWebClientInputs(repoRoot, inputs)
 
 if (!isHelpOrVersion && process.env.ORCA_DEV_INSTANCE_LABEL) {
   console.error(`[orca-dev] Instance: ${process.env.ORCA_DEV_INSTANCE_LABEL}`)

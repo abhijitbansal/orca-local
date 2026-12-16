@@ -268,7 +268,6 @@
     "@types/react": "~19.3.3",
     "@types/react-dom": "~19.3.0",
     "@types/semver": "7.8.0",
-    "@types/ssh2": "^1.15.6",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "@vscode/ripgrep-universal": "1.18.0",

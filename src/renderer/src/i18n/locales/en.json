@@ -1360,8 +1360,6 @@
         "removeTitle": "Remove {{name}}?",
         "removeUnpackedDescription": "It is removed from every Orca browser profile, with its saved data. The folder on disk stays where it is.",
         "removeDescription": "It is removed from every Orca browser profile, with its saved data.",
-        "heldUpdate": "Version {{version}} is waiting for more access.",
-        "reviewAccess": "Review access",
         "loadError": "Could not start: {{error}}",
         "profileDescription": "Extensions turned on here run in tabs that use the {{profile}} profile.",
         "loadUnpacked": "Load unpacked…",

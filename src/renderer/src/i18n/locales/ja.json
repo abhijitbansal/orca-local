@@ -364,8 +364,6 @@
         "removeTitle": "{{name}} を削除しますか？",
         "removeUnpackedDescription": "保存されたデータとともに、すべての Orca ブラウザプロファイルから削除されます。ディスク上のフォルダーはそのまま残ります。",
         "removeDescription": "保存されたデータとともに、すべての Orca ブラウザプロファイルから削除されます。",
-        "heldUpdate": "バージョン {{version}} は追加のアクセス許可を待っています。",
-        "reviewAccess": "アクセスを確認",
         "loadError": "起動できませんでした: {{error}}",
         "profileDescription": "ここで有効にした拡張機能は、{{profile}} プロファイルを使用するタブで実行されます。",
         "loadUnpacked": "パッケージ化されていない拡張機能を読み込む…",

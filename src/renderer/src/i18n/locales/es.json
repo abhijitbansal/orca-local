@@ -364,8 +364,6 @@
         "removeTitle": "¿Eliminar {{name}}?",
         "removeUnpackedDescription": "Se elimina de todos los perfiles del navegador de Orca, junto con sus datos guardados. La carpeta del disco se queda donde está.",
         "removeDescription": "Se elimina de todos los perfiles del navegador de Orca, junto con sus datos guardados.",
-        "heldUpdate": "La versión {{version}} está esperando más acceso.",
-        "reviewAccess": "Revisar acceso",
         "loadError": "No se pudo iniciar: {{error}}",
         "profileDescription": "Las extensiones activadas aquí se ejecutan en las pestañas que usan el perfil {{profile}}.",
         "loadUnpacked": "Cargar descomprimida…",

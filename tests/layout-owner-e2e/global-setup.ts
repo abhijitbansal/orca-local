@@ -29,7 +29,6 @@ export const TEST_REPO_PATH_FILE = workerTestRepositoryPathFile(
 )
 const ELECTRON_E2E_BUILD_TIMEOUT_MS = 300_000
 const CLI_E2E_BUILD_TIMEOUT_MS = 120_000
-const WEB_E2E_BUILD_TIMEOUT_MS = 300_000
 
 export default function globalSetup(): void {
   // Run from an Orca terminal, orca-dev.mjs would hand spec CLI calls to that Orca's CLI instead of the app under test.
@@ -39,7 +38,6 @@ export default function globalSetup(): void {
   const root = process.cwd()
   const outMain = path.join(root, 'out', 'main', 'index.js')
   const outCli = path.join(root, 'out', 'cli', 'index.js')
-  const outWeb = path.join(root, 'out', 'web', 'web-index.html')
 
   if (process.env.SKIP_BUILD && existsSync(outMain)) {
     console.error('[e2e] SKIP_BUILD set and out/main/index.js exists — skipping build')
@@ -71,21 +69,6 @@ export default function globalSetup(): void {
       timeout: CLI_E2E_BUILD_TIMEOUT_MS
     })
     console.error('[e2e] CLI build complete.')
-  }
-  if (process.env.ORCA_E2E_WEB_CLIENT === '1') {
-    if (process.env.SKIP_BUILD && existsSync(outWeb)) {
-      console.error('[e2e] SKIP_BUILD set and web client exists — skipping web build')
-    } else {
-      // Why: paired-browser specs need the web bundle served by the runtime; ordinary Electron E2E does not.
-      console.error('[e2e] Building paired runtime web client...')
-      execSync('pnpm run build:web', {
-        env: { ...process.env, VITE_EXPOSE_STORE: 'true' },
-        cwd: root,
-        stdio: 'inherit',
-        timeout: WEB_E2E_BUILD_TIMEOUT_MS
-      })
-      console.error('[e2e] Web client build complete.')
-    }
   }
   prepareE2ESocketOwnerHelper(root)
 

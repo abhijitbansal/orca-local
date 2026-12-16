@@ -93,8 +93,7 @@ export async function listBrowserExtensionsForProfile(
       permissions: extension.permissions,
       loadError: enabled.has(extension.id)
         ? getBrowserExtensionLoadFailure(browserProfileId, extension.id)
-        : null,
-      heldUpdateVersion: null
+        : null
     }))
   )
   return { active: true, extensions: extensions.sort((a, b) => a.name.localeCompare(b.name)) }

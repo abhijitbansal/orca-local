@@ -33,8 +33,6 @@ export type BrowserExtensionListing = {
   permissions: string[]
   /** Why the last load in this profile failed; null once a load succeeds. */
   loadError: string | null
-  /** A store update held until the user allows the access it adds. */
-  heldUpdateVersion: string | null
 }
 
 export type BrowserExtensionListResult = {

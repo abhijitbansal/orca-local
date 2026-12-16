@@ -257,10 +257,6 @@ export type BrowserApi = {
     extensionId: string
   }) => Promise<BrowserExtensionActionResult>
   /** Asks about a held store update's new access, then installs it. */
-  extensionsReviewUpdate: (args: {
-    profileId: string
-    extensionId: string
-  }) => Promise<BrowserExtensionActionResult>
   /** Installs, updates, removals, load errors or held updates changed; refetch the list. */
   onExtensionsChanged: (callback: () => void) => () => void
 } & BrowserGrabApi &

@@ -364,8 +364,6 @@
         "removeTitle": "移除 {{name}}？",
         "removeUnpackedDescription": "它会连同已保存的数据一起从所有 Orca 浏览器配置文件中移除。磁盘上的文件夹会保留原位",
         "removeDescription": "它会连同已保存的数据一起从所有 Orca 浏览器配置文件中移除",
-        "heldUpdate": "版本 {{version}} 正在等待更多访问权限",
-        "reviewAccess": "查看访问权限",
         "loadError": "无法启动：{{error}}",
         "profileDescription": "在此处启用的扩展程序会在使用 {{profile}} 配置文件的标签页中运行",
         "loadUnpacked": "加载已解压的扩展程序…",

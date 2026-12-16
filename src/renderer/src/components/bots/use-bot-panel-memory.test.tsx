@@ -135,8 +135,8 @@ describe('useBotPanelMemory', () => {
   it('keeps the workspace tab when a bot page tab is picked', () => {
     launch(makePersistedUI({ rightSidebarOpen: true, rightSidebarTab: 'source-control' }), 'ws')
     navigate(BOT_HOME)
-    act(() => useAppStore.getState().setRightSidebarTab('bot-connectors'))
-    expect(useAppStore.getState().rightSidebarTab).toBe('bot-connectors')
+    act(() => useAppStore.getState().setRightSidebarTab('bot-automations'))
+    expect(useAppStore.getState().rightSidebarTab).toBe('bot-automations')
     expect(pendingWrite()).toEqual({})
 
     navigate('ws')

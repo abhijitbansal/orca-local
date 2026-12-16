@@ -2067,8 +2067,6 @@
         "removeTitle": "Remover {{name}}?",
         "removeUnpackedDescription": "Ela é removida de todos os perfis de navegador do Orca, junto com seus dados salvos. A pasta no disco permanece onde está.",
         "removeDescription": "Ela é removida de todos os perfis de navegador do Orca, junto com seus dados salvos.",
-        "heldUpdate": "A versão {{version}} está aguardando mais acesso.",
-        "reviewAccess": "Revisar acesso",
         "loadError": "Não foi possível iniciar: {{error}}",
         "profileDescription": "As extensões ativadas aqui são executadas nas abas que usam o perfil {{profile}}.",
         "loadUnpacked": "Carregar sem compactação…",

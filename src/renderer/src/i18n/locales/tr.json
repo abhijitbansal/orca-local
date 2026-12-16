@@ -1345,8 +1345,6 @@
         "removeTitle": "{{name}} kaldırılsın mı?",
         "removeUnpackedDescription": "Kaydedilmiş verileriyle birlikte tüm Orca tarayıcı profillerinden kaldırılır. Diskteki klasör yerinde kalır.",
         "removeDescription": "Kaydedilmiş verileriyle birlikte tüm Orca tarayıcı profillerinden kaldırılır.",
-        "heldUpdate": "{{version}} sürümü ek erişim izni bekliyor.",
-        "reviewAccess": "Erişimi incele",
         "loadError": "Başlatılamadı: {{error}}",
         "profileDescription": "Burada etkinleştirilen eklentiler, {{profile}} profilini kullanan sekmelerde çalışır.",
         "loadUnpacked": "Paketlenmemiş eklenti yükle…",
