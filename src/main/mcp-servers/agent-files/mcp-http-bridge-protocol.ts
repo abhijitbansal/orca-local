@@ -5,6 +5,7 @@ import {
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
+import { requireLoopbackEndpoint } from '../../../shared/network/require-loopback-endpoint'
 
 export type Connect = () => Promise<McpServerConnection>
 export type HttpConnection = Extract<McpServerConnection, { url: string }>
@@ -20,10 +21,13 @@ export type UpstreamTransport = Pick<
   | 'setProtocolVersion'
 >
 
+// This runs in the `orca mcp connect` process, so it checks the address itself: a hosted one is
+// refused here even if the host sent it. A redirect is followed only within the address's own origin.
 export const createHttpTransport = (connection: HttpConnection): UpstreamTransport =>
-  new StreamableHTTPClientTransport(new URL(connection.url), {
-    requestInit: { headers: connection.headers }
-  })
+  new StreamableHTTPClientTransport(
+    new URL(requireLoopbackEndpoint(connection.url, 'An MCP server reached through Orca')),
+    { requestInit: { headers: connection.headers }, redirectPolicy: 'same-origin' }
+  )
 
 /** A replayed handshake that gets no answer fails the message instead of holding every later one. */
 export const HANDSHAKE_TIMEOUT_MS = 30_000

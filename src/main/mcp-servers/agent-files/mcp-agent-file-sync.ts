@@ -10,6 +10,7 @@ import {
   isBlankFileContent,
   isCrashBlankedFileContent
 } from '../../../shared/file-content/blank-file-content'
+import { isHostedMcpServer } from '../../../shared/mcp-servers/mcp-hosted-server'
 import { MCP_FILE_AGENTS, type McpFileAgent } from '../../../shared/mcp-servers/mcp-servers'
 import { thisAppOrcaCliLauncher } from '../../cli/launchers/this-app-orca-cli-launcher'
 import {
@@ -76,7 +77,12 @@ export async function syncMcpAgentFiles(deps: McpAgentFileSyncDeps): Promise<voi
     const wanted = new Map<string, McpAgentFileEntry>(
       agentFiles[agent] && launcher !== null
         ? entries
-            .filter((entry) => !mcpServerSettingsOf(entry.extras).agentsOff.includes(agent))
+            // A hosted address has no bridge in this build, so no entry that could only fail.
+            .filter(
+              (entry) =>
+                !mcpServerSettingsOf(entry.extras).agentsOff.includes(agent) &&
+                !isHostedMcpServer(entry.server)
+            )
             .map((entry) => [
               mcpAgentFileEntryName(entry.server.name, userDataPath),
               mcpAgentFileEntry({ userDataPath, launcher }, entry.id, agent, context.platform)

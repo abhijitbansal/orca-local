@@ -2483,6 +2483,7 @@
         "none": "No agents",
         "some": "{{on}} of {{total}} agents",
         "blocked": "Blocked by your organization’s Claude settings",
+        "hostedTerminalLocal": "Its terminal can’t use this hosted server in this build.",
         "someOff_one": "{{count}} agent off",
         "someOff_other": "{{count}} agents off"
       },

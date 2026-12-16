@@ -12,6 +12,7 @@ import type { BotLookAroundStore } from '../bots/bot-look-around-store'
 import { botOfCaller, botOfToken } from '../bots/bot-of-caller'
 import { resolveBotMcpWorkspaceKey } from '../bots/bot-project-session-context'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
+import { isHostedMcpAddress } from '../../shared/mcp-servers/mcp-hosted-server'
 import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
@@ -166,8 +167,9 @@ export async function mcpServerConnection(
   }
   if (!server.credential) {
     // Header values live in the credential store; one still in the file was never moved, so it
-    // never launches (as SessionMcpTools refuses it).
-    return Object.keys(server.headers ?? {}).length > 0
+    // never launches (as SessionMcpTools refuses it). A hosted address is never bridged: Orca's
+    // own process opens no connection off this computer.
+    return Object.keys(server.headers ?? {}).length > 0 || isHostedMcpAddress(server.url)
       ? { on: false }
       : { on: true, url: server.url, headers: {} }
   }
