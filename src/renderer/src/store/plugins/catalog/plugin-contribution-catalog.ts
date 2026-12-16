@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import { ensureRequiredPluginFailuresWatched } from '../updates/required-plugin-failures'
-import { ensurePluginAutoUpdatesWatched } from '../updates/plugin-auto-updates'
 import type {
   PluginHostListEntry,
   PluginHostPanel
@@ -145,7 +144,6 @@ export function ensurePluginPanelsLoaded(): void {
   if (fetchStatus === 'idle') {
     void fetchPlugins()
   }
-  ensurePluginAutoUpdatesWatched()
   ensureRequiredPluginFailuresWatched()
   if (!changeSubscriptionStarted && window.api?.plugins?.onChanged) {
     changeSubscriptionStarted = true

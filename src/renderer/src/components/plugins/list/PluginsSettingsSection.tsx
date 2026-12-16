@@ -1,4 +1,3 @@
-import { isPluginAutoUpdateOn } from '../../../../../shared/plugins/catalog/plugin-update-policy'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { PluginHostInstallSource } from '../../../../../preload/api/plugins/plugin-host-api'
@@ -143,7 +142,6 @@ export function PluginsSettingsSection({
     settingsError,
     reset: resetSettingsWrites,
     toggleSuggestions,
-    toggleAutoUpdate,
     updateDevPaths
   } = usePluginSettingsWrites({
     settings,
@@ -338,8 +336,6 @@ export function PluginsSettingsSection({
       featureEnabled={featureEnabled}
       suggestionsEnabled={settings.pluginFileTypeSuggestions !== false}
       onToggleSuggestions={() => void toggleSuggestions()}
-      autoUpdateEnabled={isPluginAutoUpdateOn(settings)}
-      onToggleAutoUpdate={() => void toggleAutoUpdate()}
       open={settingsMenuOpen}
       onOpenChange={setSettingsMenuOpen}
       onAdd={setInstallKind}

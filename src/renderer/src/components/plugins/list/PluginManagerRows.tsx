@@ -61,7 +61,6 @@ export function installedPluginControls(
     plugin,
     entry.updateVersion,
     busy,
-    entry.autoUpdate,
     entry.reinstallVersion ?? null,
     t
   )
@@ -135,11 +134,9 @@ export function installedPluginControls(
         onClick={() => handlers.onCheckUpdate(entry)}
       >
         <ArrowUpCircle />
-        {entry.autoUpdate.needsReview
-          ? t('auto.components.settings.PluginManagerRows.reviewUpdate', 'Review update')
-          : t('auto.components.settings.PluginManagerRows.update', 'Update {{value0}}', {
-              value0: entry.updateVersion
-            })}
+        {t('auto.components.settings.PluginManagerRows.update', 'Update {{value0}}', {
+          value0: entry.updateVersion
+        })}
       </Button>
     )
   } else if (primary === 'reinstall') {

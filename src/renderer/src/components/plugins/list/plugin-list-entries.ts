@@ -17,7 +17,6 @@ import { isPublicCatalogListing } from './plugin-public-catalog'
 import { ownCatalogListing } from './plugin-own-catalog-listing'
 import { pluginDisplayNameFromKey } from './plugin-display-name'
 import { sanitizePluginDisplayText } from '../../../../../shared/plugins/manifest/plugin-display-text'
-import type { PluginAutoUpdateState } from '../../../../../shared/plugins/catalog/plugin-update-policy'
 import { withDisambiguatedPluginNames } from '../presentation/plugin-name-disambiguation'
 import type { Translate } from '../../../i18n/use-translate'
 
@@ -42,8 +41,6 @@ export type PluginListEntry = {
   catalogIds: readonly string[]
   /** The listing comes from the catalog this plugin was installed from, so it can update it. */
   updatable: boolean
-  /** What automatic updates did: the version installed unasked, or an update held for review. */
-  autoUpdate: PluginEntryAutoUpdate
   installed: PluginHostListEntry | null
   listing: PluginMarketplaceHostListing | null
   /** Where trust comes from: the catalog's Git address, never the manifest's text. */
@@ -87,26 +84,6 @@ function installedVerifiedSource(
 // Why again here: hosts sanitize these too, but the list is where every name is read.
 function listingText(value: string | undefined): string | null {
   return (value && sanitizePluginDisplayText(value)) || null
-}
-
-type PluginEntryAutoUpdate = { updatedTo: string | null; needsReview: boolean }
-
-const NO_AUTO_UPDATE: PluginEntryAutoUpdate = { updatedTo: null, needsReview: false }
-
-function entryAutoUpdate(
-  plugin: PluginHostListEntry,
-  updateVersion: string | null,
-  state: PluginAutoUpdateState | null
-): PluginEntryAutoUpdate {
-  if (!state) {
-    return NO_AUTO_UPDATE
-  }
-  const updatedTo = state.updated[plugin.pluginKey]
-  return {
-    // Why version-matched: a later manual update or rollback makes the note stale.
-    updatedTo: updatedTo && updatedTo === plugin.version ? updatedTo : null,
-    needsReview: Boolean(updateVersion && state.needsReview[plugin.pluginKey])
-  }
 }
 
 // Why: v2 catalogs flatten release fields onto the listing; the raw record covers older hosts.
@@ -161,12 +138,10 @@ export function pluginListEntryFromInstalled(
   listing: PluginMarketplaceHostListing | null = null,
   {
     catalogIds = [],
-    orcaVersion = null,
-    autoUpdates = null
+    orcaVersion = null
   }: {
     catalogIds?: readonly string[]
     orcaVersion?: string | null
-    autoUpdates?: PluginAutoUpdateState | null
   } = {}
 ): PluginListEntry {
   const updateVersion = newerCatalogVersion(plugin, listing, orcaVersion)
@@ -184,7 +159,6 @@ export function pluginListEntryFromInstalled(
     reinstallVersion: updateVersion ? null : reinstallCatalogVersion(plugin, listing, orcaVersion),
     catalogIds,
     updatable: plugin.source?.kind === 'marketplace' && listing !== null,
-    autoUpdate: entryAutoUpdate(plugin, updateVersion, autoUpdates),
     installed: plugin,
     listing,
     verifiedSource: installedVerifiedSource(plugin, listing?.marketplaceName ?? null),
@@ -215,7 +189,6 @@ export function pluginListEntryFromListing(
     updateVersion: null,
     catalogIds,
     updatable: false,
-    autoUpdate: NO_AUTO_UPDATE,
     installed: null,
     listing,
     verifiedSource: listing.official
@@ -238,12 +211,10 @@ export function buildPluginListEntries(
   listings: readonly PluginMarketplaceHostListing[],
   {
     sources = [],
-    orcaVersion = null,
-    autoUpdates = null
+    orcaVersion = null
   }: {
     sources?: readonly PluginMarketplaceHostSourceState[]
     orcaVersion?: string | null
-    autoUpdates?: PluginAutoUpdateState | null
   } = {},
   t?: Translate
 ): { installed: PluginListEntry[]; available: PluginListEntry[] } {
@@ -268,8 +239,7 @@ export function buildPluginListEntries(
         )
         const entry = pluginListEntryFromInstalled(plugin, listing, {
           catalogIds: catalogIdsOf(plugin.pluginKey),
-          orcaVersion,
-          autoUpdates
+          orcaVersion
         })
         const own = ownCatalog && plugin.source?.marketplace ? listing : null
         // Why bundled too: it ships the official catalog's release, never local bytes.
@@ -290,8 +260,7 @@ export function buildPluginListEntries(
               ...entry,
               updateVersion: null,
               reinstallVersion: null,
-              updatable: false,
-              autoUpdate: { ...entry.autoUpdate, needsReview: false }
+              updatable: false
             }
       }),
       available: [...listingsByKey.entries()]

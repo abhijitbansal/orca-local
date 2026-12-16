@@ -13,17 +13,8 @@ import type { PluginMarketplaceInstaller } from '../../plugins/catalog/plugin-ma
 import type { PluginMarketplaceService } from '../../plugins/catalog/plugin-marketplace-service'
 import { PLUGIN_MARKETPLACE_SOURCE_ID_PATTERN } from '../../plugins/catalog/plugin-marketplace-store'
 import type { PluginService } from '../../plugins/plugin-service'
-import {
-  PLUGIN_AUTO_UPDATE_INTERVAL_MS,
-  type PluginAutoUpdater
-} from '../../plugins/catalog/plugin-auto-updater'
 import { createStaleMarketplaceRefresh } from '../../plugins/catalog/plugin-marketplace-stale-refresh'
 import { pluginViewListing } from '../../plugins/catalog/plugin-marketplace-projection'
-import type { PluginUpdateReviewNotices } from '../../plugins/catalog/plugin-update-review-notices'
-import type {
-  PluginAutoUpdateState,
-  PluginUpdateReviewNotice
-} from '../../../shared/plugins/catalog/plugin-update-policy'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { pluginFileTypeSchema } from '../../../shared/plugins/contributions/plugin-file-type'
 import { findPluginFileTypeSuggestion } from '../../plugins/catalog/plugin-file-type-suggestion'
@@ -32,8 +23,6 @@ import { refreshInstalledPluginCatalog } from '../../plugins/catalog/plugin-mark
 export type PluginMarketplaceHandlerServices = {
   marketplace: PluginMarketplaceService
   installer: PluginMarketplaceInstaller
-  autoUpdater?: Pick<PluginAutoUpdater, 'getState'>
-  reviewNotices?: Pick<PluginUpdateReviewNotices, 'take'>
 }
 
 /** The consent write path (applyPluginConsent), bound to the store by the caller. */
@@ -73,6 +62,7 @@ const installedPluginSchema = lazyZodSchema(() =>
 )
 
 const STALE_CATALOG_LIST_WAIT_MS = 8_000
+const STALE_CATALOG_AGE_MS = 6 * 60 * 60 * 1000
 
 export function registerPluginMarketplaceHandlers(
   pluginService: PluginService,
@@ -102,7 +92,7 @@ export function registerPluginMarketplaceHandlers(
       return
     }
     // Why: browsing a catalog is what keeps it current when nothing is installed from one.
-    const refresh = refreshStaleCatalogs(PLUGIN_AUTO_UPDATE_INTERVAL_MS).catch(() => undefined)
+    const refresh = refreshStaleCatalogs(STALE_CATALOG_AGE_MS).catch(() => undefined)
     // Why: theme and language reads must not wait on a refresh of some other stale source.
     if (
       !waitForRefresh &&
@@ -173,15 +163,6 @@ export function registerPluginMarketplaceHandlers(
     }
     return { ...preview, accessGrowth: await readPreviewAccessGrowth(installed, preview) }
   })
-  ipc.handle(
-    'plugins:getAutoUpdateState',
-    (): PluginAutoUpdateState =>
-      services.autoUpdater?.getState() ?? { updated: {}, needsReview: {} }
-  )
-  ipc.handle(
-    'plugins:takeUpdateReviewNotices',
-    (): Promise<PluginUpdateReviewNotice[]> => services.reviewNotices?.take() ?? Promise.resolve([])
-  )
   // Why never rejects: counts are decoration; a failure just hides them.
   // Install counts came from a hosted catalog; none are kept locally.
   ipc.handle('plugins:getInstallCounts', (): Record<string, number> => ({}))

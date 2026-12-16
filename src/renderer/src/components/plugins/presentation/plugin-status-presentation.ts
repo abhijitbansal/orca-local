@@ -100,7 +100,6 @@ export function installedPluginPresentation(
   plugin: PluginHostListEntry,
   updateVersion: string | null,
   busy: boolean,
-  autoUpdate: { updatedTo: string | null; needsReview: boolean },
   reinstallVersion: string | null = null,
   t: Translate = translate
 ) {
@@ -117,24 +116,13 @@ export function installedPluginPresentation(
     [kind === 'invalid', 'error']
   ] as const
   const primary = primaryRules.find(([applies]) => applies)?.[1] ?? null
-  const fact =
-    updateVersion && autoUpdate.needsReview
-      ? t(
-          'auto.components.settings.PluginManagerRows.updateNeedsReview',
-          'update {{value0}} needs review',
-          { value0: updateVersion }
-        )
-      : updateVersion
-        ? t(
-            'auto.components.settings.PluginManagerRows.updateAvailable',
-            'update {{value0}} available',
-            { value0: updateVersion }
-          )
-        : autoUpdate.updatedTo
-          ? t('auto.components.settings.PluginManagerRows.updatedTo', 'updated to {{value0}}', {
-              value0: autoUpdate.updatedTo
-            })
-          : null
+  const fact = updateVersion
+    ? t(
+        'auto.components.settings.PluginManagerRows.updateAvailable',
+        'update {{value0}} available',
+        { value0: updateVersion }
+      )
+    : null
   return {
     kind,
     removable,

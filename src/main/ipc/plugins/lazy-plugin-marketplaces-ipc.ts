@@ -14,8 +14,6 @@ export const PLUGIN_MARKETPLACE_IPC_CHANNELS = [
   'plugins:previewMarketplacePlugin',
   'plugins:installMarketplacePlugin',
   'plugins:previewMarketplaceUpdate',
-  'plugins:getAutoUpdateState',
-  'plugins:takeUpdateReviewNotices',
   'plugins:getInstallCounts',
   'plugins:getRollbackVersion',
   'plugins:rollbackMarketplacePlugin'

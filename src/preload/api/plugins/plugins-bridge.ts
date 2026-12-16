@@ -20,7 +20,6 @@ import {
   type PluginViewRequest
 } from '../../../shared/plugins/view/plugin-view-protocol'
 import type {
-  PluginAutoUpdateEvent,
   PluginHostInstallResult,
   PluginHostInstallSource,
   PluginHostLogLine
@@ -120,9 +119,7 @@ export const pluginsApi = {
       ipcRenderer.removeListener(PLUGIN_OPEN_HTTP_LINK_CHANNEL, listener)
     }
   },
-  getAutoUpdateState: () => ipcRenderer.invoke('plugins:getAutoUpdateState'),
   takeRequiredPluginFailures: () => ipcRenderer.invoke('plugins:takeRequiredPluginFailures'),
-  takeUpdateReviewNotices: () => ipcRenderer.invoke('plugins:takeUpdateReviewNotices'),
   getInstallCounts: () => ipcRenderer.invoke('plugins:getInstallCounts'),
   onInstallCountsChanged: (callback): (() => void) => {
     const listener = (): void => callback()
@@ -139,14 +136,6 @@ export const pluginsApi = {
     ipcRenderer.on(PLUGIN_STATUS_BAR_CHANGED_CHANNEL, listener)
     return () => {
       ipcRenderer.removeListener(PLUGIN_STATUS_BAR_CHANGED_CHANNEL, listener)
-    }
-  },
-  onAutoUpdateChanged: (callback): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, change: PluginAutoUpdateEvent): void =>
-      callback(change)
-    ipcRenderer.on('plugins:autoUpdateChanged', listener)
-    return () => {
-      ipcRenderer.removeListener('plugins:autoUpdateChanged', listener)
     }
   }
 } satisfies PreloadApi['plugins']

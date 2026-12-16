@@ -22,7 +22,6 @@ import type { NativeChatUsageLimitAutoContinueSettings } from '../native-chat/se
 import type { EditorTypographySettings } from '../editor/appearance/editor-typography-settings-types'
 import type { PluginAppearanceSettings } from '../plugins/appearance/plugin-appearance-settings-types'
 import type { PluginFileTypeSuggestionSettings } from '../plugins/contributions/plugin-file-type'
-import type { PluginUpdatePolicySettings } from '../plugins/catalog/plugin-update-policy'
 import type { PluginSystemSettings } from '../plugins/plugin-system-settings'
 import type { TerminalBoldBrightSettings } from '../terminal/appearance/terminal-bold-bright-settings'
 import type { TerminalScrollSettings } from '../terminal/appearance/terminal-scroll-settings'
@@ -99,7 +98,6 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   PluginAppearanceSettings &
   EditorTypographySettings &
   PluginFileTypeSuggestionSettings &
-  PluginUpdatePolicySettings &
   PluginSystemSettings &
   TerminalScrollSettings &
   TerminalBoldBrightSettings &

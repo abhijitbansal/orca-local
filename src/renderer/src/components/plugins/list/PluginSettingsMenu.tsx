@@ -17,8 +17,6 @@ export function PluginSettingsMenu({
   featureEnabled,
   suggestionsEnabled,
   onToggleSuggestions,
-  autoUpdateEnabled,
-  onToggleAutoUpdate,
   open,
   onOpenChange,
   onSources,
@@ -28,8 +26,6 @@ export function PluginSettingsMenu({
   featureEnabled: boolean
   suggestionsEnabled: boolean
   onToggleSuggestions: () => void
-  autoUpdateEnabled: boolean
-  onToggleAutoUpdate: () => void
   open: boolean
   onOpenChange: (open: boolean) => void
   onSources: () => void
@@ -67,28 +63,6 @@ export function PluginSettingsMenu({
             'auto.components.settings.PluginsSettingsSection.fileTypeSuggestionsLabel',
             'Suggest plugins for unknown files'
           )}
-        </DropdownMenuCheckboxItem>
-        <DropdownMenuCheckboxItem
-          checked={autoUpdateEnabled}
-          disabled={!featureEnabled}
-          onCheckedChange={onToggleAutoUpdate}
-          onSelect={(event) => event.preventDefault()}
-          className="items-start"
-        >
-          <span className="min-w-0">
-            <span className="block">
-              {t(
-                'auto.components.settings.PluginSettingsMenu.autoUpdateLabel',
-                'Update plugins automatically'
-              )}
-            </span>
-            <span className="block text-muted-foreground">
-              {t(
-                'auto.components.settings.PluginSettingsMenu.autoUpdateHint',
-                'Asks again only for new access'
-              )}
-            </span>
-          </span>
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!featureEnabled} onSelect={onSources}>

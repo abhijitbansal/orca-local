@@ -1,4 +1,3 @@
-import { isPluginAutoUpdateOn } from '../../../../../shared/plugins/catalog/plugin-update-policy'
 import { useCallback, useState, type MutableRefObject } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { translate } from '@/i18n/i18n'
@@ -62,25 +61,11 @@ export function usePluginSettingsWrites({
     }
   }
 
-  const toggleAutoUpdate = async (): Promise<void> => {
-    setSettingsError(null)
-    try {
-      await updateSettings({
-        pluginUpdatePolicy: isPluginAutoUpdateOn(settings) ? 'manual' : 'auto'
-      })
-    } catch {
-      if (mountedRef.current) {
-        setSettingsError(saveFailed())
-      }
-    }
-  }
-
   return {
     devPathsBusy,
     settingsError,
     reset,
     toggleSuggestions,
-    toggleAutoUpdate,
     updateDevPaths
   }
 }
