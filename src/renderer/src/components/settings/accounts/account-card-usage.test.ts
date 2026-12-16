@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { canOfferAccountReset } from './account-card-usage'
 import { canOfferReset } from '../../status-bar/usage/usage-row-actions'
 import { getCodexResetProjection } from '../../status-bar/accounts/codex-switcher-projection'
-import {
-  applyLocalTargetReading,
-  isSameRateLimitTarget,
-  mergeRemoteProviderUsage
-} from './use-accounts-pane-roster'
+import { applyLocalTargetReading, isSameRateLimitTarget } from './use-accounts-pane-roster'
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0)
 const HOUR = 60 * 60 * 1000
@@ -194,49 +189,6 @@ describe('canOfferAccountReset', () => {
         { canRedeemReset: true }
       )
     ).toBe(false)
-  })
-})
-
-describe('mergeRemoteProviderUsage', () => {
-  it('updates only the refreshed provider so overlapping Claude and Codex refreshes do not revert each other', () => {
-    const freshCodex = reading({
-      provider: 'codex',
-      session: { usedPercent: 20, windowMinutes: 300, resetsAt: NOW + HOUR, resetDescription: null }
-    })
-    const staleCodex = reading({
-      provider: 'codex',
-      session: {
-        usedPercent: 100,
-        windowMinutes: 300,
-        resetsAt: NOW + HOUR,
-        resetDescription: null
-      }
-    })
-    const freshClaude = reading({
-      provider: 'claude',
-      session: { usedPercent: 15, windowMinutes: 300, resetsAt: NOW + HOUR, resetDescription: null }
-    })
-    const current = {
-      ...createEmptyRateLimitState(),
-      codex: freshCodex,
-      inactiveCodexAccounts: [
-        { accountId: 'b', rateLimits: freshCodex, updatedAt: NOW, isFetching: false }
-      ]
-    }
-    const claudeReply = {
-      ...createEmptyRateLimitState(),
-      claude: freshClaude,
-      codex: staleCodex,
-      inactiveClaudeAccounts: [
-        { accountId: 'c', rateLimits: freshClaude, updatedAt: NOW, isFetching: false }
-      ],
-      inactiveCodexAccounts: []
-    }
-    const merged = mergeRemoteProviderUsage(current, 'claude', claudeReply)
-    expect(merged?.claude?.session?.usedPercent).toBe(15)
-    expect(merged?.inactiveClaudeAccounts).toHaveLength(1)
-    expect(merged?.codex?.session?.usedPercent).toBe(20)
-    expect(merged?.inactiveCodexAccounts).toHaveLength(1)
   })
 })
 

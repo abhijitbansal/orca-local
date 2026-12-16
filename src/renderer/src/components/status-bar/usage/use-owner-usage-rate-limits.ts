@@ -16,7 +16,6 @@ import { useActiveAccountOwner } from '@/runtime/provider-accounts/ownership/use
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type {
-  ProviderRateLimits,
   RateLimitState,
   RuntimeTargetUsageProvider
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
@@ -30,7 +29,6 @@ import {
   getCodexStatusActiveId,
   scopeCodexAuthFailure
 } from '../accounts/status-bar-codex-accounts'
-import { canRefreshProviderUsage } from './usage-row-actions'
 
 // Why: accounts.list({refreshUsage}) waits for the host's provider fetches.
 const REMOTE_USAGE_REFRESH_TIMEOUT_MS = 30_000
@@ -109,7 +107,7 @@ export type OwnerUsageRateLimits = {
   refreshRemote:
     | ((
         displayedAccounts?: readonly RuntimeTargetUsageProvider[],
-        refreshProvider?: ProviderRateLimits['provider']
+        refreshProvider?: ExplicitUsageRefreshProvider
       ) => Promise<void>)
     | null
 }
@@ -157,19 +155,17 @@ export function useAccountOwnerUsage(
   const refreshRemote = useCallback(
     async (
       displayedAccounts?: readonly RuntimeTargetUsageProvider[],
-      refreshProvider?: ProviderRateLimits['provider']
+      refreshProvider?: ExplicitUsageRefreshProvider
     ) => {
       if (!ownerId) {
         return
       }
       const startedOn = currentOwnerAccountsStream(ownerId)
-      const explicitProvider =
-        refreshProvider && canRefreshProviderUsage(refreshProvider) ? refreshProvider : undefined
       try {
         const snapshot = await requestRemoteAccountsRefresh(
           ownerId,
           displayedAccounts,
-          explicitProvider
+          refreshProvider
         )
         // Keyed by host and stream, so a refresh that outlives an owner switch never becomes current.
         applyOwnerAccountsSnapshot(ownerId, snapshot, startedOn)
