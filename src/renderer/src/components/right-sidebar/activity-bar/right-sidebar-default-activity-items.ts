@@ -1,14 +1,4 @@
-import {
-  Activity,
-  Files,
-  GitBranch,
-  House,
-  ListChecks,
-  MessagesSquare,
-  Plug,
-  Users,
-  Workflow
-} from 'lucide-react'
+import { Activity, Files, GitBranch, House, MessagesSquare, Plug, Workflow } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { AgentSessionHistoryIcon } from './agent-session-history-icon'
 import type { ActivityBarItem } from './activity-bar-buttons'
@@ -17,25 +7,18 @@ export function getDefaultRightSidebarActivityItems({
   t,
   explorerShortcut,
   sourceControlShortcut,
-  checksShortcut,
   portsShortcut,
   isBot = false,
   showsHomeTab = isBot,
-  needsYou = 0,
-  connectorsNeedingOwner = 0,
-  showsPeopleTab = false
+  needsYou = 0
 }: {
   t: Translate
   explorerShortcut: string
   sourceControlShortcut: string
-  checksShortcut: string
   portsShortcut: string
   isBot?: boolean
   showsHomeTab?: boolean
   needsYou?: number
-  connectorsNeedingOwner?: number
-  /** The owner's window on the host of a shared-capable agent: who has access, and their workspaces. */
-  showsPeopleTab?: boolean
 }): ActivityBarItem[] {
   return [
     {
@@ -66,23 +49,6 @@ export function getDefaultRightSidebarActivityItems({
         : {})
     },
     {
-      id: 'bot-connectors',
-      icon: Plug,
-      title: t('bots.connectors.tab', 'Connectors'),
-      shortcut: '',
-      botPageOnly: true,
-      labeledTab: isBot,
-      ...(connectorsNeedingOwner > 0
-        ? {
-            count: connectorsNeedingOwner,
-            countLabel: t('bots.connectors.needYou', '{{count}} need you', {
-              count: connectorsNeedingOwner,
-              defaultValue_one: '{{count}} needs you'
-            })
-          }
-        : {})
-    },
-    {
       id: 'bot-chats',
       icon: MessagesSquare,
       title: t('bots.chats.title', 'Chats'),
@@ -90,18 +56,6 @@ export function getDefaultRightSidebarActivityItems({
       botPageOnly: true,
       labeledTab: isBot
     },
-    ...(showsPeopleTab
-      ? [
-          {
-            id: 'bot-people' as const,
-            icon: Users,
-            title: t('bots.people.tab', 'People'),
-            shortcut: '',
-            botPageOnly: true,
-            labeledTab: isBot
-          }
-        ]
-      : []),
     {
       id: 'vault',
       icon: AgentSessionHistoryIcon,
@@ -116,24 +70,10 @@ export function getDefaultRightSidebarActivityItems({
       folderOnly: true
     },
     {
-      id: 'pr-checks',
-      icon: ListChecks,
-      title: t('auto.components.right.sidebar.index.parentPrChecks', 'PR Checks'),
-      shortcut: '',
-      folderOnly: true
-    },
-    {
       id: 'source-control',
       icon: GitBranch,
       title: t('auto.components.right.sidebar.index.0314901467', 'Source Control'),
       shortcut: sourceControlShortcut === 'Unassigned' ? '' : sourceControlShortcut,
-      gitOnly: true
-    },
-    {
-      id: 'checks',
-      icon: ListChecks,
-      title: t('auto.components.right.sidebar.index.83a10e3c44', 'Checks'),
-      shortcut: checksShortcut === 'Unassigned' ? '' : checksShortcut,
       gitOnly: true
     },
     {

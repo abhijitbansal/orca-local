@@ -1,7 +1,6 @@
 import React from 'react'
 import { SourceControlPanel } from './panel'
 
-import '../review/hosted-review-header-chrome'
 import '../sync/compare-summary'
 import '../listing/conflict-status-cards'
 import '../listing/too-many-changes-banner'

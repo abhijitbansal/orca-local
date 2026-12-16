@@ -39,13 +39,6 @@ import { useBotNeedsYouCount, useBotNow } from '../../bots/use-bot-now'
 import { usePublishedBotsNeedsYou } from '../../bots/bot-needs-you-published'
 import { useBotGroupMembers } from '../../bots/use-bot-group-members'
 
-/** Tabs this build drops: GitHub PR checks and bot connectors. */
-const REMOVED_ACTIVITY_ITEM_IDS: ReadonlySet<string> = new Set([
-  'checks',
-  'pr-checks',
-  'bot-connectors'
-])
-
 export type RightSidebarActivityItems = {
   visibleItems: ActivityBarItem[]
   activeFolderWorkspaceKey: string | null
@@ -128,12 +121,11 @@ export function useRightSidebarActivityItems({
       t,
       explorerShortcut,
       sourceControlShortcut,
-      checksShortcut: '',
       portsShortcut,
       isBot,
       showsHomeTab,
       needsYou
-    }).filter((item) => !REMOVED_ACTIVITY_ITEM_IDS.has(item.id))
+    })
     return [
       ...builtInItems,
       // Append plugin tabs to preserve built-in navigation positions. Checked against every built-in
@@ -174,7 +166,7 @@ export function useRightSidebarActivityItems({
           isGroupHome,
           hasChatWorkers
         }),
-        (item) => activityItemStatus(item, null)
+        (item) => activityItemStatus(item)
       ),
     [
       activityItems,

@@ -9,7 +9,6 @@ import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { TaskFolderPrStatusBadge } from './TaskFolderPrStatusBadge'
 import { TaskFolderRepoCard } from './TaskFolderRepoCard'
 import { TaskFolderRepoFilterBar } from './TaskFolderRepoFilterBar'
 import { TaskFolderStatusError } from './TaskFolderStatusError'
@@ -207,23 +206,6 @@ export function TaskFolderUnifiedSourceControl({
           loadStatus()
         }}
         refreshing={refreshing || !!running}
-        rightSlot={
-          <TaskFolderPrStatusBadge
-            route={route}
-            repositories={repositories}
-            members={members}
-            onPushAndPr={
-              blocked
-                ? undefined
-                : (root) => {
-                    const repo = repositories.find((item) => item.rootPath === root)
-                    if (repo) {
-                      void run('push', repo)
-                    }
-                  }
-            }
-          />
-        }
       />
       {failure ? <TaskFolderStatusError route={route} failure={failure} /> : null}
       {scope === anchorCheckoutPath && targets.length > 0 && !targets[0]?.error ? (

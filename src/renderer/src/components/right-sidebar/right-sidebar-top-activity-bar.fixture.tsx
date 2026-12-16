@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Activity, Files, GitBranch, ListChecks, Lock, Plug, SquareStack } from 'lucide-react'
+import { Activity, Files, MessagesSquare } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
-import type { CheckStatus } from '../../../../shared/github/pull-requests/pull-request-types'
 import type { ActivityBarItem } from './activity-bar/activity-bar-buttons'
 import { getTopActivityBarLayout } from './activity-bar/activity-bar-overflow'
 import { getPluginPanelActivityItems } from './plugin-panels/plugin-panel-activity-items'
@@ -25,9 +24,9 @@ const BOT_PAGE_ITEMS: ActivityBarItem[] = [
     labeledTab: true
   },
   {
-    id: 'bot-connectors',
-    icon: Plug,
-    title: 'Connectors',
+    id: 'bot-chats',
+    icon: MessagesSquare,
+    title: 'Chats',
     shortcut: '',
     botPageOnly: true,
     labeledTab: true
@@ -40,13 +39,11 @@ function BotPageBar({
   width,
   activeTab: initialTab,
   items = BOT_PAGE_ITEMS,
-  checksStatus = null,
   windowChrome = false
 }: {
   width: number
   activeTab: ActiveRightSidebarTab
   items?: ActivityBarItem[]
-  checksStatus?: CheckStatus | null
   /** Windows/Linux custom titlebar: the tabs open the panel card instead of sharing the titlebar. */
   windowChrome?: boolean
 }): React.JSX.Element {
@@ -66,7 +63,6 @@ function BotPageBar({
     ),
     effectiveTab: activeTab,
     onSelectTab: setActiveTab,
-    checksStatus,
     closeButton: (
       <button type="button" className="sidebar-toggle mr-1" aria-label="Toggle right sidebar">
         <SidebarToggleIcon side="right" size={16} />
@@ -86,9 +82,9 @@ function BotPageBar({
   )
 }
 
-export const connectorsOpen = defineFixture({
+export const chatsOpen = defineFixture({
   width: 440,
-  render: () => <BotPageBar width={400} activeTab="bot-connectors" />
+  render: () => <BotPageBar width={400} activeTab="bot-chats" />
 })
 
 export const activityOpenWithCount = defineFixture({
@@ -106,12 +102,12 @@ export const activityOpenWithCount = defineFixture({
 
 export const desktopWindowChrome = defineFixture({
   width: 440,
-  render: () => <BotPageBar width={400} activeTab="bot-connectors" windowChrome />
+  render: () => <BotPageBar width={400} activeTab="bot-chats" windowChrome />
 })
 
 export const narrowest = defineFixture({
   width: 260,
-  render: () => <BotPageBar width={220} activeTab="bot-connectors" />
+  render: () => <BotPageBar width={220} activeTab="bot-chats" />
 })
 
 // A closed tab drops its title at this width, so its count is a badge on the icon, fully inside the bar.
@@ -122,12 +118,12 @@ const withActivityCount = (count: number) =>
 
 export const narrowestWithClosedCount = defineFixture({
   width: 260,
-  render: () => <BotPageBar width={220} activeTab="bot-connectors" items={withActivityCount(3)} />
+  render: () => <BotPageBar width={220} activeTab="bot-chats" items={withActivityCount(3)} />
 })
 
 export const narrowestWithClosedTwoDigitCount = defineFixture({
   width: 260,
-  render: () => <BotPageBar width={220} activeTab="bot-connectors" items={withActivityCount(12)} />
+  render: () => <BotPageBar width={220} activeTab="bot-chats" items={withActivityCount(12)} />
 })
 
 // Runs the bot page's real filter over an installed plugin panel, as the sidebar does.
@@ -260,60 +256,4 @@ export const oneCharacterTitleOpenFromMoreNarrowest = defineFixture({
     <BotPageBar width={220} activeTab="bot-activity" items={botPageItemsWithSevenPlugins('中')} />
   ),
   interact: openLastFromMore
-})
-
-// A repo's tabs in a bar too narrow for all of them: Checks moves under More, with its status.
-const REPO_OVERFLOW_ITEMS: ActivityBarItem[] = [
-  { id: 'explorer', icon: Files, title: 'Explorer', shortcut: '' },
-  { id: 'source-control', icon: GitBranch, title: 'Source Control', shortcut: '' },
-  { id: 'workspaces', icon: SquareStack, title: 'Workspaces', shortcut: '' },
-  { id: 'vault', icon: Lock, title: 'Vault', shortcut: '' },
-  { id: 'plugin:test:panel', pluginKey: 'test', title: 'Plugin', icon: Plug, shortcut: '' },
-  { id: 'checks', icon: ListChecks, title: 'Checks', shortcut: '' }
-]
-
-export const checksOverflowPassingMenuOpen = defineFixture({
-  width: 260,
-  render: () => (
-    <BotPageBar
-      width={220}
-      activeTab="explorer"
-      items={REPO_OVERFLOW_ITEMS}
-      checksStatus="success"
-    />
-  ),
-  interact: openMore
-})
-
-export const checksOverflowFailingMenuOpen = defineFixture({
-  width: 260,
-  render: () => (
-    <BotPageBar
-      width={220}
-      activeTab="explorer"
-      items={REPO_OVERFLOW_ITEMS}
-      checksStatus="failure"
-    />
-  ),
-  interact: openMore
-})
-
-// A repo's icon tabs with failing checks: the status dot rings the selected pill, then the strip.
-export const repoTabsChecksFailingSelected = defineFixture({
-  width: 440,
-  render: () => (
-    <BotPageBar width={400} activeTab="checks" items={REPO_OVERFLOW_ITEMS} checksStatus="failure" />
-  )
-})
-
-export const repoTabsChecksFailing = defineFixture({
-  width: 440,
-  render: () => (
-    <BotPageBar
-      width={400}
-      activeTab="explorer"
-      items={REPO_OVERFLOW_ITEMS}
-      checksStatus="failure"
-    />
-  )
 })

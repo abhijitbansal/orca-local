@@ -1,6 +1,4 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useSharedBotPendingBot } from '@/lib/shared-bot-pending-open'
-import { RightSidebarPendingBotChats } from './RightSidebarPendingBotChats'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { useAppStore } from '@/store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
@@ -22,7 +20,6 @@ import {
   moveStripActivity,
   reorderActivityOrders
 } from './activity-bar/activity-bar-arrangement'
-import { getActiveChecksStatus } from './checks-panel/status/active-checks-status'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import {
   RIGHT_SIDEBAR_MIN_WIDTH,
@@ -85,10 +82,6 @@ function RightSidebarInner(): React.JSX.Element {
   const toggleRightSidebar = appStoreActions.toggleRightSidebar
   // Creation keeps the prior worktree active until handoff, so its panels would show that worktree.
   const creatingWorktree = useAppStore(selectWorktreeCreationSurfaceShown)
-  const pendingBot = useSharedBotPendingBot()
-  const checksStatus = useAppStore((s) =>
-    s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
-  )
   const activityBarPosition = useAppStoreKey('activityBarPosition')
   const setActivityBarPosition = appStoreActions.setActivityBarPosition
   const [topActivityStripWidth, setTopActivityStripWidth] = useState<number | null>(null)
@@ -203,15 +196,12 @@ function RightSidebarInner(): React.JSX.Element {
   )
 
   // A shown plugin panel takes the panel space from RetainedPluginPanels, which sits outside the
-  // open/closed switch so a kept panel survives closing the sidebar. A pending shared-agent open
-  // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
-  const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
+  // open/closed switch so a kept panel survives closing the sidebar.
+  const showsPanels = rightSidebarOpen && !creatingWorktree
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent = rightSidebarOpen ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
-      {pendingBot ? (
-        <RightSidebarPendingBotChats bot={pendingBot} />
-      ) : creatingWorktree ? (
+      {creatingWorktree ? (
         <div className="flex flex-1 items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
           {t(
             'auto.components.right.sidebar.index.creatingWorkspace',
@@ -254,7 +244,6 @@ function RightSidebarInner(): React.JSX.Element {
       layout="side"
       active={effectiveTab === item.id}
       onClick={(fromKeyboard) => selectActivityTab(item.id, fromKeyboard)}
-      statusIndicator={item.id === 'checks' ? checksStatus : null}
     />
   ))
 
@@ -285,7 +274,6 @@ function RightSidebarInner(): React.JSX.Element {
     topActivityLayout,
     effectiveTab,
     onSelectTab: selectActivityTab,
-    checksStatus,
     closeButton,
     activityBarPosition,
     onChangeActivityBarPosition: setActivityBarPosition,
@@ -390,7 +378,6 @@ function RightSidebarInner(): React.JSX.Element {
                       items={[hiddenActiveItem]}
                       activeTab={effectiveTab}
                       onSelect={selectActivityTab}
-                      checksStatus={checksStatus}
                       arrangementItems={orderedItems}
                       activityBarPosition={activityBarPosition}
                       onChangeActivityBarPosition={setActivityBarPosition}

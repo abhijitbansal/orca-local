@@ -1,12 +1,11 @@
 import type React from 'react'
 import { useCallback } from 'react'
-import { shouldForcePushWithLeaseForUpstream } from '../../../../../../shared/git-upstream-status'
-import type { DropdownActionKind } from '../../source-control-dropdown-item-types'
+import type { DropdownActionKind } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
 import type { SourceControlCommitAction } from '../commit/use-commit-action'
 import { handleSourceControlCommitShortcut } from '../commit/commit-shortcut'
 import type { SourceControlFileListing } from '../listing/use-file-listing'
-import type { SourceControlWorktreeContext } from '../listing/use-worktree-context'
 import type { SourceControlConflictAbort } from '../sync/use-conflict-abort'
+import type { SourceControlRebaseContinue } from '../sync/use-rebase-continue'
 import type { SourceControlRemoteActionRunner } from '../sync/use-remote-action-runner'
 import type { SourceControlActionModel } from './use-action-model'
 
@@ -18,39 +17,45 @@ export function useSourceControlActionDispatch({
   handleAbortMerge,
   handleAbortRebase,
   handleCommit,
+  handleContinueRebase,
   handleStageAllPrimary,
   primaryAction,
-  remoteStatus,
   runCompoundCommitAction,
   runRemoteAction
 }: {
   handleAbortMerge: SourceControlConflictAbort['handleAbortMerge']
   handleAbortRebase: SourceControlConflictAbort['handleAbortRebase']
+  handleContinueRebase: SourceControlRebaseContinue['handleContinueRebase']
   handleCommit: SourceControlCommitAction['handleCommit']
   handleStageAllPrimary: SourceControlFileListing['handleStageAllPrimary']
   primaryAction: SourceControlActionModel['primaryAction']
-  remoteStatus: SourceControlWorktreeContext['remoteStatus']
   runCompoundCommitAction: SourceControlRemoteActionRunner['runCompoundCommitAction']
   runRemoteAction: SourceControlRemoteActionRunner['runRemoteAction']
 }) {
-  // Dispatch primary + dropdown action kinds to their handlers.
   const handleActionInvoke = useCallback(
     (kind: DropdownActionKind): void => {
       switch (kind) {
         case 'commit':
           void handleCommit()
-          break
+          return
         case 'commit_push':
           void runCompoundCommitAction('push')
-          break
+          return
         case 'commit_sync':
           void runCompoundCommitAction('sync')
-          break
+          return
         case 'abort_merge':
           void handleAbortMerge()
-          break
+          return
         case 'abort_rebase':
           void handleAbortRebase()
+          return
+        case 'continue_rebase':
+          void handleContinueRebase()
+          break
+        case 'create_pr':
+        case 'push_create_pr':
+          // Why: no forge integration remains, so review creation is never offered.
           break
         case 'push':
         case 'force_push':
@@ -61,28 +66,28 @@ export function useSourceControlActionDispatch({
         case 'publish':
         case 'rebase_base':
           void runRemoteAction(kind === 'rebase_base' ? 'rebase' : kind)
-          break
-        case 'create_pr':
-        case 'push_create_pr':
-          // Why: no forge integration remains, so review creation is never offered.
-          break
       }
     },
-    [handleCommit, handleAbortMerge, handleAbortRebase, runCompoundCommitAction, runRemoteAction]
+    [
+      handleCommit,
+      handleAbortMerge,
+      handleAbortRebase,
+      handleContinueRebase,
+      runCompoundCommitAction,
+      runRemoteAction
+    ]
   )
 
-  // Why: 'stage' routes to a primary-only handler since handleActionInvoke is typed to DropdownActionKind (compound commit_* kinds are dropdown-only).
+  // Stage is primary-only; the dropdown dispatcher accepts compound commit kinds instead.
   const handlePrimaryClick = useCallback((): void => {
     switch (primaryAction.kind) {
       case 'stage':
         void handleStageAllPrimary()
-        break
+        return
       case 'push':
-        // Why: primary labels "Force Push" but keeps kind 'push', so invoke the explicit force path when lease force is required.
-        handleActionInvoke(
-          shouldForcePushWithLeaseForUpstream(remoteStatus) ? 'force_push' : 'push'
-        )
-        break
+        // Force Push retains kind push in the primary model; dispatch the explicit force path.
+        handleActionInvoke(primaryAction.requiresForceWithLease ? 'force_push' : 'push')
+        return
       case 'commit':
       case 'pull':
       case 'sync':
@@ -91,9 +96,15 @@ export function useSourceControlActionDispatch({
         handleActionInvoke(primaryAction.kind)
         break
       case 'create_pr_intent':
+        // Why: no forge integration remains, so review creation is never offered.
         break
     }
-  }, [handleActionInvoke, handleStageAllPrimary, primaryAction.kind, remoteStatus])
+  }, [
+    handleActionInvoke,
+    handleStageAllPrimary,
+    primaryAction.kind,
+    primaryAction.requiresForceWithLease
+  ])
 
   const handleSourceControlKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>): void => {

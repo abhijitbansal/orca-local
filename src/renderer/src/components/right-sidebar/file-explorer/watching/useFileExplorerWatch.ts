@@ -20,7 +20,6 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { FileExplorerCoverageDebtLedger } from './file-explorer-coverage-debt'
 import { bindFileExplorerWatch } from './bind-file-explorer-watch'
-import { useWindowsDriveFocusRefresh } from './file-explorer-windows-drive-focus-refresh'
 import {
   getFileExplorerWatchRuntimeEnvironmentId,
   getFileExplorerWatchConnectionId
@@ -226,12 +225,6 @@ export function useFileExplorerWatch({
     isDirLoadOutstanding,
     subscribeRestoreSettled
   ])
-
-  useWindowsDriveFocusRefresh({
-    worktreePath,
-    runtimeEnvironmentId: activeRuntimeEnvironmentId,
-    refreshTreeRef
-  })
 
   // Returning to the policy a hidden flip left owes one relist.
   useEffect(() => {
