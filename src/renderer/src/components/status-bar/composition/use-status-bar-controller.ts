@@ -1,5 +1,4 @@
-import { runWithFinally } from '@/lib/run-with-finally'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFloatingWorkspaceShortcutLabel } from '@/lib/keyboard/with-shortcut-hint'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -15,7 +14,6 @@ import {
 import {
   buildStatusBarUsageSettings,
   getVisibleUsageProvider,
-  isAnyUsageProviderFetching,
   isUsageEmptyState
 } from './status-bar-provider-visibility'
 import {
@@ -41,10 +39,9 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   // Why: with a remote account owner the agents run there, so its usage is the one to show.
   const usageMachine = useUsageMachine()
   const ownerUsage = useOwnerUsageRateLimits(localRateLimits, usageMachine.pickedHostId)
-  const { rateLimits, remoteOwner, refreshRemote } = ownerUsage
+  const { rateLimits, remoteOwner } = ownerUsage
   const remoteOwned = remoteOwner !== null
   const settings = useAppStoreKey('settings')
-  const refreshRateLimits = appStoreActions.refreshRateLimits
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const openSettingsPage = appStoreActions.openSettingsPage
   const usagePercentageDisplay = normalizeUsagePercentageDisplay(
@@ -65,20 +62,12 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const localDetectedAgentIds = useAppStoreKey('detectedAgentIds')
   // Why: PATH detection describes this viewer, not the remote host whose bars are shown.
   const detectedAgentIds = remoteOwned ? null : localDetectedAgentIds
-  const { ensureDetectedAgents, toggleStatusBarItem, refreshDetectedAgents } = appStoreActions
+  const { ensureDetectedAgents, toggleStatusBarItem } = appStoreActions
   // Why: pet segment is driven purely by experimentalPet, not statusBarItems, to avoid double-toggling the surface (see design doc).
   const petEnabled = useAppStoreKey('settings', (settings) => settings?.experimentalPet === true)
   const usageEmptyStateDismissed = useAppStoreKey('usageEmptyStateDismissed')
-  const mountedRef = useRef(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPoint, setMenuPoint] = useState({ x: 0, y: 0 })
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
   useEffect(() => {
     if (!menuOpen) {
       return
@@ -189,36 +178,13 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     empty: isUsageEmptyState(rateLimits, usageSettings),
     hasMeters: hasVisibleUsageMeters
   })
-  const anyVisible = hasVisibleUsageMeters || showResourceUsage
   const showEmptyUsageCta = usageSurface === 'empty' && !usageEmptyStateDismissed
-  const anyFetching = isAnyUsageProviderFetching(rateLimits)
 
   const floatingTerminalActionLabel = floatingTerminalOpen
     ? t('auto.components.status.bar.floatingWorkspace.minimize', 'Minimize Floating Workspace')
     : t('auto.components.status.bar.floatingWorkspace.show', 'Show Floating Workspace')
   const showFloatingWorkspaceAttentionDot = !floatingTerminalOpen && hasFloatingUnread
 
-  const handleRefresh = async (): Promise<void> => {
-    if (isRefreshing || !hostScope) {
-      return
-    }
-    const displayedAccounts = (['claude', 'codex'] as const).filter((provider) =>
-      provider === 'claude' ? showClaude : showCodex
-    )
-    setIsRefreshing(true)
-    await runWithFinally(
-      () =>
-        Promise.all([
-          (refreshRemote ?? refreshRateLimits)(displayedAccounts),
-          refreshDetectedAgents(undefined, { wakeWslDistro: true, userInitiated: true })
-        ]),
-      () => {
-        if (mountedRef.current) {
-          setIsRefreshing(false)
-        }
-      }
-    )
-  }
   const handleUsageDetails = (): void => {
     if (!hostScope) {
       return
@@ -256,20 +222,16 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   }
 
   return {
-    anyFetching,
-    anyVisible,
     canSignInFromUsageRow,
     detectedAgentIds,
     floatingTerminalActionLabel,
     floatingTerminalShortcut,
     handleManageAccounts: () => handleOpenProviderAccounts(null),
     handleOpenProviderAccounts,
-    handleRefresh,
     handleUsageDetails,
     handleUsageMenuOpenChange,
     hasVisibleUsageMeters,
     isEmptyUsageState: usageSurface === 'empty',
-    isRefreshing,
     menuOpen,
     menuPoint,
     ownerUsage,

@@ -53,8 +53,6 @@ function renderPanel(machine: UsageMachineView) {
             display="used"
             machine={machine}
             statusBarUsageMode="compact"
-            isRefreshing={false}
-            onRefresh={() => {}}
             onOpenProvider={() => {}}
             onSignIn={() => {}}
             canSignIn={() => false}

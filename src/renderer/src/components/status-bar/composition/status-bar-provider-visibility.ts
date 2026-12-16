@@ -283,20 +283,3 @@ export function isUsageEmptyState(
     !isProviderConfigured(providers.deepseek)
   )
 }
-
-export function isAnyUsageProviderFetching(providers: UsageProviderSnapshots): boolean {
-  return [
-    providers.claude,
-    providers.codex,
-    providers.opencodeGo,
-    providers.kimi,
-    providers.antigravity,
-    providers.minimax,
-    providers.grok,
-    providers.cursor,
-    providers.copilot,
-    providers.zcode,
-    providers.muse,
-    providers.deepseek
-  ].some((provider) => provider?.status === 'fetching')
-}

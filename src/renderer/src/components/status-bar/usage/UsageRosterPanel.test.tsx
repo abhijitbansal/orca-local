@@ -36,8 +36,6 @@ it('does not mount account drill-ins while the owner cannot provide account acti
               display="used"
               statusBarUsageMode="verbose"
               actionsAvailable={available}
-              isRefreshing={false}
-              onRefresh={() => {}}
               onOpenProvider={() => {}}
               onSignIn={() => {}}
               canSignIn={() => false}
@@ -145,8 +143,6 @@ it('keeps Antigravity in the popover with -- when signed out or switching', () =
               providers={[provider]}
               display="used"
               statusBarUsageMode="compact"
-              isRefreshing={false}
-              onRefresh={() => {}}
               onOpenProvider={() => {}}
               onSignIn={() => {}}
               canSignIn={(id) => id === 'antigravity'}
