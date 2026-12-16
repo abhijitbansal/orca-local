@@ -142,7 +142,6 @@ import {
   BACKEND_STALL_REPORT,
   type BackendConnectionState
 } from '../../shared/backend/backend-service-contract'
-import { readDesktopCoreOwner } from '../../shared/backend/desktop-core-owner-switch'
 import type { WebContents } from 'electron'
 
 const emptyStore: UsageWorktreeSource = {
@@ -293,18 +292,6 @@ describe('BackendSupervisor runtime role state machine', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it('defaults desktop core owner switch to main and enables backend only for exact opt-in', () => {
-    const warnings: string[] = []
-    expect(readDesktopCoreOwner({}, (msg) => warnings.push(msg))).toBe('main')
-    expect(
-      readDesktopCoreOwner({ ORCA_DESKTOP_CORE_OWNER: 'backend' }, (msg) => warnings.push(msg))
-    ).toBe('backend')
-    expect(
-      readDesktopCoreOwner({ ORCA_DESKTOP_CORE_OWNER: 'invalid' }, (msg) => warnings.push(msg))
-    ).toBe('main')
-    expect(warnings).toHaveLength(1)
   })
 
   it('starts eagerly, never idle-stops, requires runtime capability, and publishes state to windows', async () => {

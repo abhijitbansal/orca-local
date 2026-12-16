@@ -142,13 +142,6 @@ describe('diagnostics preview-open gate on Linux', () => {
         })
       )
       expect(openPathMock).not.toHaveBeenCalled()
-      if (outcome !== 'success') {
-        await expect(invoke('diagnostics:uploadBundle', bundle.bundleSubmissionId)).rejects.toThrow(
-          /open.*review file/
-        )
-        expect(showMessageBoxMock).not.toHaveBeenCalled()
-        expect(uploadDiagnosticBundleMock).not.toHaveBeenCalled()
-      }
     }
   )
 
@@ -165,18 +158,12 @@ describe('diagnostics preview-open gate on Linux', () => {
     ).rejects.toThrow()
     await vi.advanceTimersByTimeAsync(1_500)
     await rejected
-    await expect(invoke('diagnostics:uploadBundle', bundle.bundleSubmissionId)).rejects.toThrow(
-      /open.*review file/
-    )
     child.emit('exit', 0, null)
     await vi.advanceTimersByTimeAsync(0)
     await expect(
       invoke('diagnostics:openBundlePreview', bundle.bundleSubmissionId)
     ).resolves.toBeUndefined()
     expect(spawnProcessMock).toHaveBeenCalledOnce()
-    await invoke('diagnostics:uploadBundle', bundle.bundleSubmissionId)
-    expect(showMessageBoxMock).toHaveBeenCalledOnce()
-    expect(uploadDiagnosticBundleMock).toHaveBeenCalledOnce()
   })
 
   it('invalidates a late Linux open once a newer retry succeeds', async () => {
@@ -249,29 +236,5 @@ describe('diagnostics preview-open gate on Linux', () => {
     expect(child.listenerCount('exit')).toBe(1)
     child.emit('exit', 0, null)
     await vi.advanceTimersByTimeAsync(0)
-    await expect(invoke('diagnostics:uploadBundle', bundleId)).rejects.toThrow(/expired/)
-  })
-
-  it('does not credit a replacement bundle for an old launcher success', async () => {
-    vi.useFakeTimers()
-    Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' })
-    const child = Object.assign(new EventEmitter(), { unref: vi.fn() })
-    spawnProcessMock.mockReturnValue(child)
-    const bundle = makeBundle({ bundleSubmissionId: 'replacebundleabcdefghijklmnop' })
-    collectDiagnosticBundleMock.mockReturnValue(bundle)
-    await invoke('diagnostics:collectBundle', 30)
-    const rejected = expect(
-      invoke('diagnostics:openBundlePreview', bundle.bundleSubmissionId)
-    ).rejects.toThrow()
-    await vi.advanceTimersByTimeAsync(1_500)
-    await rejected
-    await invoke('diagnostics:collectBundle', 30)
-    child.emit('exit', 0, null)
-    await vi.advanceTimersByTimeAsync(0)
-    await expect(invoke('diagnostics:uploadBundle', bundle.bundleSubmissionId)).rejects.toThrow(
-      /open.*review file/
-    )
-    expect(showMessageBoxMock).not.toHaveBeenCalled()
-    expect(uploadDiagnosticBundleMock).not.toHaveBeenCalled()
   })
 })

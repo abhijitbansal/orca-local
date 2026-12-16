@@ -1,4 +1,3 @@
-import { prepareAgentCliConsent } from '../../agent-cli-update/agent-cli-consent'
 import { nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -50,9 +49,6 @@ export async function handleSettingsSet(
   delete sanitizedArgs.automaticAccountSwitchHandledCuts
   delete sanitizedArgs.automaticAccountSwitchFloors
   delete sanitizedArgs.automaticAccountSwitchHistory
-  const changesCli =
-    'agentCliUpdateMode' in sanitizedArgs || 'checkAgentCliUpdates' in sanitizedArgs
-  const saveConsent = changesCli ? prepareAgentCliConsent(store, sanitizedArgs) : undefined
   if ('automaticUpdateMode' in sanitizedArgs) {
     Object.assign(
       sanitizedArgs,
@@ -146,10 +142,9 @@ export async function handleSettingsSet(
     notifyListeners: true,
     originWebContentsId: event.sender.id
   }
-  const result = saveConsent
-    ? await saveConsent(event.sender.id)
-    : 'alwaysForceDeleteWorktrees' in sanitizedArgs ||
-        'alwaysForceDeletePreservedBranches' in sanitizedArgs
+  const result =
+    'alwaysForceDeleteWorktrees' in sanitizedArgs ||
+    'alwaysForceDeletePreservedBranches' in sanitizedArgs
       ? await store.updateSettingsAndFlush(sanitizedArgs, updateOptions)
       : store.updateSettings(sanitizedArgs, updateOptions)
   if (args.theme) {

@@ -16,7 +16,6 @@ import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { prepareFirstRunEducationState } from './profile-startup/onboarding-settlement'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { mayHaveWslDriveUncConversions } from '../wsl/filesystem/wsl-drive-unc-conversion-journal'
 import { createProfileStateStoreForStartup } from '../persistence/profile-state/startup/profile-state-startup-authority'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { initializeBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
@@ -139,19 +138,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   state.activeOrcaProfile = profile
   // Read durable browser hosting ID before window argv stamps it or renderer and lease ownership diverge.
   initializeBrowserClientHostId(profile.profileDirectory)
-  // Recover journaled conversions before the profile opens, on every platform.
   const userDataPath = getAppEnvironment().getPath('userData')
-  if (mayHaveWslDriveUncConversions(userDataPath, profile.profile.id)) {
-    const { runPendingWslDriveUncConversions } =
-      await import('../wsl/filesystem/wsl-drive-unc-conversion-startup')
-    await runPendingWslDriveUncConversions({
-      userDataPath,
-      profileUserDataPath: getProfileUserDataPath(),
-      profileId: profile.profile.id
-    })
-  }
   // Saved drive answers load first, so reads use them and never a drive.
-  const classifyProjectDrives = await loadWslMappedDriveStartup(userDataPath, state.isServeMode)
+  const classifyProjectDrives = await loadWslMappedDriveStartup(userDataPath)
   const profileState = await createProfileStateStoreForStartup({
     userDataPath: getProfileUserDataPath(),
     dataFile: profile.dataFile,

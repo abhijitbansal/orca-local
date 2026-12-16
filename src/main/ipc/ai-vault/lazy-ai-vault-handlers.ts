@@ -6,7 +6,6 @@ import {
 import { configureAiVaultSessionSources } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import { configureRemoteAiVaultSessionDelete } from '../../ai-vault/deletion/ai-vault-remote-delete-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import type { AiVaultSessionResumePreparation } from '../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 
 export const AI_VAULT_IPC_CHANNELS = [
@@ -50,37 +49,13 @@ export function registerLazyAiVaultHandlers(options: LazyAiVaultHandlerOptions):
   })
 
   registerLazyIpcHandleGroup(AI_VAULT_IPC_CHANNELS, async (ipc) => {
-    const [
-      { registerAiVaultHandlers },
-      { registerAiVaultSearchHandlers },
-      { configureRuntimeAiVaultSessionDelete },
-      {
-        getSavedRuntimeAiVaultHostInfos,
-        deleteRuntimeAiVaultSession,
-        prepareRuntimeAiVaultSessionResume,
-        resolveRuntimeAiVaultSessionTitles,
-        scanRuntimeAiVaultSessions
-      },
-      { callRuntimeSessionSearch }
-    ] = await Promise.all([
+    const [{ registerAiVaultHandlers }, { registerAiVaultSearchHandlers }] = await Promise.all([
       import('./ai-vault'),
-      import('./ai-vault-search'),
-      import('./ai-vault-delete'),
-      import('../../ai-vault/runtime-hosts/runtime-session-scanner'),
-      import('../../ai-vault/runtime-hosts/runtime-session-search-call')
+      import('./ai-vault-search')
     ])
 
     registerAiVaultSearchHandlers(
-      {
-        callRuntimeSearch: (environmentId, method, params) =>
-          callRuntimeSessionSearch(
-            getRuntimeEnvironmentRegistryRoot(),
-            environmentId,
-            method,
-            params
-          ),
-        ensureStructuredSessionOwnership: options.ensureStructuredSessionOwnership
-      },
+      { ensureStructuredSessionOwnership: options.ensureStructuredSessionOwnership },
       ipc
     )
     registerAiVaultHandlers(
@@ -104,33 +79,9 @@ export function registerLazyAiVaultHandlers(options: LazyAiVaultHandlerOptions):
         ensureStructuredSessionOwnership: options.ensureStructuredSessionOwnership,
         getAdditionalCodexHomePaths: options.getAdditionalCodexHomePaths,
         getFolderWorkspacePathsById: options.getFolderWorkspacePathsById,
-        prepareSessionResume: options.prepareSessionResume,
-        getActiveRuntimeAiVaultHostInfos: async () =>
-          await getSavedRuntimeAiVaultHostInfos(getRuntimeEnvironmentRegistryRoot()),
-        scanRuntimeAiVaultSessions: async (environmentId, args, scanOptions) =>
-          scanRuntimeAiVaultSessions(
-            getRuntimeEnvironmentRegistryRoot(),
-            environmentId,
-            args,
-            scanOptions
-          ),
-        resolveRuntimeAiVaultSessionTitles: async (environmentId, args) =>
-          resolveRuntimeAiVaultSessionTitles(
-            getRuntimeEnvironmentRegistryRoot(),
-            environmentId,
-            args
-          ),
-        prepareRuntimeSessionResume: async (environmentId, args) =>
-          prepareRuntimeAiVaultSessionResume(
-            getRuntimeEnvironmentRegistryRoot(),
-            environmentId,
-            args
-          )
+        prepareSessionResume: options.prepareSessionResume
       },
       ipc
-    )
-    configureRuntimeAiVaultSessionDelete((environmentId, args) =>
-      deleteRuntimeAiVaultSession(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
     )
   })
 }

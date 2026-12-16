@@ -41,7 +41,6 @@ import { orderTerminalRowsByTabGroups } from '../../../../shared/workspace-layou
 import { rowShareRef } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-slice'
 import { noteSlicedSessionPatch } from '../../../../shared/workspace-layout/persistence/workspace-layout-session-refs-cache'
 import { noteRuntimeRevisionRaises } from './runtime-partition-topology-fence'
-import { hasWslMoveFrozenSessions } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { verifyRowOrderOracle } from './session-save-scoping-oracle'
 
 export class SessionSnapshotOperations {
@@ -158,9 +157,7 @@ export class SessionSnapshotOperations {
     if (resolved === LOCAL_EXECUTION_HOST_ID) {
       next = keepWslMoveFrozenSessionsForStore(next, session)
     }
-    if (!hasWslMoveFrozenSessions()) {
-      noteSlicedSessionPatch(session, next, [])
-    }
+    noteSlicedSessionPatch(session, next, [])
     const written = { workspaces: new Set<string>(), refs: new Set(changedTabIds.map(rowShareRef)) }
     this.publishSession(next, resolved, written, undefined, false)
   }
@@ -264,7 +261,7 @@ export class SessionSnapshotOperations {
     } else {
       storePartitionSession(runtime.state, hostId, withRequiredWorkspaceSessionMaps(session))
     }
-    if (previous && scope && !hasWslMoveFrozenSessions()) {
+    if (previous && scope) {
       // Note the object readers will hold: a partition store wraps the session it is given.
       noteSlicedSessionPatch(
         previous,

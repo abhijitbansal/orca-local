@@ -15,10 +15,6 @@ import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-
 import { notifyReposChanged } from './repos-changed-notification'
 import { refreshProjectsWhenRetiredNoticeQueued } from './wsl-retired-notice-projects-refresh'
 import { ProjectUpdateIpcArgs, parseProjectGroupIpcArgs } from './repo-ipc-arg-schemas'
-import {
-  forgetHostRepoCatalogRepo,
-  listHostRepoCatalogSnapshots
-} from '../../host-repo-catalog-snapshot/host-repo-catalog-snapshot-recorder'
 import { trackProjectMembersUpdate } from '../../telemetry/multi-repo-project-telemetry'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
 
@@ -41,7 +37,7 @@ export function registerRepoCatalogHandlers(
   })
 
   // Local-only: no saved remote or WSL host environments exist, so no host snapshot is listed.
-  ipcMain.handle('repos:listHostCatalogSnapshots', () => listHostRepoCatalogSnapshots(store, []))
+  ipcMain.handle('repos:listHostCatalogSnapshots', () => ({}))
 
   ipcMain.handle('projects:list', () => {
     scheduleMissingRepoGitRemoteIdentityEnrichment(store, { onChanged: broadcastReposChanged })
@@ -122,9 +118,6 @@ export function registerRepoCatalogHandlers(
         return
       }
       store.removeProjectForHost({ id: args.repoId, executionHostId: hostId })
-      if (host?.kind === 'runtime') {
-        forgetHostRepoCatalogRepo(store, host.environmentId, args.repoId)
-      }
       invalidateAuthorizedRootsCache()
       notifyReposChanged(mainWindow)
     }

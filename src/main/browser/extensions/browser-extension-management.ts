@@ -25,10 +25,6 @@ import {
 } from './profile-sessions/browser-extension-session-loader'
 import { clearBrowserExtensionSessionData } from './profile-storage/browser-extension-data-removal'
 import {
-  forgetHeldBrowserExtensionUpdate,
-  getHeldBrowserExtensionUpdate
-} from './web-store/browser-extension-held-updates'
-import {
   browserExtensionIdForUnpackedFolder,
   forgetPreparedBrowserExtensionDirectory
 } from './installation/browser-extension-load-directory'
@@ -37,7 +33,6 @@ import {
   getBrowserExtensionLoadFailure
 } from './profile-sessions/browser-extension-load-errors'
 import { notifyBrowserExtensionListChanged } from './installation/browser-extension-list-changes'
-import { reviewHeldBrowserExtensionUpdate } from './web-store/browser-extension-webstore-updater'
 import { withBrowserExtensionLock } from './installation/browser-extension-mutation-lock'
 import {
   BROWSER_EXTENSION_SUPPORT_DISABLED_ERROR,
@@ -52,7 +47,6 @@ import { getBrowserExtensionProfileStateStore } from './profile-storage/browser-
 import { getBrowserExtensionSyncStorageStore } from './profile-storage/browser-extension-sync-storage-store'
 import { getBrowserExtensionDnrStore } from './declarative-net-request/session/browser-extension-dnr-store'
 import { dropBrowserExtensionIdleState } from './profile-sessions/browser-extension-idle-kept-state'
-import { notifyChromeWebStoreUninstalled } from './web-store/browser-extension-webstore-events'
 import {
   browserExtensionSourceProfileId,
   loadBrowserExtensionWhereProfileRuns,
@@ -100,7 +94,7 @@ export async function listBrowserExtensionsForProfile(
       loadError: enabled.has(extension.id)
         ? getBrowserExtensionLoadFailure(browserProfileId, extension.id)
         : null,
-      heldUpdateVersion: getHeldBrowserExtensionUpdate(extension.id)?.version ?? null
+      heldUpdateVersion: null
     }))
   )
   return { active: true, extensions: extensions.sort((a, b) => a.name.localeCompare(b.name)) }
@@ -175,24 +169,14 @@ export function removeBrowserExtension(extensionId: string): Promise<BrowserExte
         getBrowserExtensionDnrStore().forgetExtension(extensionId)
       ])
       forgetBrowserExtensionLoadFailures({ extensionId })
-      forgetHeldBrowserExtensionUpdate(extensionId)
       dropBrowserExtensionIdleState({ extensionId })
       const removed = await store.remove(extensionId)
       if (removed) {
         forgetPreparedBrowserExtensionDirectory(removed.path)
       }
-      notifyChromeWebStoreUninstalled(extensionId)
       notifyBrowserExtensionListChanged()
     })
   )
-}
-
-/** Settings › Review access for an update held because it asks for more. */
-export function reviewBrowserExtensionUpdate(
-  extensionId: string,
-  renderer: Electron.WebContents
-): Promise<BrowserExtensionActionResult> {
-  return settle(() => reviewHeldBrowserExtensionUpdate(extensionId, renderer))
 }
 
 /** Settings › Reload for an unpacked extension: re-copies the folder and restarts it everywhere. */

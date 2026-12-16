@@ -1,4 +1,6 @@
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { app, ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
@@ -11,7 +13,6 @@ import {
 } from '../../shared/uninstall/orca-uninstall-types'
 import { getClaudeAgentViewService } from '../claude/agent-view/agent-view-service'
 import type { Store } from '../persistence/loading-store/store'
-import { getLinuxRootPackageType } from '../updater/linux-package/linux-update-package-type'
 import {
   findWindowsUninstaller,
   resolveOrcaInstallIdentity
@@ -21,13 +22,22 @@ import {
   runOrcaUninstallStep,
   type OrcaUninstallHost
 } from '../uninstall/orca-uninstall-cleanup'
-import {
-  listOrcaUninstallSshHosts,
-  removeOrcaUninstallSshHostHooks
-} from '../uninstall/orca-uninstall-ssh-hosts'
 import { stopTerminalDaemonsForUninstall } from '../daemon/providers/lifecycle/daemon-uninstall-shutdown'
 import { isLocalTerminalDaemonLive } from '../daemon/launch/local-terminal-daemon-stop'
 import { readLocalCliInstallStatus, removeLocalCliRegistration } from './cli'
+
+/** The deb/rpm marker the Linux packages ship; any other install has no package manager to ask. */
+function readLinuxRootPackageType(): 'deb' | 'rpm' | null {
+  if (!app.isPackaged) {
+    return null
+  }
+  try {
+    const value = readFileSync(join(process.resourcesPath, 'package-type'), 'utf8').trim()
+    return value === 'deb' || value === 'rpm' ? value : null
+  } catch {
+    return null
+  }
+}
 
 async function createHost(store: Store): Promise<OrcaUninstallHost> {
   const userDataPath = app.getPath('userData')
@@ -42,7 +52,7 @@ async function createHost(store: Store): Promise<OrcaUninstallHost> {
       exePath: app.getPath('exe'),
       homeDir: homedir(),
       env: process.env,
-      linuxPackageType: process.platform === 'linux' ? getLinuxRootPackageType() : null
+      linuxPackageType: process.platform === 'linux' ? readLinuxRootPackageType() : null
     }),
     disableAgentStatusHooks: async () => {
       await store.updateSettingsAndFlush(
@@ -55,8 +65,9 @@ async function createHost(store: Store): Promise<OrcaUninstallHost> {
     launchSettings: store.getSettings(),
     getCliStatus: readLocalCliInstallStatus,
     removeCli: removeLocalCliRegistration,
-    listHosts: () => listOrcaUninstallSshHosts(userDataPath),
-    removeHostHooks: (hostId) => removeOrcaUninstallSshHostHooks(userDataPath, hostId),
+    // SSH hosts are not supported in this build, so no remote hook needs removing.
+    listHosts: async () => [],
+    removeHostHooks: async () => {},
     isTerminalDaemonLive: () => isLocalTerminalDaemonLive(userDataPath),
     stopTerminalDaemon: () => stopTerminalDaemonsForUninstall(userDataPath)
   }

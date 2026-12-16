@@ -225,8 +225,8 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
       delete params.src
     }
     webPreferences.nodeIntegration = false
-    // Iframes need the passkey watch and framed extension pages; sandboxed, it only runs the preloads per frame.
-    webPreferences.nodeIntegrationInSubFrames = !isDocPreviewAttach
+    // The fork's stricter value: no guest subframe gets the preload.
+    webPreferences.nodeIntegrationInSubFrames = false
     webPreferences.enableBlinkFeatures = ''
     webPreferences.disableBlinkFeatures = ''
     webPreferences.webSecurity = true

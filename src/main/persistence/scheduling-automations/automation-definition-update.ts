@@ -13,7 +13,6 @@ import type {
 } from '../../../shared/automations/automation-definition'
 import { normalizeAutomationPrecheck } from '../../../shared/automations/launch/automation-precheck'
 import { assertAutomationExtraAgentArgs } from '../../../shared/automations/launch/automation-extra-agent-args-record'
-import { settleAutomationTriggers } from '../../webhooks/webhook-rule-check'
 import {
   applyAutomationExecutionTarget,
   deriveAutomationExecutionTargetForUpdate
@@ -33,7 +32,6 @@ import {
   normalizeAutomationSetupDecisionForWorkspaceMode
 } from './automation-context-migration'
 import { updatedAutomationSchedule } from './automation-schedule-operations'
-import { refuseManagedOrcadHost } from '../../automations/ownership/orcad-fenced-automation'
 import {
   automationProjectionContext,
   automationWorkspaceSshPin,
@@ -214,7 +212,6 @@ export function mergeAutomationUpdate(
   }
   Object.assign(merged, automationCanonicalLaunchSetup(launchSetupUpdate))
   assertAutomationExtraAgentArgs(merged)
-  settleAutomationTriggers(merged)
   const previousPin = automationWorkspaceSshPin(operations.state, current.workspaceId)
   const workspaceSshPin = automationWorkspaceSshPin(operations.state, merged.workspaceId)
   const workspaceSshPinMoved = previousPin?.targetId !== workspaceSshPin?.targetId
@@ -229,7 +226,6 @@ export function mergeAutomationUpdate(
     workspaceSshPin,
     workspaceSshPinMoved
   })
-  refuseManagedOrcadHost(operations.state, executionTarget, workspaceSshPin, current, previousPin)
   if (options?.destination) {
     assertExecutionTargetMatchesDestination(executionTarget, options.destination, workspaceSshPin)
   }

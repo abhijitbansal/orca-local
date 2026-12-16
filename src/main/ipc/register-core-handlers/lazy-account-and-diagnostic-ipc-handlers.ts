@@ -10,8 +10,7 @@ const DIAGNOSTICS_CHANNELS = [
 const DEVELOPER_PERMISSION_CHANNELS = [
   'developerPermissions:getStatus',
   'developerPermissions:request',
-  'developerPermissions:openSettings',
-  'developerPermissions:testLocalNetworkConnection'
+  'developerPermissions:openSettings'
 ] as const
 
 const COMPUTER_USE_PERMISSION_CHANNELS = [

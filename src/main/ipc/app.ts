@@ -189,14 +189,10 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
       await import('../windows/windows-administrator-status')
     return getWindowsAdministratorStatus()
   })
-  ipcMain.handle('app:getMacosUpgradeSupport', async (_event, minimumMacosVersion: unknown) => {
-    const { getMacosUpgradeSupport } =
-      await import('../macos-update-requirement/macos-upgrade-support')
-    return getMacosUpgradeSupport(minimumMacosVersion)
-  })
 
   ipcMain.handle('app:getFeatureWallAssetBaseUrl', (): string => getFeatureWallAssetBaseUrl())
   ipcMain.handle('app:getLocalHostname', (): string => hostname())
+  ipcMain.handle('app:getVersion', (): string => app.getVersion())
 
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)

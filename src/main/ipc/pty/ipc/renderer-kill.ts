@@ -18,7 +18,6 @@ import {
   tryGetProviderForPty,
   type ResolvedPtyHost
 } from '../provider/registry'
-import { ptyIdOfKillTarget } from '../../../memory/teammate-resource-usage'
 import { finishPtyShutdown, isPtyAlreadyGoneError } from '../provider/liveness'
 import { publishSyntheticExit } from '../runtime/kill'
 import type { PtyWindowHolderRegistry } from '../delivery/pty-window-holder'
@@ -45,22 +44,19 @@ export function installPtyKillIpcHandler(deps: PtyKillIpcDeps): void {
   getPtyIpc().handle(
     'pty:kill',
     async (event, args: { id: string; keepHistory?: boolean; replaced?: boolean }) => {
-      // The Resource Manager ends a teammate's terminal by the opaque id its sample gave it.
-      const resolvedArgs =
-        typeof args?.id === 'string' ? { ...args, id: ptyIdOfKillTarget(args.id) } : args
       if (deps.ptyWindowHolders) {
         if (deps.ptyWindowHolders.resolveSlotForSender(event.sender) === null) {
           return
         }
         if (
-          typeof resolvedArgs?.id === 'string' &&
-          resolvedArgs.id &&
-          !deps.ptyWindowHolders.isHoldingOrUnheldFullWindowEvent(event, resolvedArgs.id)
+          typeof args?.id === 'string' &&
+          args.id &&
+          !deps.ptyWindowHolders.isHoldingOrUnheldFullWindowEvent(event, args.id)
         ) {
           return
         }
       }
-      return stopRendererOwnedPty(deps, resolvedArgs)
+      return stopRendererOwnedPty(deps, args)
     }
   )
   getPtyIpc().handle(

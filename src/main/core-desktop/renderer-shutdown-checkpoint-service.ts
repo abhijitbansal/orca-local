@@ -9,7 +9,6 @@ import type { WindowWriteAttribution } from '../observability/window-write-attri
 import type { PersistedUIState } from '../../shared/orca-profiles/persisted-ui-state-types'
 import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 import type { Store } from '../persistence/loading-store/store'
-import { isFrozenOrcadSourceSessionPartition } from '../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
 import { isWslMoveWindowWriteHeld } from '../persistence/moving-wsl-projects/quiescence/wsl-move-window-write-hold'
 import type { ReconnectFactsFor } from '../persistence/window-save-view'
 import type { WrittenWorkspaceScope } from '../persistence/loading-store/workspace-sessions/workspace-session-write-listeners'
@@ -149,9 +148,7 @@ export function createRendererShutdownCheckpointService(
           }
           // The same boundary as every window save: no teammates' partition, no view's entries.
           const stored = store.getWorkspaceSession(hostId)
-          const state =
-            !isFrozenOrcadSourceSessionPartition(store, hostId) &&
-            windowSessionWrite(hostId, windowState, stored)
+          const state = windowSessionWrite(hostId, windowState, stored)
           if (state) {
             const secondaryClaims = ownershipFence?.hasSecondaryClaims?.()
             const gate = ownershipFence

@@ -16,7 +16,6 @@ import {
   FolderWorkspaceUpdateArgs,
   parseProjectGroupIpcArgs
 } from './repo-ipc-arg-schemas'
-import { visibleFolderWorkspace } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
 import {
   isLocalWslMoveRow,
   shouldDropWslMoveProjectUpdate
@@ -36,7 +35,7 @@ export function registerFolderWorkspaceHandlers(
       rawArgs,
       'invalid_folder_workspace_get_args'
     )
-    return visibleFolderWorkspace(store, args.folderWorkspaceId)
+    return store.getFolderWorkspaces().find((entry) => entry.id === args.folderWorkspaceId) ?? null
   })
 
   ipcMain.handle('folderWorkspaces:getPathStatus', async (_event, rawArgs: unknown) => {

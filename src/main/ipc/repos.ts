@@ -1,3 +1,4 @@
+import type { RepositoryMetadataOwner } from '../workspaces/catalog/imported-folder-project-link'
 import type { BrowserWindow } from 'electron'
 import { ipcMain } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
@@ -106,13 +107,10 @@ export function registerRepoHandlers(
 
   registerRepoCatalogHandlers(mainWindow, store, runtime)
   registerProjectWorkspaceHandlers(mainWindow, store)
-  const metadata = {
-    enqueueRepositoryMetadata: (
-      repos: Parameters<typeof runtime.repositoryForkBackfill.enqueue>[0]
-    ) => void runtime.repositoryForkBackfill.enqueue(repos),
-    resolveRepositoryMetadata: (
-      repo: Parameters<typeof runtime.repositoryForkBackfill.resolve>[0]
-    ) => runtime.repositoryForkBackfill.resolve(repo)
+  // GitHub fork-parent lookups were removed with the provider APIs, so nothing is queued or resolved.
+  const metadata: RepositoryMetadataOwner = {
+    enqueueRepositoryMetadata: () => undefined,
+    resolveRepositoryMetadata: async () => false
   }
   registerProjectGroupHandlers(mainWindow, store, runtime)
   registerFolderWorkspaceHandlers(mainWindow, store, runtime)

@@ -1,4 +1,3 @@
-import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
 import { randomUUID } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -49,7 +48,6 @@ import { initOnboardingCohortClassifier } from '../telemetry/onboarding-cohort-c
 import { StatsCollector } from '../stats/collector'
 import { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
 import { feedAgentSessionStats } from '../stats/agent-session-stats-feed'
-import { feedPRRefreshStats } from '../stats/pr-refresh-stats-feed'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 
 import type {
@@ -97,7 +95,6 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   initOnboardingCohortClassifier(store)
   core.stats = new StatsCollector()
   feedAgentSessionStats(core.stats, agentHookServer)
-  feedPRRefreshStats(core.stats, () => store.getRepos())
   const usageWorktrees = new UsageWorktreeHistory(
     store,
     join(getCanonicalUserDataPath(), 'orca-usage-worktree-history.json')
@@ -237,13 +234,7 @@ export async function composeDesktopCore(
   const providerMaintenanceReady = new Promise<void>((resolve) => {
     releaseProviderMaintenance = resolve
   })
-  registerDeferredDesktopCoreServices(
-    core,
-    runtime,
-    store,
-    native.isQuitting,
-    providerMaintenanceReady
-  )
+  registerDeferredDesktopCoreServices(runtime, store, native.isQuitting, providerMaintenanceReady)
   scheduleDeferredMaintenance(runtime, store, deps, () => releaseProviderMaintenance())
   native.startThemeAndSpeech(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   startDeferredProviderSync(providerMaintenanceReady, deps)
@@ -269,7 +260,5 @@ export async function composeDesktopCore(
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.
   await repairDuplicatePtyPanesOnStart(store, runtime)
-  registerAgentCliConsent(runtime, store)
-  runtime.agentCliAutoUpdate().activate()
   logStartupMilestone('services-initialized')
 }

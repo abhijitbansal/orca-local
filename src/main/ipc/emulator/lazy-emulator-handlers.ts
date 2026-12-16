@@ -16,19 +16,14 @@ export function registerLazyEmulatorHandlers(
     const [
       { registerEmulatorFrameStreamHandlers },
       { registerEmulatorVideoStreamHandlers },
-      { registerEmulatorScrcpyKeyboardHandler },
-      { pairedForwardAvccUrl }
+      { registerEmulatorScrcpyKeyboardHandler }
     ] = await Promise.all([
       import('./emulator-frame-stream'),
       import('./emulator-video-stream'),
-      import('./emulator-scrcpy-keyboard'),
-      import('../../emulator/paired-emulator-video-url')
+      import('./emulator-scrcpy-keyboard')
     ])
     registerEmulatorFrameStreamHandlers(ipc)
-    registerEmulatorVideoStreamHandlers(
-      (id, streamUrl) => pairedForwardAvccUrl(streamUrl) ?? resolveIosVideoStreamUrl(id),
-      ipc
-    )
+    registerEmulatorVideoStreamHandlers((id) => resolveIosVideoStreamUrl(id), ipc)
     registerEmulatorScrcpyKeyboardHandler(ipc)
   })
 

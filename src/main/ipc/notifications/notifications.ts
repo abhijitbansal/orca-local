@@ -85,9 +85,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
         entries.push(entry)
         byPane.set(entry.paneKey, entries)
       }
-      if (!entry.origin && !entry.pendingOnly) {
-        runtime?.dismissMobileNotification(entry.id)
-      }
     }
     for (const [paneKey, entries] of byPane) {
       removeReadMacosNotifications(paneKey, entries, !announced.hasUnpositionedSubject(paneKey))
@@ -103,9 +100,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
       return { dismissed: 0 }
     }
     const retired = announced.takeAcknowledged(acknowledgement, executionHost)
-    if (executionHost) {
-      runtime?.retireNotificationAttention?.(acknowledgement, executionHost)
-    }
     return { dismissed: retireAnnouncements(retired) }
   }
   stopRuntimeAttentionEvents?.()
@@ -207,9 +201,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
             isWindowVisible: isMainWindowVisible,
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),
-            dispatchMobileNotification: runtime
-              ? (payload) => runtime.dispatchMobileNotification(payload)
-              : null,
+            dispatchMobileNotification: null,
             readAuthorizationStatus: readNotificationAuthorizationStatus,
             recordDeliveryOutcome: recordNotificationDeliveryOutcome,
             deliverNative: (args, notificationOptions, settings) =>

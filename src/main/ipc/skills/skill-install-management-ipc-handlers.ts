@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { SkillBundleInstallPreviewRequestSchema } from '../../../shared/skill-bundle-install-contract'
+import { SkillBundleInstallPreviewRequestSchema } from '../../../shared/skills/installation/skill-bundle-install-contract'
 import {
   SkillInstallDestinationSchema,
   SkillPackageIdentitySchema

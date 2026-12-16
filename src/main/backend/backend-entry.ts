@@ -46,10 +46,13 @@ const lifetime = new BackendServiceLifetime()
 const abort = new AbortController()
 let control: BackendPortRpc | undefined
 let usage: ReturnType<typeof createUsageService> | undefined
-const documents = new BackendDocumentPeers(incarnation, async (binding, method, params, signal) => {
-  await usage!.ready
-  return usage!.invoke(method, params, false, signal)
-})
+const documents = new BackendDocumentPeers(
+  incarnation,
+  async (_binding, method, params, signal) => {
+    await usage!.ready
+    return usage!.invoke(method, params, false, signal)
+  }
+)
 let stopping: Promise<void> | undefined
 let booting = false
 let startup: Promise<void> | undefined
@@ -230,7 +233,7 @@ parent.on('message', (event) => {
     port?.close()
     return
   }
-  if (message?.type === 'client' && port && (usage || runtimeHost) && !stopping) {
+  if (message?.type === 'client' && port && usage && !stopping) {
     documents.admit(message, backendMessagePort(port))
     return
   }

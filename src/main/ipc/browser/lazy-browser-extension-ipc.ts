@@ -8,7 +8,6 @@ export const BROWSER_EXTENSION_IPC_CHANNELS = [
   'browserExtensions:loadUnpacked',
   'browserExtensions:reload',
   'browserExtensions:openOptions',
-  'browserExtensions:reviewUpdate',
   'browserExtensions:toolbarState',
   'browserExtensions:setPinned',
   'browserExtensions:activateAction',
@@ -16,9 +15,7 @@ export const BROWSER_EXTENSION_IPC_CHANNELS = [
   'browserExtensions:sidePanels',
   'browserExtensions:sidePanelAttach',
   'browserExtensions:sidePanelClose',
-  'browserExtensions:sidePanelShown',
-  'browserExtensions:installFromWebStore',
-  'browserExtensions:respondInstallPrompt'
+  'browserExtensions:sidePanelShown'
 ] as const
 
 export const BROWSER_EXTENSION_CONTEXT_MENU_IPC_CHANNELS = [

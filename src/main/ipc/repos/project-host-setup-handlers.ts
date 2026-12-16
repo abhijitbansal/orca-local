@@ -35,8 +35,7 @@ import {
 } from './repo-ipc-arg-schemas'
 import { addLocalRepoFromPath } from './local-repo-registration'
 import { restoreOrphanedChats } from '../../runtime/repositories/orphaned-chat-restore'
-import { sshHostWithoutServerMessage } from '../../../shared/project/host-setup/project-host-setup-target'
-import { getSshTargetRegistryStore } from '../../ssh/targets/ssh-target-registry'
+import { LocalOnlyUnsupportedError } from '../../../shared/local-only-unsupported-error'
 import {
   assertWslMoveHostSetupIdWritable,
   assertWslMoveHostSetupWritable
@@ -137,22 +136,12 @@ export function registerProjectHostSetupHandlers(
       if (!parsedHost) {
         throw new Error(`Unsupported host: ${args.hostId}`)
       }
-      const result =
-        parsedHost.kind === 'local'
-          ? await addLocalRepoFromPath(store, args.path, args.kind, undefined, {
-              preserveExistingKind: true
-            })
-          : parsedHost.kind === 'ssh'
-            ? {
-                error: sshHostWithoutServerMessage(
-                  getSshTargetRegistryStore()?.getTarget(parsedHost.targetId)?.label ??
-                    parsedHost.targetId
-                )
-              }
-            : {
-                error:
-                  'Runtime hosts must be set up through the runtime projectHostSetup.setupExistingFolder RPC.'
-              }
+      if (parsedHost.kind !== 'local') {
+        throw new LocalOnlyUnsupportedError(parsedHost.kind, 'projectHostSetup.setupExistingFolder')
+      }
+      const result = await addLocalRepoFromPath(store, args.path, args.kind, undefined, {
+        preserveExistingKind: true
+      })
       if ('error' in result) {
         throw new Error(result.error)
       }

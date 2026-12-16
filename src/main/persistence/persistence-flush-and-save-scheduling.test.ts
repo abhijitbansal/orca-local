@@ -289,12 +289,12 @@ describe('Store', () => {
     const { initDataPath } = await import('./loading-store/user-data-path')
     initDataPath()
     const profileAStore = createSqliteTestStore(Store, { dataFile: profileADataFile })
-    profileAStore.setGitHubCache({ pr: { 'o/r#a': dataLessPrCacheEntry(10) }, issue: {} })
+    profileAStore.setGitHubCache({ pr: { 'o/r#a': { data: null, fetchedAt: 10 } }, issue: {} })
     await profileAStore.flushPendingOrThrowAsync()
 
     const profileBStore = createSqliteTestStore(Store, { dataFile: profileBDataFile })
     expect(profileBStore.getGitHubCache().pr['o/r#a']).toBeUndefined()
-    profileBStore.setGitHubCache({ pr: { 'o/r#b': dataLessPrCacheEntry(20) }, issue: {} })
+    profileBStore.setGitHubCache({ pr: { 'o/r#b': { data: null, fetchedAt: 20 } }, issue: {} })
     await profileBStore.flushPendingOrThrowAsync()
 
     const restartedProfileA = createSqliteTestStore(Store, { dataFile: profileADataFile })

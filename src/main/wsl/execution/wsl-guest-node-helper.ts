@@ -1,7 +1,5 @@
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { ensureWslPinnedRuntime } from './wsl-pinned-runtime'
 import { relayBundleCandidates } from './relay-bundle-paths'
 import { describeWslProcessFailure } from './wsl-process-failure'
 import { runWslProcess, type WslSpec } from './wsl-runner'
@@ -28,8 +26,29 @@ class WslGuestRunError extends Error {
   }
 }
 
-// `env` exits 127 when the cached pinned Node is gone (its cache cleared, or on tmpfs).
+// `env` exits 127 when the guest's Node is gone.
 const COMMAND_NOT_FOUND_EXIT_CODE = 127
+
+const FIND_GUEST_NODE_SCRIPT = [
+  'for c in "$(command -v node 2>/dev/null || true)" "$HOME/.nvm/versions/node"/*/bin/node /usr/local/bin/node /usr/bin/node "$HOME/.local/bin/node"; do',
+  '  [ -n "$c" ] && [ -x "$c" ] || continue',
+  '  if "$c" -e \'process.exit(Number(process.versions.node.split(".")[0])>=18?0:1)\' 2>/dev/null; then',
+  '    printf %s "$c"',
+  '    exit 0',
+  '  fi',
+  'done',
+  'exit 1'
+].join('\n')
+
+async function findGuestNode(
+  run: (spec: WslSpec, timeoutMs?: number) => Promise<string>
+): Promise<string> {
+  const node = await run({ script: FIND_GUEST_NODE_SCRIPT, loginPath: 'none' }).catch(() => '')
+  if (!node.startsWith('/')) {
+    throw new Error('Node 18 or newer is required inside this WSL distro to run Orca helpers.')
+  }
+  return node
+}
 
 async function findBundledHelper(filename: string): Promise<string | null> {
   for (const directory of relayBundleCandidates('wsl')) {
@@ -46,10 +65,10 @@ async function findBundledHelper(filename: string): Promise<string | null> {
   return null
 }
 
-// Per distro: the pinned Node and each helper's guest path, so a warm run is one wsl.exe, not six.
+// Per distro: the guest Node and each helper's guest path, so a warm run is one wsl.exe, not six.
 const resolvedGuests = new Map<string, { node: string; helpers: Map<string, string> }>()
 
-/** Runs a bundled guest helper on Orca's pinned Node inside the distro; returns its stdout. */
+/** Runs a bundled guest helper on the distro's own Node 18+ (nothing is downloaded); returns its stdout. */
 export async function runWslGuestNodeHelper(args: {
   distro: string
   helperFilename: string
@@ -101,18 +120,15 @@ export async function runWslGuestNodeHelper(args: {
       }
     }
   }
-  const node = await ensureWslPinnedRuntime(
-    run,
-    join(getAppEnvironment().getPath('userData'), 'orcad-artifacts'),
-    AbortSignal.timeout(180_000)
-  )
+  const node = await findGuestNode(run)
   const guestHelper = await run({
     program: 'wslpath',
     args: ['-a', '-u', helper],
     loginPath: 'none'
   })
   const entry = resolvedGuests.get(key)
-  const resolved = entry?.node === node ? entry : { node, helpers: new Map<string, string>() }
+  const resolved =
+    entry && entry.node === node ? entry : { node, helpers: new Map<string, string>() }
   resolved.helpers.set(helper, guestHelper)
   resolvedGuests.set(key, resolved)
   try {

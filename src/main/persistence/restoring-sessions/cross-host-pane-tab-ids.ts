@@ -1,6 +1,5 @@
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import { buildWorktreeIdByTabId } from '../../../shared/workspace-session/workspace-session-host-records'
-import { isWslMoveWorkspaceHostOwned } from '../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
 /**
  * Tab ids owned by more than one host partition. Legacy alias keys (`tabId:1`) and acknowledgement
@@ -10,7 +9,7 @@ import { isWslMoveWorkspaceHostOwned } from '../moving-wsl-projects/quiescence/w
  */
 export function findCrossHostPaneTabIds(
   state: PersistedState,
-  isRetainedLocalWorkspace: (workspaceId: string) => boolean = isWslMoveWorkspaceHostOwned
+  isRetainedLocalWorkspace: (workspaceId: string) => boolean = () => false
 ): ReadonlySet<string> {
   const seenTabIds = new Set<string>()
   const collidingTabIds = new Set<string>()

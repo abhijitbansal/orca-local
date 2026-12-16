@@ -33,8 +33,6 @@ import {
   readCommittedPartsTree,
   writeCommittedPartsTree
 } from './profile-state-parts-tree-storage'
-import { recordRemoteLayoutFrame } from '../../../remote-layout-snapshot/remote-layout-snapshot-recorder'
-import type { RuntimeMobileSessionTabsResult } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 const tempDirs: string[] = []
 
@@ -55,33 +53,6 @@ function makeTempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   tempDirs.push(dir)
   return dir
-}
-
-function makeTabsFrame(
-  worktree: string,
-  tabIds: readonly string[],
-  title = 'Shell'
-): RuntimeMobileSessionTabsResult {
-  return {
-    worktree,
-    tabs: tabIds.map((id, index) => ({
-      type: 'terminal' as const,
-      id,
-      title,
-      customTitle: null,
-      color: null,
-      parentTabId: id,
-      leafId: `leaf-${id}`,
-      isActive: index === 0,
-      status: 'ready' as const,
-      terminal: `pty-${id}`
-    })),
-    activeTabId: tabIds[0] ?? null,
-    publicationEpoch: '1',
-    snapshotVersion: 1,
-    activeGroupId: null,
-    activeTabType: tabIds.length > 0 ? 'terminal' : null
-  }
 }
 
 describe('profile-state-writer incremental performance contract', () => {
@@ -212,153 +183,6 @@ describe('profile-state-writer incremental performance contract', () => {
     } finally {
       db.close()
     }
-  })
-
-  it('skips content-equal remote layout frames, coalesces bursts, and preserves the final frame on flush', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
-    const appDir = makeTempDir('orca-perf-remote-layout-')
-    installFakeAppEnvironment({ getPath: () => appDir })
-    const { store, authority, readState } = await fixture()
-
-    authority.captures.length = 0
-    authority.patchCaptures.length = 0
-
-    const census = (tabIds: readonly string[], title = 'Shell') => ({
-      ok: true as const,
-      id: 'req-1',
-      result: { type: 'snapshots', snapshots: [makeTabsFrame('/remote/wt', tabIds, title)] },
-      _meta: { runtimeId: 'rt-1' }
-    })
-    const updated = (tabIds: readonly string[], title = 'Shell') => ({
-      ok: true as const,
-      id: 'req-2',
-      result: { type: 'updated', ...makeTabsFrame('/remote/wt', tabIds, title) },
-      _meta: { runtimeId: 'rt-1' }
-    })
-
-    // Initial census + flush establishes baseline.
-    recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', census(['t1']))
-    await store.flushPendingOrThrowAsync()
-    authority.captures.length = 0
-
-    // 20 identical census/update frames must schedule 0 writes.
-    for (let i = 0; i < 10; i++) {
-      recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', census(['t1']))
-      recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', updated(['t1']))
-    }
-    await vi.advanceTimersByTimeAsync(20_000)
-    expect(authority.captures).toHaveLength(0)
-
-    // 10 rapid structural frames within the coalesce window coalesce into 1 scheduled write.
-    for (let i = 1; i <= 10; i++) {
-      recordRemoteLayoutFrame(
-        store,
-        'env-1',
-        'session.tabs.subscribeAll',
-        updated(['t1', `t-${i}`])
-      )
-      await vi.advanceTimersByTimeAsync(500)
-    }
-    expect(authority.captures).toHaveLength(0)
-    await vi.advanceTimersByTimeAsync(10_000)
-    await store.waitForPendingWrite()
-    expect(authority.captures).toHaveLength(1)
-    expect(readState().remoteLayoutSnapshots['env-1'].workspaces['/remote/wt'].tabs).toHaveLength(2)
-
-    // Explicit flush before the coalesce timer fires persists the final frame without loss,
-    // and the later timer tick becomes a no-op.
-    authority.captures.length = 0
-    recordRemoteLayoutFrame(
-      store,
-      'env-1',
-      'session.tabs.subscribeAll',
-      updated(['t1', 't-final-1', 't-final-2'])
-    )
-    await store.flushPendingOrThrowAsync()
-    expect(authority.captures).toHaveLength(1)
-    expect(
-      readState().remoteLayoutSnapshots['env-1'].workspaces['/remote/wt'].tabs.map(
-        (t: { id: string }) => t.id
-      )
-    ).toEqual(['t1', 't-final-1', 't-final-2'])
-
-    authority.captures.length = 0
-    await vi.advanceTimersByTimeAsync(20_000)
-    expect(authority.captures).toHaveLength(0)
-
-    // A structural layout frame arriving while a write is in flight during flushPendingOrThrowAsync
-    // must advance writeGeneration so the flush does not resolve before persisting the new frame.
-    const gate = authority.pause()
-    store.setWorkspaceSession({ ...store.getWorkspaceSession(), activeTabId: 'tab-during-flush' })
-    const flushPromise = store.flushPendingOrThrowAsync()
-    await gate.started.promise
-    recordRemoteLayoutFrame(
-      store,
-      'env-1',
-      'session.tabs.subscribeAll',
-      updated(['t1', 't-in-flight'])
-    )
-    gate.finish.resolve()
-    await flushPromise
-    expect(
-      readState().remoteLayoutSnapshots['env-1'].workspaces['/remote/wt'].tabs.map(
-        (t: { id: string }) => t.id
-      )
-    ).toEqual(['t1', 't-in-flight'])
-  })
-
-  it('patches remoteLayoutSnapshots as keyed depth-3 entries instead of rewriting the whole domain', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
-    const appDir = makeTempDir('orca-perf-remote-layout-patch-')
-    installFakeAppEnvironment({ getPath: () => appDir })
-    const { store, authority, readState } = await fixture()
-
-    const census = {
-      ok: true as const,
-      id: 'req-census',
-      result: {
-        type: 'snapshots' as const,
-        snapshots: [
-          makeTabsFrame('/remote/wt-a', ['t-a1']),
-          makeTabsFrame('/remote/wt-b', ['t-b1']),
-          makeTabsFrame('/remote/wt-c', ['t-c1'])
-        ]
-      },
-      _meta: { runtimeId: 'rt-1' }
-    }
-    recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', census)
-    await store.flushPendingOrThrowAsync()
-
-    authority.captures.length = 0
-    authority.patchCaptures.length = 0
-
-    // Title-only update marks remoteLayoutSnapshots dirty ('later') and piggybacks on the next save.
-    recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', {
-      ok: true as const,
-      id: 'req-title',
-      result: { type: 'updated' as const, ...makeTabsFrame('/remote/wt-b', ['t-b1'], 'Running…') },
-      _meta: { runtimeId: 'rt-1' }
-    })
-    const [automation] = store.listAutomations()
-    expect(automation).toBeDefined()
-    store.createAutomationRun(automation!, 1_700_000_001_000, 'scheduled')
-    await store.flushPendingOrThrowAsync({ drainToStableGeneration: false, trackedOnly: true })
-
-    const wholeDomains = authority.captures.flat().map(({ domain }) => domain)
-    const patchedOps = authority.patchCaptures
-      .flat()
-      .flatMap(({ domain, operations }) =>
-        operations.map((op) => `${domain} ${op.kind} ${op.path.join('/')}`)
-      )
-    expect(wholeDomains).not.toContain('remoteLayoutSnapshots')
-    expect(wholeDomains).not.toContain('automations')
-    expect(patchedOps).toEqual(['remoteLayoutSnapshots set env-1/workspaces//remote/wt-b'])
-    expect(
-      readState().remoteLayoutSnapshots['env-1'].workspaces['/remote/wt-b'].tabs[0].title
-    ).toBe('Running…')
-    expect(
-      readState().remoteLayoutSnapshots['env-1'].workspaces['/remote/wt-a'].tabs[0].title
-    ).toBe('Shell')
   })
 
   it('keeps sustained depth-2 nested appends O(1) without global ordinal renumbering on legacy 1024-gap databases', () => {
@@ -501,16 +325,10 @@ describe('profile-state-writer incremental performance contract', () => {
     authority.captures.length = 0
     authority.patchCaptures.length = 0
 
-    // Dirty multiple unrelated domains (worktreeMeta, remoteLayoutSnapshots, and remote session partition),
+    // Dirty multiple unrelated domains (worktreeMeta and remote session partition),
     // bumping global writeGeneration well ahead of lastDurableWriteGeneration with pending timers.
     store.setWorktreeMeta(hostWorktreeTarget({ id: 'repo-1::/tmp/wt-1', hostId: 'local' }), {
       comment: 'unrelated-meta-edit'
-    })
-    recordRemoteLayoutFrame(store, 'env-1', 'session.tabs.subscribeAll', {
-      ok: true as const,
-      id: 'req-1',
-      result: { type: 'updated' as const, ...makeTabsFrame('/remote/wt', ['t1', 't2']) },
-      _meta: { runtimeId: 'rt-1' }
     })
     store.setWorkspaceSession(
       { ...store.getWorkspaceSession(sshHostId), activeTabId: 'tab-ssh-other' },

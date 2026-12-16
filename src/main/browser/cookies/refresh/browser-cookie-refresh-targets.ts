@@ -32,11 +32,6 @@ async function refreshJar(target: BrowserCookieRefreshTarget): Promise<JarLookup
         await import('../client-route/browser-client-route-cookie-import')
       return { partition: boundRoutePartition(routeIdentity, target.profileId) }
     }
-    if (target.sshTargetId) {
-      const { boundLocalSshBrowserPartition } =
-        await import('../../routing/local-host-partitions/local-ssh-browser-partition-bindings')
-      return { partition: boundLocalSshBrowserPartition(target.sshTargetId, target.profileId) }
-    }
     return { partition: browserSessionRegistry.getProfile(target.profileId)?.partition ?? null }
   } catch {
     return { partition: null }
@@ -73,8 +68,7 @@ export async function browserCookieRefreshSource(
 /** Re-imports a jar's recorded sites through its import route; null when hosted on the paired server. */
 export async function refreshBrowserCookies(
   target: BrowserCookieRefreshTarget,
-  includeChanged: boolean,
-  isRegisteredSshTarget: (targetId: string) => Promise<boolean>
+  includeChanged: boolean
 ): Promise<BrowserCookieImportResult | null> {
   const jar = await refreshJar(target)
   if ('notHosted' in jar) {
@@ -97,16 +91,6 @@ export async function refreshBrowserCookies(
       browserProfileId: target.profileId,
       ...(target.profile ? { profile: target.profile } : {}),
       ...(target.browserPageId ? { browserPageId: target.browserPageId } : {}),
-      ...request
-    })
-  }
-  if (target.sshTargetId) {
-    const { importCookiesIntoSshRoutePartition } =
-      await import('../route-partition/browser-ssh-route-cookie-import')
-    return importCookiesIntoSshRoutePartition({
-      sshTargetId: target.sshTargetId,
-      browserProfileId: target.profileId,
-      targetRegistered: await isRegisteredSshTarget(target.sshTargetId),
       ...request
     })
   }

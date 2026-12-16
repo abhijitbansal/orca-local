@@ -19,7 +19,6 @@ import {
 } from '../../plugins/catalog/plugin-auto-updater'
 import { createStaleMarketplaceRefresh } from '../../plugins/catalog/plugin-marketplace-stale-refresh'
 import { pluginViewListing } from '../../plugins/catalog/plugin-marketplace-projection'
-import type { PluginInstallStatsService } from '../../plugins/catalog/plugin-install-stats-service'
 import type { PluginUpdateReviewNotices } from '../../plugins/catalog/plugin-update-review-notices'
 import type {
   PluginAutoUpdateState,
@@ -35,7 +34,6 @@ export type PluginMarketplaceHandlerServices = {
   installer: PluginMarketplaceInstaller
   autoUpdater?: Pick<PluginAutoUpdater, 'getState'>
   reviewNotices?: Pick<PluginUpdateReviewNotices, 'take'>
-  installStats?: Pick<PluginInstallStatsService, 'getInstallCounts'>
 }
 
 /** The consent write path (applyPluginConsent), bound to the store by the caller. */
@@ -103,8 +101,6 @@ export function registerPluginMarketplaceHandlers(
     if (getSettings().pluginSystemEnabled !== true) {
       return
     }
-    void services.marketplace.seedOfficialSource().catch(() => undefined)
-    void services.marketplace.seedCommunitySource().catch(() => undefined)
     // Why: browsing a catalog is what keeps it current when nothing is installed from one.
     const refresh = refreshStaleCatalogs(PLUGIN_AUTO_UPDATE_INTERVAL_MS).catch(() => undefined)
     // Why: theme and language reads must not wait on a refresh of some other stale source.
@@ -187,11 +183,8 @@ export function registerPluginMarketplaceHandlers(
     (): Promise<PluginUpdateReviewNotice[]> => services.reviewNotices?.take() ?? Promise.resolve([])
   )
   // Why never rejects: counts are decoration; a failure just hides them.
-  ipc.handle(
-    'plugins:getInstallCounts',
-    (): Promise<Record<string, number>> =>
-      services.installStats?.getInstallCounts().catch(() => ({})) ?? Promise.resolve({})
-  )
+  // Install counts came from a hosted catalog; none are kept locally.
+  ipc.handle('plugins:getInstallCounts', (): Record<string, number> => ({}))
   ipc.handle('plugins:getRollbackVersion', (_event, args: unknown) => {
     const { pluginKey } = installedPluginSchema.parse(args)
     return services.installer.rollbackVersion(pluginKey)

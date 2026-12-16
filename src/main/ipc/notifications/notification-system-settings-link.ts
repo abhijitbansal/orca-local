@@ -1,11 +1,12 @@
 import { shell } from 'electron'
-import { getMacosNotificationBundleId } from '../../notifications/macos-notification-bundle-id'
+import { PACKAGED_BUNDLE_ID } from '../../../shared/packaged-app-identity'
 
 const MACOS_NOTIFICATION_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.Notifications-Settings.extension'
 
 function getMacNotificationSettingsUrl(): string {
-  return `${MACOS_NOTIFICATION_SETTINGS_URL}?id=${encodeURIComponent(getMacosNotificationBundleId())}`
+  const bundleId = process.env.ORCA_DEV_MACOS_BUNDLE_ID ?? PACKAGED_BUNDLE_ID
+  return `${MACOS_NOTIFICATION_SETTINGS_URL}?id=${encodeURIComponent(bundleId)}`
 }
 
 export function openNotificationSystemSettings(): void {

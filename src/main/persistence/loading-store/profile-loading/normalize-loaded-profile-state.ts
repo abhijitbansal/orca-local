@@ -212,6 +212,22 @@ export function normalizeLoadedProfileState(
       markNeedsSave
     ),
     automationRuns: normalizeLoadedAutomationRuns(parsed, markNeedsSave),
+    ...(botShares !== undefined ? { botShares } : {}),
+    ...(unreadable.length > 0 ? { botsUnreadable: unreadable } : {}),
+    ...(bots === undefined
+      ? {}
+      : {
+          bots,
+          botsPermissionDefaultMigrated: true as const,
+          ...(botsNewerAgents.length > 0
+            ? {
+                botsNewerAgents: markImmutableBotSnapshot(botsNewerAgents),
+                botOrder: markImmutableBotSnapshot(
+                  parsedBotOrder ?? (allBots ?? []).map((bot) => bot.id)
+                )
+              }
+            : {})
+        }),
     onboarding: normalizedOnboarding
   }
   // Before the Git router installs, and from the saved profile: only it shows a pre-rollout opt-in.

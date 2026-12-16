@@ -7,11 +7,6 @@ import type {
 import { parseCookieImportSites } from '../../../shared/browser/cookies/cookie-import-sites'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 
-async function isRegisteredSshTarget(targetId: string): Promise<boolean> {
-  const { getSshConnectionStore } = await import('../ssh/ssh')
-  return getSshConnectionStore()?.getTarget(targetId) !== undefined
-}
-
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -38,11 +33,8 @@ export function registerBrowserDataImportHandlers(ipc: IpcHandleRegistrar = ipcM
       ) {
         return { ok: false, reason: 'Invalid browser import request.' }
       }
-      if (
-        args.sshTargetId !== undefined &&
-        (typeof args.sshTargetId !== 'string' || args.sshTargetId.length === 0)
-      ) {
-        return { ok: false, reason: 'Invalid SSH target.' }
+      if (args.sshTargetId !== undefined) {
+        return { ok: false, reason: 'SSH is unsupported in this build.' }
       }
 
       const rawCategories = args.categories
@@ -86,13 +78,11 @@ export function registerBrowserDataImportHandlers(ipc: IpcHandleRegistrar = ipcM
             profileId: args.profileId,
             browserFamily: args.browserFamily,
             browserProfile: args.browserProfile,
-            sshTargetId: args.sshTargetId,
             categories,
             ...(sites.sites ? { sites: sites.sites } : {})
           },
           {
             renderer: event.sender,
-            isRegisteredSshTarget,
             signal: controller.signal
           }
         )
