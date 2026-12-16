@@ -16,7 +16,6 @@ import { useAppStore } from '@/store'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { isWebClientLocation } from '../platform/web-client-location'
-import { useBotsEnabled, useHasBot } from '../../lib/bot-catalog'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import { appStoreActions } from '@/store/actions'
 import { selectOnboardingSettled } from '@/store/onboarding/onboarding-settled-gate'
@@ -44,16 +43,6 @@ export function useOnboardingAndFeatureTips() {
     selectOnboardingSettled
   )
   const contextualTourActive = useAppStoreKey('activeContextualTourId', (id) => id !== null)
-  const botsEnabled = useBotsEnabled()
-  const needsBotTipCheck =
-    onboardingSettled &&
-    botsEnabled &&
-    !isWebClientLocation() &&
-    persistedUIReady &&
-    onboardingLoaded &&
-    !shouldShowOnboarding(onboarding) &&
-    !featureTipsSeenIds.includes('bots-teammate')
-  const hasBot = useHasBot(needsBotTipCheck)
   const actions = appStoreActions
 
   const applyStartupOnboardingState = useCallback((state: OnboardingState): void => {
@@ -136,7 +125,6 @@ export function useOnboardingAndFeatureTips() {
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
       cliInstalled: featureTipCliInstalled,
-      hasBot,
       featureTipsSeenIds: useAppStore.getState().featureTipsSeenIds,
       featureInteractions,
       chatUiLaunchTipVariant,
@@ -147,8 +135,7 @@ export function useOnboardingAndFeatureTips() {
       promptedThisSession: promptedThisSessionRef.current,
       settings,
       suppressedByOnboardingThisSession: suppressedByOnboardingThisSessionRef.current,
-      webClient: isWebClientLocation(),
-      botsEnabled
+      webClient: isWebClientLocation()
     })
 
     if (featureTipsDecision.kind === 'suppress-for-onboarding') {
@@ -192,13 +179,11 @@ export function useOnboardingAndFeatureTips() {
   }, [
     activeModal,
     actions,
-    botsEnabled,
     chatUiLaunchTipVariant,
     contextualTourActive,
     featureTipCliInstalled,
     featureInteractions,
     featureTipsSeenIds,
-    hasBot,
     onboarding,
     onboardingSettled,
     persistedUIReady,

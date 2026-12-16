@@ -12,8 +12,7 @@ import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-tar
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   AgentSessionMcpOperation,
-  AgentSessionMcpResult,
-  AgentSessionMcpServer
+  AgentSessionMcpResult
 } from '../../../../../shared/agent-session/options/protocol/agent-session-mcp'
 import type { AgentSessionMcpPanelState } from '../../../../../shared/agent-session/view/use-agent-session-mcp-panel'
 import {
@@ -25,10 +24,6 @@ import {
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../../../shared/mcp-servers/mcp-servers'
 import { useStructuredAgentSessionHostCapability } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { openMcpServersSettings } from '@/components/settings/navigation/open-mcp-servers-settings'
-import {
-  McpServerSignInDialog,
-  type McpSignInServer
-} from '@/components/settings/mcp-servers/McpServerSignInDialog'
 import { useStableMcpTarget } from '@/components/settings/mcp-servers/use-mcp-servers'
 import { useSettingsHostLabel } from '@/components/settings/host-scope/use-host-setting'
 import { NativeChatComposerTabStrip } from '../composer/controls/NativeChatComposerTabStrip'
@@ -119,39 +114,21 @@ export function NativeChatMcpTray({
     [agent, panel.servers, problems]
   )
   const hostName = useSettingsHostLabel(host)
-  const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
-  const signInWithOrca = useCallback((server: AgentSessionMcpServer) => {
-    if (server.orca?.url) {
-      setSigningIn({ id: server.orca.id, name: server.name, detail: server.orca.url })
-    }
-  }, [])
   return (
-    <>
-      <NativeChatMcpTrayView
-        state={servers === panel.servers ? panel : { ...panel, servers }}
-        hostName={hostName}
-        signInWithOrca={signInWithOrca}
-        agentLabel={agentLabel}
-        runtime={panel.runtime}
-        run={(operation) => void panel.run(operation)}
-        retry={retry}
-        retrying={retrying}
-        checking={checking}
-        dismissSignIn={panel.dismissSignIn}
-        openUrl={openSignInPage}
-        onClose={onClose}
-        {...(managed ? { manageServers: () => openMcpServersSettings(host) } : {})}
-      />
-      <McpServerSignInDialog
-        target={host}
-        hostName={hostName}
-        server={signingIn}
-        onClose={() => {
-          setSigningIn(null)
-          void readAgain()
-        }}
-      />
-    </>
+    <NativeChatMcpTrayView
+      state={servers === panel.servers ? panel : { ...panel, servers }}
+      hostName={hostName}
+      agentLabel={agentLabel}
+      runtime={panel.runtime}
+      run={(operation) => void panel.run(operation)}
+      retry={retry}
+      retrying={retrying}
+      checking={checking}
+      dismissSignIn={panel.dismissSignIn}
+      openUrl={openSignInPage}
+      onClose={onClose}
+      {...(managed ? { manageServers: () => openMcpServersSettings(host) } : {})}
+    />
   )
 }
 
@@ -161,8 +138,6 @@ type McpTrayViewProps = {
   runtime: 'local' | 'remote'
   /** The chat's host, as a command that won't start names it. */
   hostName?: string
-  /** Opens Orca's own sign-in to a server it signs in to itself. */
-  signInWithOrca?: (server: AgentSessionMcpServer) => void
   run: (operation: McpServerAction) => void
   retry: () => void
   retrying: boolean
@@ -357,7 +332,6 @@ function McpTrayList({
   agentLabel,
   runtime,
   hostName,
-  signInWithOrca,
   run,
   dismissSignIn,
   openUrl
@@ -393,9 +367,6 @@ function McpTrayList({
                   server={server}
                   runtime={runtime}
                   hostName={hostName}
-                  {...(signInWithOrca && server.orca?.signsIn && server.orca.url !== null
-                    ? { signInWithOrca: () => signInWithOrca(server) }
-                    : {})}
                   signIn={state.signIn?.server === server.name ? state.signIn : null}
                   pending={pending?.server === server.name ? pending : null}
                   busy={pending !== null}

@@ -7,7 +7,6 @@ function decide(overrides: { onboardingSettled: boolean; contextualTourActive: b
   return getFeatureTipsAppOpenDecision({
     activeModal: 'none',
     cliInstalled: false,
-    hasBot: true,
     featureTipsSeenIds: [],
     featureInteractions: {},
     chatUiLaunchTipVariant: 'none',

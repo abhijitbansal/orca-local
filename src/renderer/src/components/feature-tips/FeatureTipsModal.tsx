@@ -8,9 +8,6 @@ import {
 } from '@/components/orchestration/setup/orchestration-setup-state'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ChatUiHereTipDialog } from './ChatUiHereTipDialog'
-import { BotsTeammateTipDialog } from './BotsTeammateTipDialog'
-import { NewBotDialog } from '../bots/NewBotDialog'
-import { useBotsEnabled, useHasBot } from '@/lib/bot-catalog'
 import {
   setAgentDefaultSurfaceFromFeatureTip,
   openChatUiFeatureTipSettings
@@ -55,21 +52,15 @@ export default function FeatureTipsModal(): JSX.Element | null {
   const setupRequestIdRef = useRef(0)
   const [primaryBusy, setPrimaryBusy] = useState(false)
   const [skillTerminalOpen, setSkillTerminalOpen] = useState(false)
-  // Outlives the tip, which closes as the New bot dialog opens.
-  const [newBotOpen, setNewBotOpen] = useState(false)
   const isOpen = activeModal === 'feature-tips'
-  const botsEnabled = useBotsEnabled()
-  const hasBot = useHasBot(botsEnabled && !isWebClientLocation())
   const rawTip = getFeatureTipForModal({
     cliInstalled: true,
-    hasBot,
     modalData,
     seenTipIds,
     featureInteractions,
     chatUiLaunchTipVariant,
     settings,
-    webClient: isWebClientLocation(),
-    botsEnabled
+    webClient: isWebClientLocation()
   })
   const currentTip = rawTip ? localizeFeatureTip(rawTip) : null
   const sessionSearchSetup = useSessionSearchTipSetup({
@@ -171,11 +162,6 @@ export default function FeatureTipsModal(): JSX.Element | null {
           break
         }
         await setAgentDefaultSurfaceFromFeatureTip('chat')
-        break
-      }
-      case 'create-bot': {
-        closeModal()
-        setNewBotOpen(true)
         break
       }
       case 'learn-cmd-j-palette': {
@@ -301,10 +287,6 @@ export default function FeatureTipsModal(): JSX.Element | null {
     }
   }
 
-  if (newBotOpen) {
-    return <NewBotDialog open onOpenChange={setNewBotOpen} />
-  }
-
   if (!isOpen || !currentTip) {
     return null
   }
@@ -344,17 +326,6 @@ export default function FeatureTipsModal(): JSX.Element | null {
     )
   }
 
-  if (currentTip.action === 'create-bot') {
-    return (
-      <BotsTeammateTipDialog
-        open={isOpen}
-        tip={currentTip}
-        onOpenChange={handleOpenChange}
-        onPrimaryAction={() => void handlePrimaryAction()}
-      />
-    )
-  }
-
   if (currentTip.action === 'learn-cmd-j-palette') {
     return (
       <CmdJPaletteTipDialog
@@ -382,6 +353,11 @@ export default function FeatureTipsModal(): JSX.Element | null {
         status={sessionSearchSetup.status}
       />
     )
+  }
+
+  // The sidebar card introduces bots in this build, so their tip has no dialog.
+  if (currentTip.action === 'create-bot') {
+    return null
   }
 
   if (currentTip.action !== 'enable-voice') {

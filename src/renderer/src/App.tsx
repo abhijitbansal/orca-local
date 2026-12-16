@@ -5,7 +5,6 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
 import { BrowserWebAuthnAccountDialog } from './components/browser-pane/page-prompts/browser-webauthn-account-dialog'
-import { BrowserExtensionInstallDialog } from './components/browser-pane/page-prompts/browser-extension-install-dialog'
 import { BrowserPagePrompts } from './components/browser-pane/page-prompts/browser-page-prompts'
 import { LinkRoutingPreferenceDialogProvider } from './components/link-actions/link-routing-preference-dialog'
 import { SkillFreshnessNudge } from './components/skills/freshness/SkillFreshnessNudge'
@@ -157,7 +156,6 @@ function App(): React.JSX.Element {
               onboardingGate={onboardingGate}
             />
             {desktop && <BrowserWebAuthnAccountDialog />}
-            {desktop && <BrowserExtensionInstallDialog />}
           </LinkRoutingPreferenceDialogProvider>
         </ConfirmationDialogProvider>
         <PluginShotReplayMount />
