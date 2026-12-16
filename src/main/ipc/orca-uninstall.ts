@@ -1,5 +1,5 @@
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { app, ipcMain, shell } from 'electron'
@@ -27,12 +27,13 @@ import { isLocalTerminalDaemonLive } from '../daemon/launch/local-terminal-daemo
 import { readLocalCliInstallStatus, removeLocalCliRegistration } from './cli'
 
 /** The deb/rpm marker the Linux packages ship; any other install has no package manager to ask. */
-function readLinuxRootPackageType(): 'deb' | 'rpm' | null {
+async function readLinuxRootPackageType(): Promise<'deb' | 'rpm' | null> {
   if (!app.isPackaged) {
     return null
   }
   try {
-    const value = readFileSync(join(process.resourcesPath, 'package-type'), 'utf8').trim()
+    const marker = await readFile(join(process.resourcesPath, 'package-type'), 'utf8')
+    const value = marker.trim()
     return value === 'deb' || value === 'rpm' ? value : null
   } catch {
     return null
@@ -51,7 +52,7 @@ async function createHost(store: Store): Promise<OrcaUninstallHost> {
       exePath: app.getPath('exe'),
       homeDir: homedir(),
       env: process.env,
-      linuxPackageType: process.platform === 'linux' ? readLinuxRootPackageType() : null
+      linuxPackageType: process.platform === 'linux' ? await readLinuxRootPackageType() : null
     }),
     disableAgentStatusHooks: async () => {
       await store.updateSettingsAndFlush(

@@ -15,7 +15,6 @@ const DESTINATION_VISIBLE: Record<
   AppRailDestinationId,
   (settings: AppState['settings']) => boolean
 > = {
-  tasks: (settings) => settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
   skills: shouldShowSkillsButton,
   plugins: shouldShowPluginsRailPage
@@ -24,9 +23,8 @@ const DESTINATION_VISIBLE: Record<
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
 const DESTINATION_SETTING: Record<
   AppRailDestinationId,
-  'showTasksButton' | 'showAutomationsButton' | 'showSkillsButton' | 'showPluginsButton'
+  'showAutomationsButton' | 'showSkillsButton' | 'showPluginsButton'
 > = {
-  tasks: 'showTasksButton',
   automations: 'showAutomationsButton',
   skills: 'showSkillsButton',
   plugins: 'showPluginsButton'
@@ -38,7 +36,6 @@ export function setRailDestinationShown(id: AppRailDestinationId, shown: boolean
 }
 
 const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> = {
-  tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
   skills: (state) => state.openSkillsPage(),
   plugins: (state) => state.openPluginsPage()

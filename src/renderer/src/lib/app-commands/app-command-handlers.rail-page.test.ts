@@ -12,7 +12,6 @@ import { createAppCommandHandlers, type AppShortcutState } from './app-command-h
 // view is still the page is lost to the collapsed list.
 
 const OPEN_PAGE: Record<(typeof APP_RAIL_DESTINATION_IDS)[number], (s: AppState) => void> = {
-  tasks: (s) => s.openTaskPage(),
   automations: (s) => s.openAutomationsPage(),
   skills: (s) => s.openSkillsPage(),
   plugins: (s) => s.openPluginsPage()
@@ -101,9 +100,9 @@ it('elsewhere the list commands keep their behavior', () => {
   expect(useAppStore.getState()).toMatchObject({ activeView: 'terminal', sidebarOpen: false })
 
   setUp(false, true)
-  useAppStore.getState().openTaskPage()
+  useAppStore.getState().openAutomationsPage()
   handlers().get('sidebar.left.toggle')?.()
-  expect(useAppStore.getState()).toMatchObject({ activeView: 'tasks', sidebarOpen: false })
+  expect(useAppStore.getState()).toMatchObject({ activeView: 'automations', sidebarOpen: false })
 
   // Settings: the board command is not claimed and fires nothing.
   setUp(true, true)

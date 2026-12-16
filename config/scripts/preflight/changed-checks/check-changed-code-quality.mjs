@@ -525,7 +525,18 @@ function isSuppressedDiagnostic(diagnostic, root) {
   return files?.has(normalizedDiagnosticPath(root, diagnostic.filename)) ?? false
 }
 
+// Why: an upstream sync changes thousands of files, which overflows the OS argument limit (E2BIG).
+const MAX_FILES_PER_SCAN = 1000
+
 function runOxlintScan(root, scan, files) {
+  const diagnostics = []
+  for (let start = 0; start < files.length; start += MAX_FILES_PER_SCAN) {
+    diagnostics.push(...runOxlintBatch(root, scan, files.slice(start, start + MAX_FILES_PER_SCAN)))
+  }
+  return diagnostics
+}
+
+function runOxlintBatch(root, scan, files) {
   const { command, prefixArgs } = resolveOxlintInvocation(root)
   const result = spawnSync(command, [...prefixArgs, ...scan.args, '--format', 'json', ...files], {
     cwd: root,

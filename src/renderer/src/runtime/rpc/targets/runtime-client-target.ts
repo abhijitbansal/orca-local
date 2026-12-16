@@ -1,4 +1,3 @@
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseRoutableExecutionHostId,
@@ -81,30 +80,4 @@ export function hostRouteForAuthority(authority: HostAuthority): HostRoute {
         : { kind: 'environment', environmentId: endpoint.environmentId },
     at: authority.at
   }
-}
-
-export function getActiveRuntimeTarget(
-  settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
-): RuntimeClientTarget {
-  // Why: a runtime: owner id must reach callRuntimeRpc and fail closed, never resolve to local.
-  const environmentId = settings?.activeRuntimeEnvironmentId?.trim()
-  return environmentId ? { kind: 'environment', environmentId } : { kind: 'local' }
-}
-
-export function settingsForRuntimeOwner(
-  settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined,
-  runtimeEnvironmentId: string | null | undefined
-): Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined {
-  if (runtimeEnvironmentId === null) {
-    return { activeRuntimeEnvironmentId: null }
-  }
-  const ownerId = runtimeEnvironmentId?.trim()
-  return ownerId ? { activeRuntimeEnvironmentId: ownerId } : settings
-}
-
-/** Settings-shaped view of an owner target, for settings-routed clients; keeps a runtime: id. */
-export function settingsForRuntimeTarget(
-  target: RuntimeClientTarget
-): Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> {
-  return { activeRuntimeEnvironmentId: target.kind === 'environment' ? target.environmentId : null }
 }

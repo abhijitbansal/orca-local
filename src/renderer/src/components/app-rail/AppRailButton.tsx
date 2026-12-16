@@ -10,7 +10,6 @@ export const APP_RAIL_ICON_STROKE_WIDTH = 1.75
 const APP_RAIL_ITEM_IDS = [
   'workspaces',
   'activity',
-  'tasks',
   'automations',
   'skills',
   'plugins',

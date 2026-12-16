@@ -109,17 +109,3 @@ export function getHostlessSourceRepoOwnerEnvironmentId(
   const parsed = parseExecutionHostId(getRepoExecutionHostId(matches[0]))
   return parsed?.kind === 'runtime' ? parsed.environmentId : null
 }
-
-export function getRepoOwnerRoutedSettings<T extends GlobalSettings | null>(
-  settings: T,
-  repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'> | null | undefined
-): T {
-  if (!settings) {
-    return settings
-  }
-  const activeRuntimeEnvironmentId = getRuntimeEnvironmentIdForRepo(
-    { repos: repo ? [repo] : [], settings },
-    repo?.id ?? null
-  )
-  return { ...settings, activeRuntimeEnvironmentId }
-}

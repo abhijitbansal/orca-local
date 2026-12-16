@@ -26,7 +26,6 @@ const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } =
 export default defineConfig({
   root: resolve('src/renderer'),
   cacheDir: resolve('.cache/vite/web'),
-  // Resolve assets relatively for reverse-proxy pairing prefixes such as /orca/web-index.html.
   base: './',
   plugins: [
     createDarkBuildMarkerPlugin(),
@@ -63,7 +62,6 @@ export default defineConfig({
     chunkSizeWarningLimit: RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB,
     target: 'es2022',
     rollupOptions: {
-      input: resolve('src/renderer/web-index.html'),
       onwarn: ignoreIneffectiveDynamicImport,
       output: { charset: 'ascii' }
     }

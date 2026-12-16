@@ -391,7 +391,7 @@ it('does not let a focus during the fade revive a hover armed before the hint', 
   expect(boardLabel()?.textContent).toBe('Workspace board')
 })
 
-function showRailPage(page: 'tasks' | 'terminal'): void {
+function showRailPage(page: 'automations' | 'terminal'): void {
   act(() => {
     useAppStore.setState((state) => ({
       settings: {

@@ -48,7 +48,6 @@
 1 src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
 4 src/renderer/src/store/slices/browser/tabs/browser-tab-focus-actions.ts
 5 src/renderer/src/store/slices/browser/tabs/browser-tab-open-view.ts # extracted from browser-tab-actions.ts
-9 src/renderer/src/store/slices/editor/checks/check-run-details-actions.ts
 6 src/renderer/src/store/slices/editor/closing/close-file-action.ts
 10 src/renderer/src/store/slices/editor/closing/recently-closed-editor-tabs.ts
 1 src/renderer/src/store/slices/editor/file-ids/hydrated-editor-file-ids.ts
@@ -81,7 +80,7 @@
 11 src/renderer/src/store/slices/tabs/tabs-drop-actions.ts
 8 src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts
 4 src/renderer/src/store/slices/tabs/tabs-focus-actions.ts
-12 src/renderer/src/store/slices/tabs/tabs-group-actions.ts
+11 src/renderer/src/store/slices/tabs/tabs-group-actions.ts
 1 src/renderer/src/store/slices/tabs/tabs-host-mirroring.ts
 1 src/renderer/src/store/slices/tabs/tabs-hydration.ts
 2 src/renderer/src/store/slices/tabs/tabs-label-actions.ts

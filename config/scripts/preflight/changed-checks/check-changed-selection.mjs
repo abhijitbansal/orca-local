@@ -316,15 +316,11 @@ const TYPECHECK_INPUTS = [
   },
   { config: 'config/tsconfig.cli.json', inputs: ['src/cli/', 'src/shared/', 'src/main/'] },
   {
-    config: 'config/tsconfig.tc.bot-evals.json',
-    inputs: ['src/cli/', 'src/shared/', 'src/main/', 'cloud/packages/connector-contract/']
-  },
-  {
     config: 'src/packages/process-host/tsconfig.test.json',
     inputs: ['src/packages/process-host/']
   }
 ]
-const TYPECHECK_ALL_PREFIXES = ['src/packages/', 'src/types/', 'config/tsconfig', 'tsconfig.json']
+const TYPECHECK_ALL_PREFIXES = ['src/packages/', 'config/tsconfig', 'tsconfig.json']
 // JSON reaches the type graph only through src/ imports (resolveJsonModule).
 const isTypedSource = (file) =>
   /\.[cm]?tsx?$/.test(file) || (file.startsWith('src/') && file.endsWith('.json'))

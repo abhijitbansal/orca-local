@@ -258,29 +258,12 @@ export function AppearanceWindowSidebarSection({
               ) : null}
 
               <SearchableSetting
-                title={t('auto.components.settings.AppearancePane.e0f9902e18', 'Show tasks button')}
-                description={sidebarEntries[0]?.description}
-                keywords={sidebarEntries[0]?.keywords}
-              >
-                <SettingsSwitchRow
-                  label={t(
-                    'auto.components.settings.AppearancePane.e0f9902e18',
-                    'Show tasks button'
-                  )}
-                  checked={settings.showTasksButton !== false}
-                  onChange={() =>
-                    updateSettings({ showTasksButton: !(settings.showTasksButton !== false) })
-                  }
-                />
-              </SearchableSetting>
-
-              <SearchableSetting
                 title={t(
                   'auto.components.settings.AppearancePane.7be0027489',
                   'Show automations button'
                 )}
-                description={sidebarEntries[1]?.description}
-                keywords={sidebarEntries[1]?.keywords}
+                description={sidebarEntries[0]?.description}
+                keywords={sidebarEntries[0]?.keywords}
               >
                 <SettingsSwitchRow
                   label={t(

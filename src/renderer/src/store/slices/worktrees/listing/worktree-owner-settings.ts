@@ -1,11 +1,5 @@
 import type { AppState } from '../../../types'
-import { findRepoForHost } from '../../../repos/repo-host-identity'
-import {
-  getRepoExecutionHostId,
-  parseExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { getWorktreeRemovalAmbiguousError } from './worktree-slice-constants'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { tryRuntimeTargetForWorktreeOwner } from './worktree-owner-target'
 import { warnAmbiguousOwnerOnce } from '@/lib/workspace/ownership/ambiguous-owner-warning'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -59,66 +53,4 @@ export function persistPassiveWorktreeMetaForOwner(
     console.error(`Failed to ${errorLabel}:`, err)
     void get().fetchWorktrees(getRepoIdFromWorktreeId(worktreeId))
   })
-}
-
-function settingsForRuntimeEnvironment(
-  settings: AppState['settings'],
-  activeRuntimeEnvironmentId: string | null
-): AppState['settings'] {
-  return settings ? { ...settings, activeRuntimeEnvironmentId } : settings
-}
-
-// Why: a runtime: owner keeps its environment id so the RPC seam fails closed instead of running locally.
-export function settingsForKnownRepoOwner(
-  settings: AppState['settings'],
-  repo: { connectionId?: string | null; executionHostId?: ExecutionHostId | null }
-): AppState['settings'] {
-  if (!repo.executionHostId && !repo.connectionId) {
-    return settings
-  }
-  const parsed = parseExecutionHostId(getRepoExecutionHostId(repo))
-  if (parsed?.kind === 'runtime') {
-    return settingsForRuntimeEnvironment(settings, parsed.environmentId)
-  }
-  return settings?.activeRuntimeEnvironmentId
-    ? settingsForRuntimeEnvironment(settings, null)
-    : settings
-}
-
-export function settingsForRepoOwner(
-  state: Pick<AppState, 'repos' | 'settings'>,
-  repoId: string,
-  hostId?: ExecutionHostId | null,
-  honorMissingHostId = false
-): AppState['settings'] {
-  const repo = findRepoForHost(state.repos, repoId, { hostId, settings: state.settings })
-  if (repo) {
-    return settingsForKnownRepoOwner(state.settings, repo)
-  }
-  const parsedHost = honorMissingHostId && hostId ? parseExecutionHostId(hostId) : null
-  if (parsedHost?.kind === 'runtime') {
-    return settingsForRuntimeEnvironment(state.settings, parsedHost.environmentId)
-  }
-  return parsedHost ? settingsForRuntimeEnvironment(state.settings, null) : state.settings
-}
-
-export function trySettingsForWorktreeOwner(
-  state: Pick<AppState, 'repos' | 'settings'>,
-  worktreeId: string,
-  executionHostId?: ExecutionHostId
-): AppState['settings'] | null {
-  const repoId = getRepoIdFromWorktreeId(worktreeId)
-  return repoId ? settingsForRepoOwner(state, repoId, executionHostId, true) : null
-}
-
-export function settingsForWorktreeOwner(
-  state: Pick<AppState, 'repos' | 'settings'>,
-  worktreeId: string,
-  executionHostId?: ExecutionHostId
-): AppState['settings'] {
-  const repoId = getRepoIdFromWorktreeId(worktreeId)
-  if (!repoId) {
-    throw new Error(getWorktreeRemovalAmbiguousError())
-  }
-  return settingsForRepoOwner(state, repoId, executionHostId, true)
 }
