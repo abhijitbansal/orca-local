@@ -3,7 +3,7 @@ import {
   useComposerProjectHostSetupOptions,
   useNewWorkspaceCreateTargetOptions
 } from './use-composer-project-options'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import '@/components/sidebar/workspace-creation/folder/folder-workspace-source-repos'
 import { getFolderSourceRepos } from '../../../../../shared/folder-workspaces/folder-workspace-source-repos'
 // oxfmt-ignore
@@ -259,12 +259,6 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
       status: null
     })
 
-  const repoIdRef = useRef(resolvedRepoId)
-
-  useEffect(() => {
-    repoIdRef.current = resolvedRepoId
-  }, [resolvedRepoId])
-
   return {
     isProjectGroupTarget,
     folderSourceRepos,
@@ -301,7 +295,6 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     selectedRepoSshState,
     selectedRepoSshStatus,
     selectedRepoRequiresConnection,
-    selectedRepoConnectInProgress,
-    repoIdRef
+    selectedRepoConnectInProgress
   }
 }

@@ -27,9 +27,3 @@ export async function activateWorktreeFromSidebar(
     ...(executionHostId ? { executionHostId } : {})
   })
 }
-
-/** Ephemeral VMs are not shipped: kept as inert exports for the kept sidebar VM menu items. */
-export async function resumeEphemeralVmWorkspace(_worktreeId: string): Promise<void> {}
-
-/** Ephemeral VMs are not shipped: kept as inert exports for the kept sidebar VM menu items. */
-export async function suspendEphemeralVmWorkspace(_worktreeId: string): Promise<void> {}

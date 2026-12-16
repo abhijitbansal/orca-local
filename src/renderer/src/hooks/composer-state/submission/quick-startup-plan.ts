@@ -119,7 +119,6 @@ export async function prepareQuickComposerStartup(
     linkedWorkItem: Parameters<typeof resolveQuickCreateLinkedWorkItemPrompt>[0]
     note: string
     legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
-    ephemeralVm?: boolean
   }
 ): Promise<QuickComposerStartup & { prompt: string; draftPrompt: string | null }> {
   const preferences = input.agent
@@ -161,7 +160,6 @@ export async function prepareQuickComposerStartup(
   const host = parseExecutionHostId(input.executionHostId)
   const hostComposes =
     (input.launchInputs !== undefined || Boolean(draftPrompt)) &&
-    !input.ephemeralVm &&
     host?.kind === 'runtime' &&
     readCachedRuntimeEnvironmentCapability(
       host.environmentId,

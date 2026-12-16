@@ -19,7 +19,6 @@ export async function prepareWorktreeCreationHooks(
     return request
   }
 
-  const trustContext = request.ephemeralVmRecipe ? 'vm' : 'workspace'
   const isCancelled = (): boolean => !useAppStore.getState().pendingWorktreeCreations[creationId]
   const confirmed = await confirmWorkspaceSetupDecision(
     useAppStore.getState,
@@ -28,8 +27,7 @@ export async function prepareWorktreeCreationHooks(
     preparation.executionHostId,
     isCancelled,
     undefined,
-    setupHooksCreateSource(request),
-    trustContext
+    setupHooksCreateSource(request)
   )
   if (confirmed === 'cancelled') {
     return null
@@ -42,8 +40,7 @@ export async function prepareWorktreeCreationHooks(
       useAppStore.getState(),
       request.repoId,
       preparation.executionHostId,
-      isCancelled,
-      trustContext
+      isCancelled
     )
     if (isCancelled()) {
       return null
@@ -73,14 +70,10 @@ export async function prepareWorktreeCreationHooks(
 
 /** Setup fields for the create call; the approved hash lets the host check the created branch. */
 export function setupCreateArgs(
-  request: Pick<
-    WorktreeCreationRequest,
-    'setupOnly' | 'ephemeralVmRecipe' | keyof ApprovedSetupHashes
-  >
-): { setupOnly?: boolean; hookTrustContext?: 'vm' } & ApprovedSetupHashes {
+  request: Pick<WorktreeCreationRequest, 'setupOnly' | keyof ApprovedSetupHashes>
+): { setupOnly?: boolean } & ApprovedSetupHashes {
   return {
     setupOnly: request.setupOnly,
-    ...pickApprovedSetupHashes(request),
-    ...(request.ephemeralVmRecipe ? { hookTrustContext: 'vm' as const } : {})
+    ...pickApprovedSetupHashes(request)
   }
 }

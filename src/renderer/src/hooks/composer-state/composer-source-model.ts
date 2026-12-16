@@ -42,7 +42,6 @@ export type ComposerSourceModel = {
   handleNameValueChange: (nextName: string) => void
   handleOpenAgentSettings: () => void
   /** Undefined for a source on a relayed WSL host: Settings here cannot connect its Jira. */
-  handleOpenJiraSettings: (() => void) | undefined
   handleProjectChange: (projectId: string) => void
   handleProjectHostSetupChange: (setupId: string) => void
   handleRemoveLinkedWorkItem: () => void

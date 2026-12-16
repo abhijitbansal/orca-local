@@ -19,7 +19,6 @@ import {
   planAgentSessionLaunch
 } from '../../../agent-session/launch/routing/agent-session-launch-plan'
 import type { AgentSessionLaunchRequest } from '../../../agent-session/launch/routing/agent-session-launch-plan'
-import { resolveGitHubPrStartPointForRepo } from '@/lib/source-control/review/github-pr-start-point'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -30,32 +29,10 @@ import type { ProjectLaunchContext } from '../../../../../../shared/rpc-contract
 
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { GitHubPrStartPoint } from '../../../../../../shared/worktree/types'
 import type {
   DirectWorkItemLaunchInputs,
   LaunchWorkItemDirectArgs
 } from './launch-work-item-direct-types'
-
-export async function resolveDirectPrStartPoint(
-  repoId: string,
-  prNumber: number,
-  target: RuntimeClientTarget | null,
-  hints: {
-    branchName?: string
-    headRefName?: string
-    baseRefName?: string
-    isCrossRepository?: boolean
-  } = {}
-): Promise<GitHubPrStartPoint> {
-  return resolveGitHubPrStartPointForRepo({
-    repoId,
-    prNumber,
-    target,
-    headRefName: hints.headRefName ?? hints.branchName,
-    baseRefName: hints.baseRefName,
-    isCrossRepository: hints.isCrossRepository
-  })
-}
 
 export type DirectLaunchOwnerRow = {
   repo: Repo

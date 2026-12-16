@@ -9,7 +9,6 @@ import type { ExecutionHostRegistryEntry } from '../../../../../shared/execution
 import { getHostHealthUnavailableDetail } from './project-host-health-detail'
 import { getNeedsSetupDetail } from './project-host-needs-setup-detail'
 import { isHostLocalProjectId } from '../../../../../shared/project/host-setup/project-host-setup-projection'
-import { isEphemeralVmRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { isMergedAwayExecutionHost } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import {
   PROJECT_HOST_SETUP_RUNTIME_CAPABILITY,
@@ -174,7 +173,6 @@ function buildReadySetupOptions({
       setup.setupState === 'ready' &&
       eligibleRepoIds.has(setup.repoId) &&
       Boolean(host) &&
-      !isEphemeralVmProjectHost(host) &&
       !isRuntimeOwnedSshSetupHost(setup.hostId)
     )
   })
@@ -210,7 +208,6 @@ function buildNeedsSetupOptions({
     .filter(
       (host) =>
         !readySetupByHost.has(host.id) &&
-        !isEphemeralVmProjectHost(host) &&
         !isRuntimeOwnedSshSetupHost(host.id) &&
         !isMergedAwayExecutionHost(host) &&
         // Why: a machine whose other id already holds the project shows that ready row only.
@@ -237,10 +234,6 @@ function buildNeedsSetupOptions({
         ...(connectAction ? { connectAction } : {})
       }
     })
-}
-
-export function isEphemeralVmProjectHost(host: ExecutionHostRegistryEntry | undefined): boolean {
-  return host?.kind === 'runtime' && isEphemeralVmRuntimeEnvironment(host)
 }
 
 // Runtime-owned ephemeral SSH setups lack host-registry rows; check raw hostId to keep them out of run targets.

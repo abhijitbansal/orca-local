@@ -4,7 +4,6 @@ import { toEditorModelUri } from '@/components/editor/model-lifetime/identity/ed
 import {
   createJsonSchemaCache,
   fetchJsonSchema,
-  MAX_JSON_SCHEMA_BYTES,
   normalizeSafeRemoteSchemaUrl
 } from './json-schema-cache'
 import {
@@ -313,34 +312,12 @@ describe('JSON schema cache, SSRF guard, and fetch policy', () => {
     expect(lruLoad).toHaveBeenCalledTimes(35)
     now.mockRestore()
 
-    const deniedFetch = vi.fn().mockResolvedValue(new Response('denied', { status: 403 }))
-    vi.stubGlobal('fetch', deniedFetch)
-    const signal = AbortSignal.timeout(1_000)
-    await expect(fetchJsonSchema('https://example.com/s', signal)).rejects.toThrow('403')
-    expect(deniedFetch).toHaveBeenCalledWith('https://example.com/s', {
-      signal,
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer'
-    })
-
-    const cancel = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(new Uint8Array(MAX_JSON_SCHEMA_BYTES + 1))
-            },
-            cancel
-          })
-        )
-      )
-    )
+    const neverFetch = vi.fn()
+    vi.stubGlobal('fetch', neverFetch)
     await expect(
-      fetchJsonSchema('https://example.com/big', AbortSignal.timeout(1_000))
-    ).rejects.toThrow('2 MB')
-    expect(cancel).toHaveBeenCalledOnce()
+      fetchJsonSchema('https://example.com/s', AbortSignal.timeout(1_000))
+    ).rejects.toThrow('unavailable in this build')
+    expect(neverFetch).not.toHaveBeenCalled()
   })
 })
 

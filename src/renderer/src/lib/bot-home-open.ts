@@ -1,4 +1,5 @@
 import type { Bot } from '../../../shared/bot-types'
+import type { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
@@ -10,8 +11,6 @@ import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selec
 import { cancelPendingBotThreadOpen } from './agent-session/open/bot-thread-open-lifecycle'
 import { cancelPendingChatOpen, watchChatOpenIntent } from './agent-session/open/chat-open-intent'
 import { watchChatOpenPickFence } from './agent-session/open/chat-open-still-wanted'
-import { openSharedBotChat } from './agent-session/open/shared-bot-chat-open'
-import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import {
   activateStructuredAgentSessionById,
   activateStructuredAgentSessionTabOnOwner
@@ -19,13 +18,6 @@ import {
 import { readHostBots } from './bot-catalog-snapshot'
 import { refreshBotHost } from './bot-host-refresh'
 import { botHostTarget, callBotRpc, type BotRef } from './bot-hosts'
-import {
-  readSharedBotPendingOpen,
-  readSharedBotPendingOpenRevision,
-  rememberSharedBotOpen,
-  type BotHomeOpenOptions
-} from './shared-bot-pending-open'
-import { isSharedBotPlaceholder } from './shared-bot-placeholder'
 import { activateAndRevealFolderWorkspace } from './workspace/activation/worktree-activation'
 import {
   isTabOwnedByThisWindow,
@@ -36,6 +28,13 @@ import {
   isFromOwnerRouting,
   routeBotHomeTabToOwner
 } from './workspace/ownership/route-bot-open'
+
+/** How an agent's Home opens: `draft` for its composer; `current` false once the open is no longer wanted. */
+export type BotHomeOpenOptions = {
+  draft?: string
+  current?: () => boolean
+  rpc?: Parameters<typeof callRuntimeRpc>[3]
+}
 
 /** Keeps the bot's Chat, its Home tab, or creates one if it has none that still fits. */
 export async function openBotChat(bot: BotRef, rpc?: BotHomeOpenOptions['rpc']): Promise<string> {
@@ -90,12 +89,6 @@ export async function openBotWorkspace(
   bot: Bot,
   options?: Omit<BotHomeOpenOptions, 'draft'>
 ): Promise<boolean> {
-  // A shared agent its host hasn't listed yet has no home to open: it opens once listed.
-  if (isSharedBotPlaceholder(bot)) {
-    return rememberSharedBotOpen(bot, (listed, current) =>
-      openBotWorkspace(listed, { ...options, current })
-    )
-  }
   cancelPendingBotThreadOpen()
   cancelPendingChatOpen()
   if (options?.current?.() === false) {
@@ -106,7 +99,6 @@ export async function openBotWorkspace(
   if (!isFromOwnerRouting() && routeWorkspaceSelectionToOwner(worktreeId, bot.hostId)) {
     return true
   }
-  const hadPending = readSharedBotPendingOpen() !== null
   const opened =
     Boolean(useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)) && openBotHome(bot)
   const activeTab = opened
@@ -122,21 +114,7 @@ export async function openBotWorkspace(
     }
     return true
   }
-  // Our own openBotHome clears the remembered click via onWorkspaceActivation; preserve hand-off.
-  const handedOff =
-    opened && hadPending && readSharedBotPendingOpen() === null && options?.current?.() === false
-  const handoffRevision = readSharedBotPendingOpenRevision()
-  return openBotHomeTab(
-    bot,
-    handedOff
-      ? {
-          ...options,
-          current: () =>
-            readSharedBotPendingOpen() === null &&
-            readSharedBotPendingOpenRevision() === handoffRevision
-        }
-      : options
-  )
+  return openBotHomeTab(bot, options)
 }
 
 /**
@@ -144,12 +122,6 @@ export async function openBotWorkspace(
  * `draft` is added to Home's unsent message, never sent, and its composer takes focus.
  */
 export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Promise<boolean> {
-  // A shared agent its host hasn't listed yet has no home to open: it opens once listed.
-  if (isSharedBotPlaceholder(bot)) {
-    return rememberSharedBotOpen(bot, (listed, current) =>
-      openBotHomeTab(listed, { ...options, current })
-    )
-  }
   cancelPendingBotThreadOpen()
   const readChatSessionId = (): Promise<string | null> =>
     openBotChat(bot, options?.rpc).catch((error: unknown) => {
@@ -169,22 +141,10 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   }
   const intent = watchChatOpenIntent()
   const worktreeId = folderWorkspaceKey(bot.folderWorkspaceId)
-  let callerCurrentActive = true
-  const callerCurrent = (): boolean =>
-    callerCurrentActive ? options?.current?.() !== false : readSharedBotPendingOpen() === null
-  const openHomeNow = (): boolean => {
-    const before = callerCurrent()
-    const opened = intent.navigate(() => openBotHome(bot))
-    // Opening a pending shared agent's real Home ends its remembered-click state via
-    // onWorkspaceActivation; that hand-off itself is not a superseding navigation.
-    if (opened && before && !callerCurrent()) {
-      callerCurrentActive = false
-    }
-    return opened
-  }
-  const shared = sharedBotHostOf(bot.hostId) !== null
+  const callerCurrent = (): boolean => options?.current?.() !== false
+  const openHomeNow = (): boolean => intent.navigate(() => openBotHome(bot))
   // Switch to the bot's page and known Home tab right away when its home is already in the catalog,
-  // so a slow or offline paired host never stalls the click or flashes a stale thread tab.
+  // so a slow or offline host never stalls the click or flashes a stale thread tab.
   let homeOpened = false
   let activatedSessionId: string | null = null
   if (callerCurrent() && useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)) {
@@ -192,7 +152,6 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
     const knownSessionId = bot.chatSessionId
     if (
       homeOpened &&
-      !shared &&
       knownSessionId &&
       intent.navigate(() =>
         activateStructuredAgentSessionById({ worktreeId, sessionId: knownSessionId })
@@ -204,8 +163,7 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   const pickFence = watchChatOpenPickFence({ worktreeId })
   const stillWanted = (sessionId?: string | null): boolean =>
     callerCurrent() && !intent.moved() && pickFence.stillWanted(sessionId)
-  // Home exists before the page opens, so the page lands on it rather than on a new terminal. The
-  // host decides whose: a shared agent's opens this account's own Home there.
+  // Home exists before the page opens, so the page lands on it rather than on a new terminal.
   try {
     const chatSessionId = await readChatSessionId()
     pickFence.setSessionId(chatSessionId)
@@ -222,19 +180,8 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
       }
     }
     if (chatSessionId) {
-      // An open Home switches here; one not in this window yet opens when the host's activation
-      // arrives, which a shared agent's host sends to this window alone.
-      if (shared) {
-        pickFence.stop()
-        intent.stop()
-        if (
-          !(await openSharedBotChat(bot, worktreeId, chatSessionId, {
-            current: callerCurrent
-          }))
-        ) {
-          return false
-        }
-      } else if (
+      // An open Home switches here; one not in this window yet opens when the host's activation arrives.
+      if (
         chatSessionId !== activatedSessionId &&
         !intent.navigate(() =>
           activateStructuredAgentSessionById({ worktreeId, sessionId: chatSessionId })

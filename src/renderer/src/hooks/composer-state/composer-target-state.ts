@@ -13,7 +13,6 @@ import { useComposerAsyncState } from './async-composer-state'
 import { useComposerProviderRuntimeSync } from './workspace-setup/provider-runtime-sync'
 import { useDerivedComposerState } from './derived-composer-state'
 import { useDraftTargetSync } from './workspace-target/draft-target-sync'
-import { needsVisibleRunTargetHost } from '@/lib/workspace/creation/run-target-host-visibility'
 import { resolveComposerAgentRows } from './card-projection/composer-agent-rows-target'
 
 export function useComposerTargetState(
@@ -68,22 +67,16 @@ export function useComposerTargetState(
     repoId: runtimeTargetSelection.resolvedRepoId
   }
   const sourceContextState = useComposerSourceContextState({
-    folderSourceRepos: runtimeTargetSelection.folderSourceRepos,
     decisions: composerTargetStore.decisions,
     initialLinkedWorkItem: composerTargetStore.initialLinkedWorkItem,
     initialName: composerTargetStore.initialName,
     initialPrompt: composerTargetStore.initialPrompt,
     initialNote: composerTargetStore.initialNote,
     initialTaskSourceContext: composerTargetStore.initialTaskSourceContext,
-    isProjectGroupTarget: runtimeTargetSelection.isProjectGroupTarget,
     newWorkspaceDraft: composerTargetStore.newWorkspaceDraft,
     persistDraft: composerTargetStore.persistDraft,
     onRepoIdOverrideChange: composerTargetStore.onRepoIdOverrideChange,
     projects: composerTargetStore.projects,
-    repoId: initialTargetState.repoId,
-    selectedProjectGroup: initialTargetState.selectedProjectGroup,
-    selectedProjectHostSetupId: runtimeTargetSelection.selectedProjectHostSetupId,
-    selectedProjectId: runtimeTargetSelection.selectedProjectId,
     selectedRepo: runtimeTargetSelection.selectedRepo,
     selectedRepoIsGit: runtimeTargetSelection.selectedRepoIsGit,
     setInternalRepoId: initialTargetState.setInternalRepoId,
@@ -211,17 +204,7 @@ export function useComposerTargetState(
   return {
     composerTargetStore,
     initialTargetState,
-    runtimeTargetSelection: {
-      ...runtimeTargetSelection,
-      // Keep the active project selected; Create waits for a visible host (#38669).
-      selectedTargetNeedsVisibleHost:
-        !runtimeTargetSelection.isProjectGroupTarget &&
-        needsVisibleRunTargetHost(
-          runtimeTargetSelection.selectedWorkspaceTarget,
-          composerTargetStore.hostOptions,
-          runtimeTargetSelection.selectedEphemeralVmRecipeId
-        )
-    },
+    runtimeTargetSelection,
     sourceContextState,
     workspaceIdentityState,
     asyncComposerState,
