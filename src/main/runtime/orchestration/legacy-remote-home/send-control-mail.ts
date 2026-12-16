@@ -1,21 +1,16 @@
-import type { MessagePriority, MessageType } from '../db/orchestration-records'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { OrchestrationError } from '../orchestration-error'
-import { callerMailProvenance } from '../db/messages/message-orca-provenance'
-import { pairedServerSendRefusal } from '../paired-server-follow-up-refusal'
-import { encodeFederatedControlMessage } from '../legacy-remote/federation-control-message'
+import { LocalOnlyUnsupportedError } from '../../../../shared/local-only-unsupported-error'
 import { ORCHESTRATION_FEDERATION_CONTROL_MAIL_PROTOCOL_VERSION } from '../../../../shared/orchestration/orchestration-runtime-capabilities'
-import { recordReceiptBeforeNudge } from '../../rpc/methods/orchestration/messaging/mutation-replay-nudge'
 import type { SendParams } from '../../rpc/methods/orchestration/messaging/send-params'
 import type { SendRecipientWarning } from '../../rpc/methods/orchestration/messaging/recipient-routing'
-import { relayedDeliveryUnknownWarning } from '../../rpc/methods/orchestration/messaging/send-delivery-hold'
 import type { z } from 'zod'
 
 type SendParamsInput = z.infer<typeof SendParams>
 type SendReceipt = <T extends object>(receipt: T) => T & { warnings?: SendRecipientWarning[] }
 
-/** Delivers coordinator control mail to a federated worker when `to` names its exact Dispatch. */
+/** Control mail to a federated worker: the relay it needs is removed, so a legacy Dispatch refuses it
+ *  before anything is queued, and any other recipient is left to the local path (undefined). */
 export function sendFederatedControlMail(args: {
   params: SendParamsInput
   runtime: OrcaRuntimeService
@@ -27,92 +22,12 @@ export function sendFederatedControlMail(args: {
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
   withSendWarnings: SendReceipt
 }): unknown {
-  const {
-    params,
-    runtime,
-    db,
-    from,
-    to,
-    messageRunId,
-    revalidateLegacyCoordinator,
-    recordMutationReceipt,
-    withSendWarnings
-  } = args
+  const { db, to } = args
   const dispatchId = to.startsWith('dispatch:') ? to.slice('dispatch:'.length) : undefined
-  const federatedTarget =
-    dispatchId && to === `dispatch:${dispatchId}` ? db.getFederatedDispatch(dispatchId) : undefined
-  if (!federatedTarget || !dispatchId) {
+  if (!dispatchId || to !== `dispatch:${dispatchId}` || !db.getFederatedDispatch(dispatchId)) {
     return undefined
   }
-  let state: string | undefined
-  const refusal = federatedControlMailRefusal(
-    dispatchId,
-    federatedTarget.protocol_version,
-    () => (state = db.getWorkerDispatch(dispatchId)?.state)
-  )
-  if (refusal) {
-    throw new OrchestrationError(
-      refusal.code,
-      refusal.code !== 'dispatch_inactive'
-        ? refusal.message
-        : pairedServerSendRefusal(dispatchId, federatedTarget.environment_name, state)
-    )
-  }
-  if (params.interrupt) {
-    throw new OrchestrationError(
-      'unsupported_capability',
-      `Federated Dispatch ${dispatchId} does not support --interrupt; start a fresh worker after updating its Orca server.`
-    )
-  }
-  if (params.delivery === 'immediate') {
-    throw new OrchestrationError(
-      'unsupported_capability',
-      `Federated Dispatch ${dispatchId} does not support --delivery immediate because its live turn state runs on another server. No message was sent.`,
-      { effectsApplied: false }
-    )
-  }
-  if (params.type === 'worker_done' || params.type === 'heartbeat') {
-    throw new OrchestrationError(
-      'invalid_argument',
-      'Coordinator-to-worker control mail cannot report worker lifecycle.'
-    )
-  }
-  revalidateLegacyCoordinator?.()
-  // Refused here, not on the paired Orca's import, where a refusal would stall its relay.
-  const callerPayload = callerMailProvenance({ from, payload: params.payload })
-  const relay = db.enqueueFederationRelay({
-    dispatchId,
-    direction: 'to_worker',
-    kind: 'control_message',
-    payload: encodeFederatedControlMessage({
-      from,
-      subject: params.subject,
-      body: params.body ?? '',
-      type: (params.type ?? 'status') as MessageType,
-      priority: (params.priority ?? 'normal') as MessagePriority,
-      threadId: params.threadId ?? null,
-      payload: callerPayload ?? null
-    })
-  })
-  const relayed = withSendWarnings({
-    relay: {
-      messageId: relay.message_id,
-      sequence: relay.sequence,
-      dispatchId: relay.dispatch_id,
-      destination: 'worker',
-      accepted: true
-    }
-  })
-  const receipt = {
-    ...relayed,
-    warnings: [...(relayed.warnings ?? []), relayedDeliveryUnknownWarning(to)]
-  }
-  return recordReceiptBeforeNudge(
-    recordMutationReceipt,
-    receipt,
-    () => runtime.ensureOrchestrationFederationRelay(messageRunId),
-    { kind: 'federation', ...(messageRunId ? { runId: messageRunId } : {}) }
-  )
+  throw new LocalOnlyUnsupportedError('runtime', 'orchestration.send')
 }
 
 export function federatedControlMailRefusal(

@@ -104,7 +104,7 @@ describe('a mailbox notice still in a terminal worker prompt after its Enters', 
     expect(readWorkerPresence(db, target.dispatch.id)?.presence).toBe('working')
   })
 
-  it("is relayed to a paired server worker's Run home", () => {
+  it("is not relayed to a paired server worker's Run home, and nothing is queued", () => {
     db = new OrchestrationDb(':memory:')
     const target = {
       kind: 'remote' as const,
@@ -113,10 +113,7 @@ describe('a mailbox notice still in a terminal worker prompt after its Enters', 
 
     observeHeldMailNotice(db, target, notice('msg_1'), deps())
 
-    const relayed = db.db
-      .prepare('SELECT payload FROM federation_relay_items WHERE dispatch_id = ?')
-      .all('dsp_remote')
-      .map((row) => JSON.parse(String(row?.payload)).subject)
-    expect(relayed).toEqual(["Worker's mailbox notice may not have been submitted"])
+    const queued = db.db.prepare('SELECT COUNT(*) AS n FROM federation_relay_items').get()
+    expect(Number(queued?.n)).toBe(0)
   })
 })
