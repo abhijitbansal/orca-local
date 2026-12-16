@@ -160,26 +160,14 @@
       },
       "statusBar": {
         "claudeToggleDescription": "显示当前工作区的 Claude Token 与费用消耗情况",
-        "codexToggleDescription": "显示当前工作区的 Codex Token 与费用消耗情况",
-        "geminiToggleDescription": "显示当前工作区的 Gemini Token 与费用消耗情况",
-        "opencodeGoToggleDescription": "显示当前工作区的 OpenCode Go Token 与费用消耗情况",
-        "kimiToggleDescription": "显示当前工作区的 Kimi 订阅使用情况",
-        "minimaxToggleDescription": "显示当前工作区的 MiniMax 订阅使用情况",
         "resourceUsageToggleDescription": "显示资源管理器，点击可查看 CPU、内存、会话、守护进程控制和工作区磁盘扫描",
         "portsToggleDescription": "显示实时工作区端口，点击可查看工作区范围的端口和外部监听器",
-        "grokToggleDescription": "通过 Grok CLI 登录后显示 Grok 订阅额度使用情况",
-        "cursorToggleDescription": "通过 cursor-agent 或 Cursor IDE 登录后显示 Cursor 套餐用量",
-        "zcodeToggleDescription": "显示 ZCode 编码计划配额使用情况",
-        "museToggleDescription": "显示 Muse CLI 提供的 Muse 订阅配额",
         "gitBlameTitle": "Git blame",
         "gitBlameDescription": "在状态栏中显示光标所在行的最后修改者",
         "gitBlameKeywordBlame": "追溯",
         "gitBlameKeywordAuthor": "作者",
         "gitBlameKeywordCommit": "提交",
-        "gitBlameToggleDescription": "显示光标所在行的作者和修改时间，点击可打开对应的提交",
-        "antigravityToggleDescription": "显示当前工作区的 Antigravity 订阅使用情况",
-        "deepseekToggleDescription": "显示 DeepSeek API 预付余额",
-        "copilotToggleDescription": "显示你的 GitHub Copilot CLI 账户剩余的 AI 额度"
+        "gitBlameToggleDescription": "显示光标所在行的作者和修改时间，点击可打开对应的提交"
       },
       "menuBarIcon": {
         "description": "在 macOS 菜单栏中保留 Orca 快捷方式和活动指示器",
@@ -605,11 +593,7 @@
     "followSymlinkedDirectoriesDescription": "在快速打开中搜索链接文件夹，并在文件资源管理器中展开本地链接文件夹",
     "accounts": {
       "codexRemoveHome": "Orca 会删除此账户在 {{host}} 上的 Codex 文件夹，包括其中的登录信息和 MCP 登录。此操作无法撤销。如果此账户被选中，你下次启动的 Codex 将使用系统默认",
-      "claudeRemoveProfile": "Orca 会删除此账户在 {{host}} 上自己的 Claude 文件夹及其中保存的登录信息，你的系统默认登录以及与其共享的聊天记录会保留。如果此账户被选中，你下次启动的 Claude 将使用系统默认",
-      "search": {
-        "region": "地区",
-        "group": "分组"
-      }
+      "claudeRemoveProfile": "Orca 会删除此账户在 {{host}} 上自己的 Claude 文件夹及其中保存的登录信息，你的系统默认登录以及与其共享的聊天记录会保留。如果此账户被选中，你下次启动的 Claude 将使用系统默认"
     },
     "sourceControl": {
       "gitOperationInAnotherWorkspace": "其他工作区正在运行 Git 操作",
@@ -1655,8 +1639,6 @@
         "addMenu": "添加",
         "addPlainFolder": "从磁盘添加仓库或文件夹…",
         "refreshFolderRepos": "扫描文件夹中的仓库…",
-        "connectGitHubRepo": "连接 GitHub 仓库…",
-        "connectGitHubRepoSoon": "GitHub App · 随 Cloud 推出",
         "linkExistingSubmenu": "关联现有仓库"
       },
       "secrets": {
@@ -4000,12 +3982,7 @@
           "StatusBar": {
             "9659e38343": "端口",
             "d1e1a7a6bf": "资源管理器",
-            "5e59007df4": "Kimi 使用情况",
-            "8c86cd77b0": "OpenCode Go 使用情况",
-            "c1df0d67ec": "Gemini 使用情况",
-            "c0909c686e": "Codex 使用情况",
             "3885eb74d8": "Claude 使用情况",
-            "c8857b40f7": "刷新使用数据",
             "75ded02687": "管理账户…",
             "ff0fbe9311": "当前",
             "38b5647724": "Codex 使用量运行时",
@@ -4019,7 +3996,6 @@
             "3dd7ddfae1": "打开 Claude 详情和账户切换器",
             "59c6e7b4e0": "可见会话将立即重启，其他会话会在其工作树变为活动状态时重启",
             "c676918adc": "系统默认",
-            "3325d996cb": "刷新速率限制",
             "cd9d7b40ff": "重新启动 {{value0}} 会话",
             "6cd6650b4c": "重新启动会话",
             "25d8bbde69": "正在使用重置…",
@@ -4029,18 +4005,14 @@
             "confirmHostReset": "这会为 {{host}} 上的 {{account}} 使用一次 Codex 速率限制重置额度，并立即重置该账户当前的用量限额。",
             "f077f586db": "不再询问",
             "c0e972d726": "取消",
-            "3bbf140864": "MiniMax 使用情况",
             "remoteServerLabel": "远程服务器",
-            "grokUsageMenu": "Grok 使用情况",
             "floatingTerminalNewActivity": "{{label}}，有新活动",
             "4fba7dc1e7": "余额 {{value0}}",
             "codexSignInSuccess": "已登录 Codex",
             "codexSignInError": "Codex 登录失败，请重试",
             "codexSignInSuccessOnRuntime": "已在 {{runtime}} 上登录 Codex",
             "codexSignInFailedOnRuntime": "在 {{runtime}} 上登录 Codex 失败。",
-            "cursorUsageMenu": "Cursor 用量",
             "hiddenUsageProviders": "另有：{{value0}}",
-            "zcodeUsageMenu": "Z代码使用",
             "rateLimitResetsUnsupportedWsl_other": "可重置速率限制 {{count}} 次 · WSL 暂不支持",
             "rateLimitResetsAvailable_other": "可重置速率限制 {{count}} 次",
             "staleCodexSessions_other": "{{count}} 个 Codex 会话仍在使用旧账户",
@@ -4050,9 +4022,6 @@
             "windowWeeks": "{{value0}} 周",
             "signedOutAccounts": "已退出登录",
             "addAnotherAccount": "添加其他账户…",
-            "museUsageMenu": "Muse 使用情况",
-            "antigravityUsageMenu": "Antigravity 用量",
-            "deepseekUsageMenu": "DeepSeek 余额",
             "retryReset": "重试",
             "retryResetTooltip": "重置未完成，重试不会再消耗一次重置",
             "useResetTooltip_one": "使用 {{count}} 次重置中的 1 次",
@@ -4341,8 +4310,6 @@
             "modelWeeklyLimit": "{{model}} 每周上限：{{usage}}",
             "resetsIn": "{{duration}}后重置",
             "resetsNow": "现在重置",
-            "refreshProvider": "刷新 {{provider}} 用量",
-            "refreshing": "正在刷新…",
             "apiSpendTokens": "{{tokens}} tok",
             "apiKeyEstimate": "API 密钥 · 估算",
             "apiSpendToday": "今日 {{value}}"
@@ -5332,7 +5299,6 @@
           "4dc5b5065b": "移除",
           "d36883e046": "取消",
           "b79b39d865": "删除项目",
-          "removeDescriptionSsh": "此操作仅将 {{name}} 从 Orca 中移除，文件仍保留在 {{host}} 上 — 重新添加该 SSH 主机即可恢复",
           "removeDescriptionLocal": "此操作仅将 {{name}} 从 Orca 中移除，文件仍保留在你的磁盘上",
           "removeDescriptionVmRecipe": "这将从 Orca 中移除 {{name}}，其 VM 配方决定是否永久删除环境及其文件",
           "linkedWorkspaceWarning_other": "此项目中的 {{count}} 个工作区也将从 Orca 中移除",
@@ -6333,22 +6299,7 @@
           "dbb9626ed1": "取消",
           "63843e37e2": "删除 Claude 账户？",
           "0d47394635": "删除 Codex 账户？",
-          "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
-          "51c9104e13": "登录 opencode.ai 后在 URL 中找到此内容(例如",
-          "b398b834c9": "清除",
-          "316ca4e610": "忘记 Cookie",
-          "a122332371": "wrk_…(留空自动查找)",
-          "dbdb0b0bd8": "工作区 ID 覆盖",
-          "d70a5287a4": "如果自动查找失败，可选的工作区 ID 覆盖",
-          "67e3c33670": "OpenCode Go 会话 cookie",
-          "ea631977b5": "配置 OpenCode Go 提供商设置",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "从本机安装的 Gemini CLI 中提取 OAuth 凭据，用于在 {{value0}} 上通过 Google 身份验证。这些凭据是签发给 Gemini CLI 应用的，而非 Orca。如果 Google 更新 CLI，此功能可能会失效。使用风险由你自行承担。",
-          "96f3649526": "使用 Gemini CLI 凭据(实验)",
-          "d676c41fc6": "从本机安装的 Gemini CLI 中提取 OAuth 凭据，用于通过 Google 身份验证。这些凭据是签发给 Gemini CLI 应用的，而非 Orca。如果 Google 更新 CLI，此功能可能会失效。使用风险由你自行承担。",
-          "0c7f915b01": "使用 Gemini CLI 凭据",
-          "973741a871": "保留现有的 Gemini CLI 会话，以便继续使用。无法使用 Gemini 凭据登录 Antigravity。",
-          "0c64dc2a64": "Gemini CLI（旧版）",
           "3d245ef7d9": "Codex 报告此登录已过时",
           "589eba1eee": "需要重新授权",
           "b4c9450319": "{{value0}} 没有受管理的 Codex 账户，Orca 将使用该环境的系统默认 Codex 登录，直到你在此处添加一个",
@@ -6374,38 +6325,8 @@
           "e4a28e8894": "请先在 {{value0}} 上重新登录 Codex，再开始新会话。",
           "75ca9b718e": "Codex 报告活动账户需要重新登录，在开始新的 Codex 会话之前重新对其进行身份验证",
           "e05d0ff737": "使用 {{value0}} 上的 Claude 登录信息。",
-          "2f24f244a4": "需要 MiniMax Cookie",
-          "8e6f0cb1d8": "MiniMax Cookie 未保存",
-          "8d61637a77": "MiniMax Cookie 已保存",
           "b43e761fe5": "MiniMax Cookie 更新失败",
           "5d63bbfbec": "MiniMax",
-          "33bba5ad83": "粘贴 MiniMax 会话 Cookie 以在本地获取速率限制",
-          "73ea15f24b": "已保存",
-          "23afe8f226": "未保存",
-          "f38b9cc4bd": "替换",
-          "590a3130f9": "保存",
-          "9dd50d3f75": "高级",
-          "174fb408f9": "除非 MiniMax 使用量刷新指向了错误的工作区或模型，否则请保持这些默认值",
-          "bf160bb6c0": "组 ID 覆盖",
-          "b1e2743313": "留空将使用 Cookie 中的 minimax_group_id_v2",
-          "0747d6391a": "使用 Cookie 中的组 ID",
-          "4ff2af7524": "使用模型名称",
-          "5cf4b0f85f": "逗号分隔的模型名称，除非 MiniMax 返回模型特定错误，否则请保持为 general",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "打开控制台",
-          "0b8c1c7e02": "已存储在本地",
-          "43d7a45b97": "如何复制",
-          "b8a4f21c3e": "粘贴来自 DevTools 的 Cookie 请求头",
-          "53f7b8c7a2": "上次刷新: {{value0}}",
-          "31d24a4e87": "在浏览器中退出登录后，Cookie 将过期",
-          "3a30aaf526": "刚刚",
-          "24560fe830": "打开 DevTools",
-          "4cab0fa42d": "转到“网络”选项卡并启用“保留日志”",
-          "bee4e63e1c": "重新加载页面",
-          "87f814af6f": "按 remains 筛选并选择 coding_plan/remains 请求",
-          "435df0ee51": "在请求头中，复制 Cookie 的值",
-          "7492fb3bba": "在此粘贴并点击保存",
-          "9fec52de4b": "如何复制 Cookie",
           "remoteServerFallback": "远程服务器",
           "loadAccountsFailed": "无法加载提供商账户",
           "accountScopeRemoteServerUnnamed": "远程服务器",
@@ -6417,50 +6338,16 @@
           "codexConfigSyncBlankSource": "由于 {{value0}} 为空，Codex 仍在使用上次同步的设置，同步文件夹完成下载前出现这种情况是正常的",
           "codexConfigSyncManagedHomeUnavailable": "Orca 暂时无法读取此账户的 Codex 文件，因此设置可能尚未同步，这通常会自行恢复——防病毒软件或备份工具可能只是短暂锁定了这些文件",
           "codexConfigSyncUnreadableSource": "由于无法读取 {{value0}}，Codex 仍在使用上次同步的设置，请检查该文件的权限",
-          "d6f1b9b6a2": "请填写 MiniMax API 密钥",
-          "7c5d8a4e1b": "MiniMax API 密钥未保存",
-          "4d2c7b9e83": "MiniMax API 密钥已保存",
-          "f8a4b9d210": "MiniMax 端点",
-          "0b3a9f6c2e": "选择与你的账户匹配的端点，海外 (platform.minimax.io) 和中国 (platform.minimaxi.com) 均支持会话 Cookie 或 API 密钥",
-          "83b6a1f7c4": "MiniMax API 密钥",
-          "4f2c8a7e1b": "粘贴你的 MiniMax API 密钥",
-          "a7b1e3c5d2": "忘记密钥",
-          "usageTracking": "为你的账户配置 MiniMax 用量跟踪",
-          "credentialsNotSet": "尚未设置凭据",
-          "selectedEndpointStorage": "保存在本地，并发送到所选的 MiniMax 端点以刷新用量",
-          "openSelectedConsole": "在浏览器中打开 {{url}} 并登录",
-          "cookieSelectedEndpoint": "保存在本地，并发送到所选的 MiniMax 端点以刷新用量",
-          "copySelectedConsoleCookie": "打开所选控制台并登录，然后从开发者工具复制 Cookie 请求头（网络/Network 面板 → 任意 remains 请求 → Cookie）",
-          "apiKeySelectedEndpoint": "粘贴 MiniMax 控制台 → API 密钥中的密钥，保存在本地，并发送到所选的 MiniMax 端点以刷新用量，API 密钥优先于 Cookie",
-          "apiKeyInstructions": "从 MiniMax 控制台 → API 密钥中复制密钥，已保存的 API 密钥优先于 Cookie，使用“忘记密钥”切换回 Cookie",
-          "endpointOverseas": "海外 (platform.minimax.io)",
-          "endpointChina": "中国 (platform.minimaxi.com)",
-          "d5267cce63": "），身份验证 Cookie 仍可用于发现工作区，仅有 auth 不足以查询用量，OpenCode Go 的身份验证基于网页，并由 Windows 与 WSL 终端共享",
-          "62ab430f94": "请从浏览器开发者工具 → 网络 → 任意 opencode.ai 请求中粘贴完整的 Cookie 请求头，其中应包含 __Host-console_session（例如",
-          "37b4b4a3f7": "auth=…; __Host-console_session=…",
-          "0335bd31d5": "请粘贴完整的 opencode.ai Cookie 请求头（包括 __Host-console_session），以获取速率限制信息",
           "codexLoginLinkPending": "Codex 已在浏览器中打开此登录链接，复制链接即可在其他位置（无痕窗口或其他浏览器配置文件）完成登录",
           "codexLoginLinkCopied": "已复制",
           "codexLoginLinkCopy": "复制链接",
           "codexLoginLinkOpen": "打开",
           "codexLoginLinkCopyFailed": "无法复制链接",
-          "opencodeGo": {
-            "apiKey": {
-              "description": "可选的覆盖设置，如果留空，Orca 将使用你运行 /connect 时 OpenCode 保存的密钥，其次使用 OPENCODE_API_KEY",
-              "label": "OpenCode Go API 密钥",
-              "placeholder": "留空以使用 /connect 或 OPENCODE_API_KEY 保存的密钥",
-              "help": "用于在状态栏中显示 OpenCode Go 使用情况，下面的会话 Cookie 仅旧版控制台 (OpenCode Black) 账号需要",
-              "9447604f08": "OpenCode Go API 密钥"
-            }
-          },
           "apiKeyUpdateFailed": "MiniMax API 密钥更新失败",
           "91a1b78e67": "账户位置",
           "699680a328": "删除账户",
           "89b9a151c3": "Claude 账户",
           "bd16d363ed": "Codex 账户",
-          "4d274a02f0": "OpenCode Go 会话 Cookie",
-          "4d41177f74": "MiniMax 会话 Cookie",
-          "109431f707": "OpenCode Go 工作区 ID",
           "340d6f7a85": "每个账户在 Orca 中都保留自己的本地登录上下文，账户身份验证保留在此设备上"
         },
         "AdvancedPane": {
@@ -6557,8 +6444,7 @@
           "gitIgnoredGlossary": "与 .gitignore 匹配的文件",
           "statusBarDescription": "选择状态栏中显示哪些指示器",
           "showPinnedWorktreesInGroups": {
-            "title": "也在原来的列表中显示已固定的工作树",
-            "description": "已固定的工作树会保留在“已固定”列表中，同时也显示在全部、项目、状态和 PR 列表中"
+            "title": "也在原来的列表中显示已固定的工作树"
           },
           "7e958ee950": "显示 Git 忽略的文件",
           "173edfb768": "用户界面缩放",
@@ -7881,20 +7767,11 @@
           "search": {
             "86edc96bc9": "状态栏",
             "e949b08ffb": "速率限制",
-            "7e67d7d1b6": "沃克",
-            "421c6be25e": "ID",
             "be8b621bdc": "工作区",
             "8dcbef1856": "opencode",
-            "38d22ff8d6": "如果自动查找失败，可选的工作区 ID 覆盖",
             "9c4e40cf6b": "会话",
             "61f7d1fcbe": "cookies",
-            "b7c2cee442": "实验性",
             "7118d2f908": "凭据",
-            "933deaf732": "OAuth",
-            "8630464352": "CLI",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "从本地 Gemini CLI 安装中提取 OAuth 凭据以通过 Google 认证",
-            "d819755b02": "使用 Gemini CLI 凭据",
             "35b461d817": "登入",
             "f2d666a886": "可选",
             "8b06729e0f": "活跃",
@@ -7916,38 +7793,21 @@
             "bdbd1e668e": "视窗",
             "593720c17f": "位置",
             "b84a5b0c8a": "选择是否在此设备上或 WSL 中检查和添加提供商账户",
-            "f8374c3151": "配置 MiniMax 用量跟踪，选择海外或中国端点，然后粘贴会话 Cookie 或保存适用于该端点的 API 密钥",
-            "f4a8c2e1b7": "Grok (xAI) 使用情况",
-            "e3b7d1f9a2": "通过 Grok CLI(grok login)OAuth 登录以查看每周额度使用量",
             "d2c6a0e8f1": "grok",
             "c1b5f9d7e0": "xai",
             "b0a4e8c6d9": "OAuth",
             "a9f3d7b5c8": "登录",
-            "b2c4e7f1a8": "端点",
             "3a9b6d2c4e": "API 密钥",
-            "5d8f1a3b7c": "中国",
-            "7e2a4b8c1d": "海外",
-            "37020a02c2": "控制台",
-            "25591bf95b": "请粘贴完整的 opencode.ai Cookie 请求头（包括 __Host-console_session），以获取速率限制信息",
             "d16378a88f": "极小极大",
             "cursor": {
-              "description": "从此电脑上已有的 Cursor 登录（cursor-agent login）读取套餐用量",
               "kw": {
-                "cursor": "cursor",
-                "rateLimit": "速率限制",
-                "spend": "支出",
-                "statusBar": "状态栏",
-                "usage": "用量"
-              },
-              "39bbdebe13": "Cursor 用量"
+                "cursor": "cursor"
+              }
             },
             "5e2101f61f": "账户位置",
-            "f0e6678f99": "OpenCode Go 会话 Cookie",
-            "8eef999193": "OpenCode Go 工作区 ID",
             "54c541fc6e": "Codex 账户",
             "4518496456": "活跃 Codex 账户",
-            "be3a748ebb": "Claude 账户",
-            "9b6ce52c36": "MiniMax 使用情况"
+            "be3a748ebb": "Claude 账户"
           }
         },
         "advanced": {
@@ -8101,23 +7961,9 @@
             "c690a15849": "资源",
             "81ef5abc2f": "从状态栏打开资源管理器，即可查看 CPU、内存、终端会话和工作区磁盘用量。",
             "fe192b060e": "主机",
-            "35565867cb": "moonshot",
-            "de586def95": "订阅",
             "00a028f25f": "用量",
-            "40e5c3c285": "kimi",
-            "c927a155d5": "在状态栏中显示 Kimi 订阅使用情况",
-            "25e51b62ee": "速率限制",
-            "d9e7cef86f": "Cookie",
-            "d16378a88f": "minimax",
-            "e46178eb1b": "在状态栏中显示 MiniMax 订阅使用情况",
             "edbf0f63a0": "成本",
             "afbb6a3767": "Token",
-            "d77537b580": "opencode-go",
-            "a9d56852eb": "opencode",
-            "7f72de7cbe": "在状态栏中显示 OpenCode Go Token 和成本使用情况",
-            "97957e374e": "开放伊",
-            "8dfd676c28": "codex",
-            "e9e4412545": "在状态栏中显示 Codex Token 和成本使用情况",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "在状态栏中显示 Claude Token 和成本使用情况",
@@ -8157,9 +8003,6 @@
               "pr": "PR",
               "duplicate": "重复"
             },
-            "e7d1b0f3a5": "显示来自 Grok CLI OAuth 的 Grok 每周额度使用情况",
-            "d6c0a9e2f4": "grok",
-            "c5b9f8d1e3": "xai",
             "usagePercentageDisplayTitle": "用量百分比",
             "usagePercentageDisplayDescription": "选择以已用或剩余百分比显示提供商限额",
             "tray": {
@@ -8170,33 +8013,15 @@
               "notification": "通知区域",
               "background": "后台"
             },
-            "cursor": {
-              "description": "显示来自此电脑上 Cursor 登录的 Cursor 套餐用量",
-              "kw": {
-                "cursor": "cursor"
-              },
-              "34f2b8c539": "Cursor 用量"
-            },
-            "zcodeUsageDescription": "在状态栏中显示 ZCode 编码计划配额使用情况",
-            "zcode": "零码",
-            "zai": "在",
-            "glm": "格鲁姆",
             "matchTerminal": "匹配终端",
             "37e6b58b0e": "用户界面缩放",
             "931c53cd16": "Claude 使用情况",
-            "183e6b8ef9": "Z代码使用",
             "d408ece868": "关闭时最小化到托盘",
-            "585be839e9": "Gemini 使用情况",
-            "20e7d30150": "OpenCode Go 使用情况",
-            "ca64c95969": "Grok 使用情况",
             "7f5d534f81": "显示自动化按钮",
             "fb2353b8dd": "标题栏应用程序名称",
             "4af9002a0c": "显示 Git 忽略的文件",
             "b8dc238d07": "资源管理器",
-            "40c10c4deb": "Codex 使用情况",
             "19aa904233": "应用程序图标",
-            "c29089716e": "Kimi 使用情况",
-            "96e32c1118": "MiniMax 使用情况",
             "aff6e6afdf": "IDE字体",
             "statusBarUsageFormat": {
               "title": "用量格式",
@@ -8204,30 +8029,7 @@
               "format": "格式",
               "template": "模板",
               "placeholder": "占位符"
-            },
-            "museUsageDescription": "在状态栏中显示 Muse 订阅配额",
-            "muse": "muse",
-            "meta": "meta",
-            "e8d2710689": "Muse 使用情况",
-            "ba1f9d39a6": "Antigravity 用量",
-            "antigravityUsageDescription": "在状态栏中显示 Antigravity 订阅使用情况",
-            "antigravityKeyword": "antigravity",
-            "51b0ccd6a2": "google",
-            "2804a920ad": "gemini",
-            "9660c5b2f1": "在状态栏中显示 Gemini Token 和成本使用情况",
-            "deepseekTitle": "DeepSeek 余额",
-            "deepseekDescription": "在状态栏中显示你的 DeepSeek API 预付余额",
-            "balance": "余额",
-            "copilot": {
-              "title": "GitHub Copilot 用量",
-              "description": "在状态栏中显示 GitHub Copilot CLI 的 AI 额度",
-              "kw": {
-                "aic": "AI 额度",
-                "copilot": "copilot",
-                "github": "github"
-              }
-            },
-            "deepseek": "deepseek"
+            }
           }
         },
         "auto": {
@@ -8772,11 +8574,6 @@
             "0e98af0293": "单击鼠标中键从所选内容粘贴"
           }
         },
-        "integrations": {
-          "search": {
-            "3c3d3d8ffa": "连接"
-          }
-        },
         "mobile": {
           "emulator": {
             "search": {
@@ -8855,7 +8652,6 @@
             "72539aede4": "系统",
             "51ae2183e1": "桌面",
             "0534c76311": "Orca 桌面通知的主开关",
-            "host": "主机",
             "55ecae5b7e": "发送测试通知",
             "25f58f061f": "启用通知",
             "fe11c91724": "通知音量",
@@ -9751,19 +9547,10 @@
         },
         "GrokAccountsSection": {
           "a1b2c3d4e5": "Grok (xAI)",
-          "f6e5d4c3b2": "显示来自 Grok CLI 登录的每周额度使用量(会话文件 ~/.grok/auth.json)",
           "0d8e77bc40": "Grok CLI 文档",
           "ad47a33f72": "正在加载…",
           "b2c3d4e5f6": "已登录",
-          "e5f6a7b8c9": "未登录 Grok CLI",
-          "a8f3e2c1b4": "每周额度",
-          "b7e2d9f0a3": "与终端中 grok /usage 屏幕显示的每周额度百分比相同",
-          "c6d1a8f4e2": "{{when}} 重置",
-          "e6dadc1e2b": "每月用量",
-          "75e396bf42": "Grok 统一计费账户的月度已用额度",
-          "b36fa2c908": "已登录，Orca 读取存储在磁盘上的 Grok CLI 会话",
-          "0bb18642b7": "用量",
-          "a8f4139350": "Grok 未返回此账户的用量百分比"
+          "e5f6a7b8c9": "未登录 Grok CLI"
         },
         "AppearanceWindowSidebarSection": {
           "usagePercentageDisplayUsed": "已用",
@@ -10162,14 +9949,8 @@
           "08db7947d8": "内嵌图像"
         },
         "CursorAccountsSection": {
-          "dashboardLink": "Cursor 仪表盘",
           "loading": "加载中…",
-          "noAllowance": "Cursor 报告此账号没有可用额度",
-          "planTotal": "套餐",
-          "resets": "{{when}}重置",
           "signedIn": "已登录",
-          "signedInFrom": "已登录，Orca 读取存储在{{source}}中的会话",
-          "signedInGeneric": "已登录，Orca 读取存储在此电脑上的 Cursor 会话",
           "signedOut": "在此电脑上未找到 Cursor 登录",
           "source": {
             "cli": "Cursor CLI 认证文件",
@@ -10177,12 +9958,7 @@
             "keychain": "macOS 钥匙串（cursor-agent）",
             "keyring": "Linux 密钥环（cursor-agent）"
           },
-          "staleUsage": "上次已知用量 — 最近一次刷新失败：{{reason}}",
-          "subtitle": "显示来自此电脑上已有登录的 Cursor 套餐用量。Orca 仅读取，不会更改你的 Cursor 登录",
-          "title": "Cursor",
-          "usageDescription": "Cursor 按两个随账单周期重置的额度池计费，用完后按需计费",
-          "usageLabel": "用量",
-          "usageTitle": "套餐用量"
+          "title": "Cursor"
         },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} 未加密存储 — 该系统没有 Orca 可以使用的操作系统密钥环，任何可以读取你的磁盘或其备份的人都可以读取该凭据，安装并解锁 gnome-keyring 或 kwallet，然后再次保存以密封它"
@@ -10192,31 +9968,6 @@
           "unavailable": "{{value0}}（不可用）",
           "unavailableNotice": "此服务器已不再被保存，因此无法显示它的任何内容，请在设置顶部选择其他主机",
           "loading": "正在加载主机…"
-        },
-        "usageCredentialHost": {
-          "outdated": "请更新 {{host}} 上的 Orca，才能将此密钥保存在那里",
-          "unreachable": "无法连接 {{host}}，因此不确定那里是否已保存密钥",
-          "storedOnHost": "已保存在 {{host}}",
-          "miniMaxStorage": "保存在 {{host}}，并在刷新用量时从那里发送到所选的 MiniMax 端点",
-          "cookieNeedsDesktop": "{{host}} 上没有可发送会话 Cookie 的 Orca 桌面应用，请改为保存 API 密钥",
-          "checking": "正在检查 {{host}}…",
-          "sealedElsewhereForgettable": "由 {{host}} 上的另一个 Orca 应用保存，此应用无法读取，请在该应用中更改，或在此处忘记它",
-          "unreadableKey": "{{host}} 上的 Orca 无法读取已保存的密钥，请替换或忘记它",
-          "checkingNoName": "正在检查远程服务器…",
-          "outdatedNoName": "请更新远程服务器上的 Orca，才能将此密钥保存在那里",
-          "unreachableNoName": "无法连接远程服务器，因此不确定那里是否已保存密钥",
-          "sealedElsewhereForgettableNoName": "由远程服务器上的另一个 Orca 应用保存，此应用无法读取，请在该应用中更改，或在此处忘记它",
-          "unreadableKeyNoName": "远程服务器上的 Orca 无法读取已保存的密钥，请替换或忘记它",
-          "miniMaxApiKeyDescription": "从 MiniMax 控制台 → API keys 粘贴 API 密钥，保存在 {{host}}，并在刷新用量时从那里发送到所选的 MiniMax 端点，API 密钥优先于 Cookie",
-          "storedOnHostNoName": "已保存在远程服务器上",
-          "miniMaxStorageNoName": "保存在远程服务器上，并在刷新用量时从那里发送到所选的 MiniMax 端点",
-          "cookieNeedsDesktopNoName": "远程服务器上没有可发送会话 Cookie 的 Orca 桌面应用，请改为保存 API 密钥",
-          "cookieNeedsDesktopLocal": "会话 Cookie 只能从 Orca 桌面应用发送，请改为保存 API 密钥",
-          "miniMaxApiKeyDescriptionNoName": "从 MiniMax 控制台 → API keys 粘贴 API 密钥，保存在远程服务器上，并在刷新用量时从那里发送到所选的 MiniMax 端点，API 密钥优先于 Cookie"
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "无法更新 {{host}} 上的设置",
-          "updateFailedNoName": "无法更新远程服务器上的设置"
         },
         "BundledSkillInstallStatus": {
           "updateServer": "请更新服务器上的 Orca 以安装其技能",
@@ -11835,8 +11586,6 @@
           "adaa0aa627": "前往入门步骤 {{value0}}：{{value1}}",
           "a249f81538": "Orca",
           "277ba45540": "Orca 入门引导",
-          "97c42cda00": "安装 GitHub CLI 以：",
-          "ae3b00ca82": "设置 GitHub 任务",
           "ff92d15436": "Orca 会在智能体完成工作或需要帮助时通知你",
           "b054332836": "设置通知",
           "f396db9f20": "让这里有家的感觉",
@@ -11943,15 +11692,9 @@
             "2319d87718": "合并",
             "622864b52a": "开放",
             "fda67f0b61": "当前项目",
-            "3e8bb1176a": "在设置中连接 Linear 以搜索议题",
             "switchTaskSourceTitle": "切换任务来源？",
             "currentTaskSource": "当前任务来源",
-            "placeholderNameOrLinearUrl": "输入名称、Linear URL 或 Jira URL",
             "placeholderWorkspaceName": "输入工作区名称",
-            "placeholderSmartWithBranchGitLabLinear": "输入名称、#1234、分支、GitHub/GitLab、Linear 或 Jira URL",
-            "placeholderSmartGitLabLinear": "输入名称、#1234、GitHub/GitLab、Linear 或 Jira URL",
-            "placeholderSmartWithBranchGitLab": "输入名称、#1234、分支、GitHub、GitLab 或 Jira URL",
-            "placeholderSmartGitLab": "输入名称、#1234、GitHub、GitLab 或 Jira URL",
             "unavailable": "不可用",
             "searchGitHub": "搜索 GitHub PR 和议题",
             "searchGitLab": "搜索 GitLab MR 和议题",
@@ -12178,29 +11921,6 @@
             "a7a89d8f94": "线",
             "5cb213f967": "AI 笔记",
             "1eee3a397e": "src/server/migrate.ts(差异)"
-          },
-          "ReviewPRViewAnimatedVisual": {
-            "7c2808ecff": "合并前截断",
-            "c2062da7ec": "标准错误",
-            "6f4c2d7cb7": "添加承保案例",
-            "71828fba75": "我们可以将失败的命令包含在诊断负载中吗？",
-            "fb1a856b6d": "打开",
-            "7a8b896e11": "评论",
-            "ca36f7b27c": "通过",
-            "25f6838e43": "Lint",
-            "2ef0b97954": "类型检查",
-            "8ed213397c": "执行中",
-            "d340c052fb": "核实",
-            "9a097cae12": "1 待定",
-            "2f37142229": "压缩合并",
-            "0aab7ab84a": "添加本地诊断错误跟踪",
-            "dfe313e0c9": "打开",
-            "6e3f5223c5": "资源管理器",
-            "ab2901bce6": "检查项",
-            "d7f80060ca": "源代码控制",
-            "8e715588e4": "搜索",
-            "a6c8b9e32f": "检查已通过",
-            "f4d5e1a7b2": "3 个检查"
           },
           "ReviewShipAnimatedVisual": {
             "4d99496b8c": "创建 PR",
@@ -13612,20 +13332,6 @@
                         "action": "打开应用商店",
                         "secondaryAction": "知道了"
                       }
-                    }
-                  },
-                  "tasks": {
-                    "source": {
-                      "title": "选择工作来源",
-                      "body": "无需切换页面即可在已连接的提供方和项目筛选之间切换"
-                    },
-                    "filter": {
-                      "title": "筛选出你需要的工作",
-                      "body": "用预设和搜索筛选议题、评审、合并请求或任务"
-                    },
-                    "start": {
-                      "title": "从工作项开始",
-                      "body": "在任务、议题、评审或合并请求上点击“开始”或“打开”，即可将其上下文带入工作区"
                     }
                   },
                   "floating": {
@@ -21310,12 +21016,6 @@
       "seenIn": "出现在 {{label}}",
       "unavailableTab": "标签页不可用",
       "sessions": "会话与终端",
-      "jiraModeRequired": "选择“智能”或 Jira 以加载此议题",
-      "linearModeRequired": "选择“智能”或 Linear 以加载此议题",
-      "loadingLinear": "正在加载 Linear 议题…",
-      "linearConnectRequired": "在设置中连接 Linear 以关联此议题",
-      "linearReadFailed": "无法加载此 Linear 议题，请检查 URL 和已连接的工作区",
-      "retrySource": "重试",
       "lastKnownStatus": "最后已知状态",
       "reviewTarget": "目标：{{branch}}",
       "reviewUrlRequired": "粘贴评审 URL 以验证其仓库和提供方",
@@ -22266,11 +21966,6 @@
         "name": "笔记",
         "subtitle": "笔记与差异",
         "description": "向智能体发送有针对性的评审笔记"
-      },
-      "prView": {
-        "name": "PR 检查项",
-        "subtitle": "PR 检查项与评论",
-        "description": "在“检查项”标签页中查看 PR 状态"
       },
       "ship": {
         "name": "借助 AI 交付",
@@ -23323,7 +23018,6 @@
       "onHost": "在 {{host}} 上",
       "title": "聊天",
       "search": "搜索聊天和工作者",
-      "empty": "支线聊天、Slack 和 Linear 话题以及自动化运行都会显示在这里，并附带各自启动的工作者",
       "handedOverInline": "已移交",
       "fromClosedChatInline": "来自已关闭的聊天",
       "newTag": "新",
@@ -24427,7 +24121,6 @@
       "queueTitle": "等待任务完成",
       "queueTag": "原来的方式",
       "queueDescription": "当前任务不会中断，新消息会排队等待。",
-      "footnote": "Slack 消息不受影响。你可以随时在「设置 › 机器人」中更改此选项。",
       "usePrevious": "恢复原来的方式",
       "keepNew": "保留新默认方式"
     },

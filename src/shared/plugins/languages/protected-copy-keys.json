@@ -604,7 +604,7 @@
     "auto.components.sidebar.RemoveFolderDialog.linkedWorkspaceWarning",
     "auto.components.sidebar.RemoveFolderDialog.openTerminalWarning",
     "auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal",
-    "auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh",
+    "auto.components.sidebar.RemoveFolderDialog.removeDescriptionSshLocal",
     "auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe",
     "auto.components.sidebar.delete.worktree.failure.archive.waiver",
     "auto.components.sidebar.delete.worktree.flow.2b20ce87b3",
