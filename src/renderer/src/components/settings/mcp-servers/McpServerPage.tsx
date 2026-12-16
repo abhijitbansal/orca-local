@@ -20,6 +20,7 @@ import {
   mcpServerKeyMissing,
   mcpServerLine,
   mcpServerNeedsSignIn,
+  mcpServerSignInUnsupportedLabel,
   mcpServerStatus,
   mcpServerTitle,
   mcpServerUnreadable
@@ -40,7 +41,6 @@ function SignInRow({
   const t = useTranslate()
   const needs = mcpServerNeedsSignIn(server)
   const unreadable = mcpServerUnreadable(server)
-  const lost = unreadable || server.signIn?.state === 'lost'
   return (
     <SettingsGroup>
       <div data-settings-row="" className="flex min-h-12 items-center gap-3 py-2">
@@ -57,9 +57,7 @@ function SignInRow({
                   : null
               }
               status={{
-                label: lost
-                  ? t('settings.mcpServers.signInAgain', 'Sign in again')
-                  : t('settings.mcpServers.status.needsSignIn', 'Needs sign-in'),
+                label: mcpServerSignInUnsupportedLabel(t),
                 tone: 'attention',
                 replacesLine: false
               }}

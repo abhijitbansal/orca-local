@@ -164,9 +164,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       "List a bot's own tools (MCP servers) and the ones it gets from your Claude Code or Codex",
     usage: 'orca bot tools [--bot <name>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'bot'],
-    notes: [
-      'Run from a bot’s chat it lists that bot’s tools; a tool that needs a sign-in or won’t start says so.'
-    ]
+    notes: ['Run from a bot’s chat it lists that bot’s tools; a tool that won’t start says so.']
   },
   {
     path: ['bot', 'tools', 'add'],
@@ -176,7 +174,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['source'],
     notes: [
       'Quote a command: orca bot tools add "npx -y @notionhq/notion-mcp-server". Only this bot gets it; it keeps every tool from your own setup too.',
-      'A server that signs in in a browser needs `orca bot tools connect <name>` once.'
+      'Browser sign-in is not supported in this build: use a server that takes a key or header.'
     ]
   },
   {
@@ -185,17 +183,6 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot tools rm <name> [--bot <name>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'name', 'bot'],
     positionalArgs: ['name']
-  },
-  {
-    path: ['bot', 'tools', 'connect'],
-    summary: "Sign one of a bot's own tools in, in the browser",
-    usage: 'orca bot tools connect <name> [--finish <address>] [--bot <name>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'name', 'bot', 'finish'],
-    positionalArgs: ['name'],
-    notes: [
-      'Prints the page to open; the sign-in finishes when it is done in the browser.',
-      "Signed in on another computer? Its browser ends on a page that can't load: pass that address with --finish."
-    ]
   },
   {
     path: ['bot', 'work', 'list'],

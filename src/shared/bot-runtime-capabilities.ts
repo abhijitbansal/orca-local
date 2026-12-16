@@ -6,9 +6,6 @@ export const BOTS_CREATE_RUNTIME_CAPABILITY = 'bots.create.v1' as const
 
 export const BOTS_GROUPS_RUNTIME_CAPABILITY = 'bots.groups.v1' as const
 
-// Host signs a bot in to its apps for any device (bots.tools.signIn.*); an older host has no way to from a phone or paired desktop.
-export const BOTS_TOOLS_OWNED_SIGN_IN_RUNTIME_CAPABILITY = 'bots.tools.owned-sign-in.v1' as const
-
 // Host sets up its bots' Slack, Linear and GitHub for any paired client (bots.slack/linear/github/connect.*); an older host only from its own window.
 export const BOTS_CONNECTORS_RUNTIME_CAPABILITY = 'bots.connectors.v1' as const
 
@@ -174,7 +171,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_MOBILE_RUNTIME_CAPABILITY,
   BOTS_SLACK_ICON_RUNTIME_CAPABILITY,
   BOTS_CREATE_RUNTIME_CAPABILITY,
-  BOTS_TOOLS_OWNED_SIGN_IN_RUNTIME_CAPABILITY,
   BOTS_CONNECTORS_RUNTIME_CAPABILITY,
   BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY,
   BOTS_TEMPLATES_RUNTIME_CAPABILITY,
