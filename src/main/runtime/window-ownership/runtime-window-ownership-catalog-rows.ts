@@ -1,7 +1,6 @@
 import {
   LOCAL_EXECUTION_HOST_ID,
   normalizeExecutionHostId,
-  parseExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import {
@@ -18,10 +17,8 @@ import {
   parseWorkspaceKey
 } from '../../../shared/workspace/identity/workspace-scope'
 import { OWN_LINEAGE_STORE_KEY } from '../../../shared/worktree/lineage/cross-store-lineage-resolution'
-import type { WorkspaceLineageEdge } from '../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { RuntimeWindowOwnershipCatalogDeps } from './runtime-window-ownership-catalog'
-import { worktreeFromPairedOwnershipRow } from './paired-server-worktree-row'
 
 export const rowHostOf = (hostId?: string | null): ExecutionHostId =>
   normalizeExecutionHostId(hostId) ?? LOCAL_EXECUTION_HOST_ID
@@ -68,40 +65,11 @@ export function collectUnfilteredCatalogRows(deps: RuntimeWindowOwnershipCatalog
     )
   }
 
-  const pairedSnapshot = deps.getPairedServerRows()?.peekSnapshot()
   const installationIdByStoreKey = new Map<string, string | undefined>([
     [OWN_LINEAGE_STORE_KEY, deps.getOwnInstallationId()]
   ])
-  const pairedMetaByIdentity = new Map<
-    WorkspaceIdentity,
-    { workspaceLineage?: WorkspaceLineageEdge | null; crossStoreParent?: unknown }
-  >()
 
-  for (const server of pairedSnapshot?.servers ?? []) {
-    const hostId = normalizeExecutionHostId(server.hostId)
-    if (!hostId) {
-      continue
-    }
-    const parsedHost = parseExecutionHostId(hostId)
-    if (parsedHost?.kind === 'runtime') {
-      installationIdByStoreKey.set(
-        parsedHost.environmentId,
-        server.host?.installationId ?? undefined
-      )
-    }
-    for (const row of server.rows) {
-      const identity = workspaceIdentityOf(hostId, row.worktreeId)
-      if (!pushUnique(identity, worktreeFromPairedOwnershipRow(hostId, row))) {
-        continue
-      }
-      pairedMetaByIdentity.set(identity, {
-        workspaceLineage: row.workspaceLineage,
-        crossStoreParent: row.crossStoreParent
-      })
-    }
-  }
-
-  return { store, rows, installationIdByStoreKey, pairedMetaByIdentity }
+  return { store, rows, installationIdByStoreKey }
 }
 
 export function findCatalogWorkspaceRow(
@@ -137,18 +105,6 @@ export function findCatalogWorkspaceRow(
         rowHostOf(getFolderWorkspaceWorktreeHostId(folder)) === hostId
       ) {
         return folderWorkspaceToWorktree(folder)
-      }
-    }
-  }
-
-  const pairedSnapshot = deps.getPairedServerRows()?.peekSnapshot()
-  for (const server of pairedSnapshot?.servers ?? []) {
-    if (normalizeExecutionHostId(server.hostId) !== hostId) {
-      continue
-    }
-    for (const row of server.rows) {
-      if (row.worktreeId === workspaceKey) {
-        return worktreeFromPairedOwnershipRow(hostId, row)
       }
     }
   }

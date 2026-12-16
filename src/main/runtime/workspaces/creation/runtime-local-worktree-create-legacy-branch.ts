@@ -3,7 +3,7 @@ import {
   BranchNamespaceConflictError,
   getBranchConflictKind
 } from '../../../git/refs/resolution/repo-branch-conflict'
-import { getSelectedReviewBranch } from '../../integrations/reviews/selected-review-branch'
+import { hasLinkedReviewBranch } from './runtime-local-worktree-create-explicit-reuse'
 import { resolveCreateBranchName } from './runtime-worktree-create-git'
 
 export async function resolveLegacyRemoteBranch(args: {
@@ -19,7 +19,7 @@ export async function resolveLegacyRemoteBranch(args: {
     args.request.branchIntent !== 'open-existing' ||
     !args.request.branchNameOverride ||
     args.request.pushTarget ||
-    getSelectedReviewBranch(args.request) !== null
+    hasLinkedReviewBranch(args.request)
   ) {
     return null
   }

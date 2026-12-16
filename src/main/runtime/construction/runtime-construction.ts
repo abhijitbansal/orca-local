@@ -13,7 +13,6 @@ import type { ProjectExecutionRuntimeResolution } from '../../../shared/executio
 import { OrcaRuntimeWithBotSessionHost } from '../orca-runtime-bot-session-host'
 
 import type { RuntimeStore } from './runtime-store-contract'
-import { installGitHubProjectAccounts } from '../../github/accounts/github-project-account'
 import type { WorkspaceSleepPlatform } from '../workspaces/sleep/workspace-sleep-platform'
 import type { StatsCollector } from '../../stats/collector'
 
@@ -82,7 +81,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   declare protected readonly dropAgentStatusForRemovedWorktreeFn: HostServices['dropAgentStatusForRemovedWorktreeFn']
   declare protected readonly canRecoverPersistentLocalPtysFn: HostServices['canRecoverPersistentLocalPtysFn']
   declare protected readonly getPairedDeviceNameFn: HostServices['getPairedDeviceNameFn']
-  declare protected readonly getPairedDeviceAccountFn: Bindings['getPairedDeviceAccount']
   declare protected readonly buildAgentHookPtyEnv: HostServices['buildAgentHookPtyEnv']
   declare protected readonly getDesktopWindowStatusFn: HostServices['getDesktopWindowStatusFn']
   protected readonly headlessTerminalScrollbackRows: number
@@ -132,7 +130,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   ) {
     super()
     this.store = store
-    installGitHubProjectAccounts(store, () => this.resolvedWorktrees.peek()?.worktrees ?? [])
     this.legacyStructuredSessionTabIds =
       deps?.legacyStructuredSessionTabIds ?? collectLocalSavedStructuredAgentSessionIds(store)
     this.machineName.start()
@@ -251,7 +248,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
     this.dropAgentStatusForRemovedWorktreeFn = deps?.dropAgentStatusForRemovedWorktree ?? null
     this.canRecoverPersistentLocalPtysFn = deps?.canRecoverPersistentLocalPtys ?? (() => true)
     this.getPairedDeviceNameFn = deps?.getPairedDeviceName ?? (() => null)
-    this.getPairedDeviceAccountFn = deps?.getPairedDeviceAccount ?? (() => null)
     // Headless serve skips registerCoreHandlers but still needs managed-Codex/WSL/folder AiVault sources.
     configureRuntimeAiVaultSessionSources(store, deps?.getAdditionalAiVaultCodexHomePaths)
     if (deps?.getAdditionalAiVaultCodexHomePaths) {

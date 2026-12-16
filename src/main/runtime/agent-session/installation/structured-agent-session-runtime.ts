@@ -1,6 +1,5 @@
 // Install lazily after Electron finalizes the profile path; runtimes without structured requests need no store. Journal-open failures install a refusal.
 
-import { stopPRWatchRuntime, withPRWatchRecovery } from '../lifecycle/pr-watch-runtime'
 import { isHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
 import type { AgentSessionResumeTrigger } from '../../../../shared/agent-session/lifecycle/resume/agent-session-resume-marker'
 import {
@@ -179,7 +178,6 @@ export function stopStructuredAgentSessionRuntime(options?: {
 }
 
 async function finishStop(trigger: AgentSessionResumeTrigger): Promise<void> {
-  stopPRWatchRuntime()
   const pending = installing
   installing = null
   installingAttempt = null
@@ -269,15 +267,13 @@ async function install(
   const logger = neverThrowingStructuredAgentSessionLogger(deps.logger)
   // The store launch admission may already have opened; a failed install leaves it to that slot.
   attempt.stage = 'opening chat record store'
-  const recordStore = await openAgentSessionRecordStoreOnce(
-    withPRWatchRecovery({
-      stateDirectory: deps.stateDirectory,
-      legacySessionTabIds: deps.legacySessionTabIds ?? [],
-      teammateHomeBots: deps.teammateHomeBots,
-      hostId: deps.hostId,
-      logger
-    })
-  )
+  const recordStore = await openAgentSessionRecordStoreOnce({
+    stateDirectory: deps.stateDirectory,
+    legacySessionTabIds: deps.legacySessionTabIds ?? [],
+    teammateHomeBots: deps.teammateHomeBots,
+    hostId: deps.hostId,
+    logger
+  })
   // An attempt given up on while the record store opened must not register a catalog owner.
   if (attempt.abandoned) {
     throw new Error(INSTALL_ABANDONED)

@@ -668,7 +668,6 @@ describe('multi-claim windows', () => {
     const catalog = createRuntimeWindowOwnershipCatalog({
       getStore: () => fakeStore,
       getWorkspaceRows: () => null,
-      getPairedServerRows: () => null,
       getCachedResolvedWorktrees: () => [],
       getOwnInstallationId: () => undefined,
       areBotsEnabled: () => botsEnabled,

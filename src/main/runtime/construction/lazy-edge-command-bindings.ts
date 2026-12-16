@@ -1,34 +1,6 @@
-import type { RuntimeJiraCommands } from '../integrations/jira/runtime-jira-commands'
 import type { RuntimeEmulatorCommands } from '../emulator/runtime-emulator-commands'
 
 type PublicMethods<T> = Pick<T, keyof T>
-
-export const JIRA_ASYNC_COMMAND_NAMES = [
-  'jiraGenerateIssueSummary',
-  'jiraConnect',
-  'jiraDisconnect',
-  'jiraSelectSite',
-  'jiraStatus',
-  'jiraReadStatus',
-  'jiraTestConnection',
-  'jiraSearchIssues',
-  'jiraListIssues',
-  'jiraCreateIssue',
-  'jiraGetIssue',
-  'jiraLookupIssueSummary',
-  'jiraUpdateIssue',
-  'jiraAddIssueComment',
-  'jiraIssueComments',
-  'jiraListProjects',
-  'jiraListFavouriteFilters',
-  'jiraListIssueTypes',
-  'jiraListCreateFields',
-  'jiraListPriorities',
-  'jiraListAssignableUsers',
-  'jiraSearchUsers',
-  'jiraListTransitions',
-  'jiraGetProjectStatusOrder'
-] as const satisfies readonly Exclude<keyof RuntimeJiraCommands, 'jiraCancelGenerateIssueSummary'>[]
 
 export const EMULATOR_COMMAND_NAMES = [
   'emulatorTap',

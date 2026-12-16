@@ -4,7 +4,6 @@ import { cleanAgentAnswer } from '../../text-generation/failures/source-control-
 import { wslDistroForCommand } from '../../../shared/file-access/wsl-paths'
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
 import { OpenCodeTextTaskError, runOwnedOpenCodeTextTask } from './opencode-owned-text-task'
-import { runOpenCodeWslTextTask } from './wsl/opencode-wsl-text-task'
 import { killSourceControlAgentProcess } from '../../text-generation/execution/source-control-agent-termination'
 import {
   clearLocalGenerationCancelToken,
@@ -63,27 +62,19 @@ export async function runOpenCodeTextTask(input: {
       operation: input.operation,
       signal
     }
-    const rawOutput = distro
-      ? await runOpenCodeWslTextTask(
-          {
-            ...common,
-            distro,
-            env: input.target.env,
-            commandEnv: input.plan.env,
-            timeoutMs: totalTimeoutMs,
-            shouldExecute: input.shouldExecute
-          },
-          { spawnAgent: input.spawnAgent }
-        )
-      : await runOwnedOpenCodeTextTask({
-          ...common,
-          env:
-            mergeCommandEnvironment(input.target.env, input.plan.env, process.platform) ??
-            processEnvWithoutAgentSession(),
-          spawn: input.spawnAgent,
-          stop: killSourceControlAgentProcess,
-          shouldExecute: input.shouldExecute
-        })
+    // This build has no OpenCode runner inside WSL, so a WSL folder fails to start instead of running the Windows binary on a Linux path.
+    if (distro) {
+      throw new OpenCodeTextTaskError('startup')
+    }
+    const rawOutput = await runOwnedOpenCodeTextTask({
+      ...common,
+      env:
+        mergeCommandEnvironment(input.target.env, input.plan.env, process.platform) ??
+        processEnvWithoutAgentSession(),
+      spawn: input.spawnAgent,
+      stop: killSourceControlAgentProcess,
+      shouldExecute: input.shouldExecute
+    })
     const cleaned = cleanAgentAnswer(rawOutput, input.operation)
     if (!cleaned) {
       throw new OpenCodeTextTaskError('session')

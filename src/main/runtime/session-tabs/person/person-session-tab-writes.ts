@@ -2,7 +2,6 @@
 // its person (`TabPerson`): a user action the caller's, a system write the chat's stamp
 // (`chatTabPerson`). A teammate person's chat tab lands in their own workspace (`PersonChatTabs`);
 // an owner person's goes to the host's list.
-import { chatTabPersonOf, sharedHomeAgent } from '../../../bots/team-share/chat-tab-person'
 import type { ClientPageList } from '../../browser/client-pages/runtime-browser-client-page'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
@@ -22,10 +21,10 @@ import type {
 import type { ChatTabChange } from '../chat/agent-session-tab-layout'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import { PersonChatTabs } from './person-chat-tabs'
-import { randomUUID } from 'node:crypto'
+import { LocalOnlyUnsupportedError } from '../../../../shared/local-only-unsupported-error'
 import type { RuntimeEdgeCommandSurface } from '../../construction/runtime-edge-command-controller'
 import { OrcaRuntimeWithPersonSessionTabs } from './person-session-tab-publication'
-import { holderOfTabList, personTabListOf } from './person-workspace-target'
+import { personTabListOf } from './person-workspace-target'
 import type { OrcaRuntimeWithPerformMobileSessionPtyRecordsRefresh as ActivationMethods } from '../../session-lifecycle/projection/perform-mobile-session-pty-records-refresh'
 import type { OrcaRuntimeWithHydrateHeadlessMobileSessionTabsFromWorkspaceSession as HydrationMethods } from '../restoration/mobile-session-hydration'
 
@@ -77,31 +76,14 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
     agents: () => this.store?.getBots?.() ?? []
   })
 
-  /** A teammate's browser tab create, filed into their own list `list` (resolved once at admission,
-   *  `browserTabListOf`): stamped as its page is published, so no host list ever shows it. */
+  /** A teammate's browser tab create into their own list. No teammate holds a list in this build, so
+   *  no caller names one; a call that does is refused, never filed into the host's list. */
   async createOwnListBrowserTab(
-    params: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[0],
-    caller: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[1],
-    list: string
+    _params: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[0],
+    _caller: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[1],
+    _list: string
   ): Promise<{ browserPageId: string }> {
-    const { home, holder: listHolder } = holderOfTabList(list)
-    if (!listHolder) {
-      throw new Error('teammate_tab_list_required')
-    }
-    const browserPageId = params.page ?? randomUUID()
-    const created = await this.heldPageStarts.whileStarting(browserPageId, listHolder, () =>
-      this.browserTabCreate({ ...params, worktree: `id:${home}`, page: browserPageId }, caller)
-    )
-    if (params.activate !== false) {
-      // Their device shows what it opened; no other list's pick moves.
-      await this.activateMobileSessionTab(`id:${home}`, browserPageId, undefined, {
-        person: listHolder,
-        navigation: 'caller',
-        clientNavigationId: caller?.pairedDeviceId,
-        notifyClients: true
-      })
-    }
-    return created
+    throw new LocalOnlyUnsupportedError('runtime', 'teammate browser tab list')
   }
 
   /** Whom a chat's tab is for, where a person must be named (a close, a status): a worker no one
@@ -111,11 +93,9 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
     return person === 'no-one' ? HOST_STATE_PERSON : person
   }
 
-  /** Whom a chat's tab is for. A worker's is its Run's (`workerTabPerson`). Any other chat's is its
-   *  stamp, whom it was created for: one in an agent's Home that acts for one of its teammates alone
-   *  is theirs (their Home Chat, a New chat they started); every other chat is the owner's. */
-  chatTabPersonOf(sessionId: string): NewChatTabPerson {
-    return chatTabPersonOf(this, this.store?.getBots?.() ?? [], sessionId)
+  /** Whom a chat's tab is for. No teammate shares an agent in this build, so every chat is the owner's. */
+  chatTabPersonOf(_sessionId: string): NewChatTabPerson {
+    return HOST_STATE_PERSON
   }
 
   /** The workspace a person's tab write lands in (`personTabListOf`). */
@@ -165,16 +145,6 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
   /** The teammate's own workspace a person's chat tab in `worktreeId` lands in; null for the host's. */
   teammateChatList(person: TabPerson, worktreeId: string): string | null {
     return this.personChatTabs.listOf(person, worktreeId)
-  }
-
-  /** Whether the teammate a chat in their agent's Home is for still holds its tab in their own
-   *  workspace, which the host's tab table never records. */
-  teammateListsChat(sessionId: string, workspaceId: string): boolean {
-    if (!sharedHomeAgent(workspaceId, this.store?.getBots?.() ?? [])) {
-      return false
-    }
-    const list = this.personChatTabs.listOf(this.chatTabPerson(sessionId), workspaceId)
-    return list !== null && this.personChatTabs.holds(list, sessionId)
   }
 
   /** Every person a gone chat's tab must close for: the owner, and each teammate holding it. */

@@ -172,7 +172,6 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
 
   protected override getOwnershipLayoutStream = () => this.workspaceLayoutStream
   protected override getOwnershipWorkspaceRows = () => this.workspaceRows
-  protected override getOwnershipPairedServerRows = () => null
 
   private readonly structuredAgentAvailability = new LazyStructuredAgentAvailability(
     () => this.store,
@@ -211,8 +210,6 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
   /** Startup settled; opening still waits for a launch-capable client. */
   noteAgentLaunchStartupSettled(): void {
     this.agentLaunchRecordWarmup.startupSettled()
-    // Retry only: watches are admitted by the host's serving milestone, which this timer can precede.
-    this.startPullRequestWatches()
   }
 
   /** Warm up before the first client launch so that launch does not open the record. */

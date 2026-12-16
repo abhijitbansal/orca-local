@@ -3,7 +3,6 @@ import { writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
-import { mainSessionFetch } from '../../network/main-session-fetch'
 import { EmulatorError } from '../emulator-errors'
 import { emulatorFailureText } from '../../../shared/emulator/emulator-failure-copy'
 import { emulatorProbe, emulatorProbeError } from '../emulator-probe'
@@ -77,13 +76,13 @@ async function downloadScrcpyServerJar(path: string): Promise<string> {
   return path
 }
 
-/** Follows the release redirects through the app's HTTP stack so Orca's Network Proxy setting, the OS proxy and headless proxy env apply. */
+/** Follows the release redirects by hand so each hop is checked to stay on https. */
 async function fetchScrcpyServerBytes(
   url: string,
   signal: AbortSignal,
   redirects = 0
 ): Promise<Uint8Array> {
-  const response = await mainSessionFetch(url, { redirect: 'manual', signal })
+  const response = await fetch(url, { redirect: 'manual', signal })
   if (response.status >= 300 && response.status < 400) {
     const location = response.headers.get('location')
     await cancelUnreadResponseBody(response)

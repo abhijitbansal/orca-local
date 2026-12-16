@@ -9,7 +9,6 @@ import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace
 import type { RuntimeNestedRepoImport } from './runtime-nested-repo-import'
 import type { RuntimeProjectGroupController } from './runtime-project-group-controller'
 import type { RuntimeProjectHostSetupController } from './runtime-project-host-setup-controller'
-import type { RuntimeRepositoryForkBackfill } from './runtime-repository-fork-backfill'
 import type { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
 import type { RuntimeRepositoryRefQueries } from './runtime-repository-ref-queries'
 import type { RuntimeRepositoryRegistrationController } from './runtime-repository-registration-controller'
@@ -100,10 +99,6 @@ export function installRuntimeRepositoryCommandSurface(
       targetIds: string | readonly string[],
       hostId?: ExecutionHostId
     ) => void
-    readonly repositoryForkBackfill: Pick<
-      RuntimeRepositoryForkBackfill,
-      keyof RuntimeRepositoryForkBackfill
-    >
   },
   owners: RuntimeRepositoryCommandOwners
 ): void {
@@ -166,31 +161,16 @@ export function installRuntimeRepositoryCommandSurface(
     removeSparsePreset: sparse.remove.bind(sparse),
     addRepo: async (...args: Parameters<typeof registrations.add>) => {
       const { repo, created } = await registrations.add(...args)
-      void target.repositoryForkBackfill.enqueue([repo])
       // Plain Add project commits here; setup flows that can still roll back start this after linking.
       if (created) {
         void host.restoreOrphanedChats(repo)
       }
       return repo
     },
-    createRepo: async (...args: Parameters<typeof registrations.create>) => {
-      const result = await registrations.create(...args)
-      if ('repo' in result) {
-        void target.repositoryForkBackfill.enqueue([result.repo])
-      }
-      return result
-    },
+    createRepo: registrations.create.bind(registrations),
     getDefaultCreateProjectParent: registrations.defaultCreateParent.bind(registrations),
-    cloneRepo: async (...args: Parameters<typeof clones.clone>) => {
-      const repo = await clones.clone(...args)
-      void target.repositoryForkBackfill.enqueue([repo])
-      return repo
-    },
-    cloneRepoForDevice: async (...args: Parameters<typeof clones.cloneForDevice>) => {
-      const repo = await clones.cloneForDevice(...args)
-      void target.repositoryForkBackfill.enqueue([repo])
-      return repo
-    },
+    cloneRepo: clones.clone.bind(clones),
+    cloneRepoForDevice: clones.cloneForDevice.bind(clones),
     cancelRepoCloneForDevice: clones.cancelForDevice.bind(clones),
     cancelRepoCloneForDeviceWithOutcome: clones.cancelForDeviceWithOutcome.bind(clones),
     checkCloneTarget: clones.checkTarget.bind(clones),

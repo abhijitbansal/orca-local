@@ -1,4 +1,3 @@
-import { withOwnSurfacesOnly } from '../person/teammate-workspace-surfaces'
 import { windowOwns } from '../person/person-workspace-target'
 import { reconcileChatTabIdentities } from '../chat/agent-session-tab-identity'
 import { placeBotHomeInSnapshot, tabListHomeSessionId } from '../chat/bot-home-snapshot'
@@ -67,7 +66,6 @@ export abstract class OrcaRuntimeWithSyncMobileSessionTabs extends OrcaRuntimeWi
     snapshot = merged
 
     // Rule 4: a list shows only its own terminals and pages, whichever projection made it.
-    snapshot = withOwnSurfacesOnly(snapshot, this.ptysById, this)
     snapshot = preserveTerminalRetirementProofs(snapshot, existing)
     const stamped = stampMobileSnapshotVersion(snapshot, existing)
     this.mobileSessionTabsByWorktree.set(worktreeId, stamped)

@@ -16,7 +16,6 @@ import type {
 } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { mergeMobileSessionTabGroups } from './mobile-session-tab-merge'
 import { buildHeadlessMobileSessionTabGroups } from '../../terminal/surface/mobile-session-layout-projection'
-import { inlineRuntimeBrowserTabFavicons } from './browser-tab-favicon-data-urls'
 import type { RuntimeMobileSessionProjectionHost } from './runtime-mobile-session-projection-contract'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { RuntimeAgentRowSnapshot } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
@@ -95,7 +94,7 @@ export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends Or
     projectionHost?: RuntimeMobileSessionProjectionHost
   ): RuntimeMobileSessionTabsResult {
     return this.titledSessionTabsResult(
-      inlineRuntimeBrowserTabFavicons(this, this.settleOwedMobileSessionSnapshotVersion(snapshot)),
+      this.settleOwedMobileSessionSnapshotVersion(snapshot),
       this.savedWorkspaceTabs(snapshot.worktree),
       projectionHost
     )
@@ -108,11 +107,7 @@ export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends Or
       savedWorkspaceTabsForWorktree: (w: string) =>
         this.getWorkspaceSessionForWorktree(w)?.unifiedTabs?.[w],
       projectFresh: (s: RuntimeMobileSessionTabsSnapshot, h?: RuntimeMobileSessionProjectionHost) =>
-        this.titledSessionTabsResult(
-          inlineRuntimeBrowserTabFavicons(this, s),
-          this.savedWorkspaceTabs(s.worktree),
-          h
-        ),
+        this.titledSessionTabsResult(s, this.savedWorkspaceTabs(s.worktree), h),
       canVerifyOracle:
         (import.meta.env.MODE === 'e2e' || import.meta.env.MODE === 'test') &&
         this.toMobileSessionTabsResult ===

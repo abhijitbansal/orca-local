@@ -15,7 +15,6 @@ import { awaitTerminalLaunchPaint } from '../input/terminal-command-paint-record
 import type { TerminalCreateOptions } from './terminal-create-options'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
-import { teammateTerminalStart } from '../../session-tabs/person/teammate-workspace-surfaces'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 
@@ -160,7 +159,6 @@ export abstract class OrcaRuntimeWithSplitPaneInMain extends OrcaRuntimeWithSpli
       ...(opts.wslUserAct ? { wslUserAct: true } : {}),
       connectionId,
       worktreeId: source.worktreeId,
-      ...teammateTerminalStart(source.worktreeId),
       preAllocatedHandle,
       tabId: source.tabId,
       leafId,

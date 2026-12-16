@@ -22,7 +22,7 @@ import {
 } from '../../antigravity/native-account-selection-commit'
 import { sameAccountHome } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-relaunch'
 import { STALE_THRESHOLD_MS } from '../../rate-limits/service/service-types'
-import { resolveAntigravityHostHome } from '../../rate-limits/providers/antigravity/antigravity-usage-host-program'
+import { resolveAntigravityHostHome } from '../../antigravity/antigravity-host-home'
 import {
   agySignsInWithPersonalGoogle,
   antigravityHostAccountHome
@@ -61,6 +61,7 @@ import type {
 } from './automatic-switch-adapter'
 
 export type { AutomaticAccountSwitchResult, HostAutomaticAccountSwitchRequest }
+
 type Runtime = Parameters<typeof applyAntigravityAccountSelection>[0]
 
 export async function switchAntigravityAfterLimit(

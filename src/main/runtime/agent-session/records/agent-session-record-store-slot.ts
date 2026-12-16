@@ -23,8 +23,8 @@ export type AgentSessionRecordStoreLocation = {
   /** The bots whose share rows title teammates' Homes; the store reads them from its first read on. */
   teammateHomeBots: TeammateHomeBots
   maintenanceAfter?: Promise<void>
-  /** Required: whichever opener wins the once-slot owns the store's maintenance pass for every later caller. */
-  onMaintenanceTick: () => void
+  /** Whichever opener wins the once-slot owns the store's maintenance pass for every later caller. */
+  onMaintenanceTick?: () => void
 } & Pick<
   Parameters<typeof openStructuredAgentSessionSqlJournalDatabase>[0],
   'writerPath' | 'readerPath'

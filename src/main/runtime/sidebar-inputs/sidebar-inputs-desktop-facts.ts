@@ -2,7 +2,6 @@ import {
   getRegisteredSshState,
   listRegisteredSshTargets
 } from '../../ssh/targets/ssh-target-registry'
-import { getWslHostService } from '../../wsl/host-lifecycle/wsl-host-service-instance'
 import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { DesktopSidebarFacts } from '../../../shared/sidebar-list/feed-facts/desktop-sidebar-facts'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
@@ -19,7 +18,7 @@ export function readRuntimeDesktopSidebarFacts(
     store,
     sshTargets: listRegisteredSshTargets(),
     sshStateOf: getRegisteredSshState,
-    wslStatuses: getWslHostService()?.getStatuses() ?? [],
+    wslStatuses: [],
     installationId
   })
 }

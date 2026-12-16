@@ -113,10 +113,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const supportsFloatingWorkspaceBrowser = hasRenderer
       ? floatingWorkspaceEnabled
       : hasOffscreen || hasHeadlessCommands || canHostClientPages
-    const consent = host.agentCliConsentOwner(this) !== undefined
-    const autoUpdate = host.supportsAgentCliAutoUpdate()
     const capabilitiesMask =
-      host.cliCapabilityMask(consent, autoUpdate) |
       (hasRenderer ? 1 : 0) |
       (hasOffscreen ? 1 << 1 : 0) |
       (hasHeadlessCommands ? 1 << 2 : 0) |
@@ -165,16 +162,11 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
           (!disableAuthSessionTabs ||
             capability !== SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY) &&
           (capability !== TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY || durablePromptDelivery) &&
-          capability !== update.REMOTE_SERVER_UPDATE_CAPABILITY &&
-          capability !== update.REMOTE_SERVER_UPDATE_PINNED_CAPABILITY &&
           // Only hosts running their own usage poller can consume saved keys or spend Claude resets.
           (hasUsageRateLimits || !USAGE_POLLER_REQUIRED_CAPABILITIES.has(capability)) &&
           (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY || hostAccountSignIn)
       )
       capabilities.push(
-        ...(consent && autoUpdate ? ['agent-cli-receipts.v1'] : []),
-        ...(consent ? [host.AGENT_CLI_CONSENT_CAPABILITY] : []),
-        ...(autoUpdate ? [host.AGENT_CLI_AUTO_UPDATE_CAPABILITY] : []),
         BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY,
         ...(hasOffscreen || hasHeadlessCommands ? [BROWSER_HEADLESS_RUNTIME_CAPABILITY] : []),
         // Only initialized identity stores can serve this process-wide, pre-ready mode; orcad serves its engine's.

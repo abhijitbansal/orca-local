@@ -12,7 +12,6 @@ import { onOwnershipItemGone } from '../../persistence/window-ownership-item-gon
 import { OrcaRuntimeWithClosedTabReopen } from '../session-tabs/reopen/closed-tab-reopen-runtime'
 import { structuredAgentSessionHostTabId } from '../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import type { FocusEditorTabOptions } from '../client/events/runtime-notifier-contract'
-import type { PairedServerRowsProducer } from '../sidebar-inputs/workspace-rows/paired-server-rows-producer'
 import type { WorkspaceRowsProducer } from '../sidebar-inputs/workspace-rows/workspace-rows-producer'
 import type { RuntimePtyWorktreeRecord } from '../terminal/records/runtime-terminal-state-records'
 import type * as WorkspaceLayouts from '../terminal/surface/workspace-layout-stream'
@@ -64,7 +63,6 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
 
   protected abstract getOwnershipLayoutStream(): WorkspaceLayouts.WorkspaceLayoutStream
   protected abstract getOwnershipWorkspaceRows(): WorkspaceRowsProducer | null
-  protected abstract getOwnershipPairedServerRows(): PairedServerRowsProducer | null
 
   protected override isFrozenForQuit(): boolean {
     return this.windowOwnership.isFrozenForQuit()
@@ -102,7 +100,6 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
       catalog: createRuntimeWindowOwnershipCatalog({
         getStore: () => this.store,
         getWorkspaceRows: () => this.getOwnershipWorkspaceRows(),
-        getPairedServerRows: () => this.getOwnershipPairedServerRows(),
         getRemoteServerLayouts: () => this.remoteServerLayouts,
         getCachedResolvedWorktrees: () => this.resolvedWorktrees.peek()?.worktrees,
         refreshResolvedWorktrees: async () => {
@@ -145,9 +142,6 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
           store: this.store
         })
       }
-      const unsubPaired = this.getOwnershipPairedServerRows()?.revision.onChange(() =>
-        this.windowOwnership.scheduleMembershipReconcile()
-      )
       const unsubGone = onOwnershipItemGone((event) => {
         prunePendingWorktreesForItemGone(this.pendingCreatedWorktrees, event)
         this.windowOwnership.itemGone(event)
@@ -165,7 +159,6 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
       const unsubRemoteLayout = this.remoteServerLayouts.onLayoutCommitted(onCommitted)
       stopMembershipWatches = () => {
         unsubRows?.()
-        unsubPaired?.()
         unsubGone()
         unsubBotsOff()
         unsubLayout()

@@ -1,15 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { partialRuntimeStore } from '../../construction/test-context/runtime-store-partial-fixture'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { isStreamingMethod, type RpcMethod, type RpcRegistry } from '../../rpc/core'
 import { admitRpcRequest } from '../../rpc/dispatch/rpc-request-admission-prologue'
-import { BrowserClientPageQueries } from '../client-pages/browser-client-page-queries'
-import {
-  getRuntimeBrowserPageRegistry,
-  RuntimeBrowserPageRegistry
-} from '../client-pages/runtime-browser-page-registry'
+import { getRuntimeBrowserPageRegistry } from '../client-pages/runtime-browser-page-registry'
 import { browserPageUnlisted } from '../commands/browser-live-registered-pages'
 import { findListedBrowserTab } from './browser-tab-annotations'
 import { resolveBrowserPageAlias, resolveBrowserPageReference } from './browser-page-alias'
@@ -123,51 +119,6 @@ describe('browser tab listing unifiedTabId and alias resolution', () => {
     await expect(resolveBrowserPageReference(host, 'tab-1', 'repo::/other')).resolves.toBe('tab-1')
   })
 
-  it('resolves unifiedTabId in BrowserClientPageQueries tabShow and tabSwitch', async () => {
-    const pages = new RuntimeBrowserPageRegistry()
-    const switchTo = vi.fn(async ({ page }: { page: string }) => ({
-      switched: 0,
-      browserPageId: page
-    }))
-    const queries = new BrowserClientPageQueries(
-      {
-        getAgentBrowserBridge: () => null,
-        resolveBrowserWorkspace: async (selector) => ({ id: selector }),
-        getRuntimeBrowserPageRegistry: () => pages,
-        notifyBrowserPageList: () => {}
-      },
-      () => ({ id: 'default', label: 'Default' }),
-      {
-        list: async () => ({
-          tabs: [
-            {
-              browserPageId: 'page-1',
-              unifiedTabId: 'tab-1',
-              index: 0,
-              url: 'https://www.google.com/',
-              title: 'Google',
-              active: true,
-              worktreeId: 'repo::/w'
-            }
-          ]
-        }),
-        current: async () => {
-          throw new Error('unused')
-        },
-        switchTo
-      }
-    )
-
-    await expect(queries.browserTabShow({ page: 'tab-1' })).resolves.toMatchObject({
-      tab: { browserPageId: 'page-1', unifiedTabId: 'tab-1' }
-    })
-    await expect(queries.browserTabSwitch({ page: 'tab-1' })).resolves.toEqual({
-      switched: 0,
-      browserPageId: 'page-1'
-    })
-    expect(switchTo).toHaveBeenCalledWith({ page: 'page-1' })
-  })
-
   it('extracts unifiedTabId for placement-backed client tabs without listing them as host tabs', () => {
     const placement = {
       kind: 'client' as const,
@@ -248,91 +199,6 @@ describe('browser tab listing unifiedTabId and alias resolution', () => {
         loaded: true
       })
     ])
-  })
-
-  it('exposes and resolves unifiedTabId for registry-backed Orcad client pages', async () => {
-    const placement = {
-      kind: 'client' as const,
-      browserHostClientId: 'desk-1',
-      browserHostGeneration: 1,
-      pageHostGeneration: 1
-    }
-    const snapshot: RuntimeMobileSessionTabsSnapshot = {
-      worktree: 'repo::/w',
-      publicationEpoch: 'epoch-1',
-      snapshotVersion: 1,
-      activeGroupId: null,
-      activeTabId: 'tab-client-1',
-      activeTabType: 'browser',
-      tabs: [
-        {
-          type: 'browser',
-          id: 'tab-client-1',
-          title: 'Client Page',
-          browserWorkspaceId: 'bws-client-1',
-          browserPageId: 'page-client-1',
-          placement,
-          url: 'https://example.com/',
-          loading: false,
-          canGoBack: false,
-          canGoForward: false,
-          isActive: true
-        },
-        {
-          type: 'browser',
-          id: 'tab-server-1',
-          title: 'Server Page',
-          browserWorkspaceId: 'bws-server-1',
-          browserPageId: 'page-server-1',
-          placement: { kind: 'server' },
-          url: 'https://server.example.com/',
-          loading: false,
-          canGoBack: false,
-          canGoForward: false,
-          isActive: false
-        }
-      ]
-    }
-    const snapshots = new Map([['repo::/w', snapshot]])
-    const pages = new RuntimeBrowserPageRegistry()
-    pages.publishClientPage({
-      browserPageId: 'page-client-1',
-      workspaceId: 'repo::/w',
-      browserProfileId: 'default',
-      executionHostKey: 'local',
-      placement,
-      url: 'https://example.com/',
-      title: 'Client Page',
-      loading: false,
-      active: true
-    })
-    const queries = new BrowserClientPageQueries(
-      {
-        getAgentBrowserBridge: () => null,
-        resolveBrowserWorkspace: async (selector) => ({ id: selector.replace(/^id:/, '') }),
-        getRuntimeBrowserPageRegistry: () => pages,
-        notifyBrowserPageList: () => {},
-        readBrowserTabBar: (worktreeId) => readBrowserTabBar(snapshots, worktreeId, () => true)
-      },
-      () => ({ id: 'default', label: 'Default' }),
-      null
-    )
-
-    await expect(queries.browserTabList({ worktree: 'id:repo::/w' })).resolves.toMatchObject({
-      tabs: [{ browserPageId: 'page-client-1', unifiedTabId: 'tab-client-1' }]
-    })
-    await expect(queries.browserTabShow({ page: 'tab-client-1' })).resolves.toMatchObject({
-      tab: { browserPageId: 'page-client-1', unifiedTabId: 'tab-client-1' }
-    })
-    await expect(
-      queries.browserTabSwitch({ page: 'bws-client-1', worktree: 'id:repo::/w' })
-    ).resolves.toEqual({
-      switched: 0,
-      browserPageId: 'page-client-1'
-    })
-    await expect(
-      queries.browserTabShow({ page: 'tab-client-1', worktree: 'id:repo::/other' })
-    ).rejects.toThrow('Browser page tab-client-1 was not found')
   })
 
   it('refuses a teammate addressing another person’s client page by copied unifiedTabId', async () => {

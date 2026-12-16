@@ -18,6 +18,7 @@ import { createStructuredAgentEnvironmentResolvers } from '../environment/struct
 import { CLAUDE_NON_SUBSCRIPTION_ENV } from '../../../claude/structured/lifecycle/claude-structured-acquisition-message'
 import type { AccountSwitchSettings } from '../../../providers/accounts/automatic-account-switch'
 import { hostSelectionId } from '../../../providers/accounts/host-account-mutation-queue'
+import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
 import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'
 import { agyCooldownKey, agyQuotaGroup } from '../../../antigravity/agy-quota-group'
@@ -72,16 +73,20 @@ type AccountSettings = Partial<
   >
 >
 
+/** What a host that polls vendor usage supplies; this build polls none, so no host supplies it. */
+export type UsageReadingSource = {
+  usageReadingAccount(provider: 'claude' | 'codex'): { home: string; provenance: string } | null
+  usageReading(provider: 'claude' | 'codex'): ProviderRateLimits | null
+  requestUsageReading(provider: 'claude' | 'codex', options?: { notWithinMs?: number }): boolean
+}
+
 /** A source replaced, never mutated, when it changes; its identity is its version. */
 type WitnessedSource =
   | AccountSettings
-  | NonNullable<ReturnType<RateLimitService['usageReadingAccount']>>
+  | NonNullable<ReturnType<UsageReadingSource['usageReadingAccount']>>
 
 export type UsageLimitAccountSourceDeps = {
-  rateLimits: () => Pick<
-    RateLimitService,
-    'usageReadingAccount' | 'usageReading' | 'requestUsageReading'
-  > | null
+  rateLimits: () => UsageReadingSource | null
   /** Replaced, never mutated, on every write, so its identity names the settings it holds. */
   settings: () => AccountSettings
   /** The cached login-shell capture launches start from; never starts a shell. */

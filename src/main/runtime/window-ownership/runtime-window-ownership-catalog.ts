@@ -20,7 +20,6 @@ import type { Worktree } from '../../../shared/worktree/types'
 import type { CachedPairedBotRoster } from '../../bots/paired-bot-rosters'
 import { readAllWorktreeMetaForHost } from '../../persistence/host-qualified-worktree-meta'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
-import type { PairedServerRowsProducer } from '../sidebar-inputs/workspace-rows/paired-server-rows-producer'
 import type { WorkspaceRowsProducer } from '../sidebar-inputs/workspace-rows/workspace-rows-producer'
 import type { ResolvedWorktree } from '../workspaces/catalog/runtime-worktree-path-identity'
 import type { WindowOwnershipCatalogPort } from './window-ownership-ports'
@@ -43,7 +42,6 @@ import {
 export type RuntimeWindowOwnershipCatalogDeps = {
   readonly getStore: () => RuntimeStore | null
   readonly getWorkspaceRows: () => WorkspaceRowsProducer | null
-  readonly getPairedServerRows: () => PairedServerRowsProducer | null
   readonly getRemoteServerLayouts?: () => RemoteServerCatalogLookup | null
   readonly getCachedResolvedWorktrees: () => readonly ResolvedWorktree[] | undefined
   readonly refreshResolvedWorktrees?: () => Promise<void>
@@ -59,7 +57,6 @@ export function createRuntimeWindowOwnershipCatalog(
 ): WindowOwnershipCatalogPort {
   const titleContext = () => ({
     store: deps.getStore(),
-    pairedServerRows: deps.getPairedServerRows(),
     pairedBotRosters: deps.getPairedBotRosters?.(),
     getLocalBotGroups: deps.areBotsEnabled?.() === false ? undefined : deps.getLocalBotGroups,
     collectRows: () => collectUnfilteredCatalogRows(deps).rows
@@ -67,34 +64,23 @@ export function createRuntimeWindowOwnershipCatalog(
 
   return {
     getMembershipInput() {
-      const { store, rows, installationIdByStoreKey, pairedMetaByIdentity } =
-        collectUnfilteredCatalogRows(deps)
+      const { store, rows, installationIdByStoreKey } = collectUnfilteredCatalogRows(deps)
       const lineageById = store?.getAllWorktreeLineage?.() ?? {}
       const ownCrossStore = store?.getAllCrossStoreWorkspaceLineage?.() ?? {}
       const ownWorkspaceLineage = store?.getAllWorkspaceLineage?.() ?? {}
-      const pairedMetaOf = (row: Worktree) =>
-        pairedMetaByIdentity.get(workspaceIdentityOf(rowHostOf(row.hostId), row.id))
       const ownOf = <T>(map: Record<string, T>, id: string): T | undefined =>
         map[workspaceKeyOfRow(id)]
       const crossStoreLineage = buildCrossStoreLineageViewOfRows(
         rows,
-        (row) => {
-          const paired = pairedMetaOf(row)
-          return paired ? paired.crossStoreParent : ownOf(ownCrossStore, row.id)
-        },
+        (row) => ownOf(ownCrossStore, row.id),
         installationIdByStoreKey
       )
       return {
         rows,
         lineageById,
         crossStoreLineage,
-        folderRecordOf: (row) => {
-          const paired = pairedMetaOf(row)
-          return folderLineageEdgeOf(
-            (paired ? paired.workspaceLineage : ownOf(ownWorkspaceLineage, row.id)) ?? null,
-            row.instanceId
-          )
-        }
+        folderRecordOf: (row) =>
+          folderLineageEdgeOf(ownOf(ownWorkspaceLineage, row.id) ?? null, row.instanceId)
       }
     },
 
@@ -189,10 +175,8 @@ export function createRuntimeWindowOwnershipCatalog(
 
     hasProject(hostId, repoId) {
       const store = deps.getStore()
-      const servers = deps.getPairedServerRows()?.peekSnapshot()?.servers
       return Boolean(
         store?.getRepos().some((r) => r.id === repoId && getRepoExecutionHostId(r) === hostId) ||
-        servers?.some((s) => s.hostId === hostId && s.rows.some((r) => r.repoId === repoId)) ||
         deps.getRemoteServerLayouts?.()?.hasWorkspaceForRepo(hostId, repoId)
       )
     },

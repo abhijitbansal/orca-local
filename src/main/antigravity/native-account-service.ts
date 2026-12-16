@@ -5,7 +5,7 @@ import {
   parseAntigravityNativeCredential,
   type AntigravityNativeCredential
 } from './native-credential-codec'
-import { fetchGoogleIdentity } from './google-userinfo-identity'
+import { lookupIdentityOffline } from './antigravity-identity-offline'
 import * as saved from './native-account-rewritten-login'
 import type {
   AntigravityAccountStore,
@@ -45,7 +45,7 @@ export class AntigravityAccountService {
     private readonly store: AntigravityAccountStore,
     private readonly backend: AntigravityCredentialBackend,
     private readonly now: () => number = Date.now,
-    private readonly lookupIdentity = fetchGoogleIdentity,
+    private readonly lookupIdentity = lookupIdentityOffline,
     // Only the host's service restores at launch; absent, launches still refuse a moved login.
     private readonly launchRestore?: AntigravityLaunchRestore,
     private readonly accountSwitchingEnabled = () => false

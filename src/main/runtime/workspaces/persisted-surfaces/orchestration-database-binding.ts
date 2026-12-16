@@ -16,12 +16,6 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
     return orchestrationDbFile(getAppEnvironment().getPath('userData'))
   }
 
-  /** A paired computer handed back replies to asks: the asking chats' cards read them again. */
-  notifyPeerMailReturned(): void {
-    this.notifier?.peerMailReturned?.()
-    this.emitClientEvent({ type: 'peerMailReturned' })
-  }
-
   private readonly agentOrchestrationSnapshot = new AgentOrchestrationSnapshotRevision(() =>
     this.agentOrchestrationByPaneKey()
   )

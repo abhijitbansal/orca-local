@@ -9,8 +9,10 @@ import {
   type RuntimeAgentOrchestrationDependencies
 } from '../orchestration/crew/runtime-agent-orchestration-projection'
 import type { RuntimeConstructionServices } from './runtime-construction-services'
-import { environmentStoreWriteCount } from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import type { AgentSenderPrincipal } from '../agent-senders/agent-sender-principals'
+
+// Why: the environment store of this build never takes a write, so the pairing generation never moves.
+const environmentStoreWriteCount = (): number => 0
 
 type SenderHost = Pick<
   RuntimeConstructionServices,

@@ -22,7 +22,6 @@ export abstract class RuntimeNotifierBinding extends OrcaRuntimeWithPtyControlle
     setRuntimeDesktopSurfaceGate(notifier ? (surface) => guardDesktopSurface(surface, lists) : null)
     setWindowPtyRelayLists(notifier ? lists : null)
     if (notifier) {
-      this.repositoryForkBackfill.start()
       queueMicrotask(() => this.retrySleptMailboxWakes())
     }
   }
