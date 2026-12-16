@@ -5,24 +5,14 @@ import { PANEL_DESIGN_TOKEN_ALLOWLIST } from './plugins/plugin-panel-shell'
  * Same placement rule as the plugin panel shell: the CSP meta parses before any visual markup, so
  * nothing later in the document can loosen it, and the visual's own <html>/<head> merge into ours.
  *
- * Network: scripts, styles, fonts and images may load from a pinned set of public CDNs; nothing may
- * fetch, open sockets, frame, or submit. A page can still encode data in a request to an allowed
- * CDN — an accepted, disclosed risk, not a guarantee that no data leaves.
+ * Network: none. Scripts, styles, fonts and images must be inline, data: or blob:; nothing may fetch,
+ * open sockets, frame, or submit. Upstream admits public CDNs; this local-only fork does not.
  *
  * Electron-free string builder: desktop, the web client and mobile build the same document.
  */
 
-export const NATIVE_CHAT_VISUAL_CDN_ORIGINS = [
-  'https://cdn.jsdelivr.net',
-  'https://unpkg.com',
-  'https://cdnjs.cloudflare.com',
-  'https://esm.sh',
-  'https://fonts.googleapis.com',
-  'https://fonts.gstatic.com'
-] as const
-
-const ASSET_SOURCES = `'unsafe-inline' data: blob: ${NATIVE_CHAT_VISUAL_CDN_ORIGINS.join(' ')}`
-const MEDIA_SOURCES = `data: blob: ${NATIVE_CHAT_VISUAL_CDN_ORIGINS.join(' ')}`
+const ASSET_SOURCES = "'unsafe-inline' data: blob:"
+const MEDIA_SOURCES = 'data: blob:'
 
 // A srcdoc page otherwise resolves '#x' against Orca's own URL, so an in-page link would leave it.
 // It precedes the CSP, whose `base-uri 'none'` then refuses any base the visual declares.

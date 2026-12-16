@@ -19,9 +19,8 @@ clearer.
   project in the workspace.
 - One complete HTML file per visual, directly in that folder, under 512 KB, with a new file name
   each time (e.g. `latency-by-region-7c1e.html`): letters, digits, `.`, `_`, `-`, ending in `.html`.
-- Inline your styles, scripts and data. Libraries and fonts may load only from cdn.jsdelivr.net,
-  unpkg.com, cdnjs.cloudflare.com, esm.sh, fonts.googleapis.com and fonts.gstatic.com. The page
-  can't make network requests; use inline SVG or `data:` URLs for images.
+- Inline your styles, scripts, fonts and data. Nothing loads from the network, so don't link a CDN
+  library or web font; use inline SVG or `data:` URLs for images.
 - Don't size anything to the viewport height (`100vh`); Orca fits the frame to your content.
 - Optional: Orca's theme colors are available as CSS variables (`--background`, `--foreground`,
   `--muted-foreground`, `--border`, `--primary`, `--chart-1` to `--chart-5`).

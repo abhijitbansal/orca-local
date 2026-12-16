@@ -52,16 +52,15 @@ describe('NATIVE_CHAT_VISUAL_CSP', () => {
     }
   })
 
-  it('allows assets only inline, from data/blob, or from the pinned CDNs, and never eval', () => {
+  it('allows assets only inline or from data/blob, never from a remote host, and never eval', () => {
     const policy = directives()
     for (const name of ['script-src', 'style-src']) {
       expect(policy.get(name)).toContain("'unsafe-inline'")
       expect(policy.get(name)).not.toContain("'unsafe-eval'")
       expect(policy.get(name)).not.toContain('*')
     }
-    expect(policy.get('img-src')).toBe(
-      'data: blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://esm.sh https://fonts.googleapis.com https://fonts.gstatic.com'
-    )
+    expect(policy.get('img-src')).toBe('data: blob:')
+    expect(NATIVE_CHAT_VISUAL_CSP).not.toMatch(/https?:/)
   })
 })
 

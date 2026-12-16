@@ -4,7 +4,6 @@ import { readDesktopAwayState } from '../notifications/desktop-away-state'
 import type { RuntimeDesktopSurface } from '../runtime/runtime-desktop-surface'
 import { translateMain } from '../i18n/main-i18n'
 import { encodeRepoIconPng } from './electron-repo-icon-png'
-import { fetchRepoIconWithManualRedirects } from './electron-repo-icon-fetch'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../shared/sidebar-inputs-switch'
 
 export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
@@ -25,8 +24,6 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   removeIpcListener: (channel, listener) => {
     ipcMain.removeListener(channel, listener as Parameters<typeof ipcMain.removeListener>[1])
   },
-  // Only the phone icon source needs these codecs and fetcher.
-  ...(ORCA_SIDEBAR_INPUTS_IS_MAIN
-    ? { encodeRepoIconPng, fetchRepoIcon: fetchRepoIconWithManualRedirects }
-    : {})
+  // Only the phone icon source needs this codec.
+  ...(ORCA_SIDEBAR_INPUTS_IS_MAIN ? { encodeRepoIconPng } : {})
 }

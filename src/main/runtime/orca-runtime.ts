@@ -61,13 +61,8 @@ class OrcaRuntimeService extends OrcaRuntimeSidebarBase {
   readonly repoIconDataUrls = ORCA_SIDEBAR_INPUTS_IS_MAIN
     ? new RepoIconDataUrls({
         repos: () => this.store?.getRepos() ?? [],
-        // Why not the shared desktop client: its net.fetch rejects every manual redirect.
-        fetch: (url, init) => {
-          const manualRedirectFetch = getRuntimeDesktopSurface().fetchRepoIcon
-          return manualRedirectFetch
-            ? manualRedirectFetch(url, init)
-            : Promise.reject(new Error('Repo icon fetch is unsupported in this build'))
-        },
+        // Local-only fork: never downloads an icon, so a remote one falls back to its glyph.
+        fetch: () => Promise.reject(new Error('Remote repo icons are disabled in this build')),
         encoder: () => getRuntimeDesktopSurface().encodeRepoIconPng
       })
     : null
