@@ -172,7 +172,6 @@ src/renderer/src/components/link-actions/link-routing-preference-dialog.fixture.
 src/renderer/src/components/native-chat/antigravity-auth/NativeChatAntigravityAuth.fixture.tsx:forbidden-host
 src/renderer/src/components/native-chat/messages/notices/NativeChatPullRequestEventLine.fixture.tsx:forbidden-host
 src/renderer/src/components/native-chat/tools/pull-requests/NativeChatOpenedPullRequestCard.fixture.tsx:forbidden-host
-src/renderer/src/components/new-workspace/SmartWorkspaceNameField.fixture.tsx:forbidden-host
 src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerCard.fixture.tsx:forbidden-host
 src/renderer/src/components/plugins/catalog/PluginCatalogHighlights.fixture.tsx:forbidden-host
 src/renderer/src/components/plugins/page/PluginDetailPage.fixture.tsx:forbidden-host

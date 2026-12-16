@@ -1956,25 +1956,18 @@ body[data-modal-overlay-open]
 
 [data-shell-card]
   [data-workspace-shell-content][data-shell-card-below-header]
-  :is([data-creation-surface] > .pane-card-slot, [data-teammate-split-body]) {
+  [data-creation-surface]
+  > .pane-card-slot {
   overflow: hidden;
   border-radius: var(--shell-card-radius);
 }
 
 [data-shell-card]
   [data-workspace-shell-content][data-shell-card-below-header][data-shell-card-right-connected]
-  :is([data-creation-surface] > .pane-card-slot, [data-teammate-split-body]) {
+  [data-creation-surface]
+  > .pane-card-slot {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
-}
-
-/* When a top banner (e.g. TeammateViewingRow) sits in the 36px header row, the pane overlay starts below the strip. */
-[data-shell-card]
-  [data-workspace-shell-content][data-shell-card-below-header]
-  .tab-group-canvas[data-has-top-banner]
-  ~ :is([data-retained-pane-host], * [data-retained-pane-host]) {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
 }
 
 /* Without the status bar below, keep a bottom frame band so the rounded bottom corners stay framed.
