@@ -12,14 +12,22 @@ Design and plan: `docs/local-only/2026-10-01-local-only-spec-a-design.md` and
 
 ## Invariants
 
-- **I1, egress.** No Orca code opens a connection to a non-loopback host, with five exceptions:
+- **I1, egress.** No Orca code opens a connection to a non-loopback host, with seven exceptions:
   - the user's git CLI against their own remotes (including its own `GIT_SSH_COMMAND` handling, which is git's SSH, not Orca's)
   - the embedded browser pane
   - `shell.openExternal`, which hands off to the OS browser
   - user-initiated speech-model and scrcpy downloads
   - one zero byte sent to the LAN multicast address `224.0.0.251:5353` when the user requests the macOS Local Network permission, which is what makes macOS show the prompt (`src/main/ipc/developer-permissions/developer-permissions.ts`)
+  - the "Install ipykernel" button of the notebook kernel setup dialog, which runs `python -m pip install -U ipykernel` (also into a new virtual environment) and so downloads from the Python package index (`src/main/notebook/python-environments.ts`). Nothing runs it unless the user presses the button.
+  - the plugin catalog refresh: the Refresh button, adding a catalog, previewing an update and the `orca plugin` commands run git against the catalog sources the user added. Viewing a catalog, listing it or showing its images reads the cache only, and nothing refreshes a catalog on a timer.
 
   Agent CLIs that Orca spawns (claude, codex, ...) talk to their vendors themselves. That traffic is out of scope.
+
+  **MCP servers.** Orca's own processes never connect to a hosted MCP server. A server whose address is not loopback is not handed to any session as a URL (`mcpServerConnection`), is not written to the MCP file of a terminal agent that reads only its own file (grok, cursor, droid, antigravity), and is refused by `orca mcp connect` (`requireLoopbackEndpoint`, redirects limited to the same origin). The catalog lists only apps that need no sign-in. An agent CLI that reads MCP URLs itself (claude, codex, opencode and the like) may still be given a hosted URL the user added, and then that CLI connects, which is the out-of-scope traffic above. The guard rejects any import of the MCP SDK's HTTP, SSE or WebSocket client transports outside the one allowlisted loopback file.
+
+  **Spellcheck.** On Windows and Linux Chromium downloads spellcheck dictionaries from an outside host, so the main process turns the spellchecker off for the default session and every session created later (`src/main/startup/spellchecker-dictionary-policy.ts`), and the two spellcheck settings are hidden there. macOS uses the system checker and downloads nothing.
+
+  **Plugins.** A plugin is user-installed code. Its panels run in sessions that refuse every request, but a trusted-worker plugin runs in a Node process (`src/main/plugins/workers/parent-process/plugin-host-process.ts`) and Orca puts no network limit on it. Installing such a plugin is the user's decision, and what it connects to is outside this contract.
 
 - **I2, ingress.** Nothing binds a non-loopback address. These listeners remain:
   - the CLI runtime Unix socket or Windows named pipe
@@ -46,7 +54,7 @@ Production listeners (test fixtures and harnesses are listed separately below). 
 | ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | CLI runtime RPC                            | `src/main/runtime/rpc/transports/unix-socket-transport.ts`               | Unix socket `o-<pid>-*.sock` under `userData`, or a Windows named pipe. No TCP. |
 | PTY daemon                                 | `src/main/daemon/server/daemon-server-lifecycle.ts`                      | Unix socket or named pipe at the endpoint's `bindPath()`. No TCP.               |
-| Desktop owner watch                        | `src/main/backend/backend-desktop-owner-watch.ts`                        | Unix socket or named pipe at `socketPath`. No TCP.                              |
+| Desktop owner watch                        | `src/main/backend/backend-desktop-owner-watch.ts`                        | Unix socket in a fresh 0700 directory (Linux only). No TCP.                     |
 | Provider-process owner channels            | `src/main/provider-process/provider-owner-channels.ts`                   | Unix socket or named pipe at a generated path. No TCP.                          |
 | Agent-hook HTTP server                     | `src/shared/agent-hook-listener/transport/agent-hook-startup.ts`         | `127.0.0.1`, preferred or ephemeral port.                                       |
 | Bot tool relay                             | `src/main/bots/tool-relay/bot-tool-relay.ts`                             | `127.0.0.1`, ephemeral port.                                                    |
@@ -77,7 +85,7 @@ own to bind.
 
 ## Remaining egress exceptions
 
-Outside I1's five exceptions, nothing in `src/` should name a cloud host. These
+Outside I1's seven exceptions, nothing in `src/` should name a cloud host. These
 are the exceptions as they exist in the tree.
 
 - **Git CLI.** `git fetch`, `push`, `clone` run the user's own git binary against
@@ -166,7 +174,7 @@ Scans non-test sources under `src/`, `package.json`, and every
 - **Removed from the v1.4.311 features (the third sync).** The bots, automations, MCP and plugin features arrived with cloud parts; the local parts stay:
   - **Bots:** local agents, group chats, schedules, memory and local tools stay. Connector apps (Slack, Google, GitHub, Linear, Telegram, Discord, Lark, Composio), webhooks, sharing with people, access requests, teammates, studio-hosted bots and asks to paired servers are gone.
   - **Automations:** schedules and manual runs stay. Runs triggered by a webhook or connector event are refused.
-  - **MCP:** user-added servers stay, over stdio or loopback. The tool relay refuses hosted servers, and the app does no OAuth sign-in for them. The catalog lists only apps that need no sign-in.
+  - **MCP:** user-added servers stay, over stdio or loopback. Orca's own processes never connect to a hosted server (see I1), and the app does no OAuth sign-in for one. The catalog lists only apps that need no sign-in. An agent CLI that reads MCP URLs itself may still connect to a hosted URL the user added.
   - **MCP skills:** skills offered by MCP servers no longer appear as slash commands in Claude chats.
   - **Accounts and usage:** vendor usage polling, the Cursor, DeepSeek and similar credential panes, and usage readings for accounts inside WSL are gone. Claude and Codex accounts inside a WSL distro still work and need Node 18 or newer there. Live Claude usage comes only from running chats on the selected account, so switching accounts automatically at a usage limit has no usage readings to go by.
   - **Downloads:** the Bun runtime, the agent CLI updater, the browser extension web store, JSON schema downloads and cloud speech are gone.
@@ -174,9 +182,11 @@ Scans non-test sources under `src/`, `package.json`, and every
   - **Other:** the Tasks page and its button, hover previews of GitHub links and `#123` links, the VM environment doctor, AWS and 1Password secret sources, WSL project moves and the WSL hosts setting (off, upstream's supported state).
 - **Hydration (B7):** `sshTargets`, `sshTargetGenerationCounter`, `deletedSshConfigAliases`, `removedSshTargetTombstones`, `sshRemotePtyLeases` and `sshPtyConsumerRecoveries` are deleted from a loaded profile; repos, project groups, folder workspaces, project host setups, worktree metadata, identity rows, session partitions and retirement namespaces that name an `ssh:`/`runtime:` host or a `connectionId` are dropped; the profile is marked dirty so the SQLite domain rows follow on the next complete write. The six keys stay in `PersistedState` as inert empty defaults.
 
+- **Hydration, two cautions.** A repo id that exists both as a dropped remote repo and as a kept local repo keeps its local worktree metadata, aliases and presets, and a still-enabled automation of that repo is paused (`enabled: false`) until the user picks a host. The SSH browser cookie jars of a profile are left on disk: the orphan sweep is skipped because this build has no SSH targets to compare against.
+
 ## What remains, and why
 
-The reachable network surface is now exactly I1's five exceptions. These are the deliberate remnants:
+The reachable network surface is now exactly I1's seven exceptions, plus the code of plugins the user installs. These are the deliberate remnants:
 
 - **WSL relay survivors.** WSL is on-machine execution, so its two bundles stay: `src/wsl-guest/wsl-agent-hook-relay.ts` and `src/wsl-guest/wsl-browser-network-relay.ts`, built by `config/scripts/remote-host-build/wsl-guest/build-wsl-guest.mjs` into `out/relay/wsl` and shipped as `resources/relay`. Their import closure is the non-test files under `src/wsl-guest` (`transport/**` dispatcher and wire files, `agent-hooks/**`, `plugins/**`, `commands/preflight-handler.ts`, `commands/wsl-hook-fs-bridge.ts`, ...); upstream moved this tree from `src/relay` in v1.4.311. Nothing in them opens a socket to another machine. `src/main/ssh` keeps 13 non-test files, for three different reasons:
   - **WSL transport.** The Windows-side WSL hook relay manager (`src/main/agent-hooks/wsl-relay/wsl-hook-relay-*.ts`) drives the guest relay over `src/main/ssh/protocol/ssh-channel-multiplexer.ts`, which uses `ssh-multiplexer-transport-writer.ts` and `ssh-multiplexer-writer-lane-scheduler.ts` (frame and JSON-RPC types come from `src/wsl-guest/transport/wire/protocol.ts`). Re-derive this closure with `pnpm tc` and `pnpm run build:wsl-guest` after touching either bundle entry.

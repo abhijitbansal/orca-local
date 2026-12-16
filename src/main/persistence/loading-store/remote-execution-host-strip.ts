@@ -149,6 +149,27 @@ export function stripRemoteExecutionHostState(
     parsed.repos = repos.rows
     changed = true
   }
+  // A repo id may name a local row and a remote row at once (same-id twins): rows keyed by that id
+  // belong to the local one, so only an id with no kept row loses them.
+  const keptRepoIds = new Set(
+    repos.rows.flatMap((row) => (isRecord(row) && typeof row.id === 'string' ? [row.id] : []))
+  )
+  const remoteOnlyRepoIds = new Set([...strippedRepoIds].filter((id) => !keptRepoIds.has(id)))
+  const twinRepoIds = [...strippedRepoIds].filter((id) => keptRepoIds.has(id))
+  // Before the strip a legacy automation (no captured host) of a twin repo was refused as ambiguous;
+  // with one row left it would run here. Paused, it keeps its record until the owner picks a host.
+  for (const automation of Array.isArray(parsed.automations) ? parsed.automations : []) {
+    if (
+      isRecord(automation) &&
+      automation.enabled === true &&
+      !automation.runContext &&
+      !automation.bot &&
+      twinRepoIds.includes(automation.projectId)
+    ) {
+      automation.enabled = false
+      changed = true
+    }
+  }
   const projectGroups = filterRemoteRows(parsed.projectGroups)
   if (projectGroups.changed) {
     parsed.projectGroups = projectGroups.rows
@@ -174,7 +195,7 @@ export function stripRemoteExecutionHostState(
 
   if (isRecord(parsed.worktreeMeta)) {
     for (const [key, meta] of Object.entries(parsed.worktreeMeta)) {
-      const ownedByStrippedRepo = strippedRepoIds.has(getRepoIdFromWorktreeId(key))
+      const ownedByStrippedRepo = remoteOnlyRepoIds.has(getRepoIdFromWorktreeId(key))
       const onRemoteHost = isRecord(meta) && isRemoteHostId(meta.hostId)
       if (!ownedByStrippedRepo && !onRemoteHost) {
         continue
@@ -200,7 +221,7 @@ export function stripRemoteExecutionHostState(
   if (isRecord(parsed.worktreeIdentityAliases)) {
     for (const [alias, identityKeys] of Object.entries(parsed.worktreeIdentityAliases)) {
       const ownerRepoId = getRepoIdFromWorktreeId(getWorktreeIdFromHostIdentity(alias))
-      if (aliasHostIsRemote(alias) || strippedRepoIds.has(ownerRepoId)) {
+      if (aliasHostIsRemote(alias) || remoteOnlyRepoIds.has(ownerRepoId)) {
         delete parsed.worktreeIdentityAliases[alias]
         changed = true
         continue
@@ -235,7 +256,7 @@ export function stripRemoteExecutionHostState(
       }
     }
   }
-  for (const repoId of strippedRepoIds) {
+  for (const repoId of remoteOnlyRepoIds) {
     if (
       isRecord(parsed.retiredWorktreeNamesByRepo) &&
       Object.hasOwn(parsed.retiredWorktreeNamesByRepo, repoId)

@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import type { Translate } from '@/i18n/use-translate'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
@@ -279,5 +280,9 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
 }))
 
 export function getChatBehaviorSearchEntries(t?: Translate): SettingsSearchEntry[] {
-  return [{ title: getChatBehaviorTitle(t) }, ...Object.values(getChatBehaviorEntriesByKey())]
+  // Why not on other platforms: main disables their spellchecker rather than download dictionaries.
+  const entries = Object.entries(getChatBehaviorEntriesByKey())
+    .filter(([key]) => key !== 'composerSpellcheck' || isMacUserAgent())
+    .map(([, entry]) => entry)
+  return [{ title: getChatBehaviorTitle(t) }, ...entries]
 }

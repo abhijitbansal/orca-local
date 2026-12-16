@@ -224,6 +224,42 @@ describe('the MCP servers a chat launches with', () => {
     ).toEqual({ on: true, command: 'npx', args: ['only-a-mcp'], env: {} })
   })
 
+  it('bridges a URL server without a sign-in only when its address is on this computer', async () => {
+    const hostFolder = tempDir('mcp-host-list-')
+    await changeBotToolEntries(hostFolder, () => [
+      {
+        server: { name: 'local-http', url: 'http://127.0.0.1:8123/mcp' },
+        extras: { id: 'id-local' }
+      },
+      {
+        server: { name: 'hosted-http', url: 'https://mcp.example.com/mcp' },
+        extras: { id: 'id-hosted' }
+      },
+      {
+        server: { name: 'lookalike', url: 'http://app.localhost:8123/mcp' },
+        extras: { id: 'id-lookalike' }
+      }
+    ])
+    const runtime = {
+      bots: { enabled: () => false, list: () => [] },
+      lookAround: { botOfLook: () => null, botOfTidyUp: () => null }
+    }
+    const connect = (id: string) =>
+      mcpServerConnection(
+        runtime,
+        { id, agent: 'cursor', workspaceId: null },
+        { relay, folder: hostFolder }
+      )
+
+    expect(await connect('id-local')).toEqual({
+      on: true,
+      url: 'http://127.0.0.1:8123/mcp',
+      headers: {}
+    })
+    expect(await connect('id-hosted')).toEqual({ on: false })
+    expect(await connect('id-lookalike')).toEqual({ on: false })
+  })
+
   it('scopes project-bound bots to local project repos and falls back to home for standalone or SSH-only projects', async () => {
     const hostFolder = tempDir('mcp-host-list-')
     await changeBotToolEntries(hostFolder, () => [

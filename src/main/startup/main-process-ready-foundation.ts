@@ -43,6 +43,7 @@ import { isAgentStatusHooksEnabled } from '../../shared/agent-hook-listener/conf
 import { reportProfileStateWriteFailure } from './profile-startup/profile-state-write-failure'
 import { reportProfileStateSaveDelay } from './profile-startup/profile-state-save-delay'
 import { loadWslMappedDriveStartup } from '../wsl/filesystem/wsl-mapped-drive-startup'
+import { disableSpellcheckerDictionaryDownloads } from './spellchecker-dictionary-policy'
 
 export async function initializeReadyFoundation(): Promise<void> {
   logStartupMilestone('app-ready')
@@ -52,6 +53,7 @@ export async function initializeReadyFoundation(): Promise<void> {
     serveWithoutDesktopWindow: state.isServeMode,
     warn: console.warn
   })
+  disableSpellcheckerDictionaryDownloads(session.defaultSession)
   installElectronProxyRequestGuard(session.defaultSession)
   app.on('login', (event, webContents, details, authInfo, callback) => {
     handleElectronProxyLogin(
@@ -260,16 +262,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   // Desktop webviews and runtime commands share sessions; initialize without waiting for renderer IPC.
   await initializeBrowserSessionsForApp({
     orcaProfileId: profile.profile.id,
-    profileDirectory: profile.profileDirectory,
-    // Sweep against current SSH targets or live target cookie jars look orphaned.
-    listLocalSshTargetIds: () => {
-      const currentStore = state.store
-      if (!currentStore) {
-        // An empty list would delete every SSH jar; throw to skip sweeping when the store is unavailable.
-        throw new Error('ssh target store unavailable at partition sweep')
-      }
-      return currentStore.getSshTargets().map((target) => target.id)
-    }
+    profileDirectory: profile.profileDirectory
+    // No listLocalSshTargetIds: this build has no SSH targets, so the orphan sweep would delete every
+    // SSH cookie jar left in the profile; without the list it is skipped and the data stays.
   })
   browserSiteDisplayController.followZoomSettings(nativeSettings)
   browserManager.setSiteDisplayController(browserSiteDisplayController)

@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentMcpConfigLocations } from '../agent-configs/agent-mcp-config-locations'
 import { agentMcpConfigServersIn } from '../agent-configs/agent-mcp-config-read'
 import { agentOwnMcpServerNames } from '../agent-own-mcp-server-names'
-import { setMcpAgentFileAllowed } from '../mcp-host-list'
+import { changeHostEntries, setMcpAgentFileAllowed } from '../mcp-host-list'
 import { addMcpServers } from '../mcp-host-list-add'
 import { mcpAgentFileHeldPath } from './mcp-agent-file-entry'
 import { McpAgentFileLedger } from './mcp-agent-file-ledger'
@@ -186,6 +186,42 @@ describe("Orca's servers in agents' own MCP files", () => {
     expect(read(paths.cursor)).toBe(
       CURSOR_BEFORE.replace('"theme": "dark"', '"theme": "light",\n  "editor": "vim"')
     )
+  })
+
+  it('keeps a hosted URL server out of the agent file, and takes one out that was written', async () => {
+    const { homeDir, folder, paths } = await setUp()
+    const [, switchable] = await addMcpServers(
+      [
+        { name: 'local-http', url: 'http://127.0.0.1:8123/mcp' },
+        { name: 'switchable', url: 'http://127.0.0.1:8124/mcp' }
+      ],
+      { nameGiven: true },
+      folder
+    )
+    await setMcpAgentFileAllowed('cursor', true, folder)
+    const app = instance(folder, homeDir, join(homeDir, 'orca'))
+    await syncMcpAgentFiles(app)
+    expect(serverKeys(parse(read(paths.cursor)), 'switchable')).toHaveLength(1)
+
+    await changeHostEntries(folder, (entries) =>
+      entries.map((entry) =>
+        entry.id === switchable?.id
+          ? { ...entry, server: { name: 'switchable', url: 'https://mcp.example.com/mcp' } }
+          : entry
+      )
+    )
+    await addMcpServers(
+      [{ name: 'hosted-first', url: 'https://mcp.example.org/mcp' }],
+      { nameGiven: true },
+      folder
+    )
+    await syncMcpAgentFiles(app)
+
+    const cursor = parse(read(paths.cursor))
+    expect(serverKeys(cursor, 'switchable')).toEqual([])
+    expect(serverKeys(cursor, 'hosted-first')).toEqual([])
+    expect(serverKeys(cursor, 'local-http')).toHaveLength(1)
+    expect(serverKeys(cursor, 'postgres')).toHaveLength(1)
   })
 
   it('leaves no partial agent config when creating one fails partway', async () => {

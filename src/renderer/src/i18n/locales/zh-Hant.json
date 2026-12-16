@@ -2388,10 +2388,6 @@
       "add": {
         "title": "新增 MCP 伺服器"
       },
-      "catalogLine": {
-        "github": "議題、PR 和程式碼搜尋",
-        "linear": "讀取和更新議題與專案"
-      },
       "move": {
         "title": "要將 {{name}} 移至 Orca 嗎？",
         "allTitle": "要將 {{count}} 個伺服器移至 Orca 嗎？",

@@ -11,8 +11,7 @@ describe('loopback addresses', () => {
       '[::1]',
       '::ffff:127.0.0.1',
       'localhost',
-      'LOCALHOST',
-      'app.localhost'
+      'LOCALHOST'
     ]) {
       expect(isLoopbackAddress(address)).toBe(true)
     }
@@ -24,6 +23,7 @@ describe('loopback addresses', () => {
       '10.0.0.1',
       '128.0.0.1',
       '169.254.1.1',
+      'app.localhost',
       'fe80::1',
       '::2',
       'example.test',

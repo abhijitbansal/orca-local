@@ -1,5 +1,5 @@
 // Add an MCP server: the catalog bots use for apps, filtered by the same chips, then the step an Add
-// opens (a site to pick, Custom server). A server that needs a sign-in goes on to its browser sign-in.
+// opens (a site to pick, Custom server).
 import React, { useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,7 +15,6 @@ import { BotAppOutcome, BotAppStepHeader } from '@/components/bots/apps/BotAppSt
 import { BotAppUrlVariableForm } from '@/components/bots/apps/BotAppUrlVariableForm'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import type { BotToolServer } from '../../../../../shared/bot-tools'
 import {
   MCP_SERVER_CATALOG,
   MCP_SERVER_CATALOG_CATEGORIES,
@@ -34,26 +33,9 @@ import { mcpServerTitle } from './mcp-server-words'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 
 type Step =
-  | { kind: 'custom'; initial?: BotToolServer; headerPrefixes?: Record<string, string> }
+  | { kind: 'custom' }
   | { kind: 'variable'; entry: McpServerCatalogEntry }
   | { kind: 'adding'; entry: McpServerCatalogEntry }
-
-/**
- * The entry as Custom server starts it: its address, and an empty row for the header its token goes
- * in. The value's fixed start (`Bearer `) is added on save, so a pasted bare token works.
- */
-function customStart(entry: McpServerCatalogEntry): Step {
-  const headers = entry.headers ?? []
-  return {
-    kind: 'custom',
-    initial: {
-      name: entry.id,
-      url: entry.url,
-      headers: Object.fromEntries(headers.map((row) => [row.key, '']))
-    },
-    headerPrefixes: Object.fromEntries(headers.map((row) => [row.key, row.value]))
-  }
-}
 
 function Catalog({
   servers,
@@ -190,9 +172,7 @@ export function McpServersAddDialog({
     )
   }
   const pickEntry = (entry: McpServerCatalogEntry): void => {
-    if (entry.headers) {
-      setStep(customStart(entry))
-    } else if (entry.variable) {
+    if (entry.variable) {
       setStep({ kind: 'variable', entry })
     } else {
       addEntry(entry, entry.url)
@@ -213,8 +193,6 @@ export function McpServersAddDialog({
           <McpCustomServerStep
             target={target}
             servers={servers}
-            initial={step.initial}
-            headerPrefixes={step.headerPrefixes}
             workspaces={workspaces}
             onAdded={(addedServers) => {
               const [only] = addedServers

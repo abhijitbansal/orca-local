@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { AGENT_SESSION_USAGE_LIMIT_AUTO_CONTINUE_RUNTIME_CAPABILITY } from '../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import {
@@ -239,22 +240,24 @@ export function ChatBehaviorSetting({
           onChange={() => updateSettings({ nativeChatMarkNewMessages: !markNewMessages })}
         />
       </SearchableSetting>
-      <SearchableSetting
-        {...entries.composerSpellcheck}
-        id={entries.composerSpellcheck.targetSectionId}
-        forceVisible={forceVisible}
-        className="max-w-none"
-      >
-        <SettingsSwitchRow
-          label={entries.composerSpellcheck.title}
-          description={entries.composerSpellcheck.description}
-          checked={composerSpellcheckEnabled}
-          ariaLabel={entries.composerSpellcheck.title}
-          onChange={() =>
-            updateSettings({ nativeChatComposerSpellcheck: !composerSpellcheckEnabled })
-          }
-        />
-      </SearchableSetting>
+      {isMacUserAgent() && (
+        <SearchableSetting
+          {...entries.composerSpellcheck}
+          id={entries.composerSpellcheck.targetSectionId}
+          forceVisible={forceVisible}
+          className="max-w-none"
+        >
+          <SettingsSwitchRow
+            label={entries.composerSpellcheck.title}
+            description={entries.composerSpellcheck.description}
+            checked={composerSpellcheckEnabled}
+            ariaLabel={entries.composerSpellcheck.title}
+            onChange={() =>
+              updateSettings({ nativeChatComposerSpellcheck: !composerSpellcheckEnabled })
+            }
+          />
+        </SearchableSetting>
+      )}
       <SearchableSetting
         {...entries.composerMarkdown}
         id={entries.composerMarkdown.targetSectionId}

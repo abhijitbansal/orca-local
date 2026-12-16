@@ -78,7 +78,6 @@ describe('Editor and appearance search gates and row keywords across locales', (
       )
     ).toBe(true)
     expect(matchesSettingsSearch('아이콘 테마', getAppearancePaneSearchEntries())).toBe(false)
-    expect(matchesSettingsSearch('spellcheck', getGeneralEditorSearchEntries())).toBe(true)
   })
 
   it('indexes localized icon themes in navigation only when available', async () => {

@@ -2483,6 +2483,7 @@
         "none": "No agents",
         "some": "{{on}} of {{total}} agents",
         "blocked": "Blocked by your organization’s Claude settings",
+        "hostedTerminalLocal": "Its terminal can’t use this hosted server in this build.",
         "someOff_one": "{{count}} agent off",
         "someOff_other": "{{count}} agents off"
       },
@@ -2557,10 +2558,6 @@
       },
       "add": {
         "title": "Add an MCP server"
-      },
-      "catalogLine": {
-        "github": "Issues, pull requests and code search",
-        "linear": "Read and update issues and projects"
       },
       "move": {
         "title": "Move {{name}} to Orca?",

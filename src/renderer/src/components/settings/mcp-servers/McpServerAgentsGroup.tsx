@@ -12,6 +12,7 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { isHostedMcpAddress } from '../../../../../shared/mcp-servers/mcp-hosted-server'
 import type { McpAgentFiles, McpFileAgent } from '../../../../../shared/mcp-servers/mcp-servers'
 import {
   allowMcpAgentFile,
@@ -97,10 +98,12 @@ export function McpServerAgentsGroup({
   const [busy, setBusy] = useState(false)
   const isOn = (agent: string): boolean => !server.agentsOff.includes(agent)
   const allOn = agents.every(isOn)
+  // These agents' terminals read only their own file, where Orca never writes a hosted address.
+  const hostedAddress = server.transport === 'http' && isHostedMcpAddress(server.detail)
 
   /** Lets Orca keep servers in the agent's own file first, when it never has. */
   const consented = async (agent: string): Promise<boolean> => {
-    if (!isMcpFileAgent(agent) || agentFiles[agent]) {
+    if (hostedAddress || !isMcpFileAgent(agent) || agentFiles[agent]) {
       return true
     }
     const label = getAgentLabel(agent)
@@ -177,6 +180,13 @@ export function McpServerAgentsGroup({
         const label = getAgentLabel(agent)
         const problem = agentProblems?.[agent]
         const problemText = problem ? mcpAgentProblemText(agent, problem, t) : null
+        const terminalNote =
+          hostedAddress && isMcpFileAgent(agent)
+            ? t(
+                'settings.mcpServers.agents.hostedTerminalLocal',
+                'Its terminal can’t use this hosted server in this build.'
+              )
+            : null
         return (
           <div key={agent} data-settings-row="" className="flex min-h-11 items-center gap-3 py-2">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/50 bg-background/50">
@@ -198,6 +208,11 @@ export function McpServerAgentsGroup({
                   <span className="truncate" title={problemText}>
                     {problemText}
                   </span>
+                </span>
+              ) : null}
+              {terminalNote ? (
+                <span className="block truncate text-xs text-muted-foreground" title={terminalNote}>
+                  {terminalNote}
                 </span>
               ) : null}
             </span>

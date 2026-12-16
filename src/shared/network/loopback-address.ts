@@ -20,7 +20,8 @@ export function isLoopbackAddress(address: string): boolean {
     .toLowerCase()
     .replace(/^\[|\]$/g, '')
     .replace(/%.*$/, '')
-  if (host === 'localhost' || host.endsWith('.localhost') || host === '::1') {
+  // Not `*.localhost`: a resolver may forward it to DNS, which can answer with an outside address.
+  if (host === 'localhost' || host === '::1') {
     return true
   }
   const mapped = host.match(/^::ffff:(.+)$/)

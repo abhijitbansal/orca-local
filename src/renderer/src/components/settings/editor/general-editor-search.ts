@@ -1,6 +1,7 @@
 import { getAutoSaveSearchEntry } from './GeneralAutoSaveSetting'
 import { GENERAL_SETTING_ANCHORS, generalSetting } from '../general/general-setting-anchors'
 import { translate } from '@/i18n/i18n'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getVisibleEditorTypographySearchDescriptors } from './editor-typography-search'
@@ -11,7 +12,7 @@ import { getEditorKeybindingsSearchEntry } from './EditorKeybindingsSetting'
 import { getJsonSchemasSearchEntry } from './EditorJsonSchemasSetting'
 import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
 
-export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
+const getAllGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.formatOnSave, getFormatOnSaveSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.finalNewline, getInsertFinalNewlineSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.endOfLine, getEndOfLineSearchEntry()),
@@ -257,6 +258,13 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ]
   })
 ])
+
+// Why not on other platforms: main disables their spellchecker rather than download dictionaries.
+export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() =>
+  getAllGeneralEditorSearchDescriptors().filter(
+    ({ sectionId }) => sectionId !== GENERAL_SETTING_ANCHORS.spellcheck || isMacUserAgent()
+  )
+)
 
 export const getGeneralEditorSearchEntries = createLocalizedCatalog(() =>
   getGeneralEditorSearchDescriptors().map(({ entry }) => entry)

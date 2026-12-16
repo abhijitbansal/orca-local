@@ -1555,10 +1555,6 @@
       "add": {
         "title": "MCP サーバーを追加"
       },
-      "catalogLine": {
-        "github": "Issue、PR、コード検索",
-        "linear": "Issue とプロジェクトの閲覧・更新"
-      },
       "move": {
         "title": "{{name}} を Orca に移動しますか？",
         "allTitle": "{{count}} 個のサーバーを Orca に移動しますか？",

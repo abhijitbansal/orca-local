@@ -21,21 +21,13 @@ describe('createPluginImageRequestHandler', () => {
     expect(await response.text()).toBe('456789')
   })
 
-  it('serves a listed catalog image the cache lacks from the catalog loader', async () => {
-    const sha256 = 'b'.repeat(64)
-    const loadCatalogImage = vi.fn(async () => ({
-      bytes: Buffer.from('png'),
-      mimeType: 'image/png'
-    }))
+  it('answers 404 for an image the cache lacks instead of fetching it', async () => {
     const handler = createPluginImageRequestHandler({
       cache: { get: async () => null },
-      loadCatalogImage,
       findValidPlugin: () => null,
       findApprovedPlugin: () => null
     })
-    const response = await handler(new Request(pluginShaImageUrl(sha256)))
-    expect(loadCatalogImage).toHaveBeenCalledWith(sha256)
-    expect(response.status).toBe(200)
-    expect(response.headers.get('Content-Type')).toBe('image/png')
+    const response = await handler(new Request(pluginShaImageUrl('b'.repeat(64))))
+    expect(response.status).toBe(404)
   })
 })
