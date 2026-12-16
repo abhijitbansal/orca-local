@@ -296,8 +296,6 @@ Terminal rules:
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction vertical` splits left/right. `--direction horizontal` splits top/bottom.
 
-<!-- host-capability: artifact-publishing -->
-
 ## Built-In Browser
 
 The built-in browser is the tab surface embedded in Orca and scoped to a worktree. It is not Chrome, Edge, Safari, or Orca's own app UI. Use it for web pages, local and external alike, unless the user or project names another browser tool (for example in `CLAUDE.md`, `AGENTS.md` or an installed browser skill); then use that tool. For an existing Chrome, Edge, or Safari window or Orca's own app chrome and settings, use the desktop-control tool the user has set up, or Computer Use when none is set up and the task needs OS/window-level control. Desktop control asked for by name is `ORCA computer ...`, never a browser command.

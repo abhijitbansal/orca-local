@@ -14,8 +14,7 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca repo add --path <path> [--kind git|folder] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'path', 'kind'],
     notes: [
-      'Defaults to git. Use --kind folder for an ordinary directory, including a parent of separate Git repositories; worktrees attached to a folder workspace appear in its Source Control panel, one section each.',
-      'With --environment, --path must be an absolute path on that Orca server.'
+      'Defaults to git. Use --kind folder for an ordinary directory, including a parent of separate Git repositories; worktrees attached to a folder workspace appear in its Source Control panel, one section each.'
     ],
     examples: ['orca repo add --path /abs/path/to/folder --kind folder --json']
   },
@@ -48,8 +47,7 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'repo', 'host'],
     notes: [
       'Only the view changes: open terminals, agents, automations and scripts keep running, and repo list still lists the repo with hiddenAt set.',
-      "Hiding applies to one host's copy; with --host, it picks which copy of a repo set up on several hosts.",
-      'On a paired Orca server the flag lives on that server, so it hides the project for everyone connected to it.'
+      "Hiding applies to one host's copy; with --host, it picks which copy of a repo set up on several hosts."
     ],
     examples: ['orca repo hide --repo name:orca --json']
   },
@@ -58,7 +56,7 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
     summary: "Show a hidden project in Orca's sidebar again",
     usage: 'orca repo unhide --repo <selector> [--host <host>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'repo', 'host'],
-    notes: ["Shows one host's copy again; on a paired Orca server, for everyone connected to it."]
+    notes: ["Shows one host's copy again."]
   },
   {
     path: ['repo', 'set-base-ref'],

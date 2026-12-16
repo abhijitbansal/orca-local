@@ -96,10 +96,7 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
       'orca orchestration reply --id <msg_id> (--body <text> | --body-file <path|->) [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json]',
     // --on is accepted only to refuse it with the fix; a reply finds its server by itself.
     allowedFlags: [...GLOBAL_FLAGS, ...REPLY_FLAGS],
-    identityFlagRoles: { from: 'caller' },
-    notes: [
-      'A reply to mail from an agent on another server goes back to that server by itself; no flag is needed.'
-    ]
+    identityFlagRoles: { from: 'caller' }
   },
   {
     path: ['orchestration', 'inbox'],

@@ -16,12 +16,11 @@ export const BROWSER_BASIC_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarget(
     summary: 'Choose the browser identity for pages this Orca host renders',
     usage: 'orca browser identity set --mode <clean|native> [--reset] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'mode', 'reset'],
-    booleanFlags: ['reset'],
-    notes: ["Pages a paired desktop renders for this host use that desktop's identity."]
+    booleanFlags: ['reset']
   },
   {
     path: ['open-url'],
-    summary: 'Open a URL on the paired client that hosts this terminal',
+    summary: 'Open a URL in the browser of an Orca that runs without a window',
     usage: 'orca open-url --url <url> [--worktree <selector>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'url', 'worktree'],
     notes: ['`orca <http(s) url>` is shorthand, so headless terminals can use orca as BROWSER.']
@@ -252,7 +251,7 @@ export const BROWSER_BASIC_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarget(
     allowedFlags: [...GLOBAL_FLAGS, 'url', 'worktree', 'profile', 'split', 'headless', 'focus'],
     booleanFlags: ['headless'],
     notes: [
-      "The tab opens behind the visible one; --focus shows it in its worktree without switching worktrees. On a Linux server, WSL or SSH host, the tab opens on the Orca desktop that shows that host's tabs, and the command fails when none can. --headless opens it in the host's own headless browser instead, which no desktop or phone shows."
+      'The tab opens behind the visible one; --focus shows it in its worktree without switching worktrees. --headless opens it in a headless browser instead, which no window shows.'
     ]
   },
   {

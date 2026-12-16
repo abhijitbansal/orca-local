@@ -40,7 +40,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       "Lists the agents Orca detects on the host that can start: ones turned off in Settings → Agents are left out, and ones set up there with a custom command are included. Each `id` is what `orca agent launch --agent` and `orca worktree create --agent` take; `default` marks the user's default agent.",
       'This lists installed agent CLIs, not running agents; use `orca agent list` for those.',
-      '--worktree checks where that workspace runs agents, such as its SSH host or WSL distro. A stopped WSL distro is not started to check.'
+      '--worktree checks where that workspace runs agents, such as its WSL distro. A stopped WSL distro is not started to check.'
     ],
     examples: ['orca agent installed --json', 'orca agent installed --worktree active']
   },
@@ -51,7 +51,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'agent', 'worktree'],
     notes: [
       'Use a listed model ID with --model in `orca agent launch` or `orca orchestration worker-start`. Find agent IDs with `orca agent installed`.',
-      'Pass --worktree to read the catalog where that workspace runs agents. An Orca terminal uses its caller workspace by default. Other shells and explicitly selected remote servers use the connected host catalog.',
+      'Pass --worktree to read the catalog where that workspace runs agents. An Orca terminal uses its caller workspace by default. Other shells use the catalog of this computer.',
       'On the first query, Orca waits for the provider to list models. Some providers open a temporary discovery session. JSON includes result.models[].id, the catalog origin and its timestamp.'
     ],
     examples: [
