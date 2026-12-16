@@ -73,6 +73,8 @@ describe('PR workflow parallelism', () => {
     expect(unitTestWorkflow.on.workflow_call.inputs.runner.default).toBe('ubuntu-latest')
     expect(nodeNextWorkflow.jobs.test.with.runner).toBe('ubuntu-24.04')
     expect(nodeNextWorkflow.jobs.test_native_cache['runs-on']).toBe('ubuntu-24.04')
+    // ubuntu-latest moves to newer glibc releases, and a package built there will not start on Ubuntu 20.04.
+    expect(workflow.jobs.package['runs-on']).toBe('ubuntu-24.04')
     expect(nodeNextWorkflow.jobs.test_native_cache.strategy.matrix.node).toEqual(['24', '26'])
     expect(unitTestWorkflow.jobs.relay_integration).toBeUndefined()
     expect(nodeNextWorkflow.on.schedule).toHaveLength(1)
