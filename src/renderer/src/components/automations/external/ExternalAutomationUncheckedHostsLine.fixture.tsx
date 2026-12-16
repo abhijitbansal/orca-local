@@ -26,8 +26,7 @@ const sshHost = (label: string, reason: string): ExternalAutomationUncheckedHost
   key: `ssh:${label}`,
   label,
   reasons: [reason],
-  entry: null,
-  removal: { hostId: `ssh:${label}`, target: { kind: 'ssh', targetId: label } }
+  entry: null
 })
 
 const devbox = sshHost('devbox', 'ssh: connect to host devbox port 22: Connection refused')
@@ -37,8 +36,7 @@ const thisComputer: ExternalAutomationUncheckedHost = {
   key: 'self',
   label: 'This computer',
   reasons: ['openclaw exited with code 1'],
-  entry: null,
-  removal: null
+  entry: null
 }
 
 const one = (host: ExternalAutomationUncheckedHost): ExternalAutomationUncheckedSummary => ({
@@ -100,7 +98,7 @@ function Page({
 }: {
   summary: ExternalAutomationUncheckedSummary
   withRows?: boolean
-  /** Retry succeeds; `window.__fixtureClearUnchecked()` / `__fixtureMakeUnremovable()` change the data under the line. */
+  /** Retry succeeds; `window.__fixtureClearUnchecked()` changes the data under the line. */
   dynamic?: boolean
 }): React.JSX.Element {
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -109,20 +107,9 @@ function Page({
     if (!dynamic) {
       return
     }
-    // The host stays unchecked but can no longer be removed here (e.g. a managed server now serves it).
-    const makeUnremovable = (): void =>
-      setSummary((current) =>
-        current
-          ? { ...current, hosts: current.hosts.map((host) => ({ ...host, removal: null })) }
-          : current
-      )
-    Object.assign(window, {
-      __fixtureClearUnchecked: () => setSummary(null),
-      __fixtureMakeUnremovable: makeUnremovable
-    })
+    Object.assign(window, { __fixtureClearUnchecked: () => setSummary(null) })
     return () => {
       Reflect.deleteProperty(window, '__fixtureClearUnchecked')
-      Reflect.deleteProperty(window, '__fixtureMakeUnremovable')
     }
   }, [dynamic])
   return (
@@ -171,13 +158,6 @@ function Page({
   )
 }
 
-const openMenu = async (): Promise<void> => {
-  document
-    .querySelector<HTMLElement>('button[aria-label="Host actions"]')
-    ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-  await new Promise((resolve) => setTimeout(resolve, 300))
-}
-
 export const oneHostWide = defineFixture({
   width: 1000,
   render: () => <Page summary={one(devbox)} />
@@ -198,16 +178,6 @@ export const threeHostsWide = defineFixture({ width: 1000, render: () => <Page s
 export const threeHostsNarrow = defineFixture({
   width: 360,
   render: () => <Page summary={three} />
-})
-export const oneHostMenuOpen = defineFixture({
-  width: 1000,
-  render: () => <Page summary={one(devbox)} />,
-  interact: openMenu
-})
-export const threeHostsMenuOpenNarrow = defineFixture({
-  width: 360,
-  render: () => <Page summary={three} />,
-  interact: openMenu
 })
 export const thisComputerOnly = defineFixture({
   width: 1000,

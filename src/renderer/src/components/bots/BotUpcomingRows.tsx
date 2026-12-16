@@ -156,7 +156,7 @@ function AutomationRow({
   }, [commitSaved, rowKey, saved])
   const owner = deletion?.owner ?? null
   const enabled = automationEnabled(automation, saved, owner)
-  const membershipState = botAutomationMembershipState(card, membership, t, enabled)
+  const membershipState = botAutomationMembershipState(card, t, enabled)
   const trouble = isBotRowTrouble(membershipState)
   const pending = deletion?.pending === true
   if (folded && !trouble && !(pending && deletion?.admittedAsTrouble)) {

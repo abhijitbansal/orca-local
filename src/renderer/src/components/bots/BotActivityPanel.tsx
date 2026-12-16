@@ -233,7 +233,6 @@ function BotActivityTab({
   }, [read, now.needs, stoppedForSignIn])
   // The badge's count, unfiltered: the header's dot and line say what the Items tab says.
   const needsYou = useBotNeedsYouCount(bot, now)
-  const hasConnectorNeed = now.needs.some((need) => need.kind === 'connector')
   const rowName = (row: BotAutomationCardRow): string =>
     row.kind === 'look-around'
       ? t('settings.bots.lookAround.title', 'Look around')
@@ -333,7 +332,6 @@ function BotActivityTab({
           panelFallback={scroll}
           upNext={activity.upNext?.state}
           hasAutomations={activity.automations.length + activity.waits.length > 0}
-          hasConnectorNeed={hasConnectorNeed}
           now={clock}
         />
         {activity.upNext ? (

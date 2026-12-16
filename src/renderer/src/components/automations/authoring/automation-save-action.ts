@@ -16,7 +16,7 @@ import {
   parseDraftTime
 } from './automation-draft-model'
 import { saveOrcaAutomation } from './automation-orca-save'
-import { botTargetError, saveBotAutomation } from './automation-bot-save'
+import { saveBotAutomation } from './automation-bot-save'
 import type { AutomationSaveContext } from './automation-save-context'
 
 /** Validates editor input then runs the Orca save transaction. */
@@ -87,11 +87,6 @@ export function createAutomationSaveAction(context: AutomationSaveContext) {
       return
     }
     if (botTarget) {
-      const targetError = botTargetError(botTarget)
-      if (targetError) {
-        toast.error(targetError)
-        return
-      }
       setEditorNotice(null)
       setEditorNoticeHost(null)
       setIsSaving(true)

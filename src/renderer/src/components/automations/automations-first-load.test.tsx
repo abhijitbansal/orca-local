@@ -26,11 +26,6 @@ vi.mock('./hosts/automation-host-client', async (importOriginal) => ({
 vi.mock('./runs/use-selected-automation-run-history', () => ({
   useSelectedAutomationRunHistory: () => undefined
 }))
-// The real dialog is lazy and store-backed; only whether it stays mounted matters here.
-vi.mock('../sidebar/host-lifecycle/HostRemoveDialog', () => ({
-  HostRemoveDialog: ({ open, label }: { open: boolean; label: string }) =>
-    open ? <div role="dialog" aria-label={`Remove ${label}`} /> : null
-}))
 
 const listMock = vi.mocked(listAutomationsForTarget)
 type Listing = { resolve: (rows: Automation[]) => void; reject: (error: Error) => void }
@@ -78,16 +73,11 @@ const devbox: ExternalAutomationUncheckedHost = {
   key: 'ssh:devbox',
   label: 'devbox',
   reasons: ['ssh: connect to host devbox port 22: Connection refused'],
-  entry: null,
-  removal: { hostId: 'ssh:devbox', target: { kind: 'ssh', targetId: 'devbox' } }
+  entry: null
 }
-const removable: ExternalAutomationUncheckedSummary = {
+const unchecked: ExternalAutomationUncheckedSummary = {
   text: "Couldn't check devbox",
   hosts: [devbox]
-}
-const unremovable: ExternalAutomationUncheckedSummary = {
-  ...removable,
-  hosts: [{ ...devbox, removal: null }]
 }
 
 // The list panel in miniature: the page's own local state, refresh and first-load gate around the real line.
@@ -122,7 +112,7 @@ function Harness({
 }
 
 const line = (): Element | null => document.querySelector('[data-external-managers="unchecked"]')
-const actions = (): HTMLElement => screen.getByRole('button', { name: 'Host actions' })
+const retry = (): HTMLElement => screen.getByRole('button', { name: 'Retry' })
 
 async function settleLatest(outcome: 'fail' | 'empty'): Promise<void> {
   const listing = listings.at(-1)!
@@ -140,8 +130,8 @@ function expectPanelKept(): void {
   expect(line()).not.toBeNull()
 }
 
-it('shows the skeleton only for a failed first load and keeps the line, dialog and focus through later refreshes', async () => {
-  const view = render(<Harness summary={removable} />)
+it('shows the skeleton only for a failed first load and keeps the line and focus through later refreshes', async () => {
+  const view = render(<Harness summary={unchecked} />)
   expect(screen.getByTestId('skeleton')).toBeTruthy()
   expect(line()).toBeNull()
 
@@ -150,42 +140,20 @@ it('shows the skeleton only for a failed first load and keeps the line, dialog a
 
   // Retry, window focus and an automations-changed event each refresh while the panel stays put.
   const triggers: (() => void)[] = [
-    () => fireEvent.click(screen.getByRole('button', { name: 'Retry' })),
+    () => fireEvent.click(retry()),
     () => window.dispatchEvent(new Event('focus')),
     () => window.dispatchEvent(new CustomEvent(AUTOMATIONS_CHANGED_EVENT, { detail: {} }))
   ]
   for (const trigger of triggers) {
-    actions().focus()
+    retry().focus()
     const before = listings.length
     act(trigger)
     expect(listings.length).toBeGreaterThan(before)
     expectPanelKept()
-    expect(document.activeElement).toBe(actions())
+    expect(document.activeElement).toBe(retry())
     await settleLatest('fail')
     expectPanelKept()
   }
-
-  // An open Remove dialog survives a refresh.
-  actions().focus()
-  fireEvent.keyDown(actions(), { key: 'Enter' })
-  fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'Remove host…' }), { key: 'Enter' })
-  expect(await screen.findByRole('dialog', { name: 'Remove devbox' })).toBeTruthy()
-  act(() => window.dispatchEvent(new Event('focus')))
-  expectPanelKept()
-  expect(screen.getByRole('dialog', { name: 'Remove devbox' })).toBeTruthy()
-  await settleLatest('fail')
-  expect(screen.getByRole('dialog', { name: 'Remove devbox' })).toBeTruthy()
-
-  // The host stops being removable mid-refresh: ⋯ goes, the dialog closes, focus lands on Retry.
-  actions().focus()
-  act(() => window.dispatchEvent(new Event('focus')))
-  view.rerender(<Harness summary={unremovable} />)
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Host actions' })).toBeNull()
-  await waitFor(() =>
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Retry' }))
-  )
-  await settleLatest('fail')
 
   // The host clears mid-refresh: the line goes and focus lands on the list's Filters.
   act(() => window.dispatchEvent(new Event('focus')))
