@@ -87,6 +87,10 @@ on pristine upstream too.
 If step 6 fails on an import of a deleted module, upstream added a new caller of a
 removed feature. Delete the caller (see "Classifying a new upstream feature").
 
+Merge the sync PR with a merge commit (`gh pr merge <N> --merge`), never a squash or a rebase. Git finds
+the next sync's base through that commit's second parent; without it every conflict comes back. Pass
+`-R <owner>/<fork>` to every `gh` command: in a clone with an `upstream` remote, `gh` may pick upstream's repo.
+
 ## Per-file conflict playbook
 
 Rule for every row: **keep our deletion; drop upstream's new registration of removed features.**
