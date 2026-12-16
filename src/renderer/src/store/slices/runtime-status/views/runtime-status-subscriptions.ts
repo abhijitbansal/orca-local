@@ -1,5 +1,4 @@
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
-import { subscribeTeammateViewStatus } from '@/runtime/hosts/teammate-views/teammate-view-environment'
 import type { RuntimeHostConnectionState } from '../../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
 import { createPairedRuntimeParkingEnvironmentIdsSelector } from '@/components/terminal-pane/parking/retention/paired-runtime-parking-capabilities'
 import {
@@ -30,7 +29,6 @@ type ChangeListener = (change: RuntimeStatusChange) => void
 type ConnectionSubscription = {
   snapshot: RuntimeHostConnectionState
   listeners: Set<Listener>
-  stopView: () => void
 }
 
 export function createRuntimeStatusSubscriptions(store: RuntimeStatusStore) {
@@ -161,21 +159,8 @@ export function createRuntimeStatusSubscriptions(store: RuntimeStatusStore) {
     if (!subscription) {
       const next: ConnectionSubscription = {
         snapshot: getConnectionSnapshot(environmentId),
-        listeners: new Set(),
-        stopView: () => {}
+        listeners: new Set()
       }
-      next.stopView = subscribeTeammateViewStatus(environmentId, () => {
-        const snapshot = getConnectionSnapshot(environmentId)
-        if (snapshot === next.snapshot) {
-          return
-        }
-        next.snapshot = snapshot
-        for (const notify of Array.from(next.listeners)) {
-          if (next.listeners.has(notify)) {
-            notify()
-          }
-        }
-      })
       subscription = next
       connections.set(environmentId, subscription)
     }
@@ -189,7 +174,6 @@ export function createRuntimeStatusSubscriptions(store: RuntimeStatusStore) {
       released = true
       subscription.listeners.delete(registered)
       if (subscription.listeners.size === 0) {
-        subscription.stopView()
         connections.delete(environmentId)
       }
       releaseIfUnused()
@@ -228,13 +212,7 @@ export function createRuntimeStatusSubscriptions(store: RuntimeStatusStore) {
     const registered = () => listener()
     listeners.add(registered)
     const owned = listeners
-    const stopView = subscribeTeammateViewStatus(environmentId, () => {
-      if (owned.has(registered)) {
-        registered()
-      }
-    })
     return () => {
-      stopView()
       owned.delete(registered)
       if (owned.size === 0 && entryListeners.get(environmentId) === owned) {
         entryListeners.delete(environmentId)

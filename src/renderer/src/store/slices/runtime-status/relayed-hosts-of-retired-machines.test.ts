@@ -159,30 +159,6 @@ it.each([
   expect(relayedHostsOfRetiredMachines(state(), ['laptop'])).toEqual([])
 })
 
-it('retires the old relayed hosts when a machine is re-paired to a different peer under its id', () => {
-  const store = createTestStore()
-  store
-    .getState()
-    .setRuntimeEnvironments([publicRuntimeEnvironment({ id: 'desk-pc', pairingRevision: 1 })])
-  seedStore(store, {
-    repos: [repo('on-old-peer', REMOVED_HOST_ID), repo('local', 'local')],
-    hostWorkspaceStatuses: { [REMOVED_HOST]: [] }
-  })
-
-  store
-    .getState()
-    .setRuntimeEnvironments([publicRuntimeEnvironment({ id: 'desk-pc', pairingRevision: 2 })])
-
-  expect(store.getState().repos.map((kept) => kept.id)).toEqual(['local'])
-  expect(store.getState().hostWorkspaceStatuses).toEqual({})
-  // Still paired, so its hosts load again once the new peer's list names them.
-  const read = claimHostCatalogFence(store.getState, 'repos', {
-    kind: 'environment',
-    environmentId: REMOVED_HOST
-  })
-  expect(isHostCatalogIdentityCurrent(store.getState(), read)).toBe(true)
-})
-
 it('keeps the host filter entry of a host re-paired under its id, which is still listed', () => {
   const store = createTestStore()
   store

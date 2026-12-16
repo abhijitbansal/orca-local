@@ -5,7 +5,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import { WORKTREE_REMOVAL_AMBIGUOUS_ERROR } from './worktree-slice-constants'
+import { getWorktreeRemovalAmbiguousError } from './worktree-slice-constants'
 import { tryRuntimeTargetForWorktreeOwner } from './worktree-owner-target'
 import { warnAmbiguousOwnerOnce } from '@/lib/workspace/ownership/ambiguous-owner-warning'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -118,7 +118,7 @@ export function settingsForWorktreeOwner(
 ): AppState['settings'] {
   const repoId = getRepoIdFromWorktreeId(worktreeId)
   if (!repoId) {
-    throw new Error(WORKTREE_REMOVAL_AMBIGUOUS_ERROR)
+    throw new Error(getWorktreeRemovalAmbiguousError())
   }
   return settingsForRepoOwner(state, repoId, executionHostId, true)
 }

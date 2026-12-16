@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import type {
-  OrcaCloudSignInProgress,
   OrcaProfileSummary,
   SwitchOrcaProfileResult,
   TransferOrcaProfileProjectArgs,
@@ -14,7 +13,6 @@ import type { AppState } from '../../types'
 export type OrcaProfilesSlice = {
   orcaProfiles: OrcaProfileSummary[]
   activeOrcaProfileId: string | null
-  orcaProfileSignInProgress: OrcaCloudSignInProgress | null
   orcaProfilesMultiProfileUi: boolean
   orcaProfilesLoading: boolean
   orcaProfileSwitching: boolean
@@ -26,23 +24,12 @@ export type OrcaProfilesSlice = {
   ) => Promise<TransferOrcaProfileProjectResult | null>
 }
 
-function formatAuthStatusError(err: unknown): string {
-  return (
-    readIpcErrorDetail(err) ??
-    translate(
-      'auto.store.slices.orca.profiles.authStatusFailed',
-      'Could not verify your organization sign-in status.'
-    )
-  )
-}
-
 export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfilesSlice> = (
   set,
   get
 ) => ({
   orcaProfiles: [],
   activeOrcaProfileId: null,
-  orcaProfileSignInProgress: null,
   orcaProfilesMultiProfileUi: false,
   orcaProfilesLoading: false,
   orcaProfileSwitching: false,
@@ -59,12 +46,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
       })
     } catch (err) {
       console.error('Failed to fetch Orca profiles:', err)
-      set({
-        orcaProfilesLoading: false,
-        ...(get().orcaProfileAuthStatus === null
-          ? { orcaProfileAuthStatusError: formatAuthStatusError(err) }
-          : {})
-      })
+      set({ orcaProfilesLoading: false })
     }
   },
 
