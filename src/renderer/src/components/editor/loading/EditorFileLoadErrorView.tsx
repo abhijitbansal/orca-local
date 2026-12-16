@@ -10,8 +10,6 @@ import {
   WORKTREE_OWNER_NOT_READY_ERROR,
   WORKTREE_OWNER_UNREACHABLE_ERROR
 } from './editor-panel-content-types'
-import { useWslHostReadOutage } from '../../wsl-host-stopped/use-stopped-wsl-host'
-import { WslHostStoppedNotice } from '../../wsl-host-stopped/WslHostStoppedNotice'
 
 // Localize by machine code; stored English remains readable for logs without coupling upstream state checks to UI language.
 function localizeFileLoadError(
@@ -49,33 +47,13 @@ function localizeFileLoadError(
 export function EditorFileLoadErrorView({
   message,
   code,
-  worktreeId,
-  onRetry,
-  onHostStarted
+  onRetry
 }: {
   message: string
   code?: string
-  /** The file's workspace; a stopped or still-connecting WSL host there gets its notice instead of this error. */
-  worktreeId?: string
   onRetry: () => void
-  /** Reloads after Start without asking to wake again: the click already booted the host. */
-  onHostStarted?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const wslHostOutage = useWslHostReadOutage(worktreeId)
-  if (wslHostOutage) {
-    return (
-      <div className="flex h-full items-center justify-center bg-editor-surface p-6 text-sm">
-        <WslHostStoppedNotice
-          environmentId={wslHostOutage.environmentId}
-          distro={wslHostOutage.distro}
-          connecting={wslHostOutage.connecting}
-          size="sm"
-          onStarted={onHostStarted}
-        />
-      </div>
-    )
-  }
   return (
     <div className="flex h-full items-center justify-center bg-editor-surface p-6 text-sm text-muted-foreground">
       <div className="flex max-w-xl items-start gap-3 rounded-md border border-border bg-background p-4">

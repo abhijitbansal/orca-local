@@ -17,22 +17,11 @@ const row = {
   hostAbsent: false
 }
 
-it('says a paired desktop’s page shows there, and a teammate’s is on their own computer', () => {
+it('says a paired desktop’s page shows there', () => {
   const paired = render(<ClientHostedBrowserHostRowPane row={row} />)
   expect(paired.container.textContent).toBe(
     'Showing on Priya’s MacBook' +
       'This page renders on the paired desktop that opened it.' +
-      'https://example.com/'
-  )
-  paired.unmount()
-
-  const teammate = render(
-    <ClientHostedBrowserHostRowPane row={row} teammate={{ name: 'Priya Shah' }} />
-  )
-  expect(teammate.container.textContent).toBe(
-    'PS' +
-      'Open on Priya Shah’s computer' +
-      'Priya’s browser tabs show on their own computer.' +
       'https://example.com/'
   )
 })

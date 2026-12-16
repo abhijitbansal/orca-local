@@ -1,6 +1,5 @@
 import { pathSpellingMatcher } from '../../../../shared/git/status/git-path-decoration'
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
-import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
 import {
   diffCommentOwnerKey,
   type DiffCommentOwner
@@ -51,7 +50,6 @@ type DecoratorArgs = {
     startLine?: number
     body: string
   }) => Promise<boolean>
-  imageUploadAddress?: GitHubImageIntake['address']
   draftPlaceholder?: string
   draftSubmitLabel?: string
   canOpenDraft?: boolean
@@ -78,7 +76,6 @@ export function useDiffCommentDecorator({
   pendingCommentTarget = null,
   addNoteShortcutEnabled = false,
   onCreateComment,
-  imageUploadAddress,
   draftPlaceholder,
   draftSubmitLabel,
   canOpenDraft,
@@ -122,7 +119,6 @@ export function useDiffCommentDecorator({
   onPendingScrollConsumedRef.current = onPendingScrollConsumed
 
   const { onAddCommentClickRef, isDraftOpen } = useDiffCommentDraftZone({
-    imageUploadAddress,
     captureCreateComment,
     editor,
     monacoModelIdentity,

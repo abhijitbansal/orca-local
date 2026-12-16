@@ -39,10 +39,6 @@ type BrowserLoadFailureOverlayProps = {
   certificateFailure?: BrowserCertificateFailure | null
   expectedBrowserPageId?: string | null
   onProceedCertificate?: (challengeId: string) => Promise<BrowserCertificateProceedResult>
-  /** Set for SSH-routed pages: connection failures usually mean the SSH host cannot reach the site. */
-  sshRoutedHint?: boolean
-  /** Set when the page's SSH host carries a persisted "Try anyway": undoes it so the connection check runs again. */
-  onRecheckSshRoute?: (() => void) | null
   /** How the page reaches the network; omit when this pane can't tell. */
   route?: BrowserLoadFailureRoute | null
   /** Set by panes whose Retry goes out the page's own route, so the page can recover by itself. */
@@ -93,8 +89,6 @@ export function BrowserLoadFailureOverlay({
   certificateFailure,
   expectedBrowserPageId,
   onProceedCertificate,
-  sshRoutedHint,
-  onRecheckSshRoute,
   route = null,
   autoRetry
 }: BrowserLoadFailureOverlayProps): React.JSX.Element {
@@ -116,7 +110,7 @@ export function BrowserLoadFailureOverlay({
   )
   const certificateError = isCertificateLoadError(presentationLoadError)
   const failure = describeBrowserLoadFailure(presentationLoadError, route)
-  const description = formatLoadFailureDescription(presentationLoadError, failure, sshRoutedHint, t)
+  const description = formatLoadFailureDescription(presentationLoadError, failure, t)
   const activeProceedAttempt =
     proceedAttempt?.challengeId === matchingCertificateFailure?.challengeId ? proceedAttempt : null
   const actionsDisabled = activeProceedAttempt?.state === 'submitting'
@@ -240,23 +234,7 @@ export function BrowserLoadFailureOverlay({
               </p>
             ) : null}
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {certificateError ? (
-                certificateActions
-              ) : (
-                <>
-                  {retryButton}
-                  {onRecheckSshRoute ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      data-testid="browser-load-failure-recheck-ssh-route"
-                      onClick={onRecheckSshRoute}
-                    >
-                      {t('browser.loadFailure.recheckSshRoute', 'Run connection check')}
-                    </Button>
-                  ) : null}
-                </>
-              )}
+              {certificateError ? certificateActions : retryButton}
             </div>
             <BrowserLoadFailureAutoRetryStatus
               failureKey={`${presentationLoadError.validatedUrl}\n${failure.kind}`}

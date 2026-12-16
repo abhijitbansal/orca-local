@@ -174,7 +174,6 @@ export function formatLoadFailureTitle(
 export function formatLoadFailureDescription(
   loadError: BrowserLoadError,
   failure: BrowserLoadFailureDescription,
-  sshRouted = false,
   t: Translate = translate
 ): string | null {
   if (loadError.code === BROWSER_GUEST_RECOVERY_ERROR_CODE) {
@@ -208,15 +207,6 @@ export function formatLoadFailureDescription(
       'browser.loadFailure.certificateVerificationFailed',
       "Orca couldn't verify the certificate for {{value0}}.",
       { value0: host }
-    )
-  }
-  if (sshRouted && failure.kind === 'not-running') {
-    return t('browser.loadFailure.notRunningSshDescription', COPY.notRunningSshDescription)
-  }
-  if (sshRouted && failure.kind === 'other') {
-    return t(
-      'browser.loadFailure.sshRoutedHint',
-      "This page browses through the workspace's SSH host — the host may be disconnected or unable to reach this site."
     )
   }
   return formatLoadFailureNetworkText(loadError, failure).description

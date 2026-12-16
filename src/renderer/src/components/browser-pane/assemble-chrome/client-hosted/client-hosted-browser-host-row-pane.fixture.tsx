@@ -20,12 +20,3 @@ export const pairedDesktop = defineFixture({
     </div>
   )
 })
-
-export const teammate = defineFixture({
-  width: 560,
-  render: () => (
-    <div className="relative h-56">
-      <ClientHostedBrowserHostRowPane row={row} teammate={{ name: 'Priya Shah' }} />
-    </div>
-  )
-})
