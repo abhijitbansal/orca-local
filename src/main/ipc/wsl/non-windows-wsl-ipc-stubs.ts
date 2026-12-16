@@ -4,7 +4,6 @@ const NON_WINDOWS_EMPTY_ARRAY_CHANNELS = [
   'wslMove:listPendingRendererRewrites',
   'wslMove:listUnfinished',
   'wslMoveOrchestrator:list',
-  'wslDriveUnc:listPendingRendererRewrites',
   'wslDriveProject:mappedDrives'
 ] as const
 
@@ -30,9 +29,7 @@ const NON_WINDOWS_ALL_CHANNELS = [
   'wslDriveProject:convert',
   'wslDriveProject:repairWorktrees',
   'wslMove:repairWindowsGitWorktrees',
-  'wslDriveProject:alignLineEndings',
-  'wslDriveUnc:convert',
-  'wslDriveUnc:recordStoreRewritten'
+  'wslDriveProject:alignLineEndings'
 ] as const
 
 /** Lightweight stubs for non-Windows launches so WSL move/drive modules stay out of Main boot. */
@@ -83,11 +80,4 @@ export function registerNonWindowsWslIpcStubs(): void {
   ipcMain.handle('wslDriveProject:alignLineEndings', () => {
     throw new Error('wsl_drive_project_unavailable')
   })
-  ipcMain.handle('wslDriveUnc:convert', () => {
-    throw new Error('wsl_drive_unc_unavailable')
-  })
-  ipcMain.handle('wslDriveUnc:recordStoreRewritten', () => ({
-    recorded: false,
-    reason: 'gated-off'
-  }))
 }
