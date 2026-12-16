@@ -58,7 +58,6 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),
       path.join('src', 'shared', 'bots', 'bot-usage-limit-stop.ts'),
-      path.join('src', 'shared', 'connectors', 'connector-message-asker-view.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-status-name.ts'),
       path.join('src', 'shared', 'bots', 'bot-look-around-every-label.ts'),
       path.join('src', 'shared', 'bots', 'bot-settings-row-lines.ts'),
@@ -134,7 +133,6 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-tool-draft.ts'),
       path.join('src', 'shared', 'bot-tools.ts'),
       path.join('src', 'shared', 'bot-tool-sign-in.ts'),
-      path.join('src', 'shared', 'connectors', 'connector-message-asker-view.ts'),
       path.join('src', 'shared', 'agent-session', 'journal', 'agent-journal-typed-by.ts'),
       path.join('src', 'shared', 'agent-session', 'chat-deletion', 'orca-chat-delete.ts'),
       path.join(

@@ -2,10 +2,8 @@
 export const CLI_MAIN_ENTRY_NAMES = [
   'worker-threads/worker-thread-entry-path',
   'worker-threads/worker-thread-spawn',
-  // The CLI-emitted environment store worker entry installs the send ledger from here.
   'worker-threads/worker-send-ledger',
   'agent-hooks/installation/managed-agent-hook-controls',
-  'gitlab/projects/project-ref-parser',
   'orca-profiles/profile-index-store',
   'claude-accounts/runtime-auth/keychain',
   // The CLI checks a relocated runtime socket dir before it sends the auth token.
@@ -13,9 +11,6 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'skills/bundled-skill-install/bundled-skill-local-host',
   'skills/bundled-skill-install/bundled-skill-installation',
   'filesystem/macos-tree-clone',
-  'orcad/instance-lock/orcad-stale-lock-reclaim',
-  'orcad/profile-state/orcad-host-identity-reset',
-  'managed-server/orcad-serve-update-runtime',
   'plugins/artifacts/plugin-artifact-validation',
   'plugins/artifacts/plugin-content-hash',
   'plugins/artifacts/plugin-host-call-validation',
