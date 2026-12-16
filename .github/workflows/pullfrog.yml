@@ -28,8 +28,8 @@ concurrency:
 
 jobs:
   review_scope:
-    # Paused while we measure CI queue recovery.
-    if: vars.PULLFROG_PAUSED != 'true'
+    # Paused while we measure CI queue recovery. Upstream only: the fork has no Pullfrog install or keys.
+    if: github.repository == 'stablyai/orca' && vars.PULLFROG_PAUSED != 'true'
     runs-on: ubuntu-slim
     permissions:
       contents: read
