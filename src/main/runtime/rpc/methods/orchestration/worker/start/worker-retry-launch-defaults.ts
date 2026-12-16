@@ -3,6 +3,7 @@ import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../.
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
+import { LocalOnlyUnsupportedError } from '../../../../../../../shared/local-only-unsupported-error'
 import {
   createPendingWorkerLaunchReceipt,
   formatDroppedInheritedLaunchWarning,
@@ -60,6 +61,10 @@ export async function withRetryWorkerLaunchDefaults<
   }
   const prior = parseRecordedWorkerLaunchOptions(priorWorker.start_options)
   let inherited: { worktree?: string; inheritedWorktree?: true } = {}
+  if (params.worktree === undefined && db.getFederatedDispatch(params.retryOf)) {
+    // A Dispatch placed on another server before this build cannot be retried on this computer.
+    throw new LocalOnlyUnsupportedError('runtime', 'orchestration.workerStart retry')
+  }
   if (params.worktree === undefined && !params.on) {
     const priorWorktreeId = priorWorker.worktree_id ?? prior.resolvedWorktreeId
     if (!priorWorktreeId) {

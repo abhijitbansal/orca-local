@@ -28,8 +28,8 @@ export async function agentQuestionNotices(
       case 'bot':
         return bot?.(notice) ?? 'unverified'
       case 'remote-ask':
-        // No paired computer runs a Run's workers in this build, so no notice can reach one.
-        return 'told'
+        // No paired computer runs a Run's workers in this build, so no notice can reach one; the question stays awaiting rather than claiming it was told.
+        return 'unverified'
       case 'worker-ask':
         return worker(notice)
     }
