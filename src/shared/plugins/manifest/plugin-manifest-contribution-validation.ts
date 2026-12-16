@@ -1,7 +1,8 @@
 import type { RefinementCtx } from 'zod'
 import {
   isPluginCommandActionId,
-  isPluginCommandAliasActionId
+  isPluginCommandAliasActionId,
+  isPluginCommandLegacyNoopActionId
 } from '../contributions/plugin-command-actions'
 import { getKeybindingConflictIdentity } from '../../keybindings/matching-key'
 import {
@@ -261,6 +262,10 @@ function validateCommandReplacements(
   const replaced = new Set<string>()
   for (const [index, command] of commands.entries()) {
     if (command.replaces === undefined) {
+      continue
+    }
+    // An action Orca dropped: the plugin stays valid and the replacement is ignored.
+    if (isPluginCommandLegacyNoopActionId(command.replaces)) {
       continue
     }
     const path = ['contributes', 'commands', index, 'replaces']
