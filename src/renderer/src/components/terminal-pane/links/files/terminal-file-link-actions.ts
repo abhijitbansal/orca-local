@@ -30,7 +30,6 @@ import {
 import '@/store/slices/editor/tabs/editor-open-target-group'
 import { canOpenLinkInSourceGroup } from '@/lib/links/placement/link-open-intent'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { wslHostDefaultAppOwner } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
@@ -110,10 +109,7 @@ export function buildFileLinkActions(
     ? null
     : resolveKnownWorktreeRootPathLink(mappedPath, useAppStore.getState(), fileContext)
   const canOpenWithSystemDefault = shouldOpenTerminalFileWithSystemDefault(fileContext)
-  // A WSL host's file on this Windows desktop opens in place, with no copy to download first.
-  const opensInPlace =
-    canOpenWithSystemDefault ||
-    (fileContext.sourceHostResolved && wslHostDefaultAppOwner(fileContext) !== null)
+  const opensInPlace = canOpenWithSystemDefault
   // Hover is synchronous: avoid a stat per link, so only a trailing separator marks a folder.
   const looksLikeFolder = options?.directoryHint === true || /[/\\]$/.test(mappedPath)
   const isMac = navigator.userAgent.includes('Mac')

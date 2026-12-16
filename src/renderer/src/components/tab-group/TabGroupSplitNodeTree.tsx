@@ -8,7 +8,6 @@ import {
 import type { HoveredTabInsertion } from './drag/tab-insertion'
 import { setGroupRatioThroughLayoutOwner } from '../../runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import '../browser-pane/host-guest/drag/webview-drag-passthrough'
-import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 import { ResizeHandle } from '../pane-resize/PaneSplitResizeHandle'
 import { MIN_SPLIT_RATIO } from '../pane-resize/pane-split-drag-ratio'
 import { appStoreActions } from '@/store/actions'
@@ -47,9 +46,8 @@ function SplitNode({
 
   if (node.type === 'leaf') {
     const edges = edgesByGroupId.get(node.groupId) ?? ALL_OUTER_EDGES
-    // A host drawing its own window chrome sits away from the app's sidebars; a teammate's workspace reserves in its viewing row.
-    const reserveAppChrome =
-      reservedTopRightWidth === undefined && !isPersonWorkspaceKey(worktreeId)
+    // A host drawing its own window chrome sits away from the app's sidebars.
+    const reserveAppChrome = reservedTopRightWidth === undefined
     return (
       <TabGroupPanel
         groupId={node.groupId}

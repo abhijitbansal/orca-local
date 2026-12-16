@@ -52,8 +52,6 @@ export function mainStartsLocalPane(
   if (
     session.runtimeEnvironmentId ||
     !mainStartsPane(session) ||
-    session.unservedSshTargetId ||
-    session.legacyRelayBridgePtyId ||
     runtimeEnvironmentIdUnlessTwin(useAppStore.getState(), session.deps.worktreeId)
   ) {
     return false

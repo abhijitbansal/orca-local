@@ -218,11 +218,7 @@ export function bindStartupDraftPaste(session: ConnectPanePtySession): void {
       armStartupDraftQuietTimer()
     }
   }
-  if (
-    session.ownsStartupDraftPaste &&
-    !session.unservedSshTargetId &&
-    !session.shouldDeliverStartupViaTerminalPaste
-  ) {
+  if (session.ownsStartupDraftPaste && !session.shouldDeliverStartupViaTerminalPaste) {
     session.armStartupDraftReadinessObservation()
   }
 }

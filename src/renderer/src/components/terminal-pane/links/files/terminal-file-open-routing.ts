@@ -38,7 +38,6 @@ import { resolveLinkedFileEditorTarget } from '../../host-files/terminal-file-ed
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { htmlPageDestination, isHtmlFilePath } from './local-html-file-destinations'
 import { openDetectedFolder } from './terminal-folder-open'
-import { refuseStoppedWslHostFile } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import {
   refuseUnresolvedTerminalHost,
   reportTerminalFileOpenError,
@@ -121,11 +120,6 @@ export function openDetectedFilePath(
       }
     }
 
-    // Every route below asks the link's host; a distro last seen stopped is not asked (E9). Only a
-    // click that reports failures says so: a bare dotted word (`console.log`) claims no file.
-    if (refuseStoppedWslHostFile(fileContext, mappedFilePath, Boolean(deps.onOpenFailure))) {
-      return
-    }
     if (deps.confineToWorktree) {
       statResult = await statConfinedFile(fileContext, mappedFilePath, isCurrentRequest, deps)
       if (!statResult) {
@@ -159,7 +153,7 @@ export function openDetectedFilePath(
           statResult = await statUserOpenedPath(fileContext, mappedFilePath)
         }
       } catch (error) {
-        reportTerminalFileOpenError(error, isCurrentRequest, deps, fileContext, mappedFilePath)
+        reportTerminalFileOpenError(error, isCurrentRequest, deps)
         return
       }
     }

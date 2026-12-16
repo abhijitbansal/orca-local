@@ -71,13 +71,6 @@ export function initializePaneConnectionContext(session: ConnectPanePtySession):
     !session.worktreeProvesLocalHost &&
     session.runtimeEnvironmentId === null &&
     session.worktreeConnectionId === undefined
-  // HUB-nested SSH identity grants no direct dial authority; unconverted relay rows wait for the overlay to convert and remount.
-  session.unservedSshTargetId =
-    !session.terminalOwnerUnresolved &&
-    !session.connectionOwnerHydrating &&
-    session.runtimeEnvironmentId === null
-      ? (session.worktreeConnectionId ?? null)
-      : null
   // Recovery generations cannot join replaced spawns; StrictMode preserves generation and may share in-flight work.
   session.pendingSpawnKey = JSON.stringify([session.cacheKey, session.tabGeneration])
   session.settlePaneAttachAttempt = (status: 'success' | 'failed' | 'timed-out'): void => {

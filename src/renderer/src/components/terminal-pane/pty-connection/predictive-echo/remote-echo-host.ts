@@ -1,17 +1,5 @@
-import { useAppStore } from '@/store/index'
 import { parseRoutableExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { isWslHostRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { PtyTransport } from '../../pty-transport/pty-transport-types'
-
-function isLocalWslRuntimeEnvironment(runtimeEnvironmentId: string | null | undefined): boolean {
-  if (!runtimeEnvironmentId) {
-    return false
-  }
-  const env = useAppStore
-    .getState()
-    .runtimeEnvironments?.find((entry) => entry.id === runtimeEnvironmentId)
-  return env !== undefined && isWslHostRuntimeEnvironment(env)
-}
 
 export function isRemotePredictiveEchoHost(params: {
   executionHostId?: string | null
@@ -26,12 +14,9 @@ export function isRemotePredictiveEchoHost(params: {
     return true
   }
   if (params.runtimeEnvironmentId) {
-    return !isLocalWslRuntimeEnvironment(params.runtimeEnvironmentId)
+    return true
   }
-  if (!parsed || parsed.kind === 'local') {
-    return false
-  }
-  return !isLocalWslRuntimeEnvironment(parsed.environmentId)
+  return parsed !== null && parsed.kind !== 'local'
 }
 
 /** Intercept direct non-query transport writes (shortcuts, paste, drop, quick commands) outside `forwardPtyInput`. */

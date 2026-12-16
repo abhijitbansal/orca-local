@@ -171,11 +171,8 @@ export async function admitCliChatResumeClose(
     return null
   }
   if (support.kind === 'declined') {
-    const { description, action } = structuredChatUnavailableToast(
-      support.reason,
-      source.workspaceId
-    )
-    toast.error(description, action ? { action } : undefined)
+    const { description } = structuredChatUnavailableToast(support.reason)
+    toast.error(description)
     return null
   }
   // A host that could not say whether it checked the other writers still lets the switch go on:

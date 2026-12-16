@@ -253,8 +253,6 @@ function makeSession(overrides: Partial<ConnectPanePtySession> = {}): ConnectPan
     tabGeneration: 0,
     disposed: false,
     runtimeEnvironmentId: null,
-    unservedSshTargetId: null,
-    legacyRelayBridgePtyId: null,
     hadExistingPaneTransportAtConnect: false,
     mountFollowsTerminalPark: false,
     transport,

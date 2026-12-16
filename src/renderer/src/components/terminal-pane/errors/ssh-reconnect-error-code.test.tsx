@@ -3,9 +3,6 @@ import { cleanup, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useAppStore } from '@/store/index'
-import { connectUnservedSshPaneTarget } from '../pty-connection/host-ownership/unserved-ssh-pane-connect'
-import type { ConnectPanePtySession } from '../pty-connection/connect-pane-pty-session'
 import type { TerminalPaneFoundation } from '../controller/use-terminal-pane-foundation'
 import {
   appendPaneTerminalError,
@@ -85,33 +82,5 @@ describe('SSH connect failure typed error classification', () => {
     expect(toast?.getAttribute('data-terminal-error-kind')).toBe('ssh')
     expect(screen.getByText('終端機問題')).toBeTruthy()
     expect(screen.queryByText('提交議題')).toBeNull()
-  })
-
-  it('reports localized copy with the typed ssh-connect-failed code from connectUnservedSshPaneTarget', async () => {
-    await setRendererUiLanguage('zh-Hant')
-    vi.stubGlobal('api', {
-      ssh: {
-        needsPassphrasePrompt: vi.fn().mockResolvedValue(false),
-        connect: vi
-          .fn()
-          .mockRejectedValue(
-            new Error("Error invoking remote method 'ssh:connect': Error: timeout")
-          )
-      }
-    })
-    useAppStore.setState({
-      sshTargetLabels: new Map([['ssh-target-1', 'Dev box']]),
-      sshConnectionStates: new Map()
-    })
-    const reportError = vi.fn()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: connectUnservedSshPaneTarget only reads disposed and calls reportError.
-    const session = { disposed: false, reportError } as unknown as ConnectPanePtySession
-
-    connectUnservedSshPaneTarget(session, 'ssh-target-1')
-    await vi.waitFor(() =>
-      expect(reportError).toHaveBeenCalledWith('SSH 連線失敗：timeout', {
-        code: 'ssh-connect-failed'
-      })
-    )
   })
 })

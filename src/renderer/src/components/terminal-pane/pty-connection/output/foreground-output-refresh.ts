@@ -97,15 +97,12 @@ export function bindForegroundOutputRefresh(session: ConnectPanePtySession): voi
 
   let claimRetainsGraphics = false
   const hiddenGraphics = bindHiddenGraphicsDelivery(session)
-  session.syncHiddenRendererPtyDelivery = (relayReplayNeeded = false): void => {
+  session.syncHiddenRendererPtyDelivery = (): void => {
     const ptyId = session.transport.getPtyId()
     const shouldHide =
       !session.disposed && !shouldWritePtyOutputForeground(session.deps.isVisibleRef.current)
     const canSnapshot = session.canUseHiddenOutputSnapshot(ptyId)
-    // COMPAT(legacy-relay-bridge): paused panes recover from the relay's screen on reveal.
-    const transportGate =
-      (ptyId !== null && ptyId === session.legacyRelayBridgePtyId) ||
-      (isRemoteRuntimePtyId(ptyId) && canSnapshot)
+    const transportGate = isRemoteRuntimePtyId(ptyId) && canSnapshot
     const mainGate = !transportGate && canSnapshot && session.isHiddenDeliveryGateManagedPty(ptyId)
     const retain = hiddenGraphics.sync(ptyId, shouldHide, transportGate, mainGate)
     syncModelRestoreNeededSubscription(ptyId)
@@ -122,11 +119,7 @@ export function bindForegroundOutputRefresh(session: ConnectPanePtySession): voi
       session.hiddenDeliverySyncedPtyId = null
     }
     if (transportGate) {
-      if (relayReplayNeeded) {
-        session.transport.setOutputPaused?.(true, true)
-      } else {
-        session.transport.setOutputPaused?.(shouldHide && !retain)
-      }
+      session.transport.setOutputPaused?.(shouldHide && !retain)
       return
     }
     if (!ptyId || !mainGate) {
