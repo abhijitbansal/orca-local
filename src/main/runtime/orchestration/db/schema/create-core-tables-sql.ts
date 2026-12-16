@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS worker_terminal_resources (
   updated_at               TEXT NOT NULL DEFAULT (datetime('now')),
   -- JSON: the agent conversation a closed worker reopens in (WorkerResumeSession).
   resume_session           TEXT,
-  -- JSON: boot id bound to process_incarnation when local; null when remote, non-minted, or unknown.
+  -- JSON: boot id bound to process_incarnation when local; null when remote or unknown. No comma here: SQLite 3.50 cuts DROP COLUMN at one.
   process_boot_id          TEXT
 );
 

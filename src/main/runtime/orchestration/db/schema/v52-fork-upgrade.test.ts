@@ -260,10 +260,13 @@ describe('opening a v51-v55 database from main or an earlier sharing build', () 
         '  const created = db.createDispatchContext({ taskId: task.id, assigneeHandle: "term_main", creator: { kind: "system" } })',
         '  const loaded = db.getDispatchContextById(created.id)',
         '  if (!loaded || loaded.id !== created.id || loaded.assignee_handle !== "term_main") throw new Error("created dispatch unreadable")',
-        '  db.recordDispatchBriefFetched(created.id)',
-        '  db.recordDispatchBriefContext(created.id, { extraSpec: "brief-ctx" })',
-        '  const updated = db.getDispatchContextById(created.id)',
-        '  if (!updated?.brief_fetched_at || !updated.brief_context?.includes("brief-ctx")) throw new Error("brief update unreadable")',
+        // Fork main before v1.4.311 stamps schema 43 and has no brief tracking yet.
+        '  if (typeof db.recordDispatchBriefFetched === "function") {',
+        '    db.recordDispatchBriefFetched(created.id)',
+        '    db.recordDispatchBriefContext(created.id, { extraSpec: "brief-ctx" })',
+        '    const updated = db.getDispatchContextById(created.id)',
+        '    if (!updated?.brief_fetched_at || !updated.brief_context?.includes("brief-ctx")) throw new Error("brief update unreadable")',
+        '  }',
         '} finally {',
         '  db.close()',
         '}'
