@@ -71,24 +71,16 @@ export function NativeChatMarkdownImage(props: MarkdownImageProps): React.JSX.El
         IMAGE_ACCESS
       )
     : 'unresolved'
-  const preview = (
+  if (remote) {
+    return <NativeChatRemoteImageGate key={remote.url} remote={remote} alt={props.alt} />
+  }
+  return (
     <NativeChatMarkdownImagePreview
       key={[owner?.sessionId, identity, src].join('\0')}
       {...props}
-      src={remote ? remote.url : src}
+      src={src}
     />
   )
-  if (remote) {
-    return (
-      <NativeChatRemoteImageGate
-        key={remote.url}
-        remote={remote}
-        alt={props.alt}
-        renderLoaded={() => preview}
-      />
-    )
-  }
-  return preview
 }
 
 function NativeChatMarkdownImagePreview({ src, alt }: MarkdownImageProps): React.JSX.Element {

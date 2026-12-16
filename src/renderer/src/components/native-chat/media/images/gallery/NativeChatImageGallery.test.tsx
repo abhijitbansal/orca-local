@@ -15,7 +15,6 @@ import {
   invalidateLocalImageCache,
   resetLocalImageCacheState
 } from '@/components/editor/document-images/local-image-src-cache'
-import { clearApprovedRemoteChatImageUrlsForTest } from '../../../../../../../shared/native-chat/media/remote-chat-image-url'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 
 vi.mock('@/components/editor/document-images/local-image-src-reader', () => ({
@@ -47,14 +46,15 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   resetLocalImageCacheState()
-  clearApprovedRemoteChatImageUrlsForTest()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
 const OWNER = { fileLinkContext: null, runtimeContext: null, isVisible: true, sessionId: 'session' }
 
-function image(name: string, url = `https://example.invalid/${name}`) {
+const imageUrl = (name: string): string => `blob:null/${name}`
+
+function image(name: string, url = imageUrl(name)) {
   return { type: 'image-ref' as const, url, alt: name }
 }
 
@@ -98,10 +98,6 @@ function Chat({
 const dialog = () => screen.getByRole('dialog')
 const shown = () => dialog().querySelector('img')?.getAttribute('alt')
 const open = (name: string) => {
-  // Remote images stay gated until the user explicitly loads them.
-  for (const button of screen.queryAllByRole('button', { name: 'Load image' })) {
-    fireEvent.click(button)
-  }
   fireEvent.click(screen.getByRole('button', { name: `View image: ${name}` }))
 }
 const right = () => fireEvent.keyDown(dialog(), { key: 'ArrowRight' })
@@ -160,7 +156,7 @@ it('keeps focus on an arrow when stepping to the end', () => {
 })
 
 it('shows a repeated image afresh and keeps one live region across steps', () => {
-  const same = 'https://example.invalid/same.png'
+  const same = imageUrl('same.png')
   render(
     <Chat
       messages={[
@@ -279,13 +275,13 @@ it('offers Copy only once the shown image has loaded, and again after each step'
   }
   expect(copySrc()).toBeNull()
   fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
+  expect(copySrc()).toBe(imageUrl('a.png'))
 
   right()
   expect(shown()).toBe('b.png')
   expect(copySrc()).toBeNull()
   fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/b.png')
+  expect(copySrc()).toBe(imageUrl('b.png'))
 })
 
 it('offers no Copy for an image stepped back to until its new view loads', () => {
@@ -307,7 +303,7 @@ it('offers no Copy for an image stepped back to until its new view loads', () =>
     return img
   }
   fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
+  expect(copySrc()).toBe(imageUrl('a.png'))
 
   // Back before b.png loads: a.png is drawn afresh and is loading again.
   right()
@@ -316,37 +312,7 @@ it('offers no Copy for an image stepped back to until its new view loads', () =>
   expect(shown()).toBe('a.png')
   expect(copySrc()).toBeNull()
   fireEvent.load(shownImage())
-  expect(copySrc()).toBe('https://example.invalid/a.png')
-})
-
-it('shows Loading over a downloading image until it loads or fails', () => {
-  render(
-    <Chat
-      messages={[
-        { id: 'first', images: [image('a.png')] },
-        { id: 'second', images: [image('b.png')] }
-      ]}
-    />
-  )
-  open('a.png')
-  const downloading = dialog().querySelector('img')
-  if (!downloading) {
-    throw new Error('expected the image to stay mounted while it downloads')
-  }
-  expect(loadingChip()).toBeTruthy()
-  fireEvent.load(downloading)
-  expect(loadingChip()).toBeNull()
-
-  right()
-  const next = dialog().querySelector('img')
-  if (!next) {
-    throw new Error('expected the next image to stay mounted while it downloads')
-  }
-  expect(next.getAttribute('alt')).toBe('b.png')
-  expect(loadingChip()).toBeTruthy()
-  fireEvent.error(next)
-  expect(loadingChip()).toBeNull()
-  expect(screen.getByRole('status').textContent).toBe("Couldn't load b.png")
+  expect(copySrc()).toBe(imageUrl('a.png'))
 })
 
 function MarkdownChat({ messages }: { messages: { id: string; src: string; alt?: string }[] }) {
@@ -369,15 +335,11 @@ it('names a Markdown image that fails in the viewer', () => {
   render(
     <MarkdownChat
       messages={[
-        { id: 'first', src: 'https://example.invalid/a.png', alt: 'a.png' },
-        { id: 'second', src: 'https://example.invalid/diagram.png', alt: 'diagram.png' }
+        { id: 'first', src: imageUrl('a.png'), alt: 'a.png' },
+        { id: 'second', src: imageUrl('diagram.png'), alt: 'diagram.png' }
       ]}
     />
   )
-  // Remote Markdown images stay gated until explicitly loaded by the user.
-  for (const button of screen.getAllByRole('button', { name: 'Load image' })) {
-    fireEvent.click(button)
-  }
   open('a.png')
   right()
   const broken = dialog().querySelector('img')
@@ -388,11 +350,11 @@ it('names a Markdown image that fails in the viewer', () => {
   expect(screen.getByRole('status').textContent).toBe("Couldn't load diagram.png")
 })
 
-it('leaves GitHub attachment images out of the image set', () => {
+it('leaves remote attachment images out of the image set', () => {
   render(
     <MarkdownChat
       messages={[
-        { id: 'first', src: 'https://example.invalid/a.png', alt: 'a.png' },
+        { id: 'first', src: imageUrl('a.png'), alt: 'a.png' },
         {
           id: 'second',
           src: 'https://github.com/user-attachments/assets/00000000-0000-0000-0000-000000000000',
@@ -401,7 +363,6 @@ it('leaves GitHub attachment images out of the image set', () => {
       ]}
     />
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Load image' }))
   expect(document.querySelectorAll('[data-native-chat-gallery-item]')).toHaveLength(1)
   open('a.png')
   // A lone image shows no arrows: the attachment is not a step away.

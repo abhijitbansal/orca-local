@@ -1,31 +1,22 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Image as ImageIcon } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  approveRemoteChatImageUrl,
-  isApprovedRemoteChatImageUrl,
-  type RemoteChatImageUrl
-} from '../../../../../../shared/native-chat/media/remote-chat-image-url'
+import type { RemoteChatImageUrl } from '../../../../../../shared/native-chat/media/remote-chat-image-url'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
 import { NativeChatMarkdownImageLinkContext } from './native-chat-markdown-image-link-context'
 
+/** A remote image in a message is never fetched by Orca, so a message cannot make the app request it;
+ *  the card names the host and offers the link and its URL instead. */
 export function NativeChatRemoteImageGate({
   remote,
-  alt,
-  renderLoaded,
-  onLoad
+  alt
 }: {
   remote: RemoteChatImageUrl
   alt?: string
-  renderLoaded: () => ReactNode
-  onLoad?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const onLinkClick = useNativeChatLinkClick()
   const insideLink = useContext(NativeChatMarkdownImageLinkContext) !== undefined
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(() =>
-    remote.kind === 'https' && isApprovedRemoteChatImageUrl(remote.url) ? remote.url : null
-  )
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -37,26 +28,12 @@ export function NativeChatRemoteImageGate({
     }
   }, [])
 
-  if (
-    remote.kind === 'https' &&
-    (loadedUrl === remote.url || isApprovedRemoteChatImageUrl(remote.url))
-  ) {
-    return <>{renderLoaded()}</>
-  }
-
   const trimmedAlt = alt?.trim() ?? ''
   const stopWrapperLink = (event: React.MouseEvent): void => {
     if (insideLink) {
       event.preventDefault()
       event.stopPropagation()
     }
-  }
-
-  const handleLoad = (event: React.MouseEvent): void => {
-    stopWrapperLink(event)
-    approveRemoteChatImageUrl(remote.url)
-    setLoadedUrl(remote.url)
-    onLoad?.()
   }
 
   const handleOpenExternal = (event: React.MouseEvent<HTMLAnchorElement>): void => {
@@ -105,26 +82,16 @@ export function NativeChatRemoteImageGate({
         </span>
       </span>
       <span className="inline-flex shrink-0 items-center gap-1">
-        {remote.kind === 'https' ? (
-          <button
-            type="button"
-            onClick={handleLoad}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-medium text-chat-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t('components.native-chat.media.loadRemoteImage', 'Load image')}
-          </button>
-        ) : (
-          <a
-            href={remote.url}
-            target="_blank"
-            rel="noreferrer"
-            onClick={handleOpenExternal}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-medium text-chat-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-            {t('components.native-chat.media.openRemoteImageInBrowser', 'Open in browser')}
-          </a>
-        )}
+        <a
+          href={remote.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={handleOpenExternal}
+          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-medium text-chat-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+          {t('components.native-chat.media.openRemoteImageInBrowser', 'Open in browser')}
+        </a>
         <button
           type="button"
           onClick={handleCopy}

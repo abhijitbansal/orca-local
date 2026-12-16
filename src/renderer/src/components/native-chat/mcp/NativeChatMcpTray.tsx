@@ -46,7 +46,7 @@ import {
 } from './NativeChatMcpServerRow'
 import { useDeferredPending } from './use-deferred-pending'
 import { useOrcaMcpProblems } from './use-orca-mcp-problems'
-import { useDesktopAgentSessionMcpPanel } from './use-remote-agent-mcp-loopback'
+import { useDesktopAgentSessionMcpPanel } from './use-desktop-agent-mcp-panel'
 
 // Sign-in belongs in the user's browser, where their accounts are.
 const openSignInPage = (url: string): void => {

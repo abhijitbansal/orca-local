@@ -16,11 +16,12 @@ import {
 import { observeTranscriptVisibility } from '../media/images/native-chat-image-visibility'
 import { useNativeChatPaneVisible } from '../pane/ownership/native-chat-pane-lifetime'
 import { MCP_APP_RESERVED_HEIGHT, NativeChatMcpAppFrame } from './NativeChatMcpAppFrame'
+import { loopbackOnlyMcpAppSnapshot } from './mcp-app-loopback-csp'
 import { readMcpAppDocument, type McpAppRow } from './mcp-app-requests'
 
 let appVersion: Promise<string> | null = null
 function readAppVersion(): Promise<string> {
-  appVersion ??= Promise.resolve(window.api?.updater?.getVersion?.())
+  appVersion ??= Promise.resolve(window.api?.app?.getVersion?.())
     .then((version) => (typeof version === 'string' && version.trim() ? version.trim() : 'unknown'))
     .catch(() => 'unknown')
   return appVersion
@@ -71,7 +72,11 @@ function NativeChatMcpApp({
     void Promise.all([readMcpAppDocument(row), readAppVersion()]).then(
       ([snapshot, version]) => {
         if (current) {
-          setLoaded(snapshot ? { snapshot, appVersion: version } : 'unavailable')
+          setLoaded(
+            snapshot
+              ? { snapshot: loopbackOnlyMcpAppSnapshot(snapshot), appVersion: version }
+              : 'unavailable'
+          )
         }
       },
       () => {
