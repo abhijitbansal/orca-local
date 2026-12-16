@@ -50,7 +50,12 @@ export const FORBIDDEN_MODULES = [
   '@sentry/',
   'ssh2',
   'ssh2-',
-  'tweetnacl'
+  'tweetnacl',
+  '@linear/sdk',
+  '@slack/',
+  '@composio/',
+  '@larksuiteoapi/',
+  'googleapis'
 ]
 export function isForbiddenModule(name) {
   return FORBIDDEN_MODULES.some((m) =>
@@ -75,7 +80,10 @@ const WILDCARD_BIND =
   /(?:\b(?:host|hostname|bindHost|address)\s*[:=]\s*|\.(?:listen|bind)\([^)]*,\s*)['"](?:0\.0\.0\.0|::)['"]/
 // Hosts can be assembled at runtime, so any new connecting file must be vetted by hand, whatever it names.
 const NETWORK_CALL =
-  /(?<![\w.$#])(?:(?:globalThis|window|self)\.)?fetch\s*\(|\bnet\.(?:fetch|request|connect|createConnection)\s*\(|\bhttps?\.(?:request|get)\s*\(|\btls\.connect\s*\(|(?<![\w.])createConnection\s*\(|\bnew\s+(?:WebSocket|EventSource|XMLHttpRequest)\s*\(|\.listen\s*\(|['"]undici['"]|\/http-client['"]/
+  /(?<![\w.$#])(?:(?:globalThis|window|self)\.)?fetch\s*\(|\bnet\.(?:fetch|request|connect|createConnection)\s*\(|\bhttps?\.(?:request|get)\s*\(|\btls\.connect\s*\(|(?<![\w.])createConnection\s*\(|\bnew\s+(?:WebSocket|EventSource|XMLHttpRequest)\s*\(|\.listen\s*\(|['"]undici['"]|\b\w*[sS]ession\.fetch\s*\(|(?:=|\?\?|:)\s*(?:globalThis\.)?fetch\s*(?:$|[,;)}])/
+// Modules that connect on behalf of their importer, including the hosted-Git CLIs.
+const CONNECTING_WRAPPER =
+  /(?:^|\/)(?:(?:electron-)?http-client|main-session-fetch|node-env-proxy-(?:fetch|request|agent-pool)|websocket-proxy-route|electron-manual-redirect-fetch|(?:gh|glab)-exec-file|orca-star)$/
 // Loading one of these is reason enough to vet a file; node:http and node:net are common for types
 // and servers, so there only the names that open a connection count.
 const CONNECTING_MODULE = /^(?:node:)?(?:https|http2|tls|dgram)$/
@@ -149,7 +157,7 @@ function scanSource(rootDir, file) {
       if (isForbiddenModule(specifier)) {
         violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
       }
-      if (!isFixture && CONNECTING_MODULE.test(specifier)) {
+      if (!isFixture && (CONNECTING_MODULE.test(specifier) || CONNECTING_WRAPPER.test(specifier))) {
         violations.push({ file: rel, line, rule: 'network-call', match: specifier })
       }
     }

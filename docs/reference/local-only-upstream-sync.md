@@ -163,3 +163,22 @@ keep the local part and delete the cloud branch, with line deletions rather than
 - A new bind shape the `wildcard-bind` regex misses: tighten the regex and add a test, do not allowlist.
 
 A merge is done when `pnpm tc`, `pnpm run check:local-only`, and `pnpm test` (compared with `notes/local-only/before/failing-files.txt`) are all at baseline.
+
+## What the guard can and cannot see
+
+`check:local-only` has a `network-call` rule: a file under `src/` that uses a connection primitive
+directly (`fetch`, `net`, `tls`, `http(s)`, `WebSocket`, `.listen`, `session.fetch`), or imports a
+module that connects for it, needs a row in `config/local-only-allowlist.txt`. After a merge, read
+each new file before adding a row; do not carry rows to a moved path without reading it again.
+
+It does not see:
+
+- a fetcher passed in under another shape, such as `this.deps.fetch(url)`
+- programs Orca spawns, apart from the `gh` and `glab` wrappers
+- anything outside `src/`: `native/` (Rust, Swift), `cloud/`, `mobile/`, build scripts
+
+Before trusting a clean result, run the guard over an export of the upstream tag and check that every
+family the fork cuts is reported, or is reached only through one that is.
+
+Two paths were removed at the source on 2026-12-15 and must stay removed: the CDN origins in the chat
+visual policy, and the repo icon download behind `ORCA_SIDEBAR_INPUTS=main`.

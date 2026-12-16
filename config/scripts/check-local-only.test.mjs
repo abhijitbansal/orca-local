@@ -83,7 +83,16 @@ describe('scanLocalOnly', () => {
     "import { type Agent, request as send } from 'http'",
     "import { connect } from 'node:tls'",
     "import * as secure from 'node:https'",
-    "import dgram from 'node:dgram'"
+    "import dgram from 'node:dgram'",
+    'await cursorSession.fetch(url, init)',
+    'await session.defaultSession.fetch(url)',
+    'const { fetchImpl = fetch } = options',
+    'const request = options.fetch ?? globalThis.fetch',
+    "import { mainSessionFetch } from '../network/main-session-fetch'",
+    "import { sendProxiedHttpRequest } from './node-env-proxy-request'",
+    "import { glabExecFileAsync } from '../../git/command-runner/hosted-cli/glab-exec-file'",
+    "import { starOrca } from '../github/client/fetch/orca-star'",
+    "import { fetchManually } from '../host/electron-manual-redirect-fetch'"
   ])('flags a connection from a file nobody vetted: %s', (code) => {
     const v = scanLocalOnly({
       rootDir: base({ 'src/main/a.ts': `${code}\n` }),
@@ -234,6 +243,19 @@ describe('scanLocalOnly', () => {
     })
     expect(scanLocalOnly({ rootDir: root, allowlist: new Set() }).map((x) => x.file)).toEqual([
       'config/electron-builder-pr-linux.config.cjs'
+    ])
+  })
+
+  it('flags connector SDK dependencies', () => {
+    const rootDir = base({
+      'package.json': JSON.stringify({
+        dependencies: { '@slack/web-api': '1', '@linear/sdk': '1', googleapis: '1' }
+      })
+    })
+    expect(scanLocalOnly({ rootDir, allowlist: new Set() }).map(({ match }) => match)).toEqual([
+      '@slack/web-api',
+      '@linear/sdk',
+      'googleapis'
     ])
   })
 
