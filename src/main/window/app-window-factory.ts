@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { release } from 'node:os'
 import { mainI18n } from '../i18n/main-i18n'
 import { app, BrowserWindow, nativeTheme } from 'electron'
+import { spellcheckerWindowPreferences } from '../startup/spellchecker-dictionary-policy'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import {
@@ -156,6 +157,7 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
       ...(companion && options.partition ? { partition: options.partition } : {}),
       // Isolate Chromium's zoom controller per window so full windows sharing the main session zoom independently.
       zoomMode: 'isolated',
+      ...spellcheckerWindowPreferences(),
       webviewTag: !companion,
       additionalArguments: companion
         ? [

@@ -35,11 +35,6 @@ import {
 } from './plugin-catalog-fetch-round'
 import { resolvePluginGitRefCommit } from '../installation/plugin-git-ref-resolution'
 import {
-  catalogLoadsImagesOnDemand,
-  catalogReads,
-  catalogsWithoutSingleImages
-} from './plugin-catalog-read-state'
-import {
   PluginGitFullDownloadRequired,
   readPluginGitCommit
 } from '../installation/plugin-git-repository'
@@ -79,18 +74,14 @@ export async function fetchPluginMarketplace(
   const cached = options.cachedSnapshot
   if (cached?.schemaVersion === 2) {
     const remoteCommit = await resolvePluginGitRefCommit({ url, ref: source.source.ref })
-    const read = catalogLoadsImagesOnDemand(url, cached.marketplaceCommit)
+    // Why the cache check: an explicit refresh fetches listed images the cache lacks, even at the same commit.
     if (
       remoteCommit === cached.marketplaceCommit &&
-      // A blobless catalog's uncached images load when shown, so they need no new read.
-      (read === true ||
-        (await allSnapshotImagesCached(cached.marketplace, options.imageCache ?? null)) ||
-        (read === undefined && (await pluginGitFetchesBlobsOnDemand(url))))
+      (await allSnapshotImagesCached(cached.marketplace, options.imageCache ?? null))
     ) {
       return { marketplaceCommit: cached.marketplaceCommit, marketplace: cached.marketplace }
     }
   }
-  let readBlobless = false
   const { commit, value } = await readPluginGitCommit(
     {
       url,
@@ -100,20 +91,11 @@ export async function fetchPluginMarketplace(
       // Why: preview assets dominate catalog repositories; only the blobs extraction reads are fetched.
       // SSH, also when an insteadOf rewrite leads there, keeps one download: each blob round opens a
       // connection, and a touch key or confirming agent prompts for every one.
-      blobless: !catalogsWithoutSingleImages.has(url) && (await pluginGitFetchesBlobsOnDemand(url))
+      blobless: await pluginGitFetchesBlobsOnDemand(url)
     },
-    (repository, commit, blobFetcher) => {
-      readBlobless = blobFetcher !== undefined
-      return readMarketplaceAtCommit(
-        repository,
-        commit,
-        url,
-        blobFetcher,
-        options.imageCache ?? null
-      )
-    }
+    (repository, commit, blobFetcher) =>
+      readMarketplaceAtCommit(repository, commit, url, blobFetcher, options.imageCache ?? null)
   )
-  catalogReads.set(url, { commit, blobless: readBlobless })
   return { marketplaceCommit: commit, marketplace: value.marketplace, images: value.images }
 }
 
@@ -234,8 +216,7 @@ async function extractBatchedMarketplaceImages(
       readBlob,
       (entry, read, remainingBudget) =>
         fillMonorepoReleaseImages(entry, catalogUrl, read, state.memo, remainingBudget),
-      state.memo,
-      state.blobFetcher !== undefined
+      state.memo
     )
     if (missing.size === 0) {
       return extracted

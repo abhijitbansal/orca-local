@@ -98,7 +98,13 @@ describe('scanLocalOnly', () => {
     "import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js'",
     "import { WebSocketClientTransport } from '@modelcontextprotocol/sdk/client/websocket'",
     "const sse = await import('@modelcontextprotocol/sdk/client/sse.js')",
-    "const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse')"
+    "const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse')",
+    "import '@modelcontextprotocol/sdk/client/sse.js'",
+    "import { auth } from '@modelcontextprotocol/sdk/client/auth.js'",
+    "import { withOAuth } from '@modelcontextprotocol/sdk/client/middleware'",
+    'const sse = await import(`@modelcontextprotocol/sdk/client/sse.js`)',
+    'const t = await import(`@modelcontextprotocol/sdk/client/${name}.js`)',
+    "export * from '@modelcontextprotocol/sdk/client/websocket.js'"
   ])('flags a connection from a file nobody vetted: %s', (code) => {
     const v = scanLocalOnly({
       rootDir: base({ 'src/main/a.ts': `${code}\n` }),
@@ -114,7 +120,7 @@ describe('scanLocalOnly', () => {
       scanLocalOnly({
         rootDir: base({
           'src/main/a.ts':
-            "import { Client } from '@modelcontextprotocol/sdk/client/index.js'\nimport { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'\nimport type { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'\n"
+            "import { Client } from '@modelcontextprotocol/sdk/client/index.js'\nimport { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'\nimport '@modelcontextprotocol/sdk/client/stdio'\nconst c = await import(`@modelcontextprotocol/sdk/client/index.js`)\nimport type { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'\n"
         }),
         allowlist: new Set()
       })

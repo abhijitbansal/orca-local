@@ -11,6 +11,7 @@ import {
   listRetiredRunCandidates
 } from './settled-run-retention'
 import { deleteRetiredRun, retireSettledRun, type RunPartyLiveness } from './settled-run-retirement'
+import { seedFederationRelayItem } from '../../legacy-remote/federation-relay-item-seed.test-fixture'
 import '../contract-constants'
 import '../messages/mailbox-routing-page'
 import '../dispatch-row-writer'
@@ -93,7 +94,7 @@ describe('settled Run retention', () => {
     const dispatchId = started.dispatch.id
     db.insertMessage({ runId: run.id, from: 'worker', to: `run:${run.id}`, subject: 'done' })
     db.createQuestion({ runId: run.id, dispatchId, askerHandle: 'worker', question: 'Continue?' })
-    db.enqueueFederationRelay({
+    seedFederationRelayItem(db, {
       dispatchId,
       direction: 'to_home',
       kind: 'question',
@@ -497,7 +498,7 @@ describe('settled Run retention', () => {
   it('deletes acknowledged relay items past the window except the newest of each stream', () => {
     const { dispatchId } = createRunWithWorker('relay')
     for (const messageId of ['status_2', 'status_3', 'status_4']) {
-      db!.enqueueFederationRelay({
+      seedFederationRelayItem(db!, {
         dispatchId,
         direction: 'to_home',
         kind: 'status',

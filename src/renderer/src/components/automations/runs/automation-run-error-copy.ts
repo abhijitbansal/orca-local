@@ -63,6 +63,8 @@ const COPY: Record<
   workspaceHostAmbiguous: () =>
     translate('automations.runFailures.workspaceHostAmbiguous', EN.workspaceHostAmbiguous),
   legacyTwinHosts: () => translate('automations.runFailures.legacyTwinHosts', EN.legacyTwinHosts),
+  hostNeedsChoosing: () =>
+    translate('automations.runFailures.hostNeedsChoosingLocal', EN.hostNeedsChoosing),
   targetUnavailable: () =>
     translate('automations.runFailures.targetUnavailable', EN.targetUnavailable),
   remoteSchedulingUnavailable: () =>

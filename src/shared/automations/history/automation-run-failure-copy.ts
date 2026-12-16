@@ -18,6 +18,8 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
     'The automation workspace spans more than one host, so Orca cannot tell which one to run it on.',
   legacyTwinHosts:
     'This automation was saved before Orca tracked which host it runs on, and its project is on more than one host. Open the automation and pick the host it should run on.',
+  hostNeedsChoosing:
+    'This automation was saved before Orca tracked which host it runs on, and its project used to be on more than one host. Orca will not run it until you choose where it runs: open it and save it again.',
   targetUnavailable: 'Automation run target is no longer available.',
   remoteSchedulingUnavailable:
     'Remote-server automation scheduling is not available from this Orca client yet. Run this automation on the remote server or update Orca when durable remote scheduling is available.',

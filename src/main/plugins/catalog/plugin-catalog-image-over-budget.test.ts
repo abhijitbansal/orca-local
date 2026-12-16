@@ -52,28 +52,17 @@ const marketplace = pluginMarketplaceListingSchema.parse({
 })
 
 describe('extractCatalogImages past its image budget', () => {
-  it('keeps a cover the budget refuses listed and unread when blobs can be fetched later', async () => {
-    const reads: string[] = []
+  it('drops a cover the budget refuses instead of listing it unread', async () => {
     const readBlob = async (path: string, maxBytes: number): Promise<Buffer | null> => {
-      reads.push(path)
       const bytes = files.get(path)
       return bytes && bytes.byteLength <= maxBytes ? bytes : null
     }
 
-    const kept = await extractCatalogImages(marketplace, readBlob, undefined, undefined, true)
+    const kept = await extractCatalogImages(marketplace, readBlob)
 
-    expect(kept.marketplace.plugins[64]?.releases?.[0]?.images?.cover?.sha256).toBe(
-      sha256Hex(covers[64]!)
-    )
-    expect(kept.marketplace.plugins[65]?.releases?.[0]?.images?.cover?.sha256).toBe(
-      sha256Hex(covers[64]!)
-    )
+    expect(kept.marketplace.plugins[63]?.releases?.[0]?.images?.cover).toBeDefined()
+    expect(kept.marketplace.plugins[64]?.releases?.[0]?.images).toBeUndefined()
+    expect(kept.marketplace.plugins[65]?.releases?.[0]?.images).toBeUndefined()
     expect(kept.images).toHaveLength(64)
-    // Read once at the budget left, as on main, and not again for the same picture elsewhere.
-    expect(reads.filter((path) => path.startsWith('assets/p64/'))).toHaveLength(1)
-    expect(reads).not.toContain('assets/p65/cover.png')
-
-    const dropped = await extractCatalogImages(marketplace, readBlob)
-    expect(dropped.marketplace.plugins[64]?.releases?.[0]?.images).toBeUndefined()
   })
 })

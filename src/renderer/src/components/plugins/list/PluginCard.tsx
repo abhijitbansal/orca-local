@@ -26,8 +26,6 @@ type PluginCardProps = {
   metaDetail?: string
   action: React.ReactNode
   onOpen: () => void
-  onIntent?: () => void
-  onIntentEnd?: () => void
 }
 
 /**
@@ -42,9 +40,7 @@ export function PluginCard({
   chips,
   metaDetail,
   action,
-  onOpen,
-  onIntent,
-  onIntentEnd
+  onOpen
 }: PluginCardProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -58,8 +54,6 @@ export function PluginCard({
     <li
       data-plugin-key={entry.pluginKey}
       className="group/plugin-card relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs transition-colors hover:border-foreground/20 has-[[data-plugin-row-name]:focus-visible]:ring-2 has-[[data-plugin-row-name]:focus-visible]:ring-ring"
-      onPointerEnter={onIntent}
-      onPointerLeave={onIntentEnd}
     >
       <div className="relative border-b border-border/70">
         {cover && failedCover !== cover.url ? (

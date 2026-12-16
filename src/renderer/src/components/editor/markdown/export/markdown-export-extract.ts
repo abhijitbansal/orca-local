@@ -4,6 +4,7 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { expandMarkdownImageCarouselsForExport } from '../../document-images/markdown-image-carousel-export'
 import { buildMarkdownExportHtml } from './markdown-export-html'
 import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
+import { isImageSrcOnForeignFileHost } from '../link-routing/markdown-preview-links'
 
 export type MarkdownExportPayload = {
   title: string
@@ -70,6 +71,7 @@ export async function getActiveMarkdownExportPayload({
       node.remove()
     }
   }
+  dropForeignHostFileImages(clone, activeFile.filePath)
   // Inline renderer-owned blob images because the hidden PDF window cannot resolve their URLs.
   await inlineBlobImageSources(clone)
 
@@ -81,6 +83,16 @@ export async function getActiveMarkdownExportPayload({
   const title = basenameWithoutExt(activeFile.relativePath || activeFile.filePath)
   const html = buildMarkdownExportHtml({ title, renderedHtml })
   return { title, html }
+}
+
+// The PDF window may load file: images, so one naming another computer's share would reach that host.
+function dropForeignHostFileImages(root: Element, filePath: string): void {
+  for (const image of root.querySelectorAll<HTMLImageElement>('img[src]')) {
+    const src = image.getAttribute('src')
+    if (src && isImageSrcOnForeignFileHost(src, filePath)) {
+      image.remove()
+    }
+  }
 }
 
 async function inlineBlobImageSources(root: Element): Promise<void> {

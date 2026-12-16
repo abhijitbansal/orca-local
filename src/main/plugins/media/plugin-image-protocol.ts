@@ -60,7 +60,7 @@ export function createPluginImageRequestHandler(
       let asset: CheckedPluginImage | CheckedPluginFont | null = null
       const isFont = reference?.kind === 'installed' && parsePluginFontSlot(reference.slot) !== null
       if (reference?.kind === 'sha') {
-        // Why only the cache: an image it lacks waits for the next explicit marketplace refresh.
+        // Why only the cache: serving an image never starts a Git fetch; an explicit marketplace refresh fills the cache.
         asset = await dependencies.cache.get(reference.sha256)
       } else if (reference?.kind === 'installed' && isFont) {
         const plugin = dependencies.findApprovedPlugin(reference.pluginKey)

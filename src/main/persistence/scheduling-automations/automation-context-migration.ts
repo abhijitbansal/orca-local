@@ -220,8 +220,11 @@ export function backfillLegacyAutomationContexts(
     reposById.set(repo.id, reposById.has(repo.id) ? undefined : repo)
   }
   const automations = (state.automations ?? []).map((automation) => {
+    // A marked automation's other host was dropped at load; its one remaining row must not stand in for a choice.
     const contexts = getAutomationContextsForRepo(
-      reposById.get(getAutomationLegacyRepoId(automation)),
+      automation.hostNeedsChoosing
+        ? undefined
+        : reposById.get(getAutomationLegacyRepoId(automation)),
       state.projectHostSetups ?? []
     )
     const next: Automation = { ...automation }

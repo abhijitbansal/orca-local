@@ -3,10 +3,8 @@
 
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { QuestionNoticeWriter } from '../../../../orchestration/mailbox/questions/question-reconcile'
-import { encodeFederatedControlMessage } from '../../../../orchestration/legacy-remote/federation-control-message'
 import { deliverQuestionAnswer } from '../../../../orchestration/mailbox/questions/question-answer-delivery'
 import { currentRunCoordinatorSessionAddressSql } from '../../../../orchestration/db/runs/run-coordinator-orca-session'
-import { ORCHESTRATION_FEDERATION_CONTROL_MAIL_PROTOCOL_VERSION } from '../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 
 const COORDINATOR_ADDRESSES = `(r.coordinator_handle, ${currentRunCoordinatorSessionAddressSql('r')})`
 
@@ -40,10 +38,7 @@ export function workerAskNoticeText(runId: string, why: string): string {
 export function workerAskNotices(
   runtime: Pick<
     OrcaRuntimeService,
-    | 'getOrchestrationDb'
-    | 'notifyMessageArrived'
-    | 'notifyMessageWaiters'
-    | 'ensureOrchestrationFederationRelay'
+    'getOrchestrationDb' | 'notifyMessageArrived' | 'notifyMessageWaiters'
   >,
   taker: string
 ): QuestionNoticeWriter {
@@ -57,6 +52,10 @@ export function workerAskNotices(
     if (dropped === null && db.db.prepare(COORDINATOR_HOLDS).get(messageId)) {
       return 'held'
     }
+    // The relay to a federated worker is removed: nothing is written, so a later edge finds it unchanged.
+    if (db.getFederatedDispatch(question.dispatch_id)) {
+      return 'unverified'
+    }
     db.db
       .prepare('UPDATE question_threads SET told = ? WHERE message_id = ?')
       .run(dropped === null ? 'unanswered' : 'dropped', messageId)
@@ -66,25 +65,6 @@ export function workerAskNotices(
       subject: 'Re: Question',
       body,
       threadId: messageId
-    }
-    const federated = db.getFederatedDispatch(question.dispatch_id)
-    if (federated) {
-      // As coordinator mail to a paired worker goes; a worker too old to take it isn't told.
-      if (federated.protocol_version >= ORCHESTRATION_FEDERATION_CONTROL_MAIL_PROTOCOL_VERSION) {
-        db.enqueueFederationRelay({
-          dispatchId: question.dispatch_id,
-          direction: 'to_worker',
-          kind: 'control_message',
-          payload: encodeFederatedControlMessage({
-            ...notice,
-            type: 'status',
-            priority: 'normal',
-            payload: null
-          })
-        })
-        queueMicrotask(() => runtime.ensureOrchestrationFederationRelay(question.run_id))
-      }
-      return 'told'
     }
     db.insertMessage({
       ...notice,

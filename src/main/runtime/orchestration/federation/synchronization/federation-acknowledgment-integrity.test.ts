@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { OrchestrationDb } from '../../db/orchestration-db'
+import { seedFederationRelayItem } from '../../legacy-remote/federation-relay-item-seed.test-fixture'
 import '../../db/contract-constants'
 import '../../db/messages/mailbox-routing-page'
 import '../../db/dispatch-row-writer'
@@ -43,7 +44,7 @@ describe('federation acknowledgment integrity', () => {
     dispatchId: string,
     settleRemoteOutcome?: 'succeeded'
   ) {
-    return target.enqueueFederationRelay({
+    return seedFederationRelayItem(target, {
       dispatchId,
       direction: 'to_home',
       kind: 'worker_done',
@@ -59,7 +60,7 @@ describe('federation acknowledgment integrity', () => {
   }
 
   function enqueueQuestion(target: OrchestrationDb, dispatchId: string, messageId: string): void {
-    target.enqueueFederationRelay({
+    seedFederationRelayItem(target, {
       dispatchId,
       direction: 'to_home',
       kind: 'question',

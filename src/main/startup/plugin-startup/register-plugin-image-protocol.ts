@@ -38,8 +38,8 @@ export function registerPluginImageProtocol(
     if (!pluginImageHandler) {
       const { createPluginImageRequestHandler } =
         await import('../../plugins/media/plugin-image-protocol')
-      // Why no catalog loader: an image missing from the cache waits for the next explicit refresh;
-      // showing a marketplace page never starts a Git fetch.
+      // Why no catalog loader: showing a marketplace page never starts a Git fetch; an explicit
+      // refresh fills the cache, and an image missing from it answers 404.
       pluginImageHandler = createPluginImageRequestHandler({
         cache: pluginImageCache,
         findValidPlugin: (pluginKey) => core.pluginService?.findValidPlugin(pluginKey) ?? null,

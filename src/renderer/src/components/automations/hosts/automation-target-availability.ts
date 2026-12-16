@@ -3,6 +3,7 @@ import {
   type AutomationCapturedOwner
 } from './automation-captured-owner'
 import type { Automation } from '../../../../../shared/automations/automation-definition'
+import { AUTOMATION_RUN_FAILURE_COPY } from '../../../../../shared/automations/history/automation-run-failure-copy'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
   setupHostMatchesRunContext,
@@ -56,6 +57,15 @@ export function getAutomationTargetAvailability(
   // A bot run needs no project; the host checks the bot itself and refuses a deleted or paused one.
   if (automation.bot) {
     return { canRunNow: true, reason: 'available', message: null }
+  }
+  if (automation.hostNeedsChoosing) {
+    return unavailable(
+      'host-needs-choosing',
+      t(
+        'automations.runFailures.hostNeedsChoosingLocal',
+        AUTOMATION_RUN_FAILURE_COPY.hostNeedsChoosing
+      )
+    )
   }
   const reselection = automationHostReselectionMessage(capturedOwner, t)
   if (reselection) {

@@ -139,7 +139,8 @@ export function useAutomationEditorActions({
     const nextDraft = buildAutomationEditDraft(latest)
     setDraft(nextDraft)
     setDraftAtOpen(nextDraft)
-    setTargetEdited(movingToServer)
+    // A marked automation has no saved target, so its save must write one (that clears the marker).
+    setTargetEdited(movingToServer || latest.hostNeedsChoosing === true)
     setCreateOpen(!headless)
     return true
   }
