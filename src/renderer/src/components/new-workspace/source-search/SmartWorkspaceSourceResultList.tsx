@@ -53,8 +53,6 @@ export function SmartWorkspaceSourceResultList({
     jiraSource,
     loading,
     searchResultRows,
-    linearStatusChecked,
-    linearStatus,
     showJiraSiteContext,
     jiraConnectionStatus,
     reserveLinearLoadingResults,
@@ -155,14 +153,7 @@ export function SmartWorkspaceSourceResultList({
           </div>
         ) : searchResultRows.length === 0 && !typedTextActionRow && !visibleLinearReadError ? (
           <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-            {jiraSource.intent
-              ? null
-              : mode === 'linear' && linearStatusChecked && !linearStatus.connected
-                ? t(
-                    'auto.components.new.workspace.SmartWorkspaceNameField.3e8bb1176a',
-                    'Connect Linear in Settings to search issues.'
-                  )
-                : (emptyHint ?? translateSmartWorkspaceEmptyHint(mode))}
+            {jiraSource.intent ? null : (emptyHint ?? translateSmartWorkspaceEmptyHint(mode))}
           </div>
         ) : searchResultRows.length > 0 ? (
           <CommandGroup>
