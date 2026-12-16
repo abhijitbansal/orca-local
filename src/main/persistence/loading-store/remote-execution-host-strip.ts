@@ -6,6 +6,7 @@ import type { PersistedState } from '../../../shared/orca-profiles/persisted-sta
 import { getWorktreeIdFromHostIdentity } from '../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { worktreeWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 
 // A prefix test, not a parse: an id the parser rejects must strip, never fall back to local (I4).
 const REMOTE_HOST_ID_PREFIX = /^(?:ssh|runtime):/
@@ -88,6 +89,25 @@ function identityKeyHostIsRemote(identityKey: string): boolean {
 function aliasHostIsRemote(alias: string): boolean {
   const separator = alias.indexOf('|')
   return separator > 0 && isRemoteHostId(alias.slice(0, separator))
+}
+
+/** The local host's own metadata row for a worktree id, found through its alias; null when none survives. */
+function localIdentityRowFor(parsed: PersistedState, worktreeId: string): WorktreeMeta | null {
+  const { worktreeIdentityAliases: aliases, worktreeMetaByIdentity: byIdentity } = parsed
+  if (!isRecord(aliases) || !isRecord(byIdentity)) {
+    return null
+  }
+  for (const alias of [`local|${worktreeId}`, `|${worktreeId}`]) {
+    const identityKeys = aliases[alias]
+    for (const identityKey of Array.isArray(identityKeys) ? identityKeys : []) {
+      const row: WorktreeMeta | undefined =
+        typeof identityKey === 'string' ? byIdentity[identityKey] : undefined
+      if (isRecord(row) && !identityKeyHostIsRemote(identityKey) && !isRemoteHostId(row.hostId)) {
+        return row
+      }
+    }
+  }
+  return null
 }
 
 function filterRemoteRows<
@@ -206,6 +226,13 @@ export function stripRemoteExecutionHostState(
       const ownedByStrippedRepo = remoteOnlyRepoIds.has(getRepoIdFromWorktreeId(key))
       const onRemoteHost = isRecord(meta) && isRemoteHostId(meta.hostId)
       if (!ownedByStrippedRepo && !onRemoteHost) {
+        continue
+      }
+      // The remote row may have overwritten the key it shares with a local one; the local identity row still holds it.
+      const localRow = ownedByStrippedRepo ? null : localIdentityRowFor(parsed, key)
+      if (localRow) {
+        parsed.worktreeMeta[key] = { ...localRow }
+        changed = true
         continue
       }
       delete parsed.worktreeMeta[key]

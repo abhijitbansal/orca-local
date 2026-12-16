@@ -289,6 +289,74 @@ describe('a local repo that shares its id with a stripped remote repo', () => {
     expect(stripRemoteExecutionHostState(twinProfile()).strippedRepoIds).toEqual(['repo-twin'])
   })
 
+  describe('when the shared worktree key was last written by the remote row', () => {
+    const SHARED_WT = 'repo-twin::/w/shared'
+    const PARENT_WT = 'repo-twin::/w/parent'
+
+    function sharedKeyProfile(withLocalIdentity: boolean): PersistedState {
+      const state = twinProfile()
+      state.worktreeMeta[SHARED_WT] = fixture({
+        hostId: 'ssh:build-host',
+        instanceId: 'instance-ssh',
+        comment: 'remote note',
+        lastActivityAt: 2,
+        createdAt: 2
+      })
+      state.worktreeLineageById[SHARED_WT] = fixture({ parentWorktreeId: PARENT_WT })
+      state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`] = fixture({
+        parentWorkspaceKey: `worktree:${PARENT_WT}`
+      })
+      state.worktreeMetaByIdentity = {
+        ...state.worktreeMetaByIdentity,
+        'wt2:ssh%3Abuild-host:instance-ssh': fixture({
+          hostId: 'ssh:build-host',
+          instanceId: 'instance-ssh',
+          comment: 'remote note'
+        }),
+        ...(withLocalIdentity
+          ? {
+              'wt2:local:instance-shared': fixture({
+                hostId: 'local',
+                instanceId: 'instance-shared',
+                comment: 'local note',
+                lastActivityAt: 1,
+                createdAt: 1
+              })
+            }
+          : {})
+      }
+      state.worktreeIdentityAliases = {
+        ...state.worktreeIdentityAliases,
+        [`ssh:build-host|${SHARED_WT}`]: ['wt2:ssh%3Abuild-host:instance-ssh'],
+        ...(withLocalIdentity ? { [`local|${SHARED_WT}`]: ['wt2:local:instance-shared'] } : {})
+      }
+      return state
+    }
+
+    it('restores the local metadata and keeps the local lineage', () => {
+      const state = sharedKeyProfile(true)
+      stripRemoteExecutionHostState(state)
+      expect(state.worktreeMeta[SHARED_WT]).toMatchObject({
+        hostId: 'local',
+        instanceId: 'instance-shared',
+        comment: 'local note'
+      })
+      expect(state.worktreeLineageById[SHARED_WT]).toEqual({ parentWorktreeId: PARENT_WT })
+      expect(state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`]).toEqual({
+        parentWorkspaceKey: `worktree:${PARENT_WT}`
+      })
+      expect(JSON.stringify(state)).not.toContain('remote note')
+    })
+
+    it('drops the row and its lineage when no local identity row exists', () => {
+      const state = sharedKeyProfile(false)
+      stripRemoteExecutionHostState(state)
+      expect(state.worktreeMeta[SHARED_WT]).toBeUndefined()
+      expect(state.worktreeLineageById[SHARED_WT]).toBeUndefined()
+      expect(state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`]).toBeUndefined()
+    })
+  })
+
   function legacyAutomation(overrides: Record<string, unknown>): Automation {
     return fixture({
       id: 'a',
