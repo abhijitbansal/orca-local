@@ -80,11 +80,10 @@ export function useSmartWorkspaceFieldAvailability({
     contextKey: expectedPreflightContextKey,
     lastKnown: lastKnownGlabByContext
   })
-  const gitlabSourceAvailable = repoBackedSearchTargets.some((target) =>
+  const gitlabSourceAvailable = repoBackedSearchTargets.some(() =>
     canUseGitLabSmartSource({
       localGitlabAvailable,
-      repoBackedSourcesDisabled,
-      sourceHostId: target.gitlabSourceContext?.hostId
+      repoBackedSourcesDisabled
     })
   )
   const availableTaskProviders = useMemo(

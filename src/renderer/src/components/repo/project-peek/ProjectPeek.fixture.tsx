@@ -254,17 +254,6 @@ export const lettersEdit = defineFixture({
   interact: open
 })
 
-const faviconRepo: Repo = {
-  ...githubRepo,
-  id: 'orca-site',
-  repoIcon: {
-    type: 'image',
-    src: 'https://www.google.com/s2/favicons?domain=linear.app&sz=64',
-    source: 'favicon',
-    label: 'Website favicon'
-  }
-}
-
 const longImageRepo: Repo = {
   ...longRepo,
   id: 'long-image',
@@ -279,49 +268,6 @@ const peekButton = (label: string): HTMLElement | undefined =>
   )
 
 const openImageTab = clickTab('Image')
-
-const fetchWebsite = async (frame: HTMLElement): Promise<void> => {
-  await openImageTab(frame)
-  peekButton('Website icon')?.click()
-  await wait(100)
-  const input = document.querySelector<HTMLInputElement>('[data-slot="popover-content"] form input')
-  if (input) {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
-      input,
-      'linear.app'
-    )
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  }
-  await wait(50)
-  peekButton('Fetch')?.click()
-  await wait(300)
-}
-
-/** Stands in for the favicon request so the fetch outcome is fixed. */
-const stubImageLoad = (outcome: 'never' | 'error') => (): void => {
-  class StubImage extends Image {
-    override set src(_value: string) {
-      if (outcome === 'error') {
-        setTimeout(() => this.dispatchEvent(new Event('error')), 10)
-      }
-    }
-  }
-  window.Image = StubImage
-}
-
-export const imageGitHub = defineFixture({
-  width: 380,
-  store: STORE,
-  render: () => <Peek repo={githubRepo} />,
-  interact: openImageTab
-})
-
-export const imageWebsite = defineFixture({
-  width: 380,
-  store: STORE,
-  render: () => <Peek repo={faviconRepo} />,
-  interact: openImageTab
-})
 
 export const imageUpload = defineFixture({
   width: 380,
@@ -353,22 +299,6 @@ export const imageSizeError = defineFixture({
     peekButton('Upload PNG')?.click()
     await wait(200)
   }
-})
-
-export const imageFetching = defineFixture({
-  width: 380,
-  store: STORE,
-  setup: stubImageLoad('never'),
-  render: () => <Peek repo={githubRepo} />,
-  interact: fetchWebsite
-})
-
-export const imageNotFound = defineFixture({
-  width: 380,
-  store: STORE,
-  setup: stubImageLoad('error'),
-  render: () => <Peek repo={githubRepo} />,
-  interact: fetchWebsite
 })
 
 /** The popover's narrowest width, reached on small windows through its viewport cap. */
@@ -405,18 +335,10 @@ export const slowHost = defineFixture({
   interact: openImageTab
 })
 
-/** A slow host with an uploaded image, where the GitHub avatar resolves without a runtime. */
+/** A slow host with an uploaded image. */
 export const slowHostUpload = defineFixture({
   width: 380,
   store: SLOW_HOST_STORE,
-  setup: () => {
-    // Slow enough to press Reset or Undo before it resolves.
-    window.api.gh.repoSlug = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      return { owner: 'stablyai', repo: 'orca' }
-    }
-    window.api.gh.repoUpstream = async () => null
-  },
   render: () => <Peek repo={uploadRepo} />,
   interact: openImageTab
 })

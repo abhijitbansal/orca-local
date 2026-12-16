@@ -253,7 +253,6 @@ export function ProjectPeek({
       />
       <ProjectAppearanceEditor
         repo={repo}
-        remote={remote}
         autoColor={autoColor}
         appearanceEpoch={appearanceEpoch}
         intendedIcon={intendedIcon}

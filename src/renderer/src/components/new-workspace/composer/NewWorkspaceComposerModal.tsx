@@ -12,10 +12,7 @@ import type {
 import { agentChoicePending } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import type { AgentLaunchSurface } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import {
-  useManageHostsSettingsAction,
-  useManageProjectsSettingsAction
-} from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { useManageProjectsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -329,7 +326,6 @@ function QuickTabBody({
 
   const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
   const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
-  const handleManageHosts = useManageHostsSettingsAction(hasUnsavedDraft)
   const composerExecutionHostId =
     observation.model.state === 'settled'
       ? observation.model.pickerContext?.executionHostId
@@ -396,10 +392,7 @@ function QuickTabBody({
         }}
         onCreate={() => void handleCreate()}
         onAddProjectOverride={addProject.handleOpenAddProject}
-        onAddProjectEntryRequest={addProject.handleOpenAddProjectEntryRequest}
-        onNestedDialogOpenChange={addProject.handleNestedDialogOpenChange}
         onManageProjects={handleManageProjects}
-        onManageHosts={handleManageHosts}
       />
       {agentSettingsMounted ? (
         <Suspense fallback={null}>

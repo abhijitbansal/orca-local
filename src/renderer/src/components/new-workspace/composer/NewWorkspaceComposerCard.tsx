@@ -147,10 +147,8 @@ export default function NewWorkspaceComposerCard(
           key={JSON.stringify([
             selectedProjectId ?? selectedRepoProjectId,
             repoId,
-            selectedRepoExecutionHostId,
-            props.selectedEphemeralVmRecipeId
+            selectedRepoExecutionHostId
           ])}
-          isVm={Boolean(props.selectedEphemeralVmRecipeId)}
           projectId={selectedProjectId ?? selectedRepoProjectId}
           repoId={repoId}
           executionHostId={selectedRepoExecutionHostId}
