@@ -1,7 +1,7 @@
 # CI runners
 
 This fork runs every workflow on GitHub-hosted runners: `ubuntu-24.04`, `ubuntu-latest`,
-`ubuntu-slim`, `ubuntu-24.04-arm`, `windows-2022` and `macos-15`. Nothing uses
+`ubuntu-slim`, `ubuntu-24.04-arm`, `ubuntu-22.04`, `windows-2022` and `macos-15`. Nothing uses
 third-party runner pools, so no workflow needs a runner-pool secret or label.
 
 Keep matrix platform keys separate from runner labels: platform keys select
