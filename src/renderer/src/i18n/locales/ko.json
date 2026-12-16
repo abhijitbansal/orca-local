@@ -1555,10 +1555,6 @@
       "add": {
         "title": "MCP 서버 추가"
       },
-      "catalogLine": {
-        "github": "이슈, PR, 코드 검색",
-        "linear": "이슈와 프로젝트 읽기 및 업데이트"
-      },
       "move": {
         "title": "{{name}}을(를) Orca로 이동하시겠습니까?",
         "allTitle": "서버 {{count}}개를 Orca로 이동하시겠습니까?",

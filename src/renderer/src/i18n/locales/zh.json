@@ -1547,10 +1547,6 @@
       "add": {
         "title": "添加 MCP 服务器"
       },
-      "catalogLine": {
-        "github": "议题、拉取请求和代码搜索",
-        "linear": "读取和更新议题与项目"
-      },
       "move": {
         "title": "将 {{name}} 移至 Orca？",
         "allTitle": "将 {{count}} 个服务器移至 Orca？",

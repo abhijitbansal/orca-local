@@ -2203,10 +2203,6 @@
       "add": {
         "title": "Ajouter un serveur MCP"
       },
-      "catalogLine": {
-        "github": "Issues, pull requests et recherche de code",
-        "linear": "Lire et mettre à jour les issues et les projets"
-      },
       "move": {
         "title": "Déplacer {{name}} vers Orca ?",
         "allTitle": "Déplacer {{count}} serveurs vers Orca ?",

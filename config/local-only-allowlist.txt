@@ -105,8 +105,7 @@ src/cli/plugins/authoring/plugin-template-files.ts:forbidden-host
 src/shared/plugins/catalog/plugin-install-link.ts:forbidden-host:github.com/stablyai/orca
 # Strings only: CLI help example, and a setup command shown for the user to run.
 src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts:forbidden-host:raw.githubusercontent.com
-# Presets for MCP servers the user may add; the agent connects to the chosen one, Orca does not.
-src/shared/mcp-servers/mcp-server-catalog.ts:forbidden-host
+# Presets for MCP servers the user may add; a hosted one is reached by the agent that reads its address, never by Orca.
 src/shared/bots/bot-mcp-apps.ts:forbidden-host:posthog.com
 # Unix socket or named pipe on this machine: backend owner watch, provider processes, Rust terminal host,
 # retired macOS daemon, Hermes gateway control socket, and the Linux session D-Bus.

@@ -2536,10 +2536,6 @@
       "add": {
         "title": "MCP sunucusu ekle"
       },
-      "catalogLine": {
-        "github": "Sorunlar, pull request'ler ve kod arama",
-        "linear": "Sorunları ve projeleri okur ve günceller"
-      },
       "move": {
         "title": "{{name}} Orca'ya taşınsın mı?",
         "allTitle": "{{count}} sunucu Orca'ya taşınsın mı?",

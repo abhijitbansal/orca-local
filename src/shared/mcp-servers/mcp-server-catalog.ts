@@ -1,5 +1,6 @@
-// The servers "Add an MCP server" lists on desktop and phone: the vendors' MCP apps bots use, plus
-// the two that bots reach through Orca's own connectors instead (GitHub, Linear).
+// The servers "Add an MCP server" lists: the vendors' MCP apps bots use. Apps that need a browser
+// sign-in or a token are left out, as in the bot catalog: this build can't sign in to a hosted tool
+// in a browser, and a token it could never use isn't worth asking for.
 import { BOT_MCP_APPS, type BotMcpApp } from '../bots/bot-mcp-apps'
 
 export type McpServerCatalogCategory = 'coding' | 'chat' | 'monitoring' | 'docs' | 'more'
@@ -12,29 +13,8 @@ export const MCP_SERVER_CATALOG_CATEGORIES: readonly McpServerCatalogCategory[] 
   'more'
 ]
 
-/** With `headers`, the server takes a token: Add opens Custom server prefilled instead of adding it. */
 export type McpServerCatalogEntry = Omit<BotMcpApp, 'category' | 'composio'> & {
   category: McpServerCatalogCategory
-  headers?: readonly { key: string; value: string }[]
-}
-
-const GITHUB: McpServerCatalogEntry = {
-  id: 'github',
-  name: 'GitHub',
-  line: 'Issues, pull requests and code search',
-  url: 'https://api.githubcopilot.com/mcp/',
-  signIn: 'none',
-  headers: [{ key: 'Authorization', value: 'Bearer ' }],
-  category: 'coding'
-}
-
-const LINEAR: McpServerCatalogEntry = {
-  id: 'linear',
-  name: 'Linear',
-  line: 'Read and update issues and projects',
-  url: 'https://mcp.linear.app/mcp',
-  signIn: 'browser',
-  category: 'docs'
 }
 
 // The bots' finer categories past the four named here (mail, sales, design) read as More.
@@ -45,9 +25,6 @@ function catalogEntry({ category, composio: _composio, ...app }: BotMcpApp): Mcp
   return { ...app, category: categoryOf(category) }
 }
 
-export const MCP_SERVER_CATALOG: readonly McpServerCatalogEntry[] = [
-  GITHUB,
-  ...BOT_MCP_APPS.map(catalogEntry).flatMap((entry) =>
-    entry.id === 'atlassian' ? [LINEAR, entry] : [entry]
-  )
-]
+export const MCP_SERVER_CATALOG: readonly McpServerCatalogEntry[] = BOT_MCP_APPS.filter(
+  ({ signIn }) => signIn === 'none'
+).map(catalogEntry)

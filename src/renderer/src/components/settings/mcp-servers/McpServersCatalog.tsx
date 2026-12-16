@@ -27,16 +27,8 @@ import { mcpServerLine, mcpServerTitle } from './mcp-server-words'
 
 export type McpCatalogView = AppsView<McpServerCatalogCategory>
 
-// GitHub and Linear are connectors on bots, with other lines there, so theirs are keyed apart.
 export function mcpCatalogLine(entry: McpServerCatalogEntry, t: Translate): string {
-  switch (entry.id) {
-    case 'github':
-      return t('settings.mcpServers.catalogLine.github', 'Issues, pull requests and code search')
-    case 'linear':
-      return t('settings.mcpServers.catalogLine.linear', 'Read and update issues and projects')
-    default:
-      return botMcpAppLine(entry, t)
-  }
+  return botMcpAppLine(entry, t)
 }
 
 export function mcpCategoryName(category: McpServerCatalogCategory, t: Translate): string {
