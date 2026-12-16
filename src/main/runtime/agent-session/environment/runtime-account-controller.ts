@@ -42,7 +42,9 @@ export type RuntimeAccountServices = {
   rateLimits: RateLimitService
 }
 
-export type AccountsSnapshot = {
+export type AccountsSnapshot = Partial<
+  Record<ManagedDataAccountProvider, ManagedDataAccountsState>
+> & {
   claude: ClaudeRateLimitAccountsState
   codex: CodexRateLimitAccountsState
   rateLimits: RateLimitState
@@ -119,6 +121,7 @@ export class RuntimeAccountController {
   async getSnapshot(): Promise<AccountsSnapshot> {
     const { claudeAccounts, codexAccounts, rateLimits } = this.requireServices()
     return {
+      ...this.dataAccountsSnapshot(),
       claude: await claudeAccounts.listAccountsAsync(),
       codex: await codexAccounts.listAccounts(),
       rateLimits: await rateLimits.getState()
@@ -257,6 +260,7 @@ export class RuntimeAccountController {
     const publish = async (rateLimits: RateLimitState | Promise<RateLimitState>): Promise<void> => {
       try {
         listener({
+          ...this.dataAccountsSnapshot(),
           claude: services.claudeAccounts.listAccounts(),
           codex: await services.codexAccounts.listAccounts(),
           rateLimits: await rateLimits
