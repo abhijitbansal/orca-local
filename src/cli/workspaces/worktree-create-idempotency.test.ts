@@ -120,34 +120,7 @@ describe('worktree create CLI timeout budget and idempotent retry', () => {
     expect(retryCommand.filter((arg) => arg === '--retry-request')).toHaveLength(1)
   })
 
-  it('omits recovery commands when --pairing-code is present and leaves unsent/RPC errors untouched', () => {
-    const pairingRecovered = attachWorktreeCreateRecovery(
-      new RuntimeClientError('runtime_timeout', 'Timed out waiting for remote runtime.'),
-      {
-        requestId: REQUEST_ID,
-        name: 'secret-task',
-        flags: new Map([['pairing-code', 'orca://pair?secret=1']]),
-        rawArgs: [
-          'worktree',
-          'create',
-          '--name',
-          'secret-task',
-          '--pairing-code',
-          'orca://pair?secret=1'
-        ]
-      }
-    )
-    expect(pairingRecovered).toBeInstanceOf(RuntimeClientError)
-    if (!(pairingRecovered instanceof RuntimeClientError)) {
-      throw new Error('Expected RuntimeClientError')
-    }
-    const recovery = readRecord(readRecord(pairingRecovered.data).recovery)
-    expect(recovery).toEqual({
-      requestId: REQUEST_ID,
-      disposition: 'outcome_unknown',
-      replayOnly: true
-    })
-
+  it('leaves unsent and RPC errors untouched', () => {
     const unsent = new RuntimeClientError('runtime_timeout', 'Timed out before send.', {
       requestSent: false
     })
@@ -184,7 +157,7 @@ describe('worktree create CLI timeout budget and idempotent retry', () => {
   })
 
   it('gates explicit --retry-request via same-connection requestSelection and refuses hosts lacking replay-only capability', async () => {
-    const client = new RuntimeClient(process.cwd(), undefined, null, 'remote-box')
+    const client = new RuntimeClient(process.cwd(), undefined, null, null)
     let dispatched = false
     vi.spyOn(client, 'call').mockImplementation(async (_method, params, options) => {
       expect(options?.requestSelection).toBeDefined()
@@ -215,7 +188,7 @@ describe('worktree create CLI timeout budget and idempotent retry', () => {
   })
 
   it('does not attach unknown-outcome recovery when an explicit --retry-request fails before dispatch', async () => {
-    const client = new RuntimeClient(process.cwd(), undefined, null, 'remote-box')
+    const client = new RuntimeClient(process.cwd(), undefined, null, null)
     const preDispatchTimeout = new RuntimeClientError(
       'runtime_timeout',
       'Timed out waiting for status preflight.'

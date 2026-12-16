@@ -70,7 +70,7 @@ describe('automations edit --trigger', () => {
 
 describe('automations --prompt', () => {
   it('rejects a whitespace-only --prompt on create and passes valid text through unchanged', async () => {
-    const client = new RuntimeClient('/unused', undefined, null, 'test-host', 'orca')
+    const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi.spyOn(client, 'call').mockRejectedValue(new Error('Unexpected runtime call'))
     const flags = new Map([
       ['name', 'Daily review'],
@@ -117,7 +117,7 @@ describe('automations create --base-branch', () => {
     { value: '   ', expected: undefined },
     { value: ' main ', expected: 'main' }
   ])('sends $expected for --base-branch "$value"', async ({ value, expected }) => {
-    const client = new RuntimeClient('/unused', undefined, null, 'test-host', 'orca')
+    const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi
       .spyOn(client, 'call')
       .mockResolvedValue({ id: 'request', ok: true, result: {}, _meta: { runtimeId: 'host' } })

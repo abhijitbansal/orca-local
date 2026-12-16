@@ -15,7 +15,7 @@ import {
 import { resolveRepoPathArgument } from './repo-path-arguments'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { attachCliErrorData } from '../workspaces/worktree-setup-decision-recovery'
-import { resolveHostFlagTarget } from '../hosts/execution-host-flag'
+import { parseHostFlag } from '../hosts/execution-host-flag'
 
 /** `inherit` clears the pick; anything else must name a profile on the repo's Orca host. */
 async function resolveBrowserProfileFlag(
@@ -39,7 +39,7 @@ async function setRepoHidden(
   { flags, client, json }: Pick<HandlerContext, 'flags' | 'client' | 'json'>,
   hidden: boolean
 ): Promise<void> {
-  const host = await resolveHostFlagTarget(flags, client)
+  const host = parseHostFlag(flags)
   const result = await client.call<{ repo: Record<string, unknown> }>('repo.setHidden', {
     repo: getRequiredStringFlag(flags, 'repo'),
     hidden,

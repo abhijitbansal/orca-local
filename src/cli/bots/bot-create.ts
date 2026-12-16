@@ -5,7 +5,6 @@ import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle
 import { BOT_AGENTS, isBotAgent, type BotAgent } from '../../shared/bot-types'
 import {
   BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY,
-  BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY,
   BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY
 } from '../../shared/bot-runtime-capabilities'
 import type { BotLaunch } from '../../shared/bots/bot-launch'
@@ -87,9 +86,9 @@ function agentFlag(value: string | undefined): BotAgent | undefined {
 
 function createOffer(
   client: RuntimeClient,
-  params: Record<string, unknown> & { agent?: BotAgent; launch?: BotLaunch; on?: string }
+  params: Record<string, unknown> & { agent?: BotAgent; launch?: BotLaunch }
 ) {
-  if (params.agent === undefined && params.launch === undefined && params.on === undefined) {
+  if (params.agent === undefined && params.launch === undefined) {
     return callBots<{ offered: boolean; message: string }>(client, 'bots.createOffer', params)
   }
   return client.call<{ offered: boolean; message: string }>('bots.createOffer', params, {
@@ -100,15 +99,6 @@ function createOffer(
           throw new RuntimeClientError(
             'invalid_runtime_response',
             'The Orca host returned an invalid status response.'
-          )
-        }
-        if (
-          params.on !== undefined &&
-          !status.data.capabilities?.includes(BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY)
-        ) {
-          throw new RuntimeClientError(
-            'incompatible_runtime',
-            'The Orca running this chat can’t put a server on a bot offer yet. Update Orca there before using --on.'
           )
         }
         if (
@@ -150,7 +140,6 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
     model !== undefined || effort !== undefined
       ? applyBotAgentSetupEdit({ agent }, { kind: 'set', model, effort })?.launch
       : undefined
-  const on = flags.has('on') ? getRequiredStringFlag(flags, 'on') : undefined
   const templateId = getOptionalStringFlag(flags, 'template')
   const template = templateId === undefined ? null : botTemplate(templateId)
   if (templateId !== undefined && !template) {
@@ -169,9 +158,6 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   const field = (name: 'watches' | 'does' | 'reports') =>
     getOptionalStringFlag(flags, name) ?? template?.[name]
   const worktreeSelectors = getRepeatedStringFlag(flags, 'worktree')
-  if (on !== undefined && worktreeSelectors.length > 0) {
-    throw new RuntimeClientError('invalid_argument', '--on cannot be combined with --worktree.')
-  }
   const worktrees = await worktreesOf(client, worktreeSelectors)
   const watches = field('watches')
   const does = field('does')
@@ -189,8 +175,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
     ...(template ? { templateId: template.id } : {}),
     ...(worktrees.length ? { worktrees } : {}),
     ...(agent ? { agent } : {}),
-    ...(launch ? { launch } : {}),
-    ...(on !== undefined ? { on } : {})
+    ...(launch ? { launch } : {})
   })
   printResult(result, json, (value) => value.message)
 }

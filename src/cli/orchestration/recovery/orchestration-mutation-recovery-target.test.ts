@@ -23,8 +23,7 @@ describe('recovery guidance inspects the Orca the command chose', () => {
   it.each([
     ['a named environment', ['--environment', 'devbox'], ['--environment', 'devbox']],
     ['an explicit local route', ['--environment', 'local'], ['--environment', 'local']],
-    ['an inline environment', ['--environment=devbox'], ['--environment', 'devbox']],
-    ['an outer send via a paired server', ['--on', 'devbox'], ['--environment', 'local']]
+    ['an inline environment', ['--environment=devbox'], ['--environment', 'devbox']]
   ])('keeps %s in the inspect and retry command', (_case, selection, queryTarget) => {
     const command = [...SEND.slice(0, 3), ...selection, ...SEND.slice(3)]
 
@@ -52,17 +51,5 @@ describe('recovery guidance inspects the Orca the command chose', () => {
         queryCommand: ['orca', 'orchestration', 'request-show', '--request', 'request_1', '--json']
       }
     })
-  })
-
-  it('withholds a default-target query when a pairing code chose the Orca, and never repeats the code', () => {
-    const error = recover([...SEND, '--pairing-code=private-code'])
-
-    expect(error.data).toMatchObject({
-      recovery: { recoveryBlocked: true, disposition: 'outcome_unknown' }
-    })
-    expect(error.data).not.toHaveProperty('recovery.queryCommand')
-    expect(error.message).toContain('with the same --pairing-code this command used')
-    expect(error.message).toContain('request-show --request request_1')
-    expect(JSON.stringify(error)).not.toContain('private-code')
   })
 })

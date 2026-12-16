@@ -13,7 +13,6 @@ import {
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import { callOrchestrationMutation } from '../recovery/mutation-request'
-import { requirePeerMailCarrier } from '../identity/agent-server-route'
 import { resolveOrchestrationTerminalHandle } from '../identity/terminal-identity'
 import { withReceiptNext } from '../receipt-next-text'
 import { printOrchestrationResult } from '../agent-view'
@@ -22,7 +21,6 @@ import { formatMessageViewText, toMessageView, type MessageView } from './messag
 export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
   'orchestration reply': async (ctx) => {
     const { flags, client, cwd, json } = ctx
-    await requirePeerMailCarrier(ctx)
     const from = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from')
     const result = await callOrchestrationMutation<{
       message: { id: string }
@@ -32,7 +30,6 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
       id: getRequiredStringFlag(flags, 'id'),
       body: await readTextOrFileFlag(flags, cwd, 'body', true),
       run: getOptionalStringFlag(flags, 'run'),
-      on: getOptionalStringFlag(flags, 'on'),
       from
     })
     if (!flags.has('full')) {

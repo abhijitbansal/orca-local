@@ -1,5 +1,5 @@
 import { normalizeExecutionHostId } from '../../shared/execution-host/execution-host'
-import { normalizeTypedName } from '../../shared/typed-name-normalization'
+import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'

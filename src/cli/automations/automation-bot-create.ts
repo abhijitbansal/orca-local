@@ -1,9 +1,3 @@
-import {
-  EVENT_ONLY_SCHEDULE,
-  isConnectorTrigger,
-  THREAD_REPLIES_UNSUPPORTED,
-  type AutomationEventTrigger
-} from '../../shared/automation-event-triggers'
 import type {
   Automation,
   AutomationBotResultsTo,
@@ -12,7 +6,6 @@ import type {
 } from '../../shared/automations/automation-definition'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
 import { botAutomationSetup, chatRunAgentSetupRefusal } from '../../shared/bots/bot-agent-setup'
-import { botEventTriggerRefusal } from '../../shared/bot-event-sources'
 import type { HandlerContext } from '../dispatch/dispatch'
 import {
   getOptionalPositiveIntegerFlag,
@@ -28,7 +21,6 @@ import { applyBotAgentSetupEdit, type BotAgentSetupEdit } from '../bots/bot-agen
 import { getEnabledFlag } from './automation-handler-flags'
 import { getPrecheckFlag } from './automation-precheck-flag'
 import { getTimezoneFlags } from './automation-timezone-flag'
-import { legacyPlaceOf } from '../../shared/connector-place-names'
 import { callerChat } from './automation-caller-chat'
 import { automationItemFlag, linkAutomationToItem } from './automation-item-link'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/bot-chat-row'
@@ -127,36 +119,10 @@ function parseRunsIn(raw: string | undefined, fallback: AutomationBotRunsIn): Ru
 }
 
 function parseResultsTo(raw: string | undefined): AutomationBotResultsTo | undefined {
-  if (raw === undefined || raw === 'chat' || raw === 'none' || raw === 'thread') {
+  if (raw === undefined || raw === 'chat' || raw === 'none') {
     return raw
   }
-  const [kind, ...rest] = raw.split(':')
-  const place = rest.join(':').trim()
-  // An id or key in its one spelling; the host looks a #name, link or ref up.
-  if (place && kind === 'channel') {
-    return { channel: legacyPlaceOf('slack', place) ?? place }
-  }
-  if (place && kind === 'linear') {
-    return { linearIssue: place }
-  }
-  throw new RuntimeClientError(
-    'invalid_argument',
-    '--results-to must be chat, thread, none, channel:<channel> or linear:<issue>'
-  )
-}
-
-// A run started only by Slack, GitHub or Linear events answers in that event's thread unless told
-// otherwise, where the host's Orca Cloud can bind the thread.
-function defaultResultsTo(
-  runsIn: AutomationBotRunsIn,
-  on: readonly AutomationEventTrigger[] | undefined,
-  schedule: { dtstart: number },
-  threadReplies: boolean
-): AutomationBotResultsTo {
-  const eventsOnly = schedule.dtstart === EVENT_ONLY_SCHEDULE.dtstart && Boolean(on?.length)
-  return threadReplies && eventsOnly && runsIn === 'new' && (on ?? []).every(isConnectorTrigger)
-    ? 'thread'
-    : 'chat'
+  throw new RuntimeClientError('invalid_argument', '--results-to must be chat or none')
 }
 
 /** The bot target named by --bot, or null when the automation targets a project. A wait answers
@@ -165,18 +131,15 @@ function defaultResultsTo(
 export async function getBotTargetFlags(
   flags: Map<string, string | boolean>,
   client: HandlerContext['client'],
-  on: readonly AutomationEventTrigger[] | undefined,
-  schedule: { dtstart: number },
   once?: AutomationOnce
 ): Promise<{ bot: Bot; target: AutomationBotTarget } | null> {
   const selector = getPresentStringFlag(flags, 'bot')
   const agentEdit = getBotAgentSetupEdit(flags)
   if (!selector) {
-    // Only a bot's automations start on events.
-    if (flags.has('runs-in') || flags.has('results-to') || flags.has('on') || once) {
+    if (flags.has('runs-in') || flags.has('results-to') || once) {
       throw new RuntimeClientError(
         'invalid_argument',
-        '--runs-in, --results-to, --on and --once need --bot'
+        '--runs-in, --results-to and --once need --bot'
       )
     }
     if (agentEdit) {
@@ -186,13 +149,6 @@ export async function getBotTargetFlags(
       )
     }
     return null
-  }
-  // Either starts runs, so both would run on a schedule nobody asked for beside the events.
-  if (on?.length && (flags.has('trigger') || flags.has('schedule'))) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      '--on starts a run on each event, so drop --trigger; for a schedule as well, create a second automation with --trigger.'
-    )
   }
   const refused = Object.keys(NOT_WITH_BOT_REFUSALS).find((flag) => flags.has(flag))
   if (refused) {
@@ -206,15 +162,10 @@ export async function getBotTargetFlags(
     getOptionalStringFlagAllowingEmpty(flags, 'runs-in'),
     once ? 'chat' : 'new'
   )
-  const { runsIn } = runsInChoice
   const asked = parseResultsTo(getOptionalStringFlagAllowingEmpty(flags, 'results-to'))
   // Listing first also refuses a host without bots, which would drop the bot and target cwd.
   const bot = await findBot(client, selector)
-  if (asked === 'thread' && !bot.threadReplies) {
-    throw new RuntimeClientError('invalid_argument', THREAD_REPLIES_UNSUPPORTED)
-  }
-  const resultsTo =
-    asked ?? (once ? 'chat' : defaultResultsTo(runsIn, on, schedule, bot.threadReplies))
+  const resultsTo = asked ?? 'chat'
   return {
     bot,
     target: withAgentSetup({ botId: bot.id, ...runsInChoice, resultsTo }, agentEdit, bot)
@@ -269,14 +220,8 @@ export async function createBotAutomation(
   flags: Map<string, string | boolean>,
   { bot, target }: { bot: Bot; target: AutomationBotTarget },
   schedule: { rrule: string; dtstart: number },
-  on: AutomationEventTrigger[] | undefined,
   once?: AutomationOnce
 ) {
-  // Checked here too, since an older host saves the rule and it never fires.
-  const refusal = botEventTriggerRefusal(bot, on ?? [])
-  if (refusal) {
-    throw new RuntimeClientError('invalid_argument', refusal)
-  }
   const item = await automationItemFlag(client, flags, bot.id)
   const runsInDefault = !flags.has('runs-in') || (once && target.runsIn === 'chat' && !target.chat)
   const saved = await client.call<{ automation: Automation }>('automation.create', {
@@ -290,7 +235,6 @@ export async function createBotAutomation(
     enabled: getEnabledFlag(flags),
     missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
     ...schedule,
-    ...(on?.length ? { on } : {}),
     ...(once ? { once } : {}),
     ...callerChat(),
     ...(runsInDefault ? { runsInDefault: true } : {})

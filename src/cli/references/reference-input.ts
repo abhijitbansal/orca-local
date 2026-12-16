@@ -10,7 +10,6 @@ import {
 import type { HandlerContext } from '../dispatch/dispatch'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { getOptionalStringFlag, getPresentNonBlankRepeatedStringFlag } from '../arguments/flags'
 
 type ReferenceInput = { key: string } | { item: WorkspaceAttachment }
 
@@ -65,24 +64,4 @@ export async function assertReferenceWritesSupported(client: RuntimeClient): Pro
       'This Orca host cannot merge reference changes safely. Update Orca on the execution host.'
     )
   }
-}
-
-export function getCreateReferenceInputs(
-  flags: Map<string, string | boolean>
-): ReferenceInput[] | undefined {
-  if (!flags.has('reference')) {
-    if (flags.has('reference-site')) {
-      throw new RuntimeClientError('invalid_argument', '--reference-site requires --reference.')
-    }
-    return undefined
-  }
-  const legacy = ['issue', 'pr', 'linear-issue', 'gitlab-issue', 'gitlab-mr'].find((name) =>
-    flags.has(name)
-  )
-  if (legacy) {
-    throw new RuntimeClientError('invalid_argument', `Cannot combine --reference with --${legacy}.`)
-  }
-  const urls = getPresentNonBlankRepeatedStringFlag(flags, 'reference')
-  getOptionalStringFlag(flags, 'reference-site')
-  return parseReferenceInputs(urls)
 }

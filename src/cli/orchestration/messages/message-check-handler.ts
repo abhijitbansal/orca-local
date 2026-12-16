@@ -1,5 +1,4 @@
 import type { CommandHandler } from '../../dispatch/dispatch'
-import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { printResult } from '../../output/command-result-output'
 import { withReceiptNext } from '../receipt-next-text'
 import { printOrchestrationResult } from '../agent-view'
@@ -55,7 +54,6 @@ export const ORCHESTRATION_CHECK_HANDLER: Record<string, CommandHandler> = {
     const types = getPresentNonBlankStringFlag(flags, 'types')
     const run = getPresentNonBlankStringFlag(flags, 'run')
     const ack = getPresentNonBlankStringFlag(flags, 'ack')
-    await refuseAgentServerRoute('check', ctx)
     const terminal = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'terminal')
     // Sessions use their injected id; inherited pane keys belong to a different caller.
     const paneKey =

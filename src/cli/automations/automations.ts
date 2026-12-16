@@ -28,7 +28,7 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
-import { resolveAutomationDestination, routeAutomationCreate } from './automation-destination'
+import { resolveAutomationDestination } from './automation-destination'
 import {
   AUTOMATION_RUNS_PAGE_SIZE,
   automationRunsRpc,
@@ -40,6 +40,7 @@ import { resolveCurrentWorktreeSelector } from '../workspace-selection/workspace
 import { getExplicitTarget } from './automation-target-flags'
 import {
   getBaseBranchFlag,
+  getCreateScheduleFlag,
   getEnabledFlag,
   getOptionalProviderFlag,
   getProviderFlag,
@@ -64,16 +65,8 @@ import {
 } from './automation-bot-create'
 import { findBot } from '../bots/bot'
 import { writeStdoutLine } from '../output/stdout-line'
-import { printSavedAutomation } from '../webhooks/webhooks'
-import {
-  AUTOMATION_EVENT_TRIGGER_HANDLERS,
-  getCreateScheduleFlag,
-  getEventTriggersFlag,
-  withWontFire
-} from './automation-event-triggers-cli'
 import { callerChat } from './automation-caller-chat'
 import { getOnceFlags } from './automation-once-flag'
-import { watchPrCreateFlags } from './automation-watch-pr'
 
 type AutomationCreateParams = Omit<AutomationCreateInput, 'projectId' | 'timezone'> & {
   destination?: AutomationDestination
@@ -116,11 +109,10 @@ async function resolveAutomationMutationState(
 }
 
 export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
-  ...AUTOMATION_EVENT_TRIGGER_HANDLERS,
   ...AUTOMATION_RUN_CANCEL_HANDLERS,
   'automations list': async ({ client, json }) => {
     const listed = await client.call<AutomationListPayload>('automation.list')
-    printAutomationResult(await withWontFire(client, listed), json, formatAutomationList)
+    printAutomationResult(listed, json, formatAutomationList)
   },
   'automations show': async ({ flags, client, json }) => {
     const result = await client.call<AutomationShowPayload>('automation.show', {
@@ -130,16 +122,15 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
   },
   'automations create': async ({ flags, client, cwd, json }) => {
     const setupDecision = getAutomationSetupFlag(flags)
-    const on = getEventTriggersFlag(flags)
     const once = getOnceFlags(flags)
-    const schedule = getCreateScheduleFlag(flags, on, once)
-    const bot = await getBotTargetFlags(flags, client, on, schedule, once)
+    const schedule = getCreateScheduleFlag(flags, once)
+    const bot = await getBotTargetFlags(flags, client, once)
     if (!bot && flags.has('item')) {
       throw new RuntimeClientError('invalid_argument', "--item goes with --bot: a bot's own item")
     }
     if (bot) {
-      const saved = await createBotAutomation(client, flags, bot, schedule, on, once)
-      printSavedAutomation(saved, json, on)
+      const saved = await createBotAutomation(client, flags, bot, schedule, once)
+      printAutomationResult(saved, json, formatAutomationShow)
       return
     }
     const target = await resolveDefaultTarget(flags, cwd, client)
@@ -168,33 +159,19 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...schedule
     } satisfies AutomationCreateParams
     await assertAutomationFieldsSupported(client, create)
-    const { writer, params } = await routeAutomationCreate(client, target, create)
-    if (writer !== client) {
-      await assertAutomationFieldsSupported(writer, create)
-    }
-    // The caller's chat lives on this client's host, so only a local write names it.
-    const result = await writer.call<{ automation: Automation }>('automation.create', {
-      ...params,
-      ...(writer === client ? callerChat() : {})
+    const destination = await resolveAutomationDestination(client, target)
+    const result = await client.call<{ automation: Automation }>('automation.create', {
+      ...create,
+      ...(destination ? { destination } : {}),
+      ...callerChat()
     })
     printAutomationResult(result, json, formatAutomationShow)
-  },
-  // The same create, with the rules and deadline a pull request watch stands for.
-  'automations watch-pr': async (context) => {
-    const selector = getOptionalStringFlag(context.flags, 'bot')
-    if (!selector) {
-      throw new RuntimeClientError('invalid_argument', 'watch-pr needs --bot <name>')
-    }
-    const { githubCiFinished } = await findBot(context.client, selector)
-    const flags = watchPrCreateFlags(context.flags, Date.now(), githubCiFinished === true)
-    await AUTOMATION_HANDLERS['automations create']({ ...context, flags })
   },
   'automations edit': async ({ flags, client, cwd, json }) => {
     const setupDecision = getAutomationSetupFlag(flags)
     const target = await getExplicitTarget(flags, cwd, client)
-    // `--trigger none` on edit leaves only the automation's events to start it.
+    // `--trigger none` on edit removes the schedule; only a one-time --once reminder still starts it.
     const schedule = getScheduleFlag(flags, { allowEventOnly: true })
-    const on = getEventTriggersFlag(flags)
     const once = getOnceFlags(flags)
     const botEdits = getBotTargetEditFlags(flags)
     const agentEdit = getBotAgentSetupEdit(flags)
@@ -218,7 +195,6 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...getTimezoneFlags(flags),
       enabled: getEnabledFlag(flags),
       missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
-      ...(on ? { on } : {}),
       ...(once ? { once } : {}),
       ...schedule
     } satisfies AutomationUpdateParams
@@ -253,7 +229,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       },
       ...callerChat()
     })
-    printSavedAutomation(result, json, on, current)
+    printAutomationResult(result, json, formatAutomationShow)
     const pinned = result.result.automation.bot?.agentSetup
     // Only a setup taken from the bot's current agent is a pin; another agent was asked for.
     if (liveBot && pinned?.agent === liveBot.agent && !json) {

@@ -32,9 +32,7 @@ describe('getBotTargetFlags', () => {
           ['bot', 'ops-bot'],
           ['runs-in', '']
         ]),
-        client,
-        undefined,
-        { dtstart: 0 }
+        client
       )
     ).rejects.toThrow('--runs-in must be new, chat or chat:<id>')
 
@@ -44,13 +42,9 @@ describe('getBotTargetFlags', () => {
           ['bot', 'ops-bot'],
           ['results-to', '']
         ]),
-        client,
-        undefined,
-        { dtstart: 0 }
+        client
       )
-    ).rejects.toThrow(
-      '--results-to must be chat, thread, none, channel:<channel> or linear:<issue>'
-    )
+    ).rejects.toThrow('--results-to must be chat or none')
 
     expect(call).not.toHaveBeenCalled()
   })
@@ -68,9 +62,7 @@ describe('getBotTargetFlags', () => {
 
     const resolved = await getBotTargetFlags(
       new Map<string, string | boolean>([['bot', 'ops-bot']]),
-      client,
-      undefined,
-      { dtstart: 0 }
+      client
     )
 
     expect(resolved?.target).toEqual({ botId: 'bot-1', runsIn: 'new', resultsTo: 'chat' })

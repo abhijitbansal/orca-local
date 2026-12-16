@@ -8,13 +8,9 @@ import {
   isInvalidDiscoveredPlugin
 } from '../../../main/plugins/discovery/plugin-discovery'
 import { pluginCatalogReleaseForHead } from '../../../main/plugins/catalog/plugin-catalog-release-entry'
-import {
-  PLUGIN_THEME_MAX_BYTES,
-  PLUGIN_VM_RECIPE_MAX_BYTES
-} from '../../../main/plugins/artifacts/plugin-artifact-validation'
+import { PLUGIN_THEME_MAX_BYTES } from '../../../main/plugins/artifacts/plugin-artifact-validation'
 import { readContainedPluginArtifactText } from '../../../main/plugins/artifacts/plugin-contained-artifact'
 import { parsePluginAppThemeArtifact } from '../../../shared/plugins/artifacts/plugin-theme-artifact'
-import { parsePluginVmRecipeArtifact } from '../../../shared/plugins/artifacts/plugin-vm-recipe-artifact'
 import { createPluginFromTemplate } from './plugin-create'
 import type { PluginTemplateName } from './plugin-template-names'
 import { validatePluginTarget } from './plugin-folder-validation'
@@ -93,23 +89,4 @@ it('validates a theme saved with a UTF-8 BOM as an error but reads it at runtime
     PLUGIN_THEME_MAX_BYTES
   )
   expect(parsePluginAppThemeArtifact(text).base).toBe('dark')
-})
-
-it('validates a VM recipe saved with a UTF-8 BOM as an error but reads it at runtime', async () => {
-  const dir = await pluginFromTemplate('theme')
-  const manifestPath = join(dir, 'orca-plugin.json')
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-  manifest.execution = 'declarative'
-  manifest.contributes.vmRecipes = [{ path: 'cloud.json' }]
-  await writeFile(manifestPath, JSON.stringify(manifest))
-  const recipe = { schemaVersion: 1, id: 'cloud', name: 'Cloud', create: 'create' }
-  await writeFile(join(dir, 'cloud.json'), `\uFEFF${JSON.stringify(recipe)}`)
-
-  const report = await validatePluginTarget(dir)
-  expect(report.valid).toBe(false)
-  expect(report.errors).toEqual([
-    expect.stringMatching(/^contributes\.vmRecipes \(cloud\.json\): .*without BOM/)
-  ])
-  const text = await readContainedPluginArtifactText(dir, 'cloud.json', PLUGIN_VM_RECIPE_MAX_BYTES)
-  expect(parsePluginVmRecipeArtifact(text).id).toBe('cloud')
 })

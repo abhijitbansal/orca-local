@@ -27,7 +27,6 @@ import { requireWorkerDoneSettlement } from '../workers/orchestration-worker-set
 import { getOptionalStructuredMessagePayload } from './message-payload'
 import { callOrchestrationMutation } from '../recovery/mutation-request'
 import { isDevCliInvocation } from '../recovery/runtime-compatibility'
-import { refuseAgentServerRoute, requirePeerMailCarrier } from '../identity/agent-server-route'
 import {
   resolveOrchestrationTerminalHandle,
   throwNoActiveSenderTerminal
@@ -58,15 +57,13 @@ function rejectLifecycleGroupRecipient(type: string | undefined, to: string): vo
 export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
   'orchestration send': async (ctx) => {
     const { flags, client, cwd, json } = ctx
-    // An empty --type/--to/--chat/--item/--run/--thread-id/--on/--on-client must fail, not fall back to the host default: status, the caller's own Run, the Home Chat, this Orca.
+    // An empty --type/--to/--chat/--item/--run/--thread-id must fail, not fall back to the host default: status, the caller's own Run, the Home Chat, this Orca.
     const type = getPresentStringFlag(flags, 'type')
     const toFlag = getPresentStringFlag(flags, 'to')
     const chat = getPresentStringFlag(flags, 'chat')
     const item = getPresentStringFlag(flags, 'item')
     const run = getPresentStringFlag(flags, 'run')
     const threadId = getPresentStringFlag(flags, 'thread-id')
-    const on = getPresentStringFlag(flags, 'on')
-    const onClient = getPresentStringFlag(flags, 'on-client')
     const files = attachedFiles(flags, cwd)
     const body = await readTextOrFileFlag(flags, cwd, 'body', false)
     // Older runtimes read '' as no body and complete the Task without its report.
@@ -87,14 +84,7 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
     }
     // Read before any runtime call so a blank or shell-mangled --payload fails without touching the host.
     const payload = getOptionalStructuredMessagePayload(flags)
-    await refuseAgentServerRoute('send', ctx)
-    await requirePeerMailCarrier(ctx)
-    // With --on the recipient lives on that server, so this Orca's tabs cannot name it.
-    const to = toFlag
-      ? await resolveRecipientReference(client, toFlag, {
-          remote: Boolean(on)
-        })
-      : toFlag
+    const to = toFlag ? await resolveRecipientReference(client, toFlag) : toFlag
     if (to) {
       rejectLifecycleGroupRecipient(type, to)
     }
@@ -128,8 +118,6 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
       ...(forQuestion !== undefined ? { forQuestion } : {}),
       ...files,
       run,
-      on,
-      onClient,
       subject: getRequiredStringFlag(flags, 'subject'),
       body,
       type,
