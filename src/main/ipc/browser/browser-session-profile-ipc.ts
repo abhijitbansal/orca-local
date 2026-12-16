@@ -113,6 +113,9 @@ export function registerBrowserSessionProfileHandlers(ipc: IpcHandleRegistrar = 
       if (!isTrustedBrowserRenderer(event.sender)) {
         return browserCookieImportFailure('notAuthorized')
       }
+      if ('sshTargetId' in args && args.sshTargetId !== undefined) {
+        return { ok: false, reason: 'SSH is unsupported in this build.' }
+      }
       const parent = BrowserWindow.fromWebContents(event.sender)
       const profile = browserSessionRegistry.getProfile(args.profileId)
       if (!profile) {
