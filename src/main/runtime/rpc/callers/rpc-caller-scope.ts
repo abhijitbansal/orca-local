@@ -2,13 +2,13 @@
  * Which permissions each kind of caller holds, checked once by the dispatcher for every transport.
  *
  * Local-only build: every caller is this host's own desktop or owner-token CLI. Paired desktops,
- * web clients and phones do not exist here, so there is no non-owner row.
+ * web clients, phones and teammates do not exist here, so anything but the owner is refused.
  */
 import type { RpcMethodPermission } from './rpc-method-permission'
 
-export type RpcCallerScope = { kind: 'owner' }
+export type RpcCallerScope = { kind: 'owner' } | BotShareCallerScope
 
-/** Inert: teammates sharing a bot do not exist here, so no caller ever carries this scope. */
+/** Inert: nothing constructs this scope here. It stays in the union so shared checks keep refusing it. */
 export type BotShareCallerScope = {
   kind: 'bot-share'
   botId: string
@@ -22,10 +22,10 @@ export const OWNER_RPC_CALLER_SCOPE: RpcCallerScope = { kind: 'owner' }
 
 /** Returns the refusal message, or null when the caller may invoke the method. */
 export function denyRpcMethodForCaller(
-  _scope: RpcCallerScope,
-  _methodName: string,
+  scope: RpcCallerScope,
+  methodName: string,
   _permission: RpcMethodPermission | undefined,
   _share?: unknown
 ): string | null {
-  return null
+  return scope.kind === 'owner' ? null : `Method '${methodName}' is unsupported in this build`
 }

@@ -1,23 +1,6 @@
-// COMPAT(desktop-core-owner): internal startup switch; delete with the main-owned path at flip.
 export type DesktopCoreOwner = 'main' | 'backend'
-export const DESKTOP_CORE_OWNER_ENV = 'ORCA_DESKTOP_CORE_OWNER'
 
-export function readDesktopCoreOwner(
-  env: Record<string, string | undefined> | undefined = typeof process !== 'undefined'
-    ? process.env
-    : undefined,
-  warn: (message: string) => void = (message) => console.warn(message)
-): DesktopCoreOwner {
-  const raw = env?.[DESKTOP_CORE_OWNER_ENV]?.trim() ?? ''
-  if (raw === '' || raw === 'main') {
-    return 'main'
-  }
-  if (raw === 'backend') {
-    return 'backend'
-  }
-  warn(`[desktop-core-owner] unknown ${DESKTOP_CORE_OWNER_ENV} ${JSON.stringify(raw)}; using main`)
-  return 'main'
-}
-
-export const ORCA_DESKTOP_CORE_OWNER: DesktopCoreOwner = readDesktopCoreOwner()
-export const ORCA_DESKTOP_CORE_OWNER_IS_BACKEND = ORCA_DESKTOP_CORE_OWNER === 'backend'
+// Local-only build: the backend-owned core is upstream's remote server host, which listens on a
+// socket. Electron main always owns the core here, so no environment variable can select it.
+export const ORCA_DESKTOP_CORE_OWNER: DesktopCoreOwner = 'main'
+export const ORCA_DESKTOP_CORE_OWNER_IS_BACKEND: boolean = false

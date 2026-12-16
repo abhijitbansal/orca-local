@@ -6,7 +6,6 @@ import {
   BACKEND_PUBLIC_USAGE_METHOD,
   UsageCallParams
 } from '../../shared/backend/backend-service-contract'
-import { BACKEND_RUNTIME_RPC_LIMITS } from '../../shared/backend/backend-runtime-contract'
 import { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { agentTokenUsageDailySchema } from '../../shared/telemetry/schemas/telemetry-agent-token-usage-schema'
@@ -23,7 +22,6 @@ import { installWindowsIsolatedSpawner } from '../startup/windows-startup/window
 import { dropE2eSpawnLogOutsideE2e } from '../startup/testing/e2e-spawn-log-env'
 import { ignoreInheritedWslHostsGateState } from '../../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
 import type { createUsageService } from './usage-service'
-import type { DesktopBackendRuntimeHost } from './backend-runtime-host'
 import type { UsageWorktreeCatalog } from '../usage/usage-store-host'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { stripElectronJsFlagsFromExecArgv } from '../worker-threads/strip-electron-js-flags'
@@ -48,11 +46,7 @@ const lifetime = new BackendServiceLifetime()
 const abort = new AbortController()
 let control: BackendPortRpc | undefined
 let usage: ReturnType<typeof createUsageService> | undefined
-let runtimeHost: DesktopBackendRuntimeHost | undefined
 const documents = new BackendDocumentPeers(incarnation, async (binding, method, params, signal) => {
-  if (runtimeHost) {
-    return runtimeHost.invokeDocument(binding, method, params, signal)
-  }
   await usage!.ready
   return usage!.invoke(method, params, false, signal)
 })
@@ -126,13 +120,9 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
   ) {
     throw new Error('Backend contract is unsupported.')
   }
-  const isRuntime = config.services.includes('runtime')
-  const progress = (stage: string): void => {
-    if (isRuntime && !stopping) {
-      parent!.postMessage({ type: 'startup-progress', incarnation, stage })
-    }
+  if (config.services.includes('runtime')) {
+    throw new Error('The backend-owned core is unsupported in this build.')
   }
-  progress('bootstrap')
   await watchDesktopOwner(config.desktopOwner, () => {
     console.error(`[backend ${incarnation}] Desktop process is gone; stopping.`)
     void stop()
@@ -148,15 +138,8 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
         void stop()
         return null
       }
-      if (runtimeHost) {
-        return runtimeHost.invokeControl(method, params, signal)
-      }
       if (!usage) {
-        throw new Error(
-          isRuntime
-            ? 'Orca backend is still starting. Try again shortly.'
-            : 'Usage is still starting. Try again shortly.'
-        )
+        throw new Error('Usage is still starting. Try again shortly.')
       }
       await usage.ready
       // Paired clients reach usage through main's runtime RPC, with a renderer's privileges.
@@ -168,11 +151,8 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
     },
     () => {
       void stop()
-    },
-    undefined,
-    isRuntime ? { limits: BACKEND_RUNTIME_RPC_LIMITS } : undefined
+    }
   )
-  progress('service-lock')
   const lock = await acquireServiceLock(config.paths.userData)
   // Release only after services and their worker writers have retired.
   lifetime.add(({ failed }) => {
@@ -182,25 +162,11 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
   })
   abort.signal.throwIfAborted()
   lifetime.add(() => host.runQuitHandlers())
-  progress('activate')
   await activateBackendServices({
     supervised: true,
-    // Runtime role is supervised via in-flight stall probes + SIGKILL escalation with zero idle timers.
-    watchdog: !isRuntime,
+    watchdog: true,
     registerCleanup: (cleanup) => lifetime.add(cleanup),
     activate: async (registerCleanup) => {
-      if (isRuntime) {
-        const { startDesktopBackendRuntimeHost } = await import('./backend-runtime-host')
-        runtimeHost = await startDesktopBackendRuntimeHost({
-          config,
-          control: control!,
-          abortSignal: abort.signal,
-          progress,
-          registerCleanup,
-          runQuitHandlers: () => host.runQuitHandlers()
-        })
-        return
-      }
       const { createUsageService } = await import('./usage-service')
       abort.signal.throwIfAborted()
       const call = async (method: string, params?: unknown): Promise<unknown> => {

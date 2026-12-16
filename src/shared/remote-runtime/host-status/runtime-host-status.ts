@@ -4,7 +4,7 @@ import type {
   RuntimeRemoteControlDiagnostics
 } from '../session-graph/runtime-session-contracts'
 
-export type RuntimeHostBlockedReason = 'access-revoked' | 'incompatible'
+export type RuntimeHostBlockedReason = 'access-revoked' | 'incompatible' | 'server-replaced'
 
 /** Local client state; never exchanged with the paired host. */
 export type RuntimeHostStatusSnapshot = {

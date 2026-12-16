@@ -1,3 +1,4 @@
+import type { RuntimeHostDescriptor } from '../host-status/runtime-host-descriptor'
 import type { BrowserPageInventoryEntry } from '../../browser/runtime/browser-page-inventory'
 import type {
   AgentSenderPublication,
@@ -100,6 +101,8 @@ export type RuntimeStatus = {
   degradations?: RuntimeDegradation[]
   appVersion?: string
   remoteControl?: RuntimeRemoteControlDiagnostics | null
+  /** Absent when the profile could not persist an installation id. */
+  hostDescriptor?: RuntimeHostDescriptor
   hostPlatform?: NodeJS.Platform
   /** Optional display name reported by the answering runtime. */
   machineName?: string

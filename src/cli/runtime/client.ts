@@ -38,10 +38,11 @@ import {
   resolveOrchestrationCliExecutable
 } from '../orchestration/recovery/orchestration-recovery-command'
 import { loadOpenLocalOrca } from './client-lazy-loaders'
+import { LocalOnlyUnsupportedError } from '../../shared/local-only-unsupported-error'
 
 export class RuntimeClient {
   readonly userDataPath: string
-  // Inert: this build dials no remote runtime. Upstream call sites read both as constants.
+  // Inert: this build dials no remote runtime, and the constructor refuses to be asked to.
   readonly isRemote = false
   readonly environmentSelector: string | null = null
   private readonly originalArgs: readonly string[] | undefined
@@ -55,9 +56,14 @@ export class RuntimeClient {
   constructor(
     userDataPath = getDefaultUserDataPath(),
     private readonly requestTimeoutMs = 60_000,
+    remotePairingCode: string | null = null,
+    environmentSelector: string | null = null,
     private readonly cliExecutable = resolveOrchestrationCliExecutable(),
     originalArgs?: readonly string[]
   ) {
+    if (remotePairingCode || environmentSelector) {
+      throw new LocalOnlyUnsupportedError('runtime', 'cli.remoteRuntime')
+    }
     this.userDataPath = userDataPath
     this.originalArgs = originalArgs ? [...originalArgs] : undefined
     this.runtimeSourceFence = createRuntimeSourceFence(process.env, userDataPath, requestTimeoutMs)

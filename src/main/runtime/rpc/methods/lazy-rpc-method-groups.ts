@@ -1,4 +1,3 @@
-import { ORCAD_TERMINAL_CENSUS_METHOD } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { ACCOUNT_STREAMING_METHOD_NAMES } from './accounts/account-streaming-method-names'
 import { AUTO_NAME_RPC_METHODS } from '../../../../shared/worktree/branch-auto-rename-attempt'
 import { AGENT_SESSION_AGENTS_METHOD } from '../../../../shared/agent-session/agent-discovery/agent-session-registered-agents'
@@ -12,7 +11,6 @@ import { LAZY_INTEGRATION_RPC_METHOD_GROUPS } from './lazy-integration-rpc-metho
 export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ...LAZY_INTEGRATION_RPC_METHOD_GROUPS,
   ...LAZY_HOST_RPC_METHOD_GROUPS,
-  group(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
   group(['plugins.'], async () => {
     const [a, b, c, d, e] = await Promise.all([
       import('./plugins/plugins'),
@@ -29,7 +27,6 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       ...e.PLUGIN_INSTALL_METHODS
     ]
   }),
-  group(['updater.'], async () => (await import('./updater/updater')).UPDATER_METHODS),
   group(['aiVault.'], async () => (await import('./history/ai-vault')).AI_VAULT_METHODS),
   group(['preflight.'], async () => (await import('./preflight/preflight')).PREFLIGHT_METHODS),
   group(
@@ -38,48 +35,9 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   group(
     [],
-    async () =>
-      (await import('./workspace-ports/network-port-forward')).NETWORK_PORT_FORWARD_METHODS,
-    { exactNames: ['network.portForward'], streamingNames: ['network.portForward'] }
-  ),
-  group([], async () => (await import('./host-management/recipe-vm-wake')).RECIPE_VM_WAKE_METHODS, {
-    exactNames: ['runtimeEnvironment.wakeRecipeVm']
-  }),
-  group(
-    [],
     async () => (await import('./host-management/environment-doctor')).ENVIRONMENT_DOCTOR_METHODS,
     { exactNames: ['environment.doctor'] }
   ),
-  group(
-    ['managedRuntime.'],
-    async () =>
-      (await import('./host-management/managed-runtime-install')).MANAGED_RUNTIME_INSTALL_METHODS,
-    { streamingNames: ['managedRuntime.subscribe'] }
-  ),
-  group(
-    ['agentCliUpdate.'],
-    async () => (await import('./host-management/agent-cli-update')).AGENT_CLI_UPDATE_METHODS,
-    { streamingNames: ['agentCliUpdate.subscribe'] }
-  ),
-  group(['pairing.'], async () => (await import('./pairing/pairing')).PAIRING_METHODS, {
-    exactNames: ['host.peerDesktops', 'host.declareClient', 'host.declareAccount']
-  }),
-  group(['mobileRelay.', 'mobileWeb.'], async () => {
-    const [
-      { MOBILE_RELAY_HOSTS_METHODS },
-      { MOBILE_PROJECT_SECTIONS_METHODS },
-      { MOBILE_WEB_BUNDLE_METHODS }
-    ] = await Promise.all([
-      import('./pairing/mobile-relay-hosts'),
-      import('./mobile-delivery/mobile-project-sections'),
-      import('./mobile-delivery/mobile-web-bundle')
-    ])
-    return [
-      ...MOBILE_RELAY_HOSTS_METHODS,
-      ...MOBILE_PROJECT_SECTIONS_METHODS,
-      ...MOBILE_WEB_BUNDLE_METHODS
-    ]
-  }),
   group(
     ['orchestration.'],
     async () => (await import('./orchestration/orchestration')).ORCHESTRATION_METHODS,
@@ -94,39 +52,24 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   group(
     ['accounts.'],
     async () => {
-      const [{ ACCOUNT_METHODS }, { ANTIGRAVITY_ACCOUNT_METHODS }, { USAGE_CREDENTIAL_METHODS }] =
-        await Promise.all([
-          import('./accounts/accounts'),
-          import('./accounts/antigravity-accounts'),
-          import('./accounts/usage-credentials')
-        ])
-      return [...ACCOUNT_METHODS, ...ANTIGRAVITY_ACCOUNT_METHODS, ...USAGE_CREDENTIAL_METHODS]
+      const [{ ACCOUNT_METHODS }, { ANTIGRAVITY_ACCOUNT_METHODS }] = await Promise.all([
+        import('./accounts/accounts'),
+        import('./accounts/antigravity-accounts')
+      ])
+      return [...ACCOUNT_METHODS, ...ANTIGRAVITY_ACCOUNT_METHODS]
     },
     { streamingNames: ACCOUNT_STREAMING_METHOD_NAMES }
   ),
-  group(['orcaAccount.'], async () => (await import('./orca-account')).ORCA_ACCOUNT_METHODS, {
-    streamingNames: ['orcaAccount.subscribe']
-  }),
-  group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
   group(
     ['usage.'],
     async () => (await import('./host-management/usage-analytics')).USAGE_ANALYTICS_METHODS
-  ),
-  group(
-    ['pairedServerAsks.'],
-    async () =>
-      (await import('./paired-server-asks/paired-server-asks-methods')).PAIRED_SERVER_ASKS_METHODS
   ),
   group(['reference.'], async () => (await import('./reference/reference')).REFERENCE_METHODS),
   group(
     [],
     async () => (await import('./workspaces/worktree-archive-methods')).WORKTREE_ARCHIVE_METHODS,
     { exactNames: ['worktree.archive', 'worktree.restore'] }
-  ),
-  group(
-    ['orcad.migration.'],
-    async () => (await import('./orcad/orcad-migration')).ORCAD_MIGRATION_METHODS
   ),
   group(['files.'], async () => (await import('./files/files')).FILE_METHODS, {
     streamingNames: ['files.watch']
@@ -160,11 +103,6 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       exactNames: [AGENT_SESSION_AGENTS_METHOD, AGENT_SESSION_AVAILABILITY_METHOD],
       streamingNames: [AGENT_SESSION_AVAILABILITY_METHOD]
     }
-  ),
-  group(
-    [],
-    async () => (await import('./orcad/orcad-terminal-census')).ORCAD_TERMINAL_CENSUS_METHODS,
-    { exactNames: [ORCAD_TERMINAL_CENSUS_METHOD] }
   ),
   group(
     [],
