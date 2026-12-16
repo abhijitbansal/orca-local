@@ -357,10 +357,10 @@ function assertOnceStarts(automation: Automation): void {
     throw new Error('Only bot automations can run once.')
   }
   if (hasAutomationSchedule(automation)) {
-    throw new Error('A run-once automation starts on an event or at its --by time, not a schedule.')
+    throw new Error('A run-once automation starts at its --by time, not on a schedule.')
   }
   if (!automation.on?.length && automation.once?.by === undefined) {
-    throw new Error('A run-once automation needs an event (--on) or a time (--by).')
+    throw new Error('A run-once automation needs a time (--by).')
   }
   assertAutomationOnce(automation)
 }

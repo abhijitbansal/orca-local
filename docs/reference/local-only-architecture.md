@@ -167,7 +167,8 @@ Scans non-test sources under `src/`, `package.json`, and every
   - **Bots:** local agents, group chats, schedules, memory and local tools stay. Connector apps (Slack, Google, GitHub, Linear, Telegram, Discord, Lark, Composio), webhooks, sharing with people, access requests, teammates, studio-hosted bots and asks to paired servers are gone.
   - **Automations:** schedules and manual runs stay. Runs triggered by a webhook or connector event are refused.
   - **MCP:** user-added servers stay, over stdio or loopback. The tool relay refuses hosted servers, and the app does no OAuth sign-in for them. The catalog lists only apps that need no sign-in.
-  - **Accounts and usage:** vendor usage polling, the Cursor, DeepSeek and similar credential panes, and usage readings for accounts inside WSL are gone. Claude and Codex accounts inside a WSL distro still work and need Node 18 or newer there.
+  - **MCP skills:** skills offered by MCP servers no longer appear as slash commands in Claude chats.
+  - **Accounts and usage:** vendor usage polling, the Cursor, DeepSeek and similar credential panes, and usage readings for accounts inside WSL are gone. Claude and Codex accounts inside a WSL distro still work and need Node 18 or newer there. Live Claude usage comes only from running chats on the selected account, so switching accounts automatically at a usage limit has no usage readings to go by.
   - **Downloads:** the Bun runtime, the agent CLI updater, the browser extension web store, JSON schema downloads and cloud speech are gone.
   - **Agent state rules:** only the bundled rules are used. The module that downloaded newer ones is gone, and with it the `agentStateRulesPath` override file.
   - **Other:** the Tasks page and its button, hover previews of GitHub links and `#123` links, the VM environment doctor, AWS and 1Password secret sources, WSL project moves and the WSL hosts setting (off, upstream's supported state).

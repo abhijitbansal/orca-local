@@ -91,7 +91,7 @@ orca orchestration worker-stop --dispatch <dispatchId>
 orca orchestration worker-release --dispatch <dispatchId>
 # Keep a worker open after it finishes (or start it with worker-start --keep-open):
 orca orchestration worker-keep-open --dispatch <dispatchId>
-# --retry-of reuses the failed worker's workspace unless --worktree is passed (repeat --on for another computer):
+# --retry-of reuses the failed worker's workspace unless --worktree is passed:
 orca orchestration worker-start --task <taskId> --retry-of <dispatchId> --agent codex
 ```
 
