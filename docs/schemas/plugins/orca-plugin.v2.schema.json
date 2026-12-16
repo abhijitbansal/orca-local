@@ -699,7 +699,7 @@
           "description": "Built-in Orca action this command runs. A command with an action is declarative and never starts the plugin worker; one without needs `main`.",
           "x-orca-since": "1.4.160",
           "examples": [
-            "view.tasks"
+            "sidebar.explorer.toggle"
           ],
           "enum": [
             "worktree.history.back",
@@ -740,7 +740,7 @@
           "description": "Built-in Orca action this worker command runs in place of, from its shortcut, the palette or a menu. To also run Orca’s own, the command calls `commands.run` with the action (`workspace:write`); that never reaches a replacement. If the worker fails or takes over 2 s, Orca runs its own. The person sees it before approving and can turn it off in Settings; when two plugins replace one action, the one installed first does.",
           "x-orca-since": "1.4.248",
           "examples": [
-            "view.tasks"
+            "sidebar.explorer.toggle"
           ],
           "enum": [
             "worktree.history.back",
