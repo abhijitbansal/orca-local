@@ -407,7 +407,6 @@ import {
   RepoWithHost
 } from './github/github-repo-target-params'
 import { DiagnosticsMemoryParams } from './host-management/diagnostics-memory-params'
-import { EnvironmentDoctorParams } from './host-management/environment-doctor-params'
 import { ClientCapabilitiesUpdate } from './host-management/runtime-client-capabilities-params'
 import { StatusGetParams } from './host-management/status-params'
 import { JiraQuickFilterStateParam } from './jira/jira-quick-filter-params'
@@ -1257,7 +1256,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'emulator.tap': TapParams,
   'emulator.type': TypeParams,
   'emulator.unregisterActive': EmulatorUnregisterActiveParams,
-  'environment.doctor': EnvironmentDoctorParams,
   'files.browseServerDir': ServerDirectoryBrowse,
   'files.commitUpload': FileCommitUpload,
   'files.copy': FileCopy,

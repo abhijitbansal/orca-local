@@ -23,7 +23,6 @@ import { PLUGIN_DEV_REQUEST_METHODS } from './plugins/plugin-dev-request'
 import { PLUGIN_INSTALL_METHODS } from './plugins/plugin-install-methods'
 import { PREFLIGHT_METHODS } from './preflight/preflight'
 import { WORKSPACE_PORT_METHODS } from './workspace-ports/workspace-ports'
-import { ENVIRONMENT_DOCTOR_METHODS } from './host-management/environment-doctor'
 import { ORCHESTRATION_METHODS } from './orchestration/orchestration'
 import { REFERENCE_METHODS } from './reference/reference'
 import { BROWSER_CORE_METHODS } from './browser/browser-core'
@@ -104,7 +103,6 @@ const SERVICE_RPC_METHODS = [
   ...PLUGIN_INSTALL_METHODS,
   ...PREFLIGHT_METHODS,
   ...WORKSPACE_PORT_METHODS,
-  ...ENVIRONMENT_DOCTOR_METHODS,
   ...ORCHESTRATION_METHODS,
   ...BROWSER_CORE_METHODS,
   ...BROWSER_IDENTITY_METHODS,
