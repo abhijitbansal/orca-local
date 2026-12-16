@@ -9,7 +9,10 @@ import { WSL_CLAUDE_PROFILE_HELPER_FILENAME } from '../../../../shared/remote-ru
 import { parseWslUncPath, toWindowsWslPath } from '../../../../shared/file-access/wsl-paths'
 import { getWslHomeAsync, listRunningWslDistrosAsync } from '../../../wsl/discovery/distro-catalog'
 import { runWslProcess, type WslSpec } from '../../../wsl/execution/wsl-runner'
-import { runWslGuestNodeHelper } from '../../../wsl/execution/wsl-guest-node-helper'
+import {
+  runWslGuestNodeHelper,
+  WslGuestNodeMissingError
+} from '../../../wsl/execution/wsl-guest-node-helper'
 import { describeWslProcessFailure } from '../../../wsl/execution/wsl-process-failure'
 import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import { claudeProfileMarkerPath, type ClaudeProfileDescriptor } from '../claude-profile-paths'
@@ -139,7 +142,7 @@ export class ClaudeWslProfileRouter {
     if (profile && !(await hasMarker(distro, profile))) {
       await this.setUp(distro, home, profile.accountId).catch((error: unknown) => {
         console.warn('[claude-profile] WSL account setup failed:', error)
-        throw claudeProfileSetupFailed()
+        throw error instanceof WslGuestNodeMissingError ? error : claudeProfileSetupFailed()
       })
     } else if (profile) {
       // Starting guest Node for each refresh would delay launches.

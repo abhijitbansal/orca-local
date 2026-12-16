@@ -26,6 +26,13 @@ class WslGuestRunError extends Error {
   }
 }
 
+/** The distro has no usable Node; the person can install one, so callers show this message. */
+export class WslGuestNodeMissingError extends Error {
+  constructor() {
+    super('Node 18 or newer is required inside this WSL distro to run Orca helpers.')
+  }
+}
+
 // `env` exits 127 when the guest's Node is gone.
 const COMMAND_NOT_FOUND_EXIT_CODE = 127
 
@@ -45,7 +52,7 @@ async function findGuestNode(
 ): Promise<string> {
   const node = await run({ script: FIND_GUEST_NODE_SCRIPT, loginPath: 'none' }).catch(() => '')
   if (!node.startsWith('/')) {
-    throw new Error('Node 18 or newer is required inside this WSL distro to run Orca helpers.')
+    throw new WslGuestNodeMissingError()
   }
   return node
 }
