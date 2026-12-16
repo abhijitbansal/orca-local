@@ -3,10 +3,6 @@ import type { PluginHostImages } from '../../../shared/plugins/images/plugin-ima
 import type { EditorSaveHookDecision } from '../../../shared/plugins/events/plugin-editor-save-hook'
 import type { PluginUpdateAccessGrowth } from '../../../shared/plugins/approval/plugin-update-access-growth'
 import type {
-  PluginAutoUpdateState,
-  PluginUpdateReviewNotice
-} from '../../../shared/plugins/catalog/plugin-update-policy'
-import type {
   PluginIconThemeMetadata,
   PluginIconThemeRegistration
 } from '../../../shared/plugins/artifacts/plugin-icon-theme-artifact'
@@ -264,15 +260,9 @@ export type PluginsApi = {
   answerViewRequest?: (reply: PluginViewReply) => void
   /** A consented http(s) URL from a plugin Link or Markdown link click, for the link setting to route. */
   onOpenHttpLink?: (callback: (request: PluginOpenHttpLinkRequest) => void) => () => void
-  /** What automatic updates last did. Older hosts reject the call; treat that as nothing. */
-  getAutoUpdateState: () => Promise<PluginAutoUpdateState>
-  /** Held updates not yet told to the user, each returned once per version; never approves. */
-  takeUpdateReviewNotices: () => Promise<PluginUpdateReviewNotice[]>
   /** Public install counts by plugin key, display only; empty when unknown. Older hosts reject. */
   getInstallCounts: () => Promise<Record<string, number>>
   onInstallCountsChanged: (callback: () => void) => () => void
-  /** Fires after each automatic update pass, with the plugins it just updated. */
-  onAutoUpdateChanged: (callback: (event: PluginAutoUpdateEvent) => void) => () => void
   /** What workers set with `statusBar.update`. Desktop only; older hosts reject. */
   statusBarState?: () => Promise<PluginStatusBarOverrides>
   /** Runs plugins' `editor.save.before` on a buffer about to be saved. Older hosts lack it. */
@@ -283,9 +273,4 @@ export type PluginsApi = {
     text: string
   }) => Promise<EditorSaveHookDecision>
   onStatusBarChanged?: (callback: (overrides: PluginStatusBarOverrides) => void) => () => void
-}
-
-export type PluginAutoUpdateEvent = {
-  state: PluginAutoUpdateState
-  updated: { pluginKey: string; name: string; version: string }[]
 }

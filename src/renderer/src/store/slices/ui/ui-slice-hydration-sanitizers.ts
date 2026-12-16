@@ -134,11 +134,8 @@ export function sanitizeHydratedActiveView(
   webClient = isWebClientLocation()
 ): TopLevelView {
   // Why: older data (pre-activeView) or a view a different build doesn't have falls back to terminal rather than rendering nothing.
+  // The Tasks page was removed with the git-provider integrations, so a persisted 'tasks' view is not a view either.
   if (!isTopLevelView(value)) {
-    return 'terminal'
-  }
-  // Why: the Tasks page was removed with the git-provider integrations; a persisted 'tasks' view would restore a blank main pane.
-  if (value === 'tasks') {
     return 'terminal'
   }
   // Why: a paired web client reads the desktop's last view, but plugins run only in the desktop app.

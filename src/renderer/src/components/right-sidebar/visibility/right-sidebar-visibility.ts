@@ -9,7 +9,6 @@ type ActiveView = AppState['activeView']
 
 const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'settings',
-  'tasks',
   'activity',
   'automations',
   'space',
@@ -65,7 +64,7 @@ export function rightSidebarShowsPullRequestData(
   if (
     !canShowRightSidebarForView(state.activeView) ||
     !state.rightSidebarOpen ||
-    (state.rightSidebarTab !== 'checks' && state.rightSidebarTab !== 'source-control')
+    state.rightSidebarTab !== 'source-control'
   ) {
     return false
   }

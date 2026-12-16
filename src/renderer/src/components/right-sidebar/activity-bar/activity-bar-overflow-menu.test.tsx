@@ -51,10 +51,10 @@ it('moves past hidden tabs and resets the arrangement', async () => {
   const tabs: ActivityBarItem[] = [
     items[0],
     items[1],
-    { id: 'checks', title: 'Checks', icon: () => null, shortcut: '' }
+    { id: 'bot-activity', title: 'Activity', icon: () => null, shortcut: '' }
   ]
   useAppStore.setState({
-    activityBarOrder: ['explorer', 'plugin:test:panel', 'checks'],
+    activityBarOrder: ['explorer', 'plugin:test:panel', 'bot-activity'],
     activityBarHidden: ['plugin:test:panel']
   })
   render(
@@ -72,14 +72,14 @@ it('moves past hidden tabs and resets the arrangement', async () => {
     pointerType: 'mouse',
     ctrlKey: false
   })
-  fireEvent.contextMenu(await screen.findByRole('menuitem', { name: 'Checks' }))
+  fireEvent.contextMenu(await screen.findByRole('menuitem', { name: 'Activity' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Move left' }))
   expect(useAppStore.getState().activityBarOrder).toEqual([
-    'checks',
+    'bot-activity',
     'plugin:test:panel',
     'explorer'
   ])
-  fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Checks' }))
+  fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Activity' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Reset tab order' }))
   expect(useAppStore.getState().activityBarOrder).toEqual([])
   expect(useAppStore.getState().activityBarHidden).toEqual([])
@@ -202,7 +202,7 @@ it('focuses the neighbouring tab when hiding the last overflowed plugin removes 
     { id: 'vault', title: 'Vault', icon: () => null, shortcut: '' },
     { id: 'workspaces', title: 'Workspaces', icon: () => null, shortcut: '' },
     { id: 'source-control', title: 'Source Control', icon: () => null, shortcut: '' },
-    { id: 'checks', title: 'Checks', icon: () => null, shortcut: '' },
+    { id: 'bot-activity', title: 'Activity', icon: () => null, shortcut: '' },
     { id: 'plugin:test:panel', pluginKey: 'test', title: 'Plugin', icon: () => null, shortcut: '' }
   ]
   function Bar() {
@@ -236,6 +236,6 @@ it('focuses the neighbouring tab when hiding the last overflowed plugin removes 
   fireEvent.click(screen.getByRole('menuitem', { name: 'Hide' }))
   await waitFor(() => {
     expect(screen.queryByRole('button', { name: 'More sidebar tabs' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Checks' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Activity' }))
   })
 })

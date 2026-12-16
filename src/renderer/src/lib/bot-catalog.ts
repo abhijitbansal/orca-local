@@ -19,11 +19,8 @@ import { selectBotsEnabled } from './bots-enabled'
 import {
   publishBots as publish,
   readBots,
-  readBotThreadReplies,
   readBotItemsNeedingOwner,
   readBotWaits,
-  readBotPairedServerAsk,
-  readBotWebhooks,
   readBotHostConnectorStatus,
   readConnectorNeedsSignIn,
   type BotHostConnectorStatus,
@@ -150,25 +147,10 @@ export function useBotWaits(bot: BotRef): readonly BotListWait[] {
   return useCatalogRead((): readonly BotListWait[] => readBotWaits(bot))
 }
 
-/** Whether the agent shows a paired server's prompt, from its host's last list read. */
-export function useBotPairedServerAsk(bot: BotRef): boolean {
-  return useCatalogRead((): boolean => readBotPairedServerAsk(bot))
-}
-
 /** The bot's Needs you items that aren't stale, from its host's last list read or items notice; null
  *  until one lands, or with no bot. */
 export function useListedBotItemsNeedingOwner(bot: BotRef | null): number | null {
   return useCatalogRead((): number | null => (bot ? readBotItemsNeedingOwner(bot) : null))
-}
-
-/** Whether results can go to an event's thread: the host's Orca Cloud binds it; false for no host. */
-export function useBotThreadReplies(hostId: ExecutionHostId | null): boolean {
-  return useCatalogRead((): boolean => (hostId ? readBotThreadReplies(hostId) : false))
-}
-
-/** Whether the host's Orca Cloud takes webhooks; undefined from an older host, which doesn't say, or for no host. */
-export function useBotWebhooks(hostId: ExecutionHostId | null): boolean | undefined {
-  return useCatalogRead((): boolean | undefined => (hostId ? readBotWebhooks(hostId) : undefined))
 }
 
 /** Whether the host must sign in to Orca again before its bots hear anything; re-read on its bots change. */

@@ -149,11 +149,11 @@ describe('useBotPanelMemory', () => {
     launch(makePersistedUI({ rightSidebarOpen: true, rightSidebarTab: 'source-control' }), 'ws')
     navigate(BOT_HOME)
     act(() => {
-      useAppStore.getState().setRightSidebarTab('checks')
+      useAppStore.getState().setRightSidebarTab('bot-activity')
       useAppStore.setState({ activeWorktreeId: 'ws' })
     })
-    expect(useAppStore.getState().rightSidebarTab).toBe('checks')
-    expect(pendingWrite()).toEqual({ rightSidebarTab: 'checks' })
+    expect(useAppStore.getState().rightSidebarTab).toBe('bot-activity')
+    expect(pendingWrite()).toEqual({ rightSidebarTab: 'bot-activity' })
   })
 
   it('shows the panel from before bots while a workspace is created from a bot page', () => {

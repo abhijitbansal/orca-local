@@ -144,7 +144,12 @@ it('lands the pending hide handoff on the neighbour when focus is not taken', as
 })
 
 it('disables Move right on the last strip tab while More holds the rest', async () => {
-  const checks: ActivityBarItem = { id: 'checks', title: 'Checks', icon: () => null, shortcut: '' }
+  const checks: ActivityBarItem = {
+    id: 'bot-activity',
+    title: 'Activity',
+    icon: () => null,
+    shortcut: ''
+  }
   const overflowed: ActivityBarItem = {
     id: 'plugin:test/panel',
     pluginKey: 'test',
@@ -172,7 +177,7 @@ it('disables Move right on the last strip tab while More holds the rest', async 
       />
     </DndContext>
   )
-  const button = screen.getByRole('button', { name: 'Checks' })
+  const button = screen.getByRole('button', { name: 'Activity' })
   button.focus()
   fireEvent.keyDown(button, { key: 'F10', shiftKey: true })
   expect(

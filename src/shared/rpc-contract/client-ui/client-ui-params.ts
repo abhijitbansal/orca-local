@@ -105,6 +105,7 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
     .enum([
       'terminal',
       'settings',
+      // The Tasks page was removed; an older peer can still send it.
       'tasks',
       'activity',
       'automations',
@@ -115,7 +116,7 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
       'botTemplates',
       'mobile'
     ])
-    .transform((view) => (view === 'botTemplates' ? 'terminal' : view))
+    .transform((view) => (view === 'botTemplates' || view === 'tasks' ? 'terminal' : view))
 )
 
 export const UiUpdateFields = lazyZodSchema(() =>

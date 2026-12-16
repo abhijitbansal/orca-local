@@ -81,9 +81,7 @@ export function SidebarBotsSection({
   const t = useTranslate()
   const savedCollapsed = useAppStoreKey('collapsedGroups', (s) => s.has(BOTS_GROUP_KEY))
   const activeWorkspaceId = useAppStore((s) =>
-    s.activeView === 'tasks' ||
-    s.activeView === 'activity' ||
-    selectActiveBotGroupRoomId(s) !== null
+    s.activeView === 'activity' || selectActiveBotGroupRoomId(s) !== null
       ? null
       : getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
   )

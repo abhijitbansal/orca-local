@@ -2485,7 +2485,6 @@
         "line": "Daha az bellek kullanır. Sunucu, çalışma alanı klasörünün dışında çalışır."
       },
       "status": {
-        "needsSignIn": "Oturum açmak gerekiyor",
         "signedIn": "Oturum açıldı",
         "commandFailed": "Komut {{host}} üzerinde bulunamadı",
         "unreachable": "{{host}} adresine ulaşılamıyor",
@@ -2493,7 +2492,6 @@
         "notChecked": "Henüz kontrol edilmedi",
         "startFailed": "{{host}} üzerinde başlatılamadı"
       },
-      "signInAgain": "Tekrar oturum aç",
       "loading": "MCP sunucuları okunuyor…",
       "remove": {
         "title": "{{name}} kaldırılsın mı?",
@@ -5042,7 +5040,6 @@
             "windowWeeks": "{{value0}} hf",
             "museUsageMenu": "Muse kullanımı",
             "antigravityUsageMenu": "Antigravity Kullanımı",
-            "copilotUsageMenu": "Copilot kullanımı",
             "deepseekUsageMenu": "DeepSeek bakiyesi",
             "retryReset": "Yeniden dene",
             "retryResetTooltip": "Sıfırlama tamamlanmadı. Yeniden denemek ikinci bir sıfırlama hakkı kullanmaz",
@@ -8178,7 +8175,6 @@
           "c258cb96dc": "Bildirim sesini seçin",
           "2a2033c388": "Orca'nın masaüstü bildirimi teslim edildiğinde çalacağı uyarı sesini seçin.",
           "b6fc369244": "Arka plandaki bir terminal zil karakteri yayınlar.",
-          "e4b5e909ff": "Kapalı olduğunda, kenar çubuğunun Filtreler menüsündeki Gizle anahtarıyla gizlenen çalışma alanlarında okunmamış göstergesi görünmez; bu bilgisayara veya telefonunuza bildirim gönderilmez.",
           "55f901a59b": "Bir kodlama ajanı işini bitirip boşa geçer.",
           "deff6d30da": "Arka plan olayları için yerel sistem bildirimleri.",
           "0fadad17ce": "Bildirim sesi çalınamadı",
@@ -10556,8 +10552,7 @@
           "a68a642835": "Orca'da çalışıyor, bekliyor ve tamamlandı durumlarını gösterir. Orca tarafından yönetilen hook'ları kaldırmak ve yeniden yüklenmelerini durdurmak için kapatın."
         },
         "agent-workspace-trust-copy": {
-          "title": "Orca bir ajan başlattığında klasöre güven",
-          "description": "Orca'nın başlattığı ajanlar \"Bu klasöre güveniyor musunuz?\" sorusunu atlayabilir; böylece projenin ajan kancaları ve ayarları hemen çalışır. Bunu bir repository için o repository'nin ayarlarından kapatabilirsiniz. Ajanların her zaman sorması için bunu kapatın. Orkestrasyon çalışanı, otomasyon veya telefonunuzdan başlatılan bir ajan gibi gözetiminiz dışında çalışırken soru soran bir ajan, terminalinde yanıt verene kadar bekler. Zaten güvenilen klasörlere güvenilmeye devam edilir."
+          "title": "Orca bir ajan başlattığında klasöre güven"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Sekme başlıklarını otomatik oluştur",
@@ -11462,15 +11457,12 @@
           "needsOrca": "Orca {{value0}} gerekli",
           "rollbackTo": "{{value0}} sürümüne geri al…",
           "copyContentHash": "İçerik karmasını kopyala",
-          "reviewUpdate": "Güncellemeyi incele",
           "dataLoadFailed": "Dosyaları yüklenemedi",
           "copied": "Eklenti kimliği kopyalandı",
           "copyFailed": "Eklenti kimliği kopyalanamadı.",
           "details": "Ayrıntılar",
           "unverified": "Doğrulanmadı",
-          "updateAvailable": "{{value0}} güncellemesi var",
-          "updateNeedsReview": "{{value0}} güncellemesinin incelenmesi gerekiyor",
-          "updatedTo": "{{value0}} sürümüne güncellendi"
+          "updateAvailable": "{{value0}} güncellemesi var"
         },
         "pluginInstallAction": {
           "installed": "{{value0}} yüklendi",
@@ -11499,16 +11491,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} farklı bir depodan geliyor",
-          "accessTitle": "{{value0}} {{value1}} daha fazla erişim istiyor",
-          "manyTitle": "{{value0}} eklenti güncellemesi incelemenizi bekliyor",
-          "dismiss": "Kapat",
           "movedInstalled": "Siz inceleyene kadar kapalı kalır.",
-          "approveAll": "Tümünü onayla ve güncelle",
-          "approveOne": "Onayla ve güncelle",
-          "details": "Ayrıntılar",
-          "failed": "{{value0}} güncellenemedi",
-          "morePlugins": "ve {{value0}} eklenti daha",
-          "uncompared": "Orca bunu onayladığınız sürümle karşılaştıramadı.",
           "held": "{{value0}} incelemenizden sonra değişti, bu yüzden Ayarlar → Eklentiler bölümünde incelemenizi bekliyor."
         },
         "PluginThemeUseNow": {
@@ -11579,9 +11562,7 @@
         },
         "PluginSettingsMenu": {
           "label": "Eklenti ayarları",
-          "development": "Geliştirme klasörleri…",
-          "autoUpdateLabel": "Eklentileri otomatik güncelle",
-          "autoUpdateHint": "Yalnızca yeni erişim için yeniden sorar"
+          "development": "Geliştirme klasörleri…"
         },
         "PluginPageHero": {
           "screenshots": "Ekran görüntüleri",
@@ -11607,8 +11588,6 @@
           "editorTypographyChanged": "Düzenleyicide yazı tipi veya yakınlaştırma düzeyi değiştiğinde"
         },
         "PluginChips": {
-          "updateNeedsReview": "Güncellemenin incelenmesi gerekiyor",
-          "updatedTo": "{{value0}} sürümüne güncellendi",
           "devUnverified": "Geliştirme · doğrulanmadı"
         },
         "PluginsAlphaNotice": {
@@ -13421,7 +13400,6 @@
             "continue": "Devam et"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Kontroller ({{shortcut}})",
             "commitMsg": "Geçiş sırasında şema + geri doldurma adımlarını sırayla çalıştır",
             "fixingBothIssues": "İki sorun da düzeltiliyor...",
             "lineNumber": "satır {{lineNo}}",
@@ -17807,9 +17785,7 @@
         "runsOnLike": "{{bot}} gibi {{agent}} ile çalışır",
         "asksFor": "İstenen ajan: {{agent}}",
         "agentUnavailable": "İstenen ajan: {{agent}} · {{reason}}. Bir ajan seçmek için düzenleyin.",
-        "agentOff": "Ajan ayarlarında kapalı",
-        "pairedComputer": "Eşleştirilmiş bilgisayar",
-        "recover": "Oluşturmayı kontrol et"
+        "agentOff": "Ajan ayarlarında kapalı"
       },
       "usage": {
         "description": "Bu sohbette kullanılan Codex hesabının kullanım bilgilerini göster",
@@ -17820,15 +17796,8 @@
         "title": "Codex kullanımı",
         "account": "Bu sohbetin kullandığı hesap",
         "retry": "Yeniden dene",
-        "resetFailed": "Codex kullanım sınırları sıfırlanamadı. Yeniden deneyin.",
         "confirmReset": "{{account}} hesabı için bir Codex hız sınırı sıfırlama kredisi kullanılır ve hesabın mevcut kullanım sınırı hemen sıfırlanır.",
-        "sharedAccount": "Geçerli ortak hesap",
-        "outcome": {
-          "reset": "Codex kullanım sınırları sıfırlandı.",
-          "nothingToReset": "Şu anda sıfırlanacak bir sınır yok.",
-          "noCredit": "Bu hesapta Codex kullanım sınırını sıfırlamak için kredi kalmadı.",
-          "alreadyRedeemed": "Bu sıfırlama kredisi zaten kullanıldı."
-        }
+        "sharedAccount": "Geçerli ortak hesap"
       },
       "ciResultLine": {
         "failingLead": "CI başarısız:",
@@ -21111,7 +21080,6 @@
       "order": "Kayıtlı hesapları öncelik sırasına göre sürükleyin. Duraklatılan hesaplar manuel geçiş için kullanılabilir kalır.",
       "pending": "Önce geçerli oturum açma işlemini tamamlayın veya iptal edin.",
       "reapply": "Hesabı yeniden uygula",
-      "refresh": "Claude ve Codex kullanımını yenile",
       "restart": "Uygun oturumlar yeni hesapla yeniden başlatılır ve devam eden işler kesintiye uğrar.",
       "restartAgy": "Meşgul oturumlar işlerini durdurup yeniden başlar. Kayıtlı sohbeti olmayan oturumlar yeni bir sohbet başlatır.",
       "retry": "Yeniden dene",
@@ -21751,7 +21719,6 @@
       "e25a3e5f9a": "Markdown önizlemesini göster",
       "92fad2c21f": "Tarayıcı geçmişini göster",
       "7055c70bdb": "Sonraki değişikliğe git",
-      "e37b19864c": "Kontroller bölümünü göster",
       "6bd12f3071": "Tarayıcı sayfasını zorla yeniden yükle",
       "8788e3be3a": "Alt çalışma alanlarını göster/gizle",
       "44e8b7dcb5": "Kaynak kontrolü bölümünü göster",
@@ -22966,7 +22933,6 @@
         "pictureLoading": "Görsel yükleniyor…"
       },
       "agentClaude": "Claude Code",
-      "hostUnreachable": "{{host}} adresine ulaşılamıyor",
       "title": "Yeni bot",
       "namePlaceholder": "Botunuza ad verin",
       "picture": "Resim",
@@ -23025,7 +22991,6 @@
       "manageProjects": "Projeleri yönet",
       "agentAsked": "{{bot}}, {{agent}} ajanını istedi.",
       "agentAskedUnavailable": "{{bot}}, bu bilgisayarın çalıştıramadığı {{agent}} ajanını istedi.",
-      "offerUnavailable": "{{host}} üzerinde bu teklif kabul edilemiyor. Oradaki adını, ajanını ve hesabını kontrol edin.",
       "staysBehind": "Öneriyi yapan ana makinede kal"
     },
     "apps": {
@@ -24039,8 +24004,7 @@
       "unreachable": "Şu bilgisayarlara ulaşılamadı: {{hosts}}. Bot bunlardan birinde olabilir. Bağlantı yeniden kurulduğunda bağlantıyı tekrar açın.",
       "pick": "Bu bağlantıya ait bot birden fazla bilgisayarda bulundu: {{hosts}}. Botu kenar çubuğundan açın.",
       "updateNeeded": "Botu burada açabilmek için {{hosts}} üzerinde Orca’yı güncelleyin.",
-      "itemMissing": "Bu öğe bu bilgisayarda yok.",
-      "itemNotOwner": "Bu iş, sahibinin Orca'sında takip ediliyor. Yalnızca ajanın sahibi açabilir."
+      "itemMissing": "Bu öğe bu bilgisayarda yok."
     },
     "chatOpen": {
       "homeDidNotLoad": "Botun ana çalışma alanı yüklenemedi."

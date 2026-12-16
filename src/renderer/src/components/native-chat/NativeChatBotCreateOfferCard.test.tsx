@@ -5,14 +5,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
-import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
-import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
-import { replaceRuntimeEnvironmentRevisions } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
-import {
-  BOTS_CREATE_RUNTIME_CAPABILITY,
-  BOTS_OFFER_ANSWER_RUNTIME_CAPABILITY,
-  BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY
-} from '../../../../shared/bot-runtime-capabilities'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   withBotOfferAnswer,
@@ -20,7 +12,6 @@ import {
   type BotOfferAnswerUpdate
 } from '../../../../shared/bots/bot-offer-answers'
 import type { BotCreateOfferRecord } from '../../../../shared/bots/bot-proposal'
-import type { BotOfferSourceState } from '../../../../shared/rpc-contract/bot-remote-offer-params'
 import {
   NativeChatBotKickoffContext,
   type NativeChatBotKickoffView
@@ -104,107 +95,40 @@ vi.mock('@/lib/bot-catalog', () => ({
   }
 }))
 
-const localInstallationId = 'a1111111-b111-4111-8111-111111111111'
 const installationId = 'a2222222-b222-4222-8222-222222222222'
 const key = { botId: 'source', offerId: 'offer' }
 const offer: BotCreateOfferRecord = {
   ...key,
   offeredAt: 1,
+  proposal: { name: 'Ledger', purpose: 'Reconcile the fixtures.', agent: 'claude' }
+}
+const namedDestinationOffer: BotCreateOfferRecord = {
+  ...offer,
   proposal: {
-    name: 'Ledger',
-    purpose: 'Reconcile the fixtures.',
-    agent: 'claude',
+    ...offer.proposal,
     destination: { version: 1, installationId, label: 'Studio server' }
   }
-}
-const reservation = {
-  offer: key,
-  sourceInstallationId: localInstallationId,
-  destinationInstallationId: installationId,
-  attemptId: 'a3333333-b333-4333-8333-333333333333',
-  digest: '0'.repeat(64)
-}
-const environment = {
-  id: 'studio',
-  name: 'Studio server',
-  createdAt: 1,
-  updatedAt: 1,
-  lastUsedAt: null,
-  runtimeId: 'studio-runtime',
-  endpoints: [],
-  preferredEndpointId: 'studio'
 }
 const originalApi: unknown = window.api
 const originalStore = useAppStore.getState()
 let calls: { host: string; method: string; params: unknown }[]
-let sourceState: BotOfferSourceState | null
-
-function setHost(mode: 'ready' | 'offline' | 'older' | 'replaced') {
-  const status = createCompatibleRuntimeStatusResponse(environment.runtimeId).result
-  status.hostDescriptor = {
-    installationId: mode === 'replaced' ? localInstallationId : installationId
-  }
-  status.capabilities = [
-    ...(status.capabilities ?? []),
-    BOTS_CREATE_RUNTIME_CAPABILITY,
-    BOTS_OFFER_ANSWER_RUNTIME_CAPABILITY,
-    BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY
-  ].filter(
-    (capability) => mode !== 'older' || capability !== BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY
-  )
-  useAppStore.setState({
-    runtimeEnvironments: [environment],
-    runtimeStatusByEnvironmentId: new Map([
-      [environment.id, { status: mode === 'offline' ? null : status, checkedAt: 1 }]
-    ])
-  })
-  replaceRuntimeEnvironmentRevisions([environment])
-  return status
-}
 
 beforeEach(() => {
-  const status = setHost('ready')
   calls = []
-  sourceState = null
   const answer = async (host: string, { method, params }: { method: string; params?: unknown }) => {
     calls.push({ host, method, params })
     let result: unknown
     switch (`${host}:${method}`) {
-      case 'local:status.get':
-        result = { hostDescriptor: { installationId: localInstallationId } }
-        break
-      case 'studio:status.get':
-        result = status
-        break
-      case 'studio:agentSession.agents':
-        result = { agents: [] }
-        break
-      case 'studio:bots.agentChoices':
-        result = {
-          agents: ['claude'],
-          offer: { botsEnabled: true, accountReady: true, nameTaken: false }
-        }
-        break
-      case 'local:bots.offer.reservation':
-        result = sourceState
-        break
-      case 'local:bots.offer.reserve':
-        sourceState = { reservation }
-        result = sourceState
-        break
       case 'local:bots.offer.answer':
         result = { sent: true }
         break
       default:
         throw new Error(`Unexpected call ${host}:${method}`)
     }
-    return { id: method, ok: true, result, _meta: { runtimeId: environment.runtimeId } }
+    return { id: method, ok: true, result, _meta: { runtimeId: 'local' } }
   }
   Reflect.set(window, 'api', {
-    runtime: { call: (request: { method: string; params: unknown }) => answer('local', request) },
-    runtimeEnvironments: {
-      call: (request: { method: string; params: unknown }) => answer('studio', request)
-    }
+    runtime: { call: (request: { method: string; params: unknown }) => answer('local', request) }
   })
 })
 
@@ -212,8 +136,6 @@ afterEach(() => {
   cleanup()
   Reflect.set(window, 'api', originalApi)
   useAppStore.setState(originalStore)
-  replaceRuntimeEnvironmentRevisions([])
-  clearRuntimeCompatibilityCache()
   catalog.open.mockClear()
   catalog.updates.length = 0
   catalog.setSource({ hostId: 'local', id: 'source', name: 'Atlas', agent: 'claude' })
@@ -274,38 +196,16 @@ it('only shows a detailed offer’s facts while Details is expanded', async () =
   expect(screen.queryByText(watches)).toBeNull()
 })
 
-it('opens the prefilled edit dialog from the header pencil by keyboard', async () => {
-  const user = userEvent.setup()
-  card()
-  const edit = screen.getByRole('button', { name: 'Edit' })
-  expect(edit.textContent).toBe('')
-  expect(screen.getByText('New bot').parentElement?.contains(edit)).toBe(true)
-  await user.tab()
-  expect(document.activeElement).toBe(edit)
-  await user.keyboard('{Enter}')
-  expect(await screen.findByRole('dialog', { name: 'New bot' })).toBeTruthy()
-  expect(screen.getByDisplayValue('Ledger')).toBeTruthy()
+it('refuses an offer that names another computer before any write', () => {
+  card(namedDestinationOffer)
+  const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create bot' })
+  expect(create.disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  fireEvent.click(create)
+  expect(
+    calls.some(({ method }) => method.startsWith('bots.create') || method.startsWith('bots.offer.'))
+  ).toBe(false)
 })
-
-it.each(['offline', 'older', 'replaced'] as const)(
-  'refuses an %s target before any write',
-  async (mode) => {
-    setHost(mode)
-    card()
-    await waitFor(() =>
-      expect(calls.some(({ method }) => method === 'bots.offer.reservation')).toBe(true)
-    )
-    const create = screen.getByRole<HTMLButtonElement>('button', { name: 'Create bot' })
-    expect(create.disabled).toBe(true)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Edit' }).disabled).toBe(false)
-    fireEvent.click(create)
-    expect(
-      calls.some(
-        ({ method }) => method.startsWith('bots.create') || method === 'bots.offer.reserve'
-      )
-    ).toBe(false)
-  }
-)
 
 it('shows a teammate only Not now, hides create actions, and records their decline', async () => {
   catalog.setSource({
@@ -321,12 +221,7 @@ it('shows a teammate only Not now, hides create actions, and records their decli
   expect(screen.queryByRole('button', { name: 'Create bot' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Check creation' })).toBeNull()
-  expect(
-    calls.some(
-      ({ method }) => method === 'bots.offer.reservation' || method === 'bots.agentChoices'
-    )
-  ).toBe(false)
+  expect(calls.some(({ method }) => method === 'bots.agentChoices')).toBe(false)
 
   fireEvent.click(decline)
 

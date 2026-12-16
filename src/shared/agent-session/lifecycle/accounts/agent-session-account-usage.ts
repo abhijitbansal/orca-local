@@ -1,7 +1,6 @@
 import type { AgentSessionRecord } from '../agent-session-record'
 import { isNativeLocalLocation } from '../../../execution-host/execution-host'
 import type { ProviderRateLimits } from '../../../agent-usage/rate-limits/rate-limit-types'
-import type { CodexResetCreditExpectedScope } from '../../../agent-accounts/codex/codex-reset-credit-scope'
 
 /** Which account the chat's pinned home holds; the client owns the copy. */
 export type AgentSessionUsageAccount =
@@ -16,11 +15,6 @@ export type AgentSessionAccountUsage =
       status: 'ok'
       account: AgentSessionUsageAccount
       rateLimits: ProviderRateLimits
-      reset?: {
-        available: number
-        expiresAt?: number | null
-        expectedScope: CodexResetCreditExpectedScope
-      }
     }
   | { status: 'unsupported'; reason: 'codexVersion' | 'apiKeyAuth' }
   | { status: 'failed' }

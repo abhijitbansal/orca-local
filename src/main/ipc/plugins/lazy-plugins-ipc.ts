@@ -43,7 +43,6 @@ const CORE_PLUGIN_IPC_CHANNELS = [
   'plugins:refresh'
 ] as const
 
-const EMPTY_AUTO_UPDATE_STATE = { updated: {}, needsReview: {} }
 const EMPTY_REQUIRED_PLUGIN_FAILURES = { pluginKeys: [] as const, notify: false }
 
 function fastPathResultWhenPluginRuntimeUnloaded(
@@ -55,7 +54,6 @@ function fastPathResultWhenPluginRuntimeUnloaded(
     case 'plugins:listTerminalThemes':
     case 'plugins:listIconThemes':
     case 'plugins:listSyntaxes':
-    case 'plugins:takeUpdateReviewNotices':
       return { hit: true, value: [] }
     case 'plugins:takeRequiredPluginFailures':
       return { hit: true, value: EMPTY_REQUIRED_PLUGIN_FAILURES }
@@ -65,8 +63,6 @@ function fastPathResultWhenPluginRuntimeUnloaded(
     case 'plugins:statusBarState':
     case 'plugins:getInstallCounts':
       return { hit: true, value: {} }
-    case 'plugins:getAutoUpdateState':
-      return { hit: true, value: EMPTY_AUTO_UPDATE_STATE }
     case 'plugins:closePanelPush':
       return { hit: true, value: undefined }
     default:

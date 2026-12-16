@@ -3,6 +3,7 @@ import { terminalLaunchFacts } from '../../../../../../shared/agent-session/life
 import { readTerminalSpawnDeferral } from '../../../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import { isRuntimeOwnedSshTargetId } from '../../../../../../shared/execution-host/execution-host'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { translate } from '@/i18n/i18n'
 import { ensurePtyDispatcher } from '../delivery/pty-dispatcher'
 import {
   clearConsumedPreHandlerPtyExit,
@@ -245,7 +246,12 @@ function handleConnectError(
     if (!isRuntimeOwnedSshTargetId(connectionId)) {
       context
         .getCallbacks()
-        .onError?.('SSH connection is not active. Use the reconnect dialog or Settings to connect.')
+        .onError?.(
+          translate(
+            'components.terminal.sshTerminalUnsupportedLocal',
+            'Terminals on SSH hosts aren’t supported in this build.'
+          )
+        )
     }
   } else {
     context.getCallbacks().onError?.(message)

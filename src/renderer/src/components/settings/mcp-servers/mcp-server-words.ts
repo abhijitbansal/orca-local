@@ -76,6 +76,14 @@ export function mcpServerNeedsSignIn(server: McpServer): boolean {
   )
 }
 
+/** This build has no browser sign-in, so a server that asks for one cannot be connected here. */
+export function mcpServerSignInUnsupportedLabel(t: Translate): string {
+  return t(
+    'settings.mcpServers.status.signInUnsupportedLocal',
+    'Browser sign-in isn’t supported in this build'
+  )
+}
+
 export function mcpServerUnreadable(server: McpServer): boolean {
   return botToolSignInUnreadable(server.signIn)
 }
@@ -93,16 +101,13 @@ export function mcpServerStatus(
       replacesLine: false
     }
   }
-  if (server.signIn?.state === 'lost') {
+  if (
+    server.signIn?.state === 'lost' ||
+    mcpServerNeedsSignIn(server) ||
+    (!server.signIn && problem?.kind === 'sign-in')
+  ) {
     return {
-      label: t('settings.mcpServers.signInAgain', 'Sign in again'),
-      tone: 'attention',
-      replacesLine: false
-    }
-  }
-  if (mcpServerNeedsSignIn(server) || (!server.signIn && problem?.kind === 'sign-in')) {
-    return {
-      label: t('settings.mcpServers.status.needsSignIn', 'Needs sign-in'),
+      label: mcpServerSignInUnsupportedLabel(t),
       tone: 'attention',
       replacesLine: false
     }

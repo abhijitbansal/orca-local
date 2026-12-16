@@ -145,7 +145,7 @@ export function AntigravitySavedAccountCard({
       label={label}
       usage={
         limits ? (
-          <AccountCardUsage provider="antigravity" reading={limits} isRefreshing={false} t={t} />
+          <AccountCardUsage reading={limits} />
         ) : !active && unreadStatus != null ? (
           <AntigravityUnreadUsage status={unreadStatus} />
         ) : undefined

@@ -5,7 +5,6 @@ import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/d
 import { useTranslate } from '@/i18n/use-translate'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { formatTimeAgo, ProviderIcon, ProviderPanel } from '../usage/provider-usage-panel'
-import { UsageRefreshButton } from '../usage/UsageRefreshButton'
 import { UsageDisplayToggle } from '../usage/usage-meter'
 
 export function ProviderIdentityCard({
@@ -15,8 +14,6 @@ export function ProviderIdentityCard({
   usageSignInHint,
   statusContent,
   usagePercentageDisplay,
-  onRefresh,
-  isRefreshing = false,
   inMenu = false
 }: {
   p: ProviderRateLimits
@@ -25,8 +22,6 @@ export function ProviderIdentityCard({
   footer?: React.ReactNode
   usageSignInHint?: string
   usagePercentageDisplay: UsagePercentageDisplay
-  onRefresh?: () => void
-  isRefreshing?: boolean
   /** Inside a dropdown, the Used/Left toggle must be a menu item to stay keyboard reachable. */
   inMenu?: boolean
 }): React.JSX.Element {
@@ -43,21 +38,12 @@ export function ProviderIdentityCard({
         </div>
         <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
           <span hidden={billingSource}>
-            {isRefreshing
-              ? t('auto.components.status.bar.UsageRosterPanel.refreshing', 'Refreshing…')
-              : p.updatedAt
-                ? t('auto.components.status.bar.tooltip.updatedAgo', 'Updated {{time}}', {
-                    time: formatTimeAgo(p.updatedAt, t)
-                  })
-                : t('auto.components.status.bar.tooltip.notYetUpdated', 'Not yet updated')}
+            {p.updatedAt
+              ? t('auto.components.status.bar.tooltip.updatedAgo', 'Updated {{time}}', {
+                  time: formatTimeAgo(p.updatedAt, t)
+                })
+              : t('auto.components.status.bar.tooltip.notYetUpdated', 'Not yet updated')}
           </span>
-          {onRefresh ? (
-            <UsageRefreshButton
-              providerName={providerName}
-              isRefreshing={isRefreshing}
-              onRefresh={onRefresh}
-            />
-          ) : null}
         </div>
       </div>
       <Card size="sm">
@@ -76,7 +62,6 @@ export function ProviderIdentityCard({
               showResetCredits={false}
               usageSignInHint={usageSignInHint}
               usagePercentageDisplay={usagePercentageDisplay}
-              className={isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined}
             />
           )}
           {footer}

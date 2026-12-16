@@ -156,7 +156,6 @@ const BLOCKED = [
   'PluginConsentDialog.capability.terminalRun',
   'PluginDetailSections.typeWorker',
   'PluginDetailSections.noAccessReach',
-  'PluginSettingsMenu.autoUpdateLabel',
   'PluginDevelopmentSection.reviewHelp',
   'PluginsAlphaNotice.body',
   'PluginManager.catalogFailedTitle',

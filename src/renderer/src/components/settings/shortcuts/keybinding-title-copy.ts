@@ -45,7 +45,6 @@ const STATIC_TITLE_COPY = {
   'sidebar.search.toggle': () => translate('keybindings.title.da4e681113', 'Show search'),
   'sidebar.sourceControl.toggle': () =>
     translate('keybindings.title.44e8b7dcb5', 'Show source control'),
-  'sidebar.checks.toggle': () => translate('keybindings.title.e37b19864c', 'Show checks'),
   'sidebar.ports.toggle': () => translate('keybindings.title.cb816639bd', 'Show ports'),
   'sidebar.sleepingWorkspaces.toggle': () =>
     translate('keybindings.title.437260810f', 'Toggle sleeping workspaces'),

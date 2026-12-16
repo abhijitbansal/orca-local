@@ -11,7 +11,6 @@ const RIGHT_SIDEBAR_ACTIONS = new Set<string>([
   'sidebar.explorer.toggle',
   'sidebar.search.toggle',
   'sidebar.sourceControl.toggle',
-  'sidebar.checks.toggle',
   'sidebar.ports.toggle'
 ])
 

@@ -1,7 +1,6 @@
 // A host's MCP server list (`mcpServers.*`), read and changed on the host Settings has picked.
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { BotToolDetails, BotToolInput, BotToolProblem } from '../../../../shared/bot-tools'
-import type { BotToolSignInAttemptView } from '../../../../shared/bot-tool-sign-in'
 import type {
   DiscoveredMcpServer,
   McpAgentFiles,
@@ -225,37 +224,4 @@ export function restartStaleMcpSessions(
   target: RuntimeClientTarget
 ): Promise<{ restarted: number; skipped: number }> {
   return call(target, 'sessions.restart')
-}
-
-export function startMcpServerSignIn(
-  target: RuntimeClientTarget,
-  id: string,
-  mode: 'routed' | 'paste',
-  callerLoopbackPort?: number
-): Promise<BotToolSignInAttemptView> {
-  return call(target, 'signIn.start', {
-    id,
-    mode,
-    ...(callerLoopbackPort !== undefined ? { callerLoopbackPort } : {})
-  })
-}
-
-export function waitMcpServerSignIn(
-  target: RuntimeClientTarget,
-  flowId: string,
-  afterRevision: number
-): Promise<BotToolSignInAttemptView> {
-  return call(target, 'signIn.wait', { flowId, afterRevision })
-}
-
-export function finishMcpServerSignIn(
-  target: RuntimeClientTarget,
-  flowId: string,
-  query: string
-): Promise<BotToolSignInAttemptView> {
-  return call(target, 'signIn.finish', { flowId, query })
-}
-
-export function cancelMcpServerSignIn(target: RuntimeClientTarget, flowId: string): void {
-  void call(target, 'signIn.cancel', { flowId }).catch(() => {})
 }

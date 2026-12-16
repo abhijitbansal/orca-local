@@ -2150,7 +2150,6 @@
         "line": "Utilise moins de mémoire. Le serveur s'exécute en dehors du dossier de l'espace de travail."
       },
       "status": {
-        "needsSignIn": "Connexion requise",
         "signedIn": "Connecté",
         "commandFailed": "Commande introuvable sur {{host}}",
         "unreachable": "Impossible de joindre {{host}}",
@@ -2158,7 +2157,6 @@
         "notChecked": "Pas encore vérifiée",
         "startFailed": "Impossible de démarrer sur {{host}}"
       },
-      "signInAgain": "Se reconnecter",
       "loading": "Lecture des serveurs MCP…",
       "remove": {
         "title": "Supprimer {{name}} ?",
@@ -4721,7 +4719,6 @@
             "resetMinuteSuffix": "min",
             "resetHourSuffix": "h",
             "resetDaySuffix": "j",
-            "copilotUsageMenu": "Utilisation de Copilot",
             "deepseekUsageMenu": "Solde DeepSeek",
             "retryReset": "Réessayer",
             "retryResetTooltip": "La réinitialisation n’a pas abouti. Réessayer ne consommera pas de deuxième réinitialisation.",
@@ -7941,7 +7938,6 @@
           "c258cb96dc": "Choisir le son de notification",
           "2a2033c388": "Choisissez l'alerte jouée par Orca lors d'une notification bureau.",
           "b6fc369244": "Un terminal en arrière-plan émet un caractère de sonnerie.",
-          "e4b5e909ff": "Si cette option est désactivée, les espaces de travail masqués par un interrupteur Masquer du menu Filtres de la barre latérale n’affichent pas de point non lu et n’envoient aucune notification à cet ordinateur ni à votre téléphone.",
           "55f901a59b": "Un agent de codage termine et devient inactif.",
           "deff6d30da": "Notifications système natives pour les événements en arrière-plan.",
           "0fadad17ce": "Impossible de lire le son de notification",
@@ -10320,8 +10316,7 @@
           "a68a642835": "Affiche les états en cours, en attente et terminé dans Orca. Désactivez pour supprimer les hooks gérés par Orca et arrêter de les réinstaller."
         },
         "agent-workspace-trust-copy": {
-          "title": "Faire confiance au dossier quand Orca lance un agent",
-          "description": "Les agents lancés par Orca peuvent ignorer leur question « Do you trust this folder? » : les hooks et paramètres d'agent du projet s'exécutent donc tout de suite. Vous pouvez désactiver cette option pour un dépôt dans les paramètres de ce dépôt. Désactivez cette option pour que les agents posent toujours la question. Un agent qui pose la question alors qu'il tourne sans que vous le surveilliez, comme un worker d'orchestration, une automatisation ou un agent lancé depuis votre téléphone, attend que vous répondiez dans son terminal. Les dossiers déjà approuvés le restent."
+          "title": "Faire confiance au dossier quand Orca lance un agent"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Générer automatiquement les titres des onglets",
@@ -11164,10 +11159,7 @@
           "needsOrca": "Nécessite Orca {{value0}}",
           "rollbackTo": "Revenir à {{value0}}…",
           "copyContentHash": "Copier le hash du contenu",
-          "reviewUpdate": "Vérifier la mise à jour",
-          "dataLoadFailed": "Impossible de charger ses fichiers",
-          "updateNeedsReview": "la mise à jour {{value0}} doit être relue",
-          "updatedTo": "mis à jour vers {{value0}}"
+          "dataLoadFailed": "Impossible de charger ses fichiers"
         },
         "PluginSettingsOverview": {
           "offTitle": "Les plugins sont désactivés",
@@ -11282,10 +11274,8 @@
           "enableFailedTitle": "Impossible de l’activer"
         },
         "PluginSettingsMenu": {
-          "autoUpdateHint": "Ne redemande que pour un nouvel accès",
           "label": "Paramètres des plugins",
-          "development": "Dossiers de développement…",
-          "autoUpdateLabel": "Mettre à jour les plugins automatiquement"
+          "development": "Dossiers de développement…"
         },
         "PluginInUseAction": {
           "inUseDark": "Utilisé · Sombre",
@@ -11364,16 +11354,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} provient d’un autre dépôt",
-          "accessTitle": "{{value0}} {{value1}} demande plus d’accès",
-          "manyTitle": "{{value0}} mises à jour de plugins attendent votre vérification",
-          "dismiss": "Ignorer",
           "movedInstalled": "Il reste désactivé jusqu’à ce que vous l’examiniez.",
-          "approveAll": "Tout approuver et mettre à jour",
-          "approveOne": "Approuver et mettre à jour",
-          "details": "Détails",
-          "failed": "Impossible de mettre à jour {{value0}}",
-          "morePlugins": "et {{value0}} autres plugins",
-          "uncompared": "Orca n’a pas pu la comparer à la version que vous avez approuvée.",
           "held": "{{value0}} a changé après votre examen ; il attend donc votre examen dans Réglages → Plugins."
         },
         "PluginInstallTrustDialog": {
@@ -11448,8 +11429,6 @@
           "next": "Capture suivante"
         },
         "PluginChips": {
-          "updateNeedsReview": "Mise à jour à relire",
-          "updatedTo": "Mis à jour vers {{value0}}",
           "devUnverified": "Dév · non vérifié"
         },
         "PluginContributionActionNewFile": {
@@ -13238,7 +13217,6 @@
             "continue": "Continuer"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Vérifications ({{shortcut}})",
             "commitMsg": "Exécuter le schéma puis le backfill dans l'ordre lors de la migration",
             "fixingBothIssues": "Correction des deux problèmes...",
             "lineNumber": "ligne {{lineNo}}",
@@ -17675,9 +17653,7 @@
         "runsOnLike": "S’exécute avec {{agent}}, comme {{bot}}",
         "asksFor": "Demande {{agent}}",
         "agentUnavailable": "Demande {{agent}} · {{reason}}. Modifiez pour choisir un agent.",
-        "agentOff": "Désactivé dans les paramètres Agents",
-        "pairedComputer": "Ordinateur appairé",
-        "recover": "Vérifier la création"
+        "agentOff": "Désactivé dans les paramètres Agents"
       },
       "usage": {
         "description": "Afficher l’utilisation du compte Codex de ce chat",
@@ -17688,15 +17664,8 @@
         "title": "Utilisation de Codex",
         "account": "Compte utilisé par ce chat",
         "retry": "Réessayer",
-        "resetFailed": "Impossible de réinitialiser les limites de Codex. Réessayez.",
         "confirmReset": "Cette action utilise un crédit de réinitialisation de la limite de débit de Codex pour {{account}} et réinitialise immédiatement sa limite d’utilisation actuelle.",
-        "sharedAccount": "Compte partagé actuel",
-        "outcome": {
-          "reset": "Les limites de Codex ont été réinitialisées.",
-          "nothingToReset": "Rien à réinitialiser pour le moment.",
-          "noCredit": "Il ne reste aucun crédit de réinitialisation Codex sur ce compte.",
-          "alreadyRedeemed": "Ce crédit de réinitialisation a déjà été utilisé."
-        }
+        "sharedAccount": "Compte partagé actuel"
       },
       "cardKindHidden": {
         "description": "Vous pouvez modifier cela à tout moment dans",
@@ -21325,7 +21294,6 @@
       "order": "Faites glisser les comptes enregistrés par ordre de priorité. Les comptes en pause restent disponibles pour un basculement manuel.",
       "pending": "Terminez ou annulez d’abord la connexion en cours.",
       "reapply": "Réappliquer le compte",
-      "refresh": "Actualiser l’utilisation de Claude et Codex",
       "restart": "Les sessions éligibles redémarrent sur le nouveau compte, ce qui interrompt tout travail en cours.",
       "restartAgy": "Les sessions occupées arrêtent leur travail et redémarrent. Les sessions sans discussion enregistrée en ouvrent une nouvelle.",
       "retry": "Réessayer",
@@ -22163,7 +22131,6 @@
       "e25a3e5f9a": "Afficher l'aperçu Markdown",
       "92fad2c21f": "Afficher l'historique du navigateur",
       "7055c70bdb": "Aller à la modification suivante",
-      "e37b19864c": "Afficher les vérifications",
       "6bd12f3071": "Rechargement forcé de la page du navigateur",
       "8788e3be3a": "Afficher/masquer les espaces de travail enfants",
       "44e8b7dcb5": "Afficher le contrôle de code source",
@@ -23047,8 +23014,7 @@
       "unreachable": "Impossible de joindre {{hosts}}. Le bot s’y trouve peut-être ; rouvrez le lien une fois la connexion rétablie.",
       "pick": "Plusieurs ordinateurs ont un bot pour ce lien : {{hosts}}. Ouvrez-le depuis la barre latérale.",
       "updateNeeded": "Mettez à jour Orca sur {{hosts}} pour ouvrir ce bot ici.",
-      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur.",
-      "itemNotOwner": "Ce travail est suivi dans l’Orca de son propriétaire. Seul le propriétaire de l’agent peut l’ouvrir."
+      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur."
     },
     "chatOpen": {
       "homeDidNotLoad": "Le Home du bot ne s’est pas chargé."
@@ -23685,7 +23651,6 @@
     },
     "new": {
       "agentClaude": "Claude Code",
-      "hostUnreachable": "Impossible de joindre {{host}}",
       "fromTemplate": "Modèle",
       "purposeLabel": "Identité",
       "purposePlaceholder": "Qui il est et ce qu’il fait",
@@ -23775,7 +23740,6 @@
       "manageProjects": "Gérer les projets",
       "agentAsked": "{{bot}} a demandé {{agent}}.",
       "agentAskedUnavailable": "{{bot}} a demandé {{agent}}, que cet ordinateur ne peut pas exécuter.",
-      "offerUnavailable": "Impossible d’accepter l’offre sur {{host}}. Vérifiez son nom, son agent et son compte sur cet hôte.",
       "staysBehind": "Rester sur l’hôte proposant"
     },
     "apps": {

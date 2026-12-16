@@ -175,7 +175,6 @@ src/renderer/src/components/native-chat/tools/pull-requests/NativeChatOpenedPull
 src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerCard.fixture.tsx:forbidden-host
 src/renderer/src/components/plugins/catalog/PluginCatalogHighlights.fixture.tsx:forbidden-host
 src/renderer/src/components/plugins/page/PluginDetailPage.fixture.tsx:forbidden-host
-src/renderer/src/components/plugins/review/PluginUpdateReview.fixture.tsx:forbidden-host
 src/renderer/src/components/repo/project-peek/ProjectPeek.fixture.tsx:forbidden-host
 src/renderer/src/components/settings/mcp-servers/McpServerRows.fixture.tsx:forbidden-host
 src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardDetailsHover.fixture.tsx:forbidden-host

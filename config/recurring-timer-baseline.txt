@@ -31,7 +31,6 @@
 1 src/main/native-chat/agent-session-wire/termination/structured-agent-session-idle-sweep.ts
 1 src/main/orcad/diagnostics/orcad-event-loop-watchdog.ts
 1 src/main/orcad/instance-lock/orcad-lock-clone-machine.ts
-1 src/main/plugins/catalog/plugin-auto-updater.ts
 1 src/main/plugins/development/plugin-service-housekeeping.ts
 1 src/main/plugins/installation/plugin-git-repository.ts
 1 src/main/runtime/rpc/server/runtime-metadata-ownership-watch.ts

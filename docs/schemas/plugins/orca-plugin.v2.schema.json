@@ -714,7 +714,6 @@
             "sidebar.explorer.toggle",
             "sidebar.search.toggle",
             "sidebar.sourceControl.toggle",
-            "sidebar.checks.toggle",
             "sidebar.ports.toggle"
           ],
           "x-orca-enum-since": {
@@ -730,7 +729,6 @@
             "sidebar.explorer.toggle": "1.4.160",
             "sidebar.search.toggle": "1.4.160",
             "sidebar.sourceControl.toggle": "1.4.160",
-            "sidebar.checks.toggle": "1.4.160",
             "sidebar.ports.toggle": "1.4.160"
           },
           "type": "string",
@@ -757,7 +755,6 @@
             "sidebar.explorer.toggle",
             "sidebar.search.toggle",
             "sidebar.sourceControl.toggle",
-            "sidebar.checks.toggle",
             "sidebar.ports.toggle"
           ],
           "type": "string",

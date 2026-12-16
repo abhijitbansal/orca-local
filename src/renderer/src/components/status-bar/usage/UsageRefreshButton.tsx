@@ -1,17 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { runWithFinally } from '@/lib/run-with-finally'
-import type {
-  ProviderRateLimits,
-  RuntimeTargetUsageProvider
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { canRefreshProviderUsage } from './usage-row-actions'
-
-type ProviderId = ProviderRateLimits['provider']
 
 export function stopRowKeyDown(enabled: boolean): React.KeyboardEventHandler | undefined {
   return enabled
@@ -53,59 +45,6 @@ export function RowActionGuard({
       {children}
     </span>
   )
-}
-
-type RemoteRefresh = (
-  displayedAccounts?: readonly RuntimeTargetUsageProvider[],
-  refreshProvider?: ProviderId
-) => Promise<void>
-
-export function useProviderUsageRefresh({
-  canRefresh,
-  isAllRefreshing,
-  refreshRemote,
-  refreshLocal
-}: {
-  canRefresh: boolean
-  isAllRefreshing: boolean
-  refreshRemote: RemoteRefresh | null
-  refreshLocal: (provider: ProviderId) => Promise<void>
-}) {
-  const mountedRef = useRef(true)
-  const [refreshingProviders, setRefreshingProviders] = useState<ReadonlySet<ProviderId>>(
-    () => new Set()
-  )
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-  const handleRefreshProvider = async (provider: ProviderId): Promise<void> => {
-    if (!canRefresh || refreshingProviders.has(provider) || !canRefreshProviderUsage(provider)) {
-      return
-    }
-    setRefreshingProviders((current) => new Set(current).add(provider))
-    const accounts = provider === 'claude' || provider === 'codex' ? [provider] : undefined
-    const run = () => (refreshRemote ? refreshRemote(accounts, provider) : refreshLocal(provider))
-    await runWithFinally(
-      () =>
-        Promise.resolve(run()).catch((error) => {
-          console.error(`Failed to refresh ${provider} usage:`, error)
-        }),
-      () => {
-        if (mountedRef.current) {
-          setRefreshingProviders((current) => {
-            const next = new Set(current)
-            return next.delete(provider) ? next : current
-          })
-        }
-      }
-    )
-  }
-  const isProviderRefreshing = (provider: ProviderId, status?: ProviderRateLimits['status']) =>
-    isAllRefreshing || refreshingProviders.has(provider) || status === 'fetching'
-  return { handleRefreshProvider, isProviderRefreshing }
 }
 
 export function UsageRefreshButton({

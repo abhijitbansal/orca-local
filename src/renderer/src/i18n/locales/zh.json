@@ -1496,7 +1496,6 @@
         "line": "占用更少内存。服务器在工作区文件夹之外运行"
       },
       "status": {
-        "needsSignIn": "需要登录",
         "signedIn": "已登录",
         "commandFailed": "在 {{host}} 上找不到命令",
         "unreachable": "无法连接到 {{host}}",
@@ -1504,7 +1503,6 @@
         "notChecked": "尚未检查",
         "startFailed": "无法在 {{host}} 上启动"
       },
-      "signInAgain": "重新登录",
       "loading": "正在读取 MCP 服务器…",
       "remove": {
         "title": "移除 {{name}}？",
@@ -4056,7 +4054,6 @@
             "museUsageMenu": "Muse 使用情况",
             "antigravityUsageMenu": "Antigravity 用量",
             "deepseekUsageMenu": "DeepSeek 余额",
-            "copilotUsageMenu": "Copilot 用量",
             "retryReset": "重试",
             "retryResetTooltip": "重置未完成，重试不会再消耗一次重置",
             "useResetTooltip_one": "使用 {{count}} 次重置中的 1 次",
@@ -7125,7 +7122,6 @@
           "c258cb96dc": "选择通知声音",
           "2a2033c388": "选择发送桌面通知时 Orca 播放的警报",
           "b6fc369244": "后台终端发出响铃字符",
-          "e4b5e909ff": "关闭时，被侧边栏“筛选条件”菜单中的隐藏开关隐藏的工作区不显示未读圆点，也不会向这台电脑或你的手机发送通知",
           "55f901a59b": "编码智能体完成并变得空闲",
           "deff6d30da": "后台事件的本机系统通知",
           "0fadad17ce": "无法播放通知声音",
@@ -9494,8 +9490,7 @@
           "a68a642835": "在 Orca 中显示工作中、等待中和完成状态，关闭后将移除 Orca 管理的钩子并停止重新安装"
         },
         "agent-workspace-trust-copy": {
-          "title": "Orca 启动智能体时信任该文件夹",
-          "description": "Orca 启动的智能体可以跳过“Do you trust this folder?”提示，因此项目的智能体钩子和设置会立即运行。你可以在某个仓库的设置中为该仓库关闭此项。关闭此项可让智能体始终自行询问。在你没有看着时运行的智能体（例如编排工作进程、自动化以及从手机启动的智能体）如果发出询问，会一直等待，直到你在它的终端中作答。已信任的文件夹仍保持信任"
+          "title": "Orca 启动智能体时信任该文件夹"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "自动生成标签页标题",
@@ -10410,10 +10405,7 @@
           "needsOrca": "需要 Orca {{value0}}",
           "rollbackTo": "回滚到 {{value0}}…",
           "copyContentHash": "复制内容哈希",
-          "reviewUpdate": "审核更新",
-          "dataLoadFailed": "无法加载其文件",
-          "updateNeedsReview": "更新 {{value0}} 需要审查",
-          "updatedTo": "已更新到 {{value0}}"
+          "dataLoadFailed": "无法加载其文件"
         },
         "PluginSettingsOverview": {
           "offTitle": "插件已关闭",
@@ -10527,10 +10519,8 @@
           "enableFailedTitle": "无法启用"
         },
         "PluginSettingsMenu": {
-          "autoUpdateHint": "仅在需要新访问权限时再次询问",
           "label": "插件设置",
-          "development": "开发文件夹…",
-          "autoUpdateLabel": "自动更新插件"
+          "development": "开发文件夹…"
         },
         "PluginInUseAction": {
           "inUseDark": "使用中 · 深色",
@@ -10594,16 +10584,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} 来自不同的仓库",
-          "accessTitle": "{{value0}} {{value1}} 请求更多访问权限",
-          "manyTitle": "{{value0}} 个插件更新等待你审核",
-          "dismiss": "关闭",
           "movedInstalled": "在你审查之前会保持关闭",
-          "approveAll": "全部批准并更新",
-          "approveOne": "批准并更新",
-          "details": "详情",
-          "failed": "无法更新 {{value0}}",
-          "morePlugins": "以及另外 {{value0}} 个插件",
-          "uncompared": "Orca 无法将其与你批准的版本进行比较",
           "held": "{{value0}} 在你审核后发生了变化，因此正在 设置 → 插件 中等待你审核"
         },
         "PluginInstallTrustDialog": {
@@ -10632,8 +10613,6 @@
           "next": "下一张截图"
         },
         "PluginChips": {
-          "updateNeedsReview": "更新需要审查",
-          "updatedTo": "已更新到 {{value0}}",
           "devUnverified": "开发 · 未验证"
         },
         "PluginContributionActionNewFile": {
@@ -12425,7 +12404,6 @@
             "continue": "继续"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "检查（{{shortcut}}）",
             "commitMsg": "迁移期间按顺序执行 schema 和回填步骤",
             "fixingBothIssues": "正在修复这两个问题...",
             "lineNumber": "第 {{lineNo}} 行",
@@ -16739,8 +16717,6 @@
         "does": "负责",
         "willPropose": "将提议",
         "details": "{{name}} 的详情",
-        "pairedComputer": "已配对的计算机",
-        "recover": "检查创建结果",
         "runsOn": "使用 {{agent}} 运行",
         "runsOnLike": "使用 {{agent}} 运行，与 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
@@ -16872,15 +16848,8 @@
         "title": "Codex 用量",
         "account": "此聊天使用的账户",
         "retry": "重试",
-        "resetFailed": "无法重置 Codex 限额，请重试",
         "confirmReset": "这会为 {{account}} 使用一次 Codex 速率限制重置额度，并立即重置该账户当前的用量限额。",
-        "sharedAccount": "当前共享账户",
-        "outcome": {
-          "reset": "Codex 限额已重置",
-          "nothingToReset": "目前没有需要重置的内容",
-          "noCredit": "此账户已没有剩余的 Codex 重置额度",
-          "alreadyRedeemed": "该重置额度已被使用"
-        }
+        "sharedAccount": "当前共享账户"
       },
       "mcpApp": {
         "closed": "{{server}} 应用已关闭",
@@ -20889,7 +20858,6 @@
       "order": "拖动已保存的账户调整优先级顺序。已暂停的账户仍可手动切换。",
       "pending": "请先完成或取消当前登录。",
       "reapply": "重新应用账户",
-      "refresh": "刷新 Claude 和 Codex 用量",
       "restart": "符合条件的会话将在新账户上重启，正在进行的工作将被中断。",
       "restartAgy": "忙碌的会话将停止当前工作并重启。没有已保存聊天的会话将开始新聊天。",
       "retry": "重试",
@@ -21751,7 +21719,6 @@
       "e25a3e5f9a": "显示 Markdown 预览",
       "92fad2c21f": "显示浏览器历史记录",
       "7055c70bdb": "转到下一个更改",
-      "e37b19864c": "显示检查项",
       "6bd12f3071": "硬刷新浏览器页面",
       "8788e3be3a": "切换子工作区",
       "44e8b7dcb5": "显示源代码控制",
@@ -22549,8 +22516,7 @@
       "unreachable": "无法连接到 {{hosts}}。bot 可能在那里，请在其恢复连接后重新打开链接",
       "pick": "多台电脑上都有与此链接对应的 bot：{{hosts}}。请从侧边栏打开",
       "updateNeeded": "请更新 {{hosts}} 上的 Orca，以便在这里打开此 bot",
-      "itemMissing": "该事项不在此电脑上。",
-      "itemNotOwner": "此工作记录在其所有者的 Orca 中。只有该智能体的所有者才能打开。"
+      "itemMissing": "该事项不在此电脑上。"
     },
     "chatOpen": {
       "homeDidNotLoad": "bot 的主聊天未能加载"
@@ -23063,7 +23029,6 @@
     "new": {
       "fromTemplate": "模板",
       "agentClaude": "Claude Code",
-      "hostUnreachable": "无法连接到 {{host}}",
       "title": "新建 bot",
       "name": "名称",
       "namePlaceholder": "为你的 bot 命名",
@@ -23138,7 +23103,6 @@
       "outfitSecurity": "保安",
       "outfitTie": "领带",
       "pictureOutfit": "装扮",
-      "offerUnavailable": "无法在 {{host}} 上接受该提议。请在该主机上检查其名称、智能体和账户",
       "staysBehind": "留在发起提议的主机上",
       "linkProject": "关联到项目",
       "removeProject": "移除项目",

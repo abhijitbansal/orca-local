@@ -13,13 +13,7 @@ import type { PluginMarketplaceInstaller } from '../../plugins/catalog/plugin-ma
 import type { PluginMarketplaceService } from '../../plugins/catalog/plugin-marketplace-service'
 import { PLUGIN_MARKETPLACE_SOURCE_ID_PATTERN } from '../../plugins/catalog/plugin-marketplace-store'
 import type { PluginService } from '../../plugins/plugin-service'
-import type { PluginAutoUpdater } from '../../plugins/catalog/plugin-auto-updater'
 import { pluginViewListing } from '../../plugins/catalog/plugin-marketplace-projection'
-import type { PluginUpdateReviewNotices } from '../../plugins/catalog/plugin-update-review-notices'
-import type {
-  PluginAutoUpdateState,
-  PluginUpdateReviewNotice
-} from '../../../shared/plugins/catalog/plugin-update-policy'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { pluginFileTypeSchema } from '../../../shared/plugins/contributions/plugin-file-type'
 import { findPluginFileTypeSuggestion } from '../../plugins/catalog/plugin-file-type-suggestion'
@@ -28,8 +22,6 @@ import { refreshInstalledPluginCatalog } from '../../plugins/catalog/plugin-mark
 export type PluginMarketplaceHandlerServices = {
   marketplace: PluginMarketplaceService
   installer: PluginMarketplaceInstaller
-  autoUpdater?: Pick<PluginAutoUpdater, 'getState'>
-  reviewNotices?: Pick<PluginUpdateReviewNotices, 'take'>
 }
 
 /** The consent write path (applyPluginConsent), bound to the store by the caller. */
@@ -135,15 +127,6 @@ export function registerPluginMarketplaceHandlers(
     }
     return { ...preview, accessGrowth: await readPreviewAccessGrowth(installed, preview) }
   })
-  ipc.handle(
-    'plugins:getAutoUpdateState',
-    (): PluginAutoUpdateState =>
-      services.autoUpdater?.getState() ?? { updated: {}, needsReview: {} }
-  )
-  ipc.handle(
-    'plugins:takeUpdateReviewNotices',
-    (): Promise<PluginUpdateReviewNotice[]> => services.reviewNotices?.take() ?? Promise.resolve([])
-  )
   // Why never rejects: counts are decoration; a failure just hides them.
   // Install counts came from a hosted catalog; none are kept locally.
   ipc.handle('plugins:getInstallCounts', (): Record<string, number> => ({}))

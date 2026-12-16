@@ -15,14 +15,16 @@ export const PLUGIN_COMMAND_ALIAS_ACTION_IDS = [
   'sidebar.explorer.toggle',
   'sidebar.search.toggle',
   'sidebar.sourceControl.toggle',
-  'sidebar.checks.toggle',
   'sidebar.ports.toggle'
 ] as const satisfies readonly KeybindingActionId[]
 
 export type PluginCommandAliasActionId = (typeof PLUGIN_COMMAND_ALIAS_ACTION_IDS)[number]
 
 /** Built-in actions Orca no longer ships. A third-party manifest may still name them, so they validate and run as no-ops. */
-export const PLUGIN_COMMAND_LEGACY_NOOP_ACTION_IDS = ['view.tasks'] as const
+export const PLUGIN_COMMAND_LEGACY_NOOP_ACTION_IDS = [
+  'view.tasks',
+  'sidebar.checks.toggle'
+] as const
 
 export type PluginCommandLegacyNoopActionId = (typeof PLUGIN_COMMAND_LEGACY_NOOP_ACTION_IDS)[number]
 export type PluginCommandActionId = PluginCommandAliasActionId | PluginCommandLegacyNoopActionId
@@ -41,7 +43,6 @@ export const PLUGIN_COMMAND_ACTION_SINCE: Record<PluginCommandAliasActionId, str
   'sidebar.explorer.toggle': PLUGIN_SCHEMA_SINCE_V1,
   'sidebar.search.toggle': PLUGIN_SCHEMA_SINCE_V1,
   'sidebar.sourceControl.toggle': PLUGIN_SCHEMA_SINCE_V1,
-  'sidebar.checks.toggle': PLUGIN_SCHEMA_SINCE_V1,
   'sidebar.ports.toggle': PLUGIN_SCHEMA_SINCE_V1
 }
 

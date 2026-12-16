@@ -7,9 +7,6 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { ProviderIcon } from './provider-usage-panel'
-import { UsageRefreshButton } from './UsageRefreshButton'
-import { UsageProviderRefreshContext } from './ProviderDetailsMenu'
-import { needsUsageRefresh } from './usage-row-actions'
 import {
   getUsageWindowSections,
   hasUsageData
@@ -42,8 +39,6 @@ export function UsageRow({
   now,
   mode = 'verbose',
   noteId,
-  onRefresh,
-  isRefreshing = false,
   action
 }: {
   p: ProviderRateLimits
@@ -53,8 +48,6 @@ export function UsageRow({
   showSignInAction: boolean
   now: number
   mode?: StatusBarUsageMode
-  onRefresh?: () => void
-  isRefreshing?: boolean
   action?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -74,7 +67,6 @@ export function UsageRow({
         bucketNames: p.buckets?.length ? new Set(p.buckets.map((bucket) => bucket.name)) : undefined
       }
     : undefined
-  const pulseClass = isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined
   const statusContent = !hasUsage ? (
     <>
       {state.statusLabel ? (
@@ -82,8 +74,7 @@ export function UsageRow({
           title={isCompact ? state.statusLabel : undefined}
           className={cn(
             'min-w-0 text-[11px] text-muted-foreground',
-            isCompact ? 'truncate text-right' : 'break-words',
-            pulseClass
+            isCompact ? 'truncate text-right' : 'break-words'
           )}
         >
           {state.statusLabel}
@@ -102,8 +93,7 @@ export function UsageRow({
           data-usage-placeholder=""
           className={cn(
             'w-9 shrink-0 text-right text-[12px] font-medium tabular-nums text-muted-foreground',
-            !isCompact && 'ml-auto',
-            pulseClass
+            !isCompact && 'ml-auto'
           )}
         >
           --
@@ -139,14 +129,6 @@ export function UsageRow({
             {name}
             {plan ? <span className="font-normal text-muted-foreground"> · {plan}</span> : null}
           </span>
-          {onRefresh ? (
-            <UsageRefreshButton
-              providerName={name}
-              isRefreshing={isRefreshing}
-              onRefresh={onRefresh}
-              stopRowEvents
-            />
-          ) : null}
         </span>
         {!hasUsage ? (
           isCompact ? (
@@ -159,10 +141,7 @@ export function UsageRow({
         ) : showDetails ? (
           <>
             {soonestReset ? (
-              <span
-                data-usage-reset
-                className={cn('shrink-0 text-[11px] text-muted-foreground', pulseClass)}
-              >
+              <span data-usage-reset className="shrink-0 text-[11px] text-muted-foreground">
                 {soonestReset}
               </span>
             ) : null}
@@ -171,7 +150,7 @@ export function UsageRow({
         ) : (
           <span className="ml-auto flex shrink-0 items-center gap-2">
             {action}
-            <span className={pulseClass}>
+            <span>
               <UsageRosterRowSummary p={p} display={display} now={now} />
             </span>
           </span>
@@ -183,7 +162,7 @@ export function UsageRow({
         </span>
       ) : null}
       {showDetails && sections.length > 0 ? (
-        <div className={cn('flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px]', pulseClass)}>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px]">
           {sections.map((section) => {
             const label = shortUsageLabel(p, section, false, t, poolContext)
             const blocker = blocked?.get(section.window)
@@ -202,7 +181,7 @@ export function UsageRow({
           })}
         </div>
       ) : showDetails && p.prepaidBalance ? (
-        <div className={pulseClass}>
+        <div>
           <PrepaidBalanceRosterSummary balance={p.prepaidBalance} />
         </div>
       ) : null}
@@ -217,8 +196,6 @@ export function UsageRosterPanel({
   statusBarUsageMode,
   isRefreshing,
   onRefresh,
-  isProviderRefreshing,
-  onRefreshProvider,
   onOpenProvider,
   onSignIn,
   canSignIn,
@@ -234,8 +211,6 @@ export function UsageRosterPanel({
   statusBarUsageMode: StatusBarUsageMode
   isRefreshing: boolean
   onRefresh: () => void
-  isProviderRefreshing?: (provider: ProviderId) => boolean
-  onRefreshProvider?: (provider: ProviderId) => void
   onOpenProvider: (provider: ProviderId) => void
   onSignIn: (provider: ProviderId) => void
   canSignIn: (provider: ProviderId) => boolean
@@ -265,17 +240,6 @@ export function UsageRosterPanel({
   )
   // Why primary-only: a spent Fable/MCP window must not push a healthy provider to the top.
   const sorted = sortUsageRosterProviders(providers)
-
-  const refreshContext = React.useMemo(
-    () =>
-      actionsAvailable && onRefreshProvider
-        ? {
-            onRefreshProvider,
-            isProviderRefreshing: isProviderRefreshing ?? (() => false)
-          }
-        : null,
-    [actionsAvailable, onRefreshProvider, isProviderRefreshing]
-  )
 
   const showMachineSwitcher =
     machine !== undefined && (machine.hasOtherMachines || machine.pickedHostId !== null)
@@ -311,12 +275,6 @@ export function UsageRosterPanel({
         const showSignInAction =
           actionsAvailable && state.kind === 'sign-in' && canSignIn(p.provider)
         const noteId = state.note ? `${panelId}-note-${p.provider}` : undefined
-        const providerRefreshing = isProviderRefreshing?.(p.provider) ?? false
-        const showRowRefresh =
-          actionsAvailable &&
-          !showSignInAction &&
-          Boolean(onRefreshProvider) &&
-          needsUsageRefresh(p, now)
         const buildRow = (action?: React.ReactNode): React.ReactNode => (
           <UsageRow
             noteId={noteId}
@@ -326,8 +284,6 @@ export function UsageRosterPanel({
             showSignInAction={showSignInAction}
             now={now}
             mode={statusBarUsageMode}
-            onRefresh={showRowRefresh ? () => onRefreshProvider?.(p.provider) : undefined}
-            isRefreshing={providerRefreshing}
             action={action}
           />
         )
@@ -345,11 +301,7 @@ export function UsageRosterPanel({
         }
         const custom = actionsAvailable ? renderRow?.(p, rowNode, buildRow) : null
         if (custom) {
-          return (
-            <UsageProviderRefreshContext.Provider key={p.provider} value={refreshContext}>
-              {custom}
-            </UsageProviderRefreshContext.Provider>
-          )
+          return <React.Fragment key={p.provider}>{custom}</React.Fragment>
         }
         return (
           <DropdownMenuItem

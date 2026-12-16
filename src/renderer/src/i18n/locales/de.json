@@ -2485,7 +2485,6 @@
         "line": "Verbraucht weniger Arbeitsspeicher. Der Server läuft außerhalb des Arbeitsbereichsordners."
       },
       "status": {
-        "needsSignIn": "Anmeldung erforderlich",
         "signedIn": "Angemeldet",
         "commandFailed": "Befehl auf {{host}} nicht gefunden",
         "unreachable": "{{host}} nicht erreichbar",
@@ -2493,7 +2492,6 @@
         "notChecked": "Noch nicht geprüft",
         "startFailed": "Start auf {{host}} fehlgeschlagen"
       },
-      "signInAgain": "Erneut anmelden",
       "loading": "MCP-Server werden gelesen…",
       "remove": {
         "title": "{{name}} entfernen?",
@@ -5042,7 +5040,6 @@
             "windowWeeks": "{{value0}} Wo.",
             "museUsageMenu": "Muse-Nutzung",
             "antigravityUsageMenu": "Antigravity-Nutzung",
-            "copilotUsageMenu": "Copilot-Nutzung",
             "deepseekUsageMenu": "DeepSeek-Guthaben",
             "retryReset": "Erneut versuchen",
             "retryResetTooltip": "Die Zurücksetzung wurde nicht abgeschlossen. Beim erneuten Versuch wird keine zweite Zurücksetzung verbraucht.",
@@ -8172,7 +8169,6 @@
           "c258cb96dc": "Benachrichtigungston auswählen",
           "2a2033c388": "Den Ton auswählen, den Orca beim Zustellen einer Desktop-Benachrichtigung abspielt.",
           "b6fc369244": "Ein Terminal im Hintergrund gibt ein Signalzeichen aus.",
-          "e4b5e909ff": "Wenn deaktiviert, zeigen Arbeitsbereiche, die über einen „Ausblenden“-Schalter im Filtermenü der Seitenleiste ausgeblendet wurden, keinen Ungelesen-Punkt und senden keine Benachrichtigungen an diesen Computer oder das Smartphone.",
           "55f901a59b": "Ein Coding-Agent schließt seine Aufgabe ab und wird inaktiv.",
           "deff6d30da": "Native Systembenachrichtigungen für Ereignisse im Hintergrund.",
           "0fadad17ce": "Benachrichtigungston konnte nicht abgespielt werden",
@@ -10550,8 +10546,7 @@
           "a68a642835": "Zeigt die Zustände „In Arbeit“, „Wartet“ und „Fertig“ in Orca an. Deaktivieren, um von Orca verwaltete Hooks zu entfernen und ihre erneute Installation zu verhindern."
         },
         "agent-workspace-trust-copy": {
-          "title": "Dem Ordner vertrauen, wenn Orca einen Agenten startet",
-          "description": "Von Orca gestartete Agenten können die Abfrage „Do you trust this folder?“ überspringen, sodass die Agenten-Hooks und Einstellungen des Projekts sofort ausgeführt werden. In den Einstellungen eines Repositorys lässt sich das für dieses Repository ausschalten. Ausgeschaltet fragen Agenten immer selbst nach. Ein Agent, der unbeaufsichtigt läuft und nachfragt, etwa ein Orchestrierungs-Worker, eine Automatisierung oder ein vom Smartphone gestarteter Agent, wartet, bis die Frage in seinem Terminal beantwortet wird. Bereits als vertrauenswürdig eingestufte Ordner bleiben vertrauenswürdig."
+          "title": "Dem Ordner vertrauen, wenn Orca einen Agenten startet"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Tab-Titel automatisch generieren",
@@ -11456,15 +11451,12 @@
           "needsOrca": "Benötigt Orca {{value0}}",
           "rollbackTo": "Auf {{value0}} zurücksetzen…",
           "copyContentHash": "Inhalts-Hash kopieren",
-          "reviewUpdate": "Update prüfen",
           "dataLoadFailed": "Dateien konnten nicht geladen werden",
           "copied": "Plugin-ID kopiert",
           "copyFailed": "Die Plugin-ID konnte nicht kopiert werden.",
           "details": "Details",
           "unverified": "Nicht verifiziert",
-          "updateAvailable": "Update {{value0}} verfügbar",
-          "updateNeedsReview": "Update {{value0}} muss geprüft werden",
-          "updatedTo": "auf {{value0}} aktualisiert"
+          "updateAvailable": "Update {{value0}} verfügbar"
         },
         "pluginInstallAction": {
           "installed": "{{value0}} installiert",
@@ -11493,16 +11485,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} stammt aus einem anderen Repository",
-          "accessTitle": "{{value0}} {{value1}} möchte mehr Zugriff",
-          "manyTitle": "{{value0}} Plugin-Updates warten auf deine Prüfung",
-          "dismiss": "Schließen",
           "movedInstalled": "Es bleibt aus, bis du es prüfst.",
-          "approveAll": "Alle genehmigen und aktualisieren",
-          "approveOne": "Genehmigen und aktualisieren",
-          "details": "Details",
-          "failed": "{{value0}} konnte nicht aktualisiert werden",
-          "morePlugins": "und {{value0}} weitere Plugins",
-          "uncompared": "Orca konnte es nicht mit der genehmigten Version vergleichen.",
           "held": "{{value0}} hat sich nach deiner Prüfung geändert und wartet daher in Einstellungen → Plugins auf deine Prüfung."
         },
         "PluginThemeUseNow": {
@@ -11619,9 +11602,7 @@
         },
         "PluginSettingsMenu": {
           "label": "Plugin-Einstellungen",
-          "development": "Entwicklungsordner…",
-          "autoUpdateLabel": "Plugins automatisch aktualisieren",
-          "autoUpdateHint": "Fragt nur bei neuen Zugriffen erneut"
+          "development": "Entwicklungsordner…"
         },
         "PluginPageHero": {
           "screenshots": "Bildschirmfotos",
@@ -11647,8 +11628,6 @@
           "editorTypographyChanged": "Wenn sich die Schriftart oder der Zoom des Editors ändert"
         },
         "PluginChips": {
-          "updateNeedsReview": "Update muss geprüft werden",
-          "updatedTo": "Auf {{value0}} aktualisiert",
           "devUnverified": "Dev · nicht verifiziert"
         },
         "PluginsAlphaNotice": {
@@ -13418,7 +13397,6 @@
             "continue": "Fortfahren"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Checks ({{shortcut}})",
             "commitMsg": "Schema- und Backfill-Schritte bei der Migration in Reihenfolge ausführen",
             "fixingBothIssues": "Beide Probleme werden behoben…",
             "lineNumber": "Zeile {{lineNo}}",
@@ -17785,9 +17763,7 @@
         "runsOnLike": "Läuft mit {{agent}}, wie {{bot}}",
         "asksFor": "Fordert {{agent}} an",
         "agentUnavailable": "Fordert {{agent}} an · {{reason}}. Zum Auswählen eines Agenten bearbeiten.",
-        "agentOff": "In den Agenten-Einstellungen deaktiviert",
-        "pairedComputer": "Gekoppelter Computer",
-        "recover": "Erstellung prüfen"
+        "agentOff": "In den Agenten-Einstellungen deaktiviert"
       },
       "usage": {
         "description": "Nutzung für das Codex-Konto dieses Chats anzeigen",
@@ -17798,15 +17774,8 @@
         "title": "Codex-Nutzung",
         "account": "Von diesem Chat verwendetes Konto",
         "retry": "Erneut versuchen",
-        "resetFailed": "Die Codex-Limits konnten nicht zurückgesetzt werden. Erneut versuchen.",
         "confirmReset": "Für {{account}} wird ein Credit zum Zurücksetzen des Codex-Ratenlimits verbraucht. Das aktuelle Nutzungslimit wird sofort zurückgesetzt.",
-        "sharedAccount": "Aktuell geteiltes Konto",
-        "outcome": {
-          "reset": "Die Codex-Limits wurden zurückgesetzt.",
-          "nothingToReset": "Derzeit gibt es nichts zurückzusetzen.",
-          "noCredit": "Für dieses Konto ist kein Codex-Credit zum Zurücksetzen mehr übrig.",
-          "alreadyRedeemed": "Dieser Credit zum Zurücksetzen wurde bereits verwendet."
-        }
+        "sharedAccount": "Aktuell geteiltes Konto"
       },
       "cardKindHidden": {
         "description": "Das kannst du jederzeit hier ändern:",
@@ -21108,7 +21077,6 @@
       "order": "Ziehe gespeicherte Konten in die gewünschte Prioritätsreihenfolge. Pausierte Konten bleiben für den manuellen Wechsel verfügbar.",
       "pending": "Schließe die aktuelle Anmeldung zuerst ab oder brich sie ab.",
       "reapply": "Konto erneut anwenden",
-      "refresh": "Claude- und Codex-Nutzung aktualisieren",
       "restart": "Berechtigte Sitzungen werden mit dem neuen Konto neu gestartet, wobei laufende Arbeiten unterbrochen werden.",
       "restartAgy": "Aktive Sitzungen beenden ihre Arbeit und starten neu. Sitzungen ohne gespeicherten Chat starten einen neuen.",
       "retry": "Erneut versuchen",
@@ -21771,7 +21739,6 @@
       "e25a3e5f9a": "Markdown-Vorschau anzeigen",
       "92fad2c21f": "Browserverlauf anzeigen",
       "7055c70bdb": "Zur nächsten Änderung wechseln",
-      "e37b19864c": "Checks anzeigen",
       "6bd12f3071": "Browser-Seite ohne Cache neu laden",
       "8788e3be3a": "Untergeordnete Arbeitsbereiche ein-/ausblenden",
       "44e8b7dcb5": "Quellcodeverwaltung anzeigen",
@@ -23113,7 +23080,6 @@
     "new": {
       "agentAskedUnavailable": "{{bot}} hat {{agent}} angefordert. Dieser Computer kann den Agenten nicht ausführen.",
       "agentClaude": "Claude Code",
-      "hostUnreachable": "{{host}} nicht erreichbar",
       "fromTemplate": "Vorlage",
       "purposeLabel": "Identität",
       "purposePlaceholder": "Wer er ist und was er tut",
@@ -23197,7 +23163,6 @@
       "addProject": "Projekt hinzufügen…",
       "manageProjects": "Projekte verwalten",
       "agentAsked": "{{bot}} hat {{agent}} angefordert.",
-      "offerUnavailable": "Angebot auf {{host}} kann nicht angenommen werden. Prüfe dort Name, Agent und Konto.",
       "staysBehind": "Auf dem vorschlagenden Host bleiben"
     },
     "apps": {
@@ -23800,8 +23765,7 @@
       "unreachable": "{{hosts}} nicht erreichbar. Der Bot ist möglicherweise dort. Öffne den Link erneut, sobald Orca die Verbindung wiederherstellen kann.",
       "pick": "Mehr als ein Computer hat einen Bot für diesen Link: {{hosts}}. Öffne ihn über die Seitenleiste.",
       "updateNeeded": "Aktualisiere Orca auf {{hosts}}, um diesen Bot hier zu öffnen.",
-      "itemMissing": "Dieses Element ist nicht auf diesem Computer.",
-      "itemNotOwner": "Diese Arbeit wird im Orca des Eigentümers verfolgt. Nur der Eigentümer des Agenten kann sie öffnen."
+      "itemMissing": "Dieses Element ist nicht auf diesem Computer."
     },
     "chatOpen": {
       "homeDidNotLoad": "Das Home des Bots wurde nicht geladen."

@@ -226,17 +226,7 @@ export function renderCodexAccountRow(
         </>
       }
       usage={
-        rowNeedsSignIn ? undefined : (
-          <AccountCardUsage
-            provider="codex"
-            reading={reading}
-            isRefreshing={usageActions?.refreshingCodex === true}
-            onRefresh={usageActions?.refreshCodex}
-            refreshDisabled={accountRuntimeUnavailable}
-            reset={resetAction}
-            t={t}
-          />
-        )
+        rowNeedsSignIn ? undefined : <AccountCardUsage reading={reading} reset={resetAction} />
       }
       onSelect={selectAccount}
       selectDisabled={isBusy}

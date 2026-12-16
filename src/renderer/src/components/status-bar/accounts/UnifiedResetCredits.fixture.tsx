@@ -163,10 +163,6 @@ function buildSettingsModel(
     setRemoveCodexTarget: noop,
     setRenameTarget: noop,
     usageActions: {
-      refreshingClaude: false,
-      refreshingCodex: false,
-      refreshClaude: noop,
-      refreshCodex: noop,
       claudeReset: {
         canRedeem: claudeOffers.length > 0,
         creditCount: claudeCount,

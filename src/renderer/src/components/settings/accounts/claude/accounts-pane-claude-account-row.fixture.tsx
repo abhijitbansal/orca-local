@@ -75,12 +75,7 @@ const model = {
   runClaudeAccountAction: async () => {},
   setRemoveClaudeTarget: () => {},
   setRenameTarget: () => {},
-  usageActions: {
-    refreshingClaude: false,
-    refreshingCodex: false,
-    refreshClaude: () => {},
-    refreshCodex: () => {}
-  }
+  usageActions: {}
 } as unknown as AccountsPaneSectionModel
 
 // Claude's saved account rows: limited active row gets Refresh only (never Use reset); unchecked inactive row shows Not checked.

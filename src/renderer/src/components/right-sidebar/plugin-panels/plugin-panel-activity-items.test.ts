@@ -367,18 +367,23 @@ it('judges collisions on the final announced names, status words included', () =
 })
 
 it('keeps a status-tagged tab distinct from a built-in tab with the same status word', () => {
-  const checks: ActivityBarItem = { id: 'checks', icon: () => null, title: 'Checks', shortcut: '' }
+  const checks: ActivityBarItem = {
+    id: 'bot-automations',
+    icon: () => null,
+    title: 'Automations',
+    shortcut: ''
+  }
   const [plugin] = getPluginPanelActivityItems([
-    panel('acme/checks', 'Checks', 'main', 'Checks — Error')
+    panel('acme/automations', 'Automations', 'main', 'Automations — Error')
   ])
   if (!plugin) {
     throw new Error('expected a plugin panel item')
   }
-  // The checks tab announces its own failure, which the plugin tab's name must not match.
+  // The automations tab announces its own failure, which the plugin tab's name must not match.
   const items = withDistinctPluginPanelNames([checks, plugin], (item) =>
-    item.id === 'checks' ? 'failure' : item.statusIndicator
+    item.id === 'bot-automations' ? 'failure' : item.statusIndicator
   )
-  expect(spokenNames(items)).toEqual(['Checks', 'Checks — Error (acme/checks)'])
+  expect(spokenNames(items)).toEqual(['Automations', 'Automations — Error (acme/automations)'])
 })
 
 it('names a plugin by its id when its display name is blank', () => {

@@ -7,7 +7,6 @@ import { selectRailPageHidesWorkspaceList } from './app-rail-layout'
 
 type PageCloseActions = Pick<
   UISlice,
-  | 'closeTaskPage'
   | 'closeAutomationsPage'
   | 'closeSkillsPage'
   | 'closeSettingsPage'
@@ -23,7 +22,6 @@ export type RailNavigationStore = {
 }
 
 const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageCloseActions> = {
-  tasks: 'closeTaskPage',
   automations: 'closeAutomationsPage',
   skills: 'closeSkillsPage',
   settings: 'closeSettingsPage',

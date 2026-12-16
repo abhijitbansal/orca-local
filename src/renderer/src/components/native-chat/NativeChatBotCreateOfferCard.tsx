@@ -112,7 +112,7 @@ function OfferCard({
   const guard = useNativeChatViewGuard(`bot-create:${messageId}`, false)
   const creating = guard[0]
   const [editing, setEditing, isEditing] = useNativeChatViewGuard(undefined, false)
-  const card = useBotOfferCard({ ...props, teammate, editing, setEditing, creating: guard })
+  const card = useBotOfferCard({ ...props, teammate, setEditing, creating: guard })
   const showProposerHost = proposer.hostId !== LOCAL_EXECUTION_HOST_ID && !isPairedWebClientWindow()
   const pairedHost = useAppStore((app) =>
     !card.hostLabel && showProposerHost
@@ -197,7 +197,7 @@ function OfferCard({
         }
         heading={t('components.native-chat.botCreateOffer.heading', 'New bot')}
         trailing={
-          !teammate && !card.checkCreation && view.open?.actions === 'editAndCreate' ? (
+          !card.createBlocked && view.open?.actions === 'editAndCreate' ? (
             <Tooltip>
               <span className="-my-1 flex opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100">
                 <TooltipTrigger asChild>
@@ -245,18 +245,9 @@ function OfferCard({
             view.open === null || answering.dismissed ? undefined : (
               <NativeChatOfferActions offer={answering} />
             )
-          ) : view.line.kind === 'deleted' && !card.checkCreation ? undefined : (
+          ) : view.line.kind === 'deleted' ? undefined : (
             <NativeChatCardActions stretchOnNarrow={false}>
-              {card.checkCreation ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={creating || Boolean(card.blockedHint)}
-                  onClick={card.checkCreation}
-                >
-                  {t('components.native-chat.botCreateOffer.recover', 'Check creation')}
-                </Button>
-              ) : view.line.kind === 'created' ? (
+              {view.line.kind === 'created' ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -268,7 +259,7 @@ function OfferCard({
                   <ArrowUpRight aria-hidden />
                   {say('open')}
                 </Button>
-              ) : view.open?.actions === 'rename' ? (
+              ) : view.open?.actions === 'rename' && !card.createBlocked ? (
                 <Button type="button" size="sm" disabled={creating} onClick={card.edit}>
                   {say('rename')}
                 </Button>

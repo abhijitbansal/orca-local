@@ -7,14 +7,8 @@ import {
   normalizePluginFileTypeSuggestionSettings,
   type PluginFileTypeSuggestionSettingsInput
 } from '../contributions/plugin-file-type'
-import {
-  normalizePluginUpdatePolicySettings,
-  type PluginUpdatePolicySettingsInput
-} from '../catalog/plugin-update-policy'
 
-type PluginOwnedSettingsInput = PluginThemeSettingsInput &
-  PluginFileTypeSuggestionSettingsInput &
-  PluginUpdatePolicySettingsInput
+type PluginOwnedSettingsInput = PluginThemeSettingsInput & PluginFileTypeSuggestionSettingsInput
 
 /** Bounds every setting that plugins or plugin UI write; only keys present in `input` return. */
 export function normalizePluginOwnedSettings(
@@ -22,7 +16,6 @@ export function normalizePluginOwnedSettings(
 ): Partial<GlobalSettings> {
   return {
     ...normalizePluginThemeSettings(input),
-    ...normalizePluginFileTypeSuggestionSettings(input),
-    ...normalizePluginUpdatePolicySettings(input)
+    ...normalizePluginFileTypeSuggestionSettings(input)
   }
 }

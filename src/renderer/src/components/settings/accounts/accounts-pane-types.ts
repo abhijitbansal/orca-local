@@ -36,10 +36,6 @@ export type AccountsPaneCodexResetAction = {
 }
 
 export type AccountsPaneUsageActions = {
-  refreshingClaude: boolean
-  refreshingCodex: boolean
-  refreshClaude: () => void
-  refreshCodex: () => void
   claudeReset?: AccountsPaneCodexResetAction | null
   codexReset?: AccountsPaneCodexResetAction | null
 }

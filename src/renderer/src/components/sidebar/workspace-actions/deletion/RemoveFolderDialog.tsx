@@ -64,8 +64,6 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
     )
   })
 
-  const onRecipeVmServer = false
-
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
   const unsavedTargets = useMemo(
@@ -115,24 +113,23 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
         )
 
   // Translate the whole sentence for reorderable locales, then restore emphasis at the name sentinel.
-  const description =
-    onRecipeVmServer || isRuntimeOwnedSshTargetId(sshConnectionId)
+  const description = isRuntimeOwnedSshTargetId(sshConnectionId)
+    ? t(
+        'auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe',
+        'This removes {{name}} from Orca. Its VM recipe determines whether the environment and its files are permanently deleted.',
+        { name: NAME_TOKEN }
+      )
+    : sshHostLabel
       ? t(
-          'auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe',
-          'This removes {{name}} from Orca. Its VM recipe determines whether the environment and its files are permanently deleted.',
+          'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh',
+          'This only removes {{name}} from Orca. Its files stay on {{host}} — re-add that SSH host to recover it.',
+          { name: NAME_TOKEN, host: sshHostLabel }
+        )
+      : t(
+          'auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal',
+          'This only removes {{name}} from Orca. It is still on your disk.',
           { name: NAME_TOKEN }
         )
-      : sshHostLabel
-        ? t(
-            'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh',
-            'This only removes {{name}} from Orca. Its files stay on {{host}} — re-add that SSH host to recover it.',
-            { name: NAME_TOKEN, host: sshHostLabel }
-          )
-        : t(
-            'auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal',
-            'This only removes {{name}} from Orca. It is still on your disk.',
-            { name: NAME_TOKEN }
-          )
   const [descriptionBeforeName, descriptionAfterName] = description.split(NAME_TOKEN)
 
   const handleConfirm = useCallback(() => {

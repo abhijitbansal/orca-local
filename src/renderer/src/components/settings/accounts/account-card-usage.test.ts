@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import {
-  canOfferAccountReset,
-  getNextAccountUsageResetAt,
-  needsAccountUsageRefresh
-} from './account-card-usage'
+import { canOfferAccountReset } from './account-card-usage'
 import { canOfferReset } from '../../status-bar/usage/usage-row-actions'
 import { getCodexResetProjection } from '../../status-bar/accounts/codex-switcher-projection'
 import {
@@ -38,123 +34,6 @@ function reading(overrides: Partial<ProviderRateLimits> = {}): ProviderRateLimit
     ...overrides
   }
 }
-
-describe('needsAccountUsageRefresh', () => {
-  it('returns true only when a window hit 100%, a used window passed resetsAt, or a retryable read error occurred', () => {
-    expect(needsAccountUsageRefresh(null, NOW)).toBe(false)
-    expect(needsAccountUsageRefresh(reading(), NOW)).toBe(false)
-
-    // Window at 100%
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          session: {
-            usedPercent: 100,
-            windowMinutes: 300,
-            resetsAt: NOW + HOUR,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(true)
-
-    // Used window past reset time
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          session: {
-            usedPercent: 42,
-            windowMinutes: 300,
-            resetsAt: NOW - 1000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(true)
-
-    // Fractional usage past reset time still warrants refresh
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          session: {
-            usedPercent: 0.4,
-            windowMinutes: 300,
-            resetsAt: NOW - 1000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(true)
-
-    // 0% window past reset time does not warrant refresh
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          session: {
-            usedPercent: 0,
-            windowMinutes: 300,
-            resetsAt: NOW - 1000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(false)
-
-    // Retryable failures: Refresh failed & Network issue
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          provider: 'claude',
-          session: null,
-          weekly: null,
-          status: 'error',
-          error: 'HTTP 500',
-          usageMetadata: { failureKind: 'server' }
-        }),
-        NOW
-      )
-    ).toBe(true)
-    expect(
-      needsAccountUsageRefresh(
-        reading({
-          provider: 'codex',
-          session: null,
-          weekly: null,
-          status: 'error',
-          error: 'ECONNRESET',
-          usageMetadata: { failureKind: 'network' }
-        }),
-        NOW
-      )
-    ).toBe(true)
-
-    // Non-retryable states: waiting for CLI, sign-in required, rate-limited ("Limited")
-    for (const failureKind of [
-      'stale-token',
-      'missing-credentials',
-      'rate-limited',
-      'no-subscription'
-    ] as const) {
-      expect(
-        needsAccountUsageRefresh(
-          reading({
-            provider: 'claude',
-            session: null,
-            weekly: null,
-            status: 'error',
-            error: 'err',
-            usageMetadata: { failureKind }
-          }),
-          NOW
-        )
-      ).toBe(false)
-    }
-  })
-})
 
 describe('canOfferAccountReset', () => {
   const limitedWithCredits = reading({
@@ -315,69 +194,6 @@ describe('canOfferAccountReset', () => {
         { canRedeemReset: true }
       )
     ).toBe(false)
-  })
-})
-
-describe('getNextAccountUsageResetAt', () => {
-  it('returns the earliest future reset time across nonzero usage windows', () => {
-    expect(getNextAccountUsageResetAt(null, NOW)).toBeNull()
-    expect(
-      getNextAccountUsageResetAt(
-        reading({
-          session: {
-            usedPercent: 0,
-            windowMinutes: 300,
-            resetsAt: NOW + 10_000,
-            resetDescription: null
-          },
-          weekly: {
-            usedPercent: 0.4,
-            windowMinutes: 10080,
-            resetsAt: NOW + 60_000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(NOW + 60_000)
-    expect(
-      getNextAccountUsageResetAt(
-        reading({
-          session: {
-            usedPercent: 12,
-            windowMinutes: 300,
-            resetsAt: NOW + 30_000,
-            resetDescription: null
-          },
-          weekly: {
-            usedPercent: 40,
-            windowMinutes: 10080,
-            resetsAt: NOW + 10_000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBe(NOW + 10_000)
-    expect(
-      getNextAccountUsageResetAt(
-        reading({
-          session: {
-            usedPercent: 12,
-            windowMinutes: 300,
-            resetsAt: NOW - 1000,
-            resetDescription: null
-          },
-          weekly: {
-            usedPercent: 0,
-            windowMinutes: 10080,
-            resetsAt: NOW + 10_000,
-            resetDescription: null
-          }
-        }),
-        NOW
-      )
-    ).toBeNull()
   })
 })
 

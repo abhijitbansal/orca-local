@@ -26,7 +26,7 @@ export function pluginVerifiedSourceLabel(
   }
 }
 
-/** Source, Bundled and auto-update facts beside a plugin's name. */
+/** Source and Bundled facts beside a plugin's name. */
 export function PluginChips({ entry }: { entry: PluginListEntry }): React.JSX.Element {
   const t = useTranslate()
   const installed = entry.installed
@@ -45,17 +45,6 @@ export function PluginChips({ entry }: { entry: PluginListEntry }): React.JSX.El
       {installed?.bundled ? (
         <Badge variant="hostContext">
           {t('auto.components.settings.PluginSettingsRow.bundled', 'Bundled')}
-        </Badge>
-      ) : null}
-      {entry.autoUpdate.needsReview ? (
-        <Badge variant="hostContext">
-          {t('auto.components.settings.PluginChips.updateNeedsReview', 'Update needs review')}
-        </Badge>
-      ) : entry.autoUpdate.updatedTo ? (
-        <Badge variant="hostContext">
-          {t('auto.components.settings.PluginChips.updatedTo', 'Updated to {{value0}}', {
-            value0: entry.autoUpdate.updatedTo
-          })}
         </Badge>
       ) : null}
     </>

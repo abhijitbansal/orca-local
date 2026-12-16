@@ -99,9 +99,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'search',
   'vault',
   'workspaces',
-  'pr-checks',
   'source-control',
-  'checks',
   'ports',
   'bot-activity',
   'bot-automations',
@@ -129,7 +127,6 @@ export type ManualRepoOrderEntry = {
 export type TopLevelView =
   | 'terminal'
   | 'settings'
-  | 'tasks'
   | 'activity'
   | 'automations'
   | 'space'
