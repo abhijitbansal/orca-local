@@ -7,7 +7,6 @@ export type ContextualTourId =
   | 'browser'
   | 'browser-extensions'
   | 'client-hosted-browser'
-  | 'tasks'
   | 'automations'
   | 'floating-workspace'
   | 'workspace-creation'
@@ -162,31 +161,6 @@ export const CONTEXTUAL_TOURS = [
         preferredPlacement: 'bottom',
         primaryAction: { kind: 'complete', label: 'Got it' },
         secondaryAction: { kind: 'open-client-hosted-browser-settings', label: 'Browser settings' }
-      }
-    ]
-  },
-  {
-    id: 'tasks',
-    steps: [
-      {
-        id: 'tasks-source',
-        title: 'Choose the work source',
-        body: 'Switch between connected providers and project filters without changing pages.',
-        targetSelector: '[data-contextual-tour-target="tasks-source-filters"]',
-        requiredForStart: true
-      },
-      {
-        id: 'tasks-filter',
-        title: 'Filter to the work you need',
-        body: 'Use presets and search to narrow issues, reviews, merge requests, or tasks.',
-        targetSelector: '[data-contextual-tour-target="tasks-search-presets"]'
-      },
-      {
-        id: 'tasks-start',
-        title: 'Start from work items',
-        body: 'Use Start or Open on a task, issue, review, or merge request to bring its context into a workspace.',
-        targetSelector:
-          '[data-contextual-tour-target="tasks-start-workspace"], [data-contextual-tour-target="tasks-actions"], [data-contextual-tour-target="tasks-search-presets"]'
       }
     ]
   },
