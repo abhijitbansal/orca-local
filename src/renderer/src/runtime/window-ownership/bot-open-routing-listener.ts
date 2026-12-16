@@ -8,7 +8,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { botErrorMessage } from '@/components/bots/bot-presentation'
 import { openBotChatTab, startAndOpenBotChat } from '@/components/bots/bot-session-open'
-import { openBotConnectorsTab, openBotSettings } from '@/components/bots/bot-settings-open'
+import { openBotSettings } from '@/components/bots/bot-settings-open'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotItem, openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import {
@@ -123,19 +123,6 @@ export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void
     }
     case 'settings':
       runFromOwnerRouting(() => openBotSettings(bot.id, target.place))
-      return
-    case 'connectors':
-      runFromOwnerRouting(() => openBotConnectorsTab(bot, target.entryKey))
-      return
-    case 'people': {
-      runFromOwnerRouting(() => {
-        if (openBotHome(bot)) {
-          const store = useAppStore.getState()
-          store.setRightSidebarTab('bot-people')
-          store.setRightSidebarOpen(true)
-        }
-      })
-    }
   }
 }
 
