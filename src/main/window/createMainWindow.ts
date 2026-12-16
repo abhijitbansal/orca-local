@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { installRendererHangStackPolicy } from '../hang-watchdog/renderer-hang-stack-policy'
 import { getAppIconPath } from './desktop-integration/app-icon'
+import { spellcheckerWindowPreferences } from '../startup/spellchecker-dictionary-policy'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
 import { resolveWindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
 import { fullWindowChromeOptions, fullWindowPreloadArguments } from './full-window-options'
@@ -146,6 +147,7 @@ export function createMainWindow(
       webviewTag: true,
       // Keep zoom per window so full windows sharing the main session never couple via HostZoomMap.
       zoomMode: 'isolated',
+      ...spellcheckerWindowPreferences(),
       additionalArguments: fullWindowPreloadArguments(
         MAIN_WINDOW_KEY,
         'main',
