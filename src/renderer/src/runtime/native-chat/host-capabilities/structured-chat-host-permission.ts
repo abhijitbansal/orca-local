@@ -20,7 +20,6 @@ import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
 import { isRuntimeHostKnownUnreachable } from '../../hosts/connections/runtime-host-connection-state'
 import { subscribeRuntimeHostContactRegained } from '../../hosts/connections/runtime-host-contact-regained'
-import { answersAsTeammateDevice } from '../../hosts/teammate-views/teammate-view-environment'
 
 /** `unverified` and `unreachable` both hold the chat until the host confirms permissions. */
 export type StructuredChatHostPermissionVerdict =
@@ -47,12 +46,7 @@ export async function readStructuredChatHostPermissionVerdict(
   agent: string,
   requested: unknown = requestedChatPermissionMode(agent)
 ): Promise<StructuredChatHostPermissionVerdict> {
-  // Every host that takes shares applies per-chat modes (they predate sharing), reached or away.
-  if (
-    target.kind === 'local' ||
-    !agentChatPermissionModes(agent) ||
-    answersAsTeammateDevice(target)
-  ) {
+  if (target.kind === 'local' || !agentChatPermissionModes(agent)) {
     return { kind: 'allowed' }
   }
   if (isRuntimeHostKnownUnreachable(readRuntimeHostStatusEntry(target.environmentId)?.snapshot)) {

@@ -184,7 +184,8 @@ export function setRelayedWslHostStatusStore(store: RelayedWslHostStatusStore | 
 }
 
 const catalog = new RelayedWslHostCatalog(
-  async (machineId) => await window.api.runtimeEnvironments.listRelayedWslHosts?.(machineId),
+  // No paired machine relays WSL hosts in this build, so there is nothing to list.
+  async () => undefined,
   (views, answeredMachineIds, listed, machineId, fresh) => {
     setRelayedWslHosts(views, answeredMachineIds, listed)
     forgetChangedListings(views)

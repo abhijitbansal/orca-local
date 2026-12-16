@@ -28,7 +28,6 @@ export type BrowserInitializationPresentation = {
 type Receipt = { delivery: BrowserInitializationDelivery; receivedFrame: number }
 type DeliveryEntry = {
   delivery: BrowserInitializationDelivery
-  transportGeneration: number
 }
 const deliveries = new Map<string, DeliveryEntry>()
 const receipts = new WeakMap<RuntimeMobileSessionTabsResult, Receipt>()
@@ -48,8 +47,7 @@ export function captureBrowserInitializationDelivery(
         pairingRevision: revision,
         live: true,
         publishedPresentationCount: 0
-      },
-      transportGeneration: -1
+      }
     }
     deliveries.set(environmentId, entry)
   } else if (!entry.delivery.live) {
@@ -185,21 +183,6 @@ function revokeBrowserInitializationDeliveries(
 
 /** The app lifetime observes transport death even while workspace subscriptions are parked. */
 export function installBrowserInitializationPresentationLifetime(): () => void {
-  const stopDiagnostics = window.api?.runtimeEnvironments?.onSharedControlDiagnostics?.(
-    ({ environmentId, transportGeneration, diagnostics }) => {
-      const entry = deliveries.get(environmentId)
-      if (!entry || transportGeneration < entry.transportGeneration) {
-        return
-      }
-      if (transportGeneration > entry.transportGeneration && entry.transportGeneration !== -1) {
-        revokeBrowserInitializationDeliveries([environmentId])
-      }
-      entry.transportGeneration = transportGeneration
-      if (diagnostics.state === 'closed' || diagnostics.state === 'reconnecting') {
-        revokeBrowserInitializationDeliveries([environmentId])
-      }
-    }
-  )
   const retire = (ids: readonly string[]): void => {
     revokeBrowserInitializationDeliveries(ids, true)
   }
@@ -225,7 +208,6 @@ export function installBrowserInitializationPresentationLifetime(): () => void {
     }
   )
   return () => {
-    stopDiagnostics?.()
     stopRetirement()
     stopPairing()
     stopStatus()

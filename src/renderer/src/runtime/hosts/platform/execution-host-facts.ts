@@ -133,7 +133,6 @@ function resolveRemoteHostPlatform(
           recovery: sshState?.status === 'connected' ? 'sshUnavailable' : 'connectSsh',
           pending:
             ['connecting', 'reconnecting', 'deploying-relay'].includes(sshState?.status ?? '') ||
-            sshState?.managedServer?.kind === 'setting-up' ||
             runtimeContactPending(statuses, ownerEnvironmentId)
         }
   }

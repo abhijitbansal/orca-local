@@ -43,12 +43,6 @@ export function installRelayedWslHostStatuses(): () => void {
     },
     relist: (machineId) => void refreshRelayedWslHostsFresh(machineId)
   })
-  // Its machine's relayed-host socket is ready again: a read on it holds the machine's change
-  // watch there, and shows what changed while it was down.
-  // Absent where no preload bridge runs (a test window).
-  const stopStale = window.api?.runtimeEnvironments?.onRelayedWslHostListStale?.(
-    (machineId) => void refreshRelayedWslHostsFresh(machineId)
-  )
   // A removed paired machine takes its WSL hosts with it: no section of theirs waits on it.
   const stopRemovals = useAppStore.subscribe((state, previous) => {
     if (state.runtimeEnvironments === previous.runtimeEnvironments) {
@@ -64,7 +58,6 @@ export function installRelayedWslHostStatuses(): () => void {
   })
   return () => {
     stopRemovals()
-    stopStale?.()
     stopContact()
     stopProbes()
     setRelayedWslHostStatusStore(null)

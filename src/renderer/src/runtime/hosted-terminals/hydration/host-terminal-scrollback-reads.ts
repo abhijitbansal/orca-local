@@ -2,11 +2,6 @@ import type { TerminalLayoutSnapshot } from '../../../../../shared/workspace-lay
 import type { SessionReadTerminalScrollbackResult } from '../../../../../shared/rpc-contract/session-tabs/session-terminal-scrollback-params'
 import { SESSION_TERMINAL_SCROLLBACK_READ_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
 import { useAppStore } from '@/store/index'
-import {
-  runtimeEnvironmentIdForWorkspaceOwner,
-  type RuntimeEnvironmentOwnerMatch
-} from '@/lib/workspace/ownership/resolve-owner'
-import type { OrcadDeploymentLink } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
 import { peekRuntimeEnvironmentCapability } from '../../rpc/compatibility/runtime-compatibility-cache'
@@ -63,13 +58,8 @@ export const defaultDeps: HostTerminalScrollbackHydrationDeps = {
       localOnly: state.localOnlyScrollbackByTabId[tabId]
     }
   },
-  resolveEnvironmentId: (worktreeId) => {
-    const state = useAppStore.getState()
-    return hostScrollbackEnvironmentId(
-      runtimeEnvironmentIdForWorkspaceOwner(state, { workspaceId: worktreeId }),
-      state.runtimeEnvironments
-    )
-  },
+  // Only a moved WSL host kept panes' history as host snapshots; this build has none, so every pane paints locally.
+  resolveEnvironmentId: () => null,
   readLocalSnapshot: (ref) => window.api.session.readTerminalScrollback({ ref }),
   peekHostSupportsRead: (environmentId) =>
     peekRuntimeEnvironmentCapability(
@@ -254,21 +244,4 @@ export async function fetchHostScrollback(
     clearTimeout(deadline!)
     signal.removeEventListener('abort', retire)
   }
-}
-
-/**
- * The host to read a pane's stored scrollback from: only a WSL host, whose moved panes keep their
- * history as host snapshots. SSH and paired-server panes paint as before, with no hold or read.
- * Null for a twin too: no single host owns the stored scrollback, so the pane paints locally.
- */
-export function hostScrollbackEnvironmentId(
-  owner: RuntimeEnvironmentOwnerMatch,
-  environments: readonly { id: string; orcadDeployment?: OrcadDeploymentLink | null }[] | undefined
-): string | null {
-  if (owner.kind !== 'resolved' || owner.environmentId === null) {
-    return null
-  }
-  const environmentId = owner.environmentId
-  const environment = environments?.find((candidate) => candidate.id === environmentId)
-  return environment?.orcadDeployment?.kind === 'wsl' ? environmentId : null
 }
