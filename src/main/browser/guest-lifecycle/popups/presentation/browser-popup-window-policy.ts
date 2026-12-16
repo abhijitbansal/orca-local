@@ -18,8 +18,7 @@ export const SAFE_POPUP_WINDOW_OPTIONS = {
     allowRunningInsecureContent: false,
     contextIsolation: true,
     nodeIntegration: false,
-    // Sandboxed and without Node, this only runs the session's preloads (the passkey watch) in iframes.
-    nodeIntegrationInSubFrames: true,
+    nodeIntegrationInSubFrames: false,
     sandbox: true,
     webviewTag: false
   }
