@@ -6,7 +6,7 @@ export const RENDERER_CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: file: orca-media: orca-preview:",
+  "img-src 'self' data: blob: file: orca-media: orca-preview: orca-plugin-image:",
   "media-src 'self' data: blob: file: orca-media:",
   "font-src 'self' data: file:",
   "worker-src 'self' blob:",
