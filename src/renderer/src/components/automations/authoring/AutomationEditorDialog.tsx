@@ -277,7 +277,6 @@ export function AutomationEditorDialog({
             onSetupDecisionTouched={onSetupDecisionTouched}
             bots={bots}
             isEditing={isEditing}
-            onClose={() => onOpenChange(false)}
             onManageProjects={handleManageProjects}
           />
         </div>

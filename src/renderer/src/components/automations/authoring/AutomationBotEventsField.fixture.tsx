@@ -51,7 +51,7 @@ const older: AutomationEventTrigger[] = named.map((rule) => ({ ...rule, names: u
 function Panel({ triggers }: { triggers: AutomationEventTrigger[] }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4 p-4">
-      <AutomationBotEventsField triggers={triggers} onEditInChat={() => {}} />
+      <AutomationBotEventsField triggers={triggers} />
       <NativeChatAutomationSavedRow
         timestamp={null}
         saved={{
@@ -115,7 +115,7 @@ export const fromMe = defineFixture({
   width: 560,
   render: () => (
     <div className="p-4">
-      <AutomationBotEventsField triggers={own} onEditInChat={() => {}} />
+      <AutomationBotEventsField triggers={own} />
     </div>
   )
 })
@@ -146,7 +146,7 @@ export const exceptPeople = defineFixture({
   width: 560,
   render: () => (
     <div className="p-4">
-      <AutomationBotEventsField triggers={except} onEditInChat={() => {}} />
+      <AutomationBotEventsField triggers={except} />
     </div>
   )
 })
@@ -181,7 +181,7 @@ export const linearProjects = defineFixture({
   width: 560,
   render: () => (
     <div className="p-4">
-      <AutomationBotEventsField triggers={projects} onEditInChat={() => {}} />
+      <AutomationBotEventsField triggers={projects} />
     </div>
   )
 })

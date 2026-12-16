@@ -64,21 +64,17 @@ export function getSchedulePresetDraft(
   }
 }
 
-// A bot's When menu: no schedule (when it has events), or set up events in its chat.
+// A bot's When menu: no schedule, kept for an automation saved with events.
 const NO_SCHEDULE = 'none'
-const ON_EVENTS = 'events'
 
 export function AutomationSchedulePicker({
   draft,
   validateAdvancedSchedule = isValidAutomationSchedule,
-  onDraftChange,
-  onSetUpEvents
+  onDraftChange
 }: {
   draft: AutomationDraft
   validateAdvancedSchedule?: (schedule: string) => boolean
   onDraftChange: (updater: (current: AutomationDraft) => AutomationDraft) => void
-  /** Present for a bot: its events are set up by chatting with it. */
-  onSetUpEvents?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -109,10 +105,6 @@ export function AutomationSchedulePicker({
       <Select
         value={draft.eventsOnly ? NO_SCHEDULE : draft.preset}
         onValueChange={(value) => {
-          if (value === ON_EVENTS) {
-            onSetUpEvents?.()
-            return
-          }
           const preset = AUTOMATION_SCHEDULE_PRESET_OPTIONS.find(
             ([option]) => option === value
           )?.[0]
@@ -144,11 +136,6 @@ export function AutomationSchedulePicker({
               {hasEvents
                 ? t('automations.botTarget.noSchedule', 'Only on events')
                 : t('automations.botTarget.never', 'Never')}
-            </SelectItem>
-          ) : null}
-          {onSetUpEvents ? (
-            <SelectItem value={ON_EVENTS}>
-              {t('automations.botTarget.onEvents', 'When something happens…')}
             </SelectItem>
           ) : null}
         </SelectContent>

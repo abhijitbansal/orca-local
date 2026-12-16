@@ -1,5 +1,4 @@
-import { MessageSquare, Zap } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Zap } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -55,14 +54,12 @@ export function eventTriggerLine(trigger: AutomationEventTrigger): string {
   ].join(' · ')
 }
 
-/** A bot automation's events, read-only: they are set up and changed by chatting with the bot. */
+/** A bot automation's saved events, read-only: events do not run in this build, so the field only
+ *  shows what was saved. */
 export function AutomationBotEventsField({
-  triggers,
-  onEditInChat
+  triggers
 }: {
   triggers: readonly AutomationEventTrigger[]
-  /** Absent when the bot is gone: nothing can change them then. */
-  onEditInChat?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -80,12 +77,12 @@ export function AutomationBotEventsField({
             </li>
           ))}
         </ul>
-        {onEditInChat ? (
-          <Button variant="outline" size="sm" className="self-start" onClick={onEditInChat}>
-            <MessageSquare />
-            {t('automations.botEvents.editInChat', 'Edit in chat')}
-          </Button>
-        ) : null}
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'automations.eventsUnsupportedNote',
+            'These events are not supported in this build, so they do not start the automation.'
+          )}
+        </p>
       </div>
     </Field>
   )

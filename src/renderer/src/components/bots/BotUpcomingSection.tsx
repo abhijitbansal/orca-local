@@ -2,7 +2,7 @@
 // then running, then soonest; paused ones last. Five automations show, then "All N automations", which
 // opens the Automations page filtered to this bot. Folded, the rows
 // in trouble stay listed under the header. An automation's Delete confirms here and keeps focus near it.
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -63,7 +63,6 @@ export function BotUpcomingSection({
   hiddenKeys,
   upNext,
   hasAutomations,
-  hasConnectorNeed,
   now,
   deletion,
   panelFallback
@@ -76,8 +75,6 @@ export function BotUpcomingSection({
   upNext: UpNextState | undefined
   /** It has automations or waits of its own, beyond Tidy memory and Look around. */
   hasAutomations: boolean
-  /** Automations whose sign-in stop Needs you lists. */
-  hasConnectorNeed: boolean
   now: number
   deletion: BotAutomationDeletion
   panelFallback: RefObject<HTMLDivElement | null>
@@ -105,20 +102,14 @@ export function BotUpcomingSection({
       savedByRow.current.delete(rowKey)
     }
   }, [])
-  const membership = useBotAutomationMembership(bot, hasConnectorNeed)
-  const membershipAtCommit = useRef(membership)
-  useLayoutEffect(() => {
-    membershipAtCommit.current = membership
-  }, [membership])
+  const membership = useBotAutomationMembership(bot)
   const hasTrouble = (
     card: NormalAutomationCardRow,
     saved: AutomationEnabledOverride | null,
     owner: AutomationOverrideOwner
   ): boolean => {
     const enabled = automationEnabled(card.row.automation, saved, owner)
-    return isBotRowTrouble(
-      botAutomationMembershipState(card, membershipAtCommit.current, t, enabled)
-    )
+    return isBotRowTrouble(botAutomationMembershipState(card, t, enabled))
   }
   const troubleCleared = (
     intent: BotAutomationFocusIntent,

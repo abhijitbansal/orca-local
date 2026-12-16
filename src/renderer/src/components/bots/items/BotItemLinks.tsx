@@ -19,10 +19,7 @@ import { getReviewStateIcon } from '@/components/github/review-state-presentatio
 import { NativeChatLinkPeek } from '@/components/native-chat/links/previews/NativeChatLinkPeek'
 import { hasGitHubLinkPeek } from '@/components/native-chat/links/previews/NativeChatGitHubLinkPeek'
 import { NativeChatLinkPeekContext } from '@/components/native-chat/links/previews/native-chat-link-peek-context'
-import { useSectionOnScreen } from '@/components/right-sidebar/source-control/panel/section-viewport-presence'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { AppState } from '@/store/types'
 import {
   getTaskPageGitHubPRIconTone,
   getTaskPageGitHubWorkItemStateLabel
@@ -43,7 +40,6 @@ import {
 import type { RoutableBotHome } from '@/lib/workspace/ownership/route-bot-open'
 import { createBotItemOwnerRoute, type BotItemFileContext } from './bot-item-file-open'
 import { useBotItemLinkOpened, useOpenBotItemFile, useOpenWeb } from './bot-item-link-opened'
-import { useBotItemLivePr } from './use-bot-item-live-pr'
 import { itemAutomationLabel, useItemAutomation } from './ItemAutomationChip'
 import {
   checksLabel,
@@ -114,33 +110,6 @@ function MiddleTruncated({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-// Each cache the store holds, its titles by upper-cased identifier: built once per cache, shared by
-// every Linear row, so a store write elsewhere costs a row one lookup, not a scan of the cache.
-const linearTitlesByCache = new WeakMap<AppState['linearIssueCache'], ReadonlyMap<string, string>>()
-
-function linearTitles(cache: AppState['linearIssueCache']): ReadonlyMap<string, string> {
-  let titles = linearTitlesByCache.get(cache)
-  if (!titles) {
-    const byIdentifier = new Map<string, string>()
-    for (const entry of Object.values(cache)) {
-      const identifier = entry?.data?.identifier.toUpperCase()
-      if (identifier && entry?.data && !byIdentifier.has(identifier)) {
-        byIdentifier.set(identifier, entry.data.title)
-      }
-    }
-    titles = byIdentifier
-    linearTitlesByCache.set(cache, titles)
-  }
-  return titles
-}
-
-/** A Linear issue's title, when Orca's Linear cache has read it; never a fetch of its own. */
-export function useLinearTitle(identifier: string | null): string | null {
-  return useAppStoreKey('linearIssueCache', (linearIssueCache) =>
-    identifier ? (linearTitles(linearIssueCache).get(identifier) ?? null) : null
-  )
-}
-
 export { useOpenBotItemFile, useOpenWeb }
 
 /** Shape and color both say the state, as the task page draws PRs; an issue reads green open, purple done. */
@@ -193,9 +162,7 @@ function ciGlyph(t: Translate, row: BotItemGitHubRow): React.JSX.Element | null 
   )
 }
 
-function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Element {
-  const [viewportRef, visible] = useSectionOnScreen(hostRow.type === 'pr' ? 'viewport' : null)
-  const row = useBotItemLivePr(hostRow, visible)
+function GitHubRow({ row }: { row: BotItemGitHubRow }): React.JSX.Element {
   const t = useTranslate()
   const openWeb = useOpenWeb()
   // Under the item page's chips, "+N" rows show the chips' GitHub card instead of the tooltip.
@@ -222,7 +189,6 @@ function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Eleme
   const fallback = useGitHubLinkPeekFallback(name, tip)
   const line = (
     <LinkRow
-      viewportRef={viewportRef}
       icon={gitHubIcon(row)}
       title={
         <TitleWithLabel
@@ -254,7 +220,6 @@ function GitHubRow({ row: hostRow }: { row: BotItemGitHubRow }): React.JSX.Eleme
 }
 
 function WebRow({ row }: { row: Extract<BotItemLinkRow, { kind: 'web' }> }): React.JSX.Element {
-  const linearTitle = useLinearTitle(row.linear)
   const openWeb = useOpenWeb()
   return (
     <LinkRow
@@ -266,9 +231,7 @@ function WebRow({ row }: { row: Extract<BotItemLinkRow, { kind: 'web' }> }): Rea
         )
       }
       title={
-        linearTitle ? (
-          <TitleWithLabel title={linearTitle} label={row.title} />
-        ) : row.linear ? (
+        row.linear ? (
           <HoverScrollText>{row.title}</HoverScrollText>
         ) : (
           <MiddleTruncated text={row.title} />

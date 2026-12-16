@@ -130,8 +130,8 @@ function Page({
                   ? {
                       text: "Couldn't check 2 hosts",
                       hosts: [
-                        { key: 'a', label: 'devbox', reasons: [], entry: null, removal: null },
-                        { key: 'b', label: 'laptop', reasons: [], entry: null, removal: null }
+                        { key: 'a', label: 'devbox', reasons: [], entry: null },
+                        { key: 'b', label: 'laptop', reasons: [], entry: null }
                       ]
                     }
                   : null

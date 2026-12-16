@@ -27,7 +27,7 @@ import {
 import { BotAvatar } from './BotAvatar'
 import { botErrorMessage } from './bot-presentation'
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
-import { BotRunsOnPicker } from './BotRunsOnPicker'
+import { BotNewAgentField } from './BotNewAgentField'
 import { openCreatedBot } from './bot-create-open'
 import { useBotImportSources } from './bot-import-sources'
 import {
@@ -39,7 +39,6 @@ import { importPickKey, ImportBotSourceTitle } from './ImportBotSourceTitle'
 import { NewBotPictureButton } from './NewBotPictureButton'
 import { useBotAgentMenu } from './use-bot-agent-choices'
 import { useBotCreateHost } from './bot-create-hosts'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useBotAgentSetup } from './use-bot-agent-setup'
 import { useNewBotHostLooks, useNewBotPicture } from './use-new-bot-picture'
 import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generate-face'
@@ -58,8 +57,8 @@ export function ImportBotDialog({
   onCreated?: (bot: Bot) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const hostChoice = useBotCreateHost(open)
-  const { hostId, blocked } = hostChoice.host
+  const { host } = useBotCreateHost()
+  const { hostId, blocked } = host
   const read = useBotImportSources(open, hostId)
   const [picked, setPicked] = useState<ImportPick | null>(null)
   // With bots found, the owner can still bring over an export instead.
@@ -104,17 +103,7 @@ export function ImportBotDialog({
       : null
   const suggestion = exportName && sliceAtCodeUnitLimit(exportName, BOT_NAME_MAX_LENGTH)
 
-  // The export's folder is picked on this computer, which a server can't read.
-  const notOnServer =
-    exporting && hostId !== LOCAL_EXECUTION_HOST_ID
-      ? t(
-          'bots.import.exportNotOnServer',
-          'Export folders on this computer can’t go to {{host}} yet. Copy the folder to {{host}}, or create the bot here.',
-          { host: hostChoice.host.label }
-        )
-      : null
-  const ready =
-    !notOnServer && Boolean(trimmedName) && (exporting ? exportPaths !== null : pick !== null)
+  const ready = Boolean(trimmedName) && (exporting ? exportPaths !== null : pick !== null)
   // Enter and the Create button share this, so neither creates before the agents are known.
   const canCreate = ready && !creating && !intake.reading && !blocked && choices.length > 0
 
@@ -128,7 +117,6 @@ export function ImportBotDialog({
     // A run handed to the bot made goes on; any other ends here.
     face.reset()
     agentSetup.reset()
-    hostChoice.reset()
     onOpenChange(false)
   }
 
@@ -141,12 +129,10 @@ export function ImportBotDialog({
     exported.reply.trim().length > 0 ||
     picture.dirty ||
     agentSetup.dirty ||
-    Boolean(hostChoice.dirty) ||
     intake.reading
 
-  const { handleManageHosts, confirmIfIdle } = useBotDialogLeaveGuards({
+  const { confirmIfIdle } = useBotDialogLeaveGuards({
     createInFlight,
-    hasUnsavedManageHostsDraft: hasUnsavedDraft,
     hasUnsavedInDialogDraft: hasTypedNameDraft,
     close
   })
@@ -301,18 +287,16 @@ export function ImportBotDialog({
             </BotNameSuggestion>
           ) : null}
         </NewBotPictureButton>
-        {/* New bot's own Computer and Agent fields, so both dialogs pick where a bot runs the same way. */}
+        {/* New bot's own Agent field, so both dialogs pick the agent the same way. */}
         {again ? null : (
-          <BotRunsOnPicker
-            hostChoice={hostChoice}
+          <BotNewAgentField
+            host={host}
             setup={agentSetup.setup}
             model={menu.model}
             choices={choices}
             onSetupChange={agentSetup.setSetup}
             keptPermission={agentSetup.intent}
             chatDefault={agentSetup.chatDefault}
-            onManageHosts={handleManageHosts}
-            disabled={creating}
           />
         )}
         {picks.length > 0 ? (
@@ -343,7 +327,6 @@ export function ImportBotDialog({
               </p>
             ) : null}
             <ImportBotExportFields value={exported} onChange={setExported} />
-            {notOnServer ? <p className="text-xs text-muted-foreground">{notOnServer}</p> : null}
           </div>
         ) : null}
         <DialogFooter>

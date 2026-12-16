@@ -4,7 +4,6 @@ import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views
 import { botRefKey, isSameBot } from '@/lib/bot-hosts'
 import React, { useMemo, useRef, useState } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
-import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   Dialog,
@@ -21,12 +20,7 @@ import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { takeOverWorkspace, useBots } from '@/lib/bot-catalog'
 import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
-import {
-  LOCAL_EXECUTION_HOST_ID,
-  parseExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
-import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { sortBotsBySidebarOrder } from '../../../../../shared/bots/bot-homes'
 import { BOT_TAKE_OVER_GOAL_MAX, type BotTakeOver } from '../../../../../shared/bots/bot-take-over'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -67,7 +61,7 @@ export function HandToBotFlow({
   // 'made': the new bot exists and takes the workspace over; the picker returns only if that fails.
   const [step, setStep] = useState<'pick' | 'new' | 'made'>('pick')
   const [goal, setGoal] = useState('')
-  // Host and id: the same id can name a bot on this computer and one on the workspace's server.
+  // Host and id: a saved bot of another host never reads as this computer's.
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [popped, setPopped] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -76,22 +70,10 @@ export function HandToBotFlow({
   // A bot made here for this workspace: a retry tells it in its Home.
   const [madeBotKey, setMadeBotKey] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
-  const workspaceHostId = useAppStore((s) => getExecutionHostIdForWorktree(s, worktree.id))
   const listed = useBots()
-  // This computer's bots can take a workspace anywhere; a server's bot only one on its own server.
   const bots = useMemo(
-    () =>
-      sortBotsBySidebarOrder(
-        listed.filter(
-          (bot) => bot.hostId === LOCAL_EXECUTION_HOST_ID || bot.hostId === workspaceHostId
-        )
-      ),
-    [listed, workspaceHostId]
-  )
-  // A bot made here may go where the listed ones may: this computer, or the workspace's own server.
-  const newBotHosts = useMemo(
-    () => [...new Set<ExecutionHostId>([LOCAL_EXECUTION_HOST_ID, workspaceHostId])],
-    [workspaceHostId]
+    () => sortBotsBySidebarOrder(listed.filter((bot) => bot.hostId === LOCAL_EXECUTION_HOST_ID)),
+    [listed]
   )
   const purposes = useBotPurposes()
   const folders = useAppStoreWithHostStatuses((s, statuses) =>
@@ -189,7 +171,6 @@ export function HandToBotFlow({
         initialPurpose={suggestedBotPurpose(worktree)}
         initialSetup={agent ? { agent } : undefined}
         takingOver
-        hosts={newBotHosts}
         origin={t(
           'bots.handToBot.newBotOrigin',
           'From {{name}}. It takes the workspace over when you create it.',
@@ -359,24 +340,16 @@ function useTakeOver(worktree: Worktree, agentTypes: readonly string[]): BotTake
     'repos',
     (repos) => repos.find((repo) => repo.id === worktree.repoId)?.displayName
   )
-  const parsed = parseExecutionHostId(worktree.hostId)
-  const environment = parsed?.kind === 'runtime' ? parsed.environmentId : undefined
-  // A paired computer, by the name the owner gave it.
-  const computer = useAppStoreKey('runtimeEnvironments', (runtimeEnvironments) =>
-    environment ? runtimeEnvironments.find((entry) => entry.id === environment)?.name : undefined
-  )
   const agents = agentTypes.join('\n')
   return useMemo(
     () => ({
       workspace: {
         id: worktree.id,
         name: worktree.displayName,
-        ...(project ? { project } : {}),
-        ...(computer ? { computer } : {}),
-        ...(environment ? { environment } : {})
+        ...(project ? { project } : {})
       },
       agents: agents ? agents.split('\n').map((type) => formatAgentTypeLabel(type)) : []
     }),
-    [agents, computer, environment, project, worktree.displayName, worktree.id]
+    [agents, project, worktree.displayName, worktree.id]
   )
 }

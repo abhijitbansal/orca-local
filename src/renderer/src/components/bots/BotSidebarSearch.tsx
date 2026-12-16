@@ -90,7 +90,7 @@ export function BotSidebarSearchHost({
 }): React.JSX.Element {
   const { open, regionRef, select, supersede, cancel } = search
   const [hasQuery, setHasQuery] = useState(false)
-  const { menuActions, shareDialog } = useBotSearchMenuActions(panel)
+  const menuActions = useBotSearchMenuActions(panel)
   const botsById = useMemo(() => buildByIdIndex(panel.bots), [panel.bots])
   const showingResults = open && hasQuery
   // Cmd+K leaves the list alone while it is hidden behind results.
@@ -160,7 +160,6 @@ export function BotSidebarSearchHost({
       >
         {children}
       </div>
-      {shareDialog}
     </div>
   )
 }

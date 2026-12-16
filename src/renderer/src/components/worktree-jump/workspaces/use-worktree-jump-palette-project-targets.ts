@@ -72,7 +72,6 @@ export function useWorktreeJumpPaletteProjectTargets({
       }
     }
     for (const repo of repos) {
-      // A VM create's project is not a target until the create adopts its checkout.
       if ((worktreesByRepo[repo.id]?.length ?? 0) === 0) {
         ids.add(repo.id)
       }

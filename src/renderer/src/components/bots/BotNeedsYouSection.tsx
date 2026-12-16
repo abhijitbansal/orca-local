@@ -6,20 +6,16 @@ import { toast } from 'sonner'
 import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
-import { reviewAccessRequest } from '@/lib/bot-access-requests'
 import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { BotSessionActivityRow } from '../../../../shared/bots/bot-activity-model'
-import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-conversation-link'
 import { approvalDetailChip } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-detail-chip'
 import { approvalJournalTitleTranslated } from '../native-chat/prompts/native-chat-interactive-prompt'
-import { manageConnectors } from './bot-connector-descriptions'
 import { openBotAutomation } from './bot-automation-open'
 import { botWorkerRowOpener } from './bot-worker-open'
 import { botActivityRowTitle } from './bot-activity-row-title'
 import { botErrorMessage } from './bot-presentation'
-import { botConnectorTitleText } from './bot-connector-titles'
 import { openBotSession } from './bot-session-open'
 import { useBotHostLabel } from './use-bot-host-label'
 import { useBotSessionPrompt } from './use-bot-session-prompt'
@@ -30,8 +26,6 @@ import { useApprovalReports } from './use-approval-reports'
 import { NeedsYouRowCommit, useNeedsYouFocus, useNeedsYouRefocus } from './use-needs-you-focus'
 import { NeedRow, NeedRowBot, NeedRowPlace, StoppedForSignInRow } from './BotNeedRow'
 import type { StoppedForSignIn } from './BotNeedRow'
-import { PairedAskNeedRow } from './BotPairedAskNeedRow'
-import { connectorNeed } from './bot-connector-need'
 import { BotGroupFacePicturesContext, BotItemFaceFolded } from './items/bot-group-face-pictures'
 import { botItemGroupName } from '../../../../shared/bots/bot-item-status-name'
 
@@ -244,39 +238,6 @@ const NeedItem = memo(function NeedItem({
           onApproval={onApproval}
         />
       )
-    case 'connector': {
-      const name = botConnectorTitleText(need.connector.title)
-      return (
-        <NeedRow
-          kind="sign-in"
-          title={name}
-          detail={connectorNeed(need.connector, name, t)}
-          action={{
-            label: t('bots.needs.fixConnector', 'Open {{name}}', { name }),
-            onOpen: () => manageConnectors(bot, need.connector.key),
-            named: true
-          }}
-        />
-      )
-    }
-    case 'access': {
-      const { request } = need
-      return (
-        <NeedRow
-          kind="access"
-          title={t('bots.needs.access', '{{person}} asked for access', {
-            person: request.requester.name || request.requester.handle
-          })}
-          detail={`${CONNECTOR_SOURCE_NAMES[request.source]} · ${request.workspaceName}`}
-          action={{
-            label: t('bots.accessRequest.review', 'Review'),
-            onOpen: () => reviewAccessRequest(request)
-          }}
-        />
-      )
-    }
-    case 'paired-ask':
-      return <PairedAskNeedRow bot={bot} card={need.card} />
   }
 })
 
@@ -298,13 +259,9 @@ type GroupRow =
   | { key: string; approval: false; stopped: StoppedForSignIn }
   | { key: string; approval: false; item: BotItem }
 
-/** A worker's own dot says it waits on a permission; a chat's prompt says so once read; a paired
- *  server's card always asks for one. */
+/** A worker's own dot says it waits on a permission; a chat's prompt says so once read. */
 function knownApproval(need: BotNeedView): boolean {
-  return (
-    need.kind === 'paired-ask' ||
-    (need.kind === 'session' && need.row.kind === 'worker' && need.row.dot === 'permission')
-  )
+  return need.kind === 'session' && need.row.kind === 'worker' && need.row.dot === 'permission'
 }
 const itemKey = (item: BotItem): string => `item:${item.uid}`
 const NO_ITEMS: readonly BotItem[] = []

@@ -13,9 +13,19 @@ import {
   type SecretDraft
 } from '../../../../shared/bots/bot-tool-draft'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import type { BotConnectorFix } from './bot-connector-row-parts'
 import { botToolErrorMessage, readBotToolDetails, saveBotTool } from './bot-tools-client'
 import { BotToolSecretRows } from './BotToolSecretRows'
+
+/** A tool row's one next step when it needs the owner, shown in place of its status. */
+export type BotConnectorFix = {
+  label: string
+  onClick: () => void
+  disabled?: boolean
+  /** Also opens the row, when the fix continues in its panel. */
+  opensRow?: boolean
+  /** Shown only on the Connectors list row, while its inline form is open on the page. */
+  listOnly?: boolean
+}
 
 export type BotToolKeyFix = {
   line: string

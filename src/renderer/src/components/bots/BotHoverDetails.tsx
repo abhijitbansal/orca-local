@@ -9,7 +9,6 @@ import { useBotOthersWorkScope } from '@/lib/bot-own-work'
 import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostDown } from '@/lib/bot-host-views'
-import { useBotPairedServerAsk } from '@/lib/bot-catalog'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStore } from '@/store'
@@ -29,8 +28,6 @@ import { BotHoverNeedsYou } from './BotHoverNeedsYou'
 import { BotHoverLatestLine, botHostDownText, useBotRowLine } from './BotRowActivityLine'
 import { useBotSoulDescription } from './bot-soul-description'
 import { useBotHostLabel } from './use-bot-host-label'
-import { BotHoverShareLine, useBotShareLine } from './sharing/BotShareMark'
-import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 
 /** Shared row facts. The collapsed preview reads them only while the card is open. */
 export function useBotRowDetails(
@@ -41,8 +38,7 @@ export function useBotRowDetails(
   const skipHostReads = options?.skipHostReads === true
   const workspaceId = folderWorkspaceKey(home.id)
   const activity = foldBotStatus(useBotHomeStatus(bot, workspaceId, { skipHostReads }), bot.paused)
-  // A paired server's prompt waits in its Home chat: the row's dot says it needs the owner.
-  const status = useBotPairedServerAsk(bot) && !bot.paused ? 'permission' : activity
+  const status = activity
   const hostLabel = useBotHostLabel(bot.hostId)
   const down = useBotHostDown(bot.hostId)
   const offline = down !== null
@@ -69,7 +65,6 @@ export function BotHoverDetails({
 }): React.JSX.Element {
   const { workspaceId, status, hostLabel, down, description, line, now } = details
   const t = useTranslate()
-  const shareLine = useBotShareLine(bot)
   const others = useBotOthersWorkScope(windowKey ? null : bot)
   const current = useWorktreeAgentRows(workspaceId).find(
     (row) => row.state === 'working' && !others.hasPane(row.paneKey)
@@ -166,11 +161,8 @@ export function BotHoverDetails({
           <TooltipContent side="top">{homeLabel}</TooltipContent>
         </Tooltip>
       </div>
-      {shareLine ? <BotHoverShareLine line={shareLine} /> : null}
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
-      {line?.kind === 'needYouElsewhere' ? null : (
-        <BotHoverLatestLine line={line} now={now} belowShareLine={shareLine !== null} />
-      )}
+      {line?.kind === 'needYouElsewhere' ? null : <BotHoverLatestLine line={line} now={now} />}
       {down || bot.paused || windowKey ? null : (
         <BotHoverNeedsYou bot={bot} onReview={onOpenHome} />
       )}
@@ -188,11 +180,9 @@ function BotHoverHostIcon({
   showOnFocus: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  // A teammate's agent runs on its owner's computer.
-  const shared = useSharedBotHostOf(hostId) !== null
   // A paired browser's local runtime is the server running Orca.
   const paired = hostId === LOCAL_EXECUTION_HOST_ID && isPairedWebClientWindow()
-  const Icon = shared || (hostId === LOCAL_EXECUTION_HOST_ID && !paired) ? Laptop : Server
+  const Icon = hostId === LOCAL_EXECUTION_HOST_ID && !paired ? Laptop : Server
   const label = useAppStore((state) => {
     if (hostLabel) {
       return hostLabel

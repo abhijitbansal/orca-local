@@ -13,7 +13,6 @@ import {
   Settings,
   SquareArrowOutUpRight,
   Trash2,
-  UserPlus,
   Users
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -36,7 +35,6 @@ import {
   useWindowOwnershipIndex
 } from '@/lib/workspace/ownership/window-ownership-index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import {
@@ -201,13 +199,11 @@ export function BotSidebarRowMenuContent({
 export function BotRowMenuItems({
   bot,
   home,
-  offline,
-  onShare
+  offline
 }: {
   bot: Bot
   home: FolderWorkspace
   offline: boolean
-  onShare?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const run = (work: Promise<unknown>): void => {
@@ -219,12 +215,6 @@ export function BotRowMenuItems({
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
       </ContextMenuItem>
-      {onShare ? (
-        <ContextMenuItem disabled={offline} onSelect={onShare}>
-          <UserPlus className="size-3.5" />
-          {t('bots.row.share', 'Share…')}
-        </ContextMenuItem>
-      ) : null}
       <ContextMenuItem
         disabled={offline}
         onSelect={() => run(updateBot(bot, { paused: !bot.paused }))}
@@ -270,33 +260,26 @@ export function BotRowContextMenuBody({
   bot,
   home,
   windowKey,
-  onRename,
-  onShare
+  onRename
 }: {
   bot: Bot
   home: FolderWorkspace
   windowKey: string | null
   onRename: () => void
-  onShare?: () => void
 }): React.JSX.Element {
   const offline = useBotHostOffline(bot.hostId)
-  const shared = useSharedBotHostOf(bot.hostId) !== null
   return (
     <BotSidebarRowMenuItems
       workspaceId={folderWorkspaceKey(home.id)}
       hostId={bot.hostId}
       isUnread={home.isUnread && !offline}
-      actionsDisabled={offline || shared}
+      actionsDisabled={offline}
       onRename={onRename}
       menuHeader={
         <BotRowWindowMenuItems bot={bot} home={home} windowKey={windowKey} offline={offline} />
       }
-      menuItems={
-        shared ? null : (
-          <BotRowMenuItems bot={bot} home={home} offline={offline} onShare={onShare} />
-        )
-      }
-      menuFooter={shared ? null : <BotRowMenuFooter bot={bot} offline={offline} />}
+      menuItems={<BotRowMenuItems bot={bot} home={home} offline={offline} />}
+      menuFooter={<BotRowMenuFooter bot={bot} offline={offline} />}
     />
   )
 }

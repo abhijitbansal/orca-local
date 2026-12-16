@@ -1,7 +1,7 @@
 // The bot row hover card's Needs you part: what each ask is, in a line, and one way to answer them.
 // A bare "4 need you" says neither what nor where, so the card names them and opens the bot's Needs you.
 import React from 'react'
-import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
+import { ArrowRight, CircleHelp, Inbox, Shield } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
@@ -10,8 +10,6 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import { botNeedsYouCount } from '../../../../shared/bots/bot-now'
 import { botActivityRowTitle } from './bot-activity-row-title'
-import { botConnectorTitleText } from './bot-connector-titles'
-import { pairedAskTitle } from './BotPairedAskNeedRow'
 import { useBotNow, type BotNeedView } from './use-bot-now'
 import { visibleWithOverflow } from '../../../../shared/list-overflow'
 
@@ -48,27 +46,6 @@ function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
         detail: approval ? t('bots.hover.wantsApproval', 'Wants your approval') : answer
       }
     }
-    case 'connector':
-      return {
-        key: need.key,
-        icon: <CircleAlert className={cn(GLYPH, 'text-destructive')} />,
-        title: botConnectorTitleText(need.connector.title),
-        detail: t('bots.hover.signIn', 'Needs you to sign in')
-      }
-    case 'access':
-      return {
-        key: need.key,
-        icon: <UserPlus className={cn(GLYPH, 'text-agent-question')} />,
-        title: need.request.requester.name || need.request.requester.handle,
-        detail: t('bots.hover.access', 'Asked for access')
-      }
-    case 'paired-ask':
-      return {
-        key: need.key,
-        icon: <Shield className={cn(GLYPH, 'text-agent-question')} />,
-        title: pairedAskTitle(t, bot, need.card),
-        detail: t('bots.row.permissionNeeded', 'Permission needed')
-      }
   }
 }
 
