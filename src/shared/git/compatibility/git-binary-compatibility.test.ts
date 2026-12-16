@@ -227,16 +227,16 @@ describeBinaryCompatibility('real Git binary compatibility', () => {
   it('keeps polling diffs from refreshing the index', async () => {
     const indexPath = join(repoPath, '.git', 'index')
     const before = await readFile(indexPath)
-    const future = new Date(Date.now() + 10_000)
+    const future = new Date('2037-01-01T00:00:00Z')
     await utimes(join(repoPath, 'tracked.txt'), future, future)
     const result = await runGit(
       ['-c', 'diff.autoRefreshIndex=false', 'diff', '--numstat', '-z', '--'],
       { GIT_OPTIONAL_LOCKS: '0' }
     )
     expect(['', '0\t0\ttracked.txt\0']).toContain(result.stdout)
-    expect(await readFile(indexPath)).toEqual(before)
+    expect((await readFile(indexPath)).equals(before)).toBe(true)
     await runGit(['-c', 'diff.autoRefreshIndex=true', 'diff', '--numstat', '-z', '--'])
-    expect(await readFile(indexPath)).not.toEqual(before)
+    expect((await readFile(indexPath)).equals(before)).toBe(false)
   })
 
   it('quietly distinguishes present and absent branch refs', async () => {

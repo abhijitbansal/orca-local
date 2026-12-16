@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fishRequirementViolation,
   resolveFishBinary
@@ -16,18 +16,13 @@ const PROMPT_MARK = 'ORCAHIST> '
 const WORKTREE_HASH = 'deadbeefdeadbeef'
 const MARKER = 'echo orca-worktree-scoped-history'
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
-
-async function waitUntil(predicate: () => boolean, timeoutMs: number): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    if (predicate()) {
-      return true
-    }
-    await sleep(20)
-  }
-  return false
-}
+const waitUntil = (predicate: () => boolean, timeout: number): Promise<boolean> =>
+  vi
+    .waitFor(() => expect(predicate()).toBe(true), { timeout, interval: 20 })
+    .then(
+      () => true,
+      () => false
+    )
 
 describe('fish keeps per-worktree history under the session Orca names', () => {
   let home: string | null = null

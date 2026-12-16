@@ -42,6 +42,7 @@ async function spawnExitingPty(index: number): Promise<void> {
 const describeOnDarwin = process.platform === 'darwin' ? describe : describe.skip
 
 describeOnDarwin('node-pty macOS spawn fd handling', () => {
+  // Spawns fifty real shells, then waits for their fds to close.
   it('does not leak revoked slave tty fds across exited pty spawns', async () => {
     const before = currentRevokedFdCount()
 
@@ -49,12 +50,14 @@ describeOnDarwin('node-pty macOS spawn fd handling', () => {
       await spawnExitingPty(i)
     }
 
+    // ast-grep-ignore: test-no-real-time-wait -- node-pty closes its fds after the exit event
     await delay(500)
     const after = currentRevokedFdCount()
 
     expect(after - before).toBe(0)
   }, 15000)
 
+  // Repeats real failing spawns, then waits for their fds to close.
   it('does not leak fds when native posix_spawn setup fails', async () => {
     const helperPath = getExistingSpawnHelper()
     const hiddenHelperPath = `${helperPath}.orca-test-hidden`
@@ -85,6 +88,7 @@ describeOnDarwin('node-pty macOS spawn fd handling', () => {
       process.off('exit', restoreHelper)
     }
 
+    // ast-grep-ignore: test-no-real-time-wait -- node-pty closes its fds after the exit event
     await delay(500)
     const after = currentOpenFdCount()
 
@@ -120,6 +124,7 @@ function openFdTargets(pid: number): string[] {
 }
 
 describeOnLinux('node-pty Linux forkpty fd handling', () => {
+  // Spawns several real shells and a child that lists their fds.
   it('marks pty masters close-on-exec so later children cannot inherit them', async () => {
     const terms: pty.IPty[] = []
     let child: ReturnType<typeof spawn> | null = null
@@ -150,6 +155,7 @@ describeOnLinux('node-pty Linux forkpty fd handling', () => {
     }
   }, 15000)
 
+  // Spawns two real shells and lists the second one's fds.
   it('does not hand an earlier pty master to a later pty child', async () => {
     const first = pty.spawn('/bin/sh', ['-c', 'sleep 30'], {
       name: 'xterm-256color',
@@ -179,6 +185,7 @@ describeOnLinux('node-pty Linux forkpty fd handling', () => {
       await new Promise<void>((resolve) => {
         second.onExit(() => resolve())
       })
+      // ast-grep-ignore: test-no-real-time-wait -- node-pty flushes output after the exit event
       await delay(100)
 
       // Prove the listing arrived before asserting that leaked master fds are absent.

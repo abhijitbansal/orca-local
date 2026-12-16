@@ -12,7 +12,7 @@
  *   cooked   — under `read`, the kernel echoes via ECHOCTL
  */
 import { existsSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { locateEcho, replyEchoProjections } from './pty-startup-reply-echo-shapes'
 import { mode2031SequenceFor } from '../../protocol/queries/terminal-color-scheme-protocol'
 
@@ -31,14 +31,11 @@ afterEach(() => {
   live = null
 })
 
+// ast-grep-ignore: test-no-real-time-wait -- a real bash gives no signal once its echo settles
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function waitFor(predicate: () => boolean, timeoutMs: number): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline && !predicate()) {
-    await sleep(25)
-  }
-}
+const waitFor = (predicate: () => boolean, timeout: number): Promise<void> =>
+  vi.waitFor(() => expect(predicate()).toBe(true), { timeout, interval: 25 }).catch(() => {})
 
 /**
  * Writes `reply` to the master once bash is settled, and returns what came back.
@@ -61,12 +58,14 @@ async function echoOf(reply: string, discipline: 'readline' | 'cooked'): Promise
   await waitFor(() => output.includes('ORCA16542> '), 10_000)
   if (discipline === 'cooked') {
     pty.write('read -r ORCA_LINE\r')
+    // ast-grep-ignore: test-no-real-time-wait -- bash prints nothing when `read` takes the line
     await sleep(400)
   }
   output = ''
   pty.write(reply)
   // No marker to wait on: the echo is all this produces, so settle instead.
   await waitFor(() => output.length > 0, 5_000)
+  // ast-grep-ignore: test-no-real-time-wait -- the echo has no end marker
   await sleep(250)
   return output
 }

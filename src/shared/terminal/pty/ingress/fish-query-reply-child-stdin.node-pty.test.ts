@@ -18,7 +18,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fishRequirementViolation,
   resolveFishBinary
@@ -51,18 +51,16 @@ const PARTIAL_QUERY_RE =
   /^(?:\x1b|\x1b\[[?>=]?[0-9;]*|\x1b\][0-9]*(?:;[^\x07\x1b]*)?\x1b?|\x1bP[^\x1b]*\x1b?)$/
 /* oxlint-enable no-control-regex */
 
+// ast-grep-ignore: test-no-real-time-wait -- a real fish gives no signal for the pauses below
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function waitUntil(predicate: () => boolean, timeoutMs: number): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    if (predicate()) {
-      return true
-    }
-    await sleep(10)
-  }
-  return false
-}
+const waitUntil = (predicate: () => boolean, timeout: number): Promise<boolean> =>
+  vi
+    .waitFor(() => expect(predicate()).toBe(true), { timeout, interval: 10 })
+    .then(
+      () => true,
+      () => false
+    )
 
 describe('a held query reply never reaches the next child process (#13892)', () => {
   let configHome: string | null = null
@@ -188,6 +186,7 @@ describe('a held query reply never reaches the next child process (#13892)', () 
 
       try {
         expect(await waitUntil(() => rendered.includes(PROMPT_MARK), 15_000)).toBe(true)
+        // ast-grep-ignore: test-no-real-time-wait -- lets fish finish its first repaint
         await sleep(500)
         const oscQueriesBeforeHandoff = oscQueryCount
 
@@ -195,8 +194,10 @@ describe('a held query reply never reaches the next child process (#13892)', () 
         // external command still owns the tty, so fish repaints its prompt (re-querying
         // OSC 11) and hands the tty over in the same breath.
         term.write('sleep 0.4\r')
+        // ast-grep-ignore: test-no-real-time-wait -- the child command must be typed while `sleep` owns the tty
         await sleep(150)
         term.write('"$ORCA_NODE_BIN" "$ORCA_CHILD_SCRIPT"\r')
+        // ast-grep-ignore: test-no-real-time-wait -- a leaked reply shows up only as late child input
         await sleep(1_500)
         expect(oscQueryCount).toBeGreaterThan(oscQueriesBeforeHandoff)
 

@@ -7,6 +7,7 @@ import type { ClaudeRuntimeAuthPreparation } from '../claude-accounts/runtime-au
 import { getObservedAccountUsage } from '../../shared/agent-usage/rate-limits/account-usage-observations'
 import { RateLimitService } from './service/rate-limit-service'
 
+const NOW_SECONDS = Date.UTC(2026, 0, 1) / 1000
 const HOST_TARGET = { runtime: 'host', wslDistro: null } as const
 
 function authPreparation(configDir: string): ClaudeRuntimeAuthPreparation {
@@ -19,16 +20,18 @@ function authPreparation(configDir: string): ClaudeRuntimeAuthPreparation {
 
 const LIVE_POST = {
   configDir: '/tmp/claude-a',
-  fiveHour: { used_percentage: 40, resets_at: Math.floor(Date.now() / 1000) + 600 },
+  fiveHour: { used_percentage: 40, resets_at: NOW_SECONDS + 600 },
   sevenDay: null
 }
 
 describe('RateLimitService (local-only)', () => {
   const globalFetch = vi.fn()
   beforeEach(() => {
+    vi.setSystemTime(NOW_SECONDS * 1000)
     vi.stubGlobal('fetch', globalFetch)
   })
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     netFetchMock.mockReset()
     globalFetch.mockReset()
@@ -54,7 +57,7 @@ describe('RateLimitService (local-only)', () => {
     await service.refreshClaudeForTarget(HOST_TARGET)
     service.ingestLiveClaudeRateLimits({
       configDir: '/tmp/claude-a',
-      fiveHour: { used_percentage: 40, resets_at: Math.floor(Date.now() / 1000) + 60 },
+      fiveHour: { used_percentage: 40, resets_at: NOW_SECONDS + 60 },
       sevenDay: null
     })
     const claude = (await service.getState()).claude
@@ -70,7 +73,7 @@ describe('RateLimitService (local-only)', () => {
     await service.refreshClaudeForTarget(HOST_TARGET)
     service.ingestLiveClaudeRateLimits({
       configDir: '/tmp/claude-b',
-      fiveHour: { used_percentage: 10, resets_at: Math.floor(Date.now() / 1000) + 60 },
+      fiveHour: { used_percentage: 10, resets_at: NOW_SECONDS + 60 },
       sevenDay: null
     })
     expect((await service.getState()).claude).toBeNull()
@@ -85,7 +88,7 @@ describe('RateLimitService (local-only)', () => {
     void service.refreshForClaudeAccountChange('old-account', HOST_TARGET)
     service.ingestLiveClaudeRateLimits({
       configDir: '/tmp/claude-a',
-      fiveHour: { used_percentage: 40, resets_at: Math.floor(Date.now() / 1000) + 60 },
+      fiveHour: { used_percentage: 40, resets_at: NOW_SECONDS + 60 },
       sevenDay: null
     })
     expect((await service.getState()).claude).toBeNull()
