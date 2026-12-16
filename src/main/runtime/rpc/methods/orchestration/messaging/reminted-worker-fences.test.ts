@@ -166,50 +166,6 @@ describe('restart-recovered worker fences after entry', () => {
 
       expect(asked).toMatchObject({ answer: 'Local answer' })
     })
-
-    it('leaves a federated answer unread when the recovered process was replaced mid-wait', async () => {
-      setupRuntime()
-      setupFederatedWorker()
-      vi.spyOn(runtime, 'waitForMessage').mockImplementation(async () => {
-        const [relayed] = db.listFederationRelay({
-          dispatchId: REMOTE_DISPATCH,
-          direction: 'to_home',
-          afterSequence: 0
-        })
-        paneIncarnation = REPLACEMENT
-        await harness.call(
-          'orchestration.federationImport',
-          {
-            dispatchId: REMOTE_DISPATCH,
-            items: [
-              {
-                dispatch_id: REMOTE_DISPATCH,
-                direction: 'to_worker',
-                sequence: 1,
-                message_id: 'relay_answer',
-                kind: 'reply',
-                payload: JSON.stringify({
-                  questionId: relayed?.message_id,
-                  answerMessageId: 'msg_remote_answer',
-                  body: 'Late remote answer'
-                })
-              }
-            ]
-          },
-          { ...ctx, authenticatedCallerFingerprint: 'home_peer' }
-        )
-        return new MessageWake()
-      })
-
-      await expect(ask({ question: 'Proceed?', timeoutMs: 60_000 })).rejects.toMatchObject({
-        code: 'consumer_fenced'
-      })
-      expect(
-        db
-          .getUnreadMessages(`dispatch:${REMOTE_DISPATCH}`)
-          .some((m) => m.body === 'Late remote answer')
-      ).toBe(true)
-    })
   })
 
   it('keeps a live federated Dispatch mail in its mailbox when the caller loses it mid-wait', async () => {

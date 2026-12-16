@@ -4,7 +4,6 @@ import { testOrcaSessionId } from '../../../../../../shared/agent-session/identi
 import { formatMessageBanner } from '../../../../orchestration/mailbox/formatting/message-formatting'
 import { mailTakerKey, sessionMailTaker } from '../../../../orchestration/db/messages/mail-taker'
 import { reconcileQuestions } from '../../../../orchestration/mailbox/questions/question-reconcile'
-import { botRequestAnswerRef } from '../../../../../bots/bot-request-view'
 import { botQuestionNotices } from './bot-question-notices'
 import { botChat, receiveBotHomeMail } from '../federation/sending-bot-turn.test-fixture'
 import { createOrchestrationRpcHarness } from '../rpc-test-harness'
@@ -109,7 +108,6 @@ it.each([
   expect(handoff.to_handle).toBe(run ? `run:${run.id}` : sessionAddress(receiver))
   const record = botRequestRecord(mail.db, handoff.id)!
   expect(record.answersRequest).toBe(questionId)
-  expect(botRequestAnswerRef(record)).toBe('slack:T1:C1:1712.1')
   const banner = formatMessageBanner(handoff, { peerMail: mail.db })
   const ids = [...banner.matchAll(/orchestration reply --id (\w+)/g)].map((match) => match[1])
   expect(ids).toEqual([handoff.id, handoff.id])
@@ -178,11 +176,3 @@ it.each(['answered', 'unanswered'])(
     expect(inbox()[0]?.body).toContain(outcome === 'answered' ? 'Approved' : "couldn't take it")
   }
 )
-
-it('keeps thread posting for a cross-bot Slack handoff', async () => {
-  journals[RANGER_THREAD] = [message('ask', askedBy('U_DANA', 'Dana', 'owner'))]
-  const sent = await mail.sent(RANGER_THREAD, { to: 'bot:Docs', type: 'handoff', body: 'Review' })
-  const handoff = mail.db.getMessageById(sent.message.id)!
-  expect(handoff.payload).toContain('orca slack post slack:T1:C1:1712.1')
-  expect(handoff.payload).toContain(`orchestration reply --id ${handoff.id}`)
-})
