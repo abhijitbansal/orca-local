@@ -172,6 +172,10 @@ jobs:
         with:
           bun-version-file: config/.bun-version
 
+      # Why its own step: this job lists its checks one by one, so the guard inside `pnpm lint` never ran here.
+      - name: Enforce local-only contract
+        run: pnpm run check:local-only
+
       # Keep each check in its own log while sharing this runner.
       - name: Lint
         id: root-lint
@@ -636,7 +640,9 @@ jobs:
     name: package
     needs: [code_paths, static_analysis, typecheck]
     if: needs.code_paths.outputs.package == 'true'
-    runs-on: ubuntu-latest
+    # Pinned: node-pty links against the runner's glibc, and ubuntu-latest (26.04) is newer than
+    # the Ubuntu 20.04 floor its symbol pins cover.
+    runs-on: ubuntu-24.04
     # Let the serial Docker gates reach their own deadlines and report cleanup failures.
     timeout-minutes: 90
 

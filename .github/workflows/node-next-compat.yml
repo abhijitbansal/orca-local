@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         node: ['24', '26']
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, whose systemd bash hooks add prompt markers the shell tests count.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -42,4 +43,6 @@ jobs:
     uses: ./.github/workflows/unit-tests.yml
     with:
       node_versions: '["24", "26"]'
+      # Shards restore the native cache primed above, so both use the same image.
+      runner: ubuntu-24.04
       shards: ${{ needs.unit_plan.outputs.shards }}

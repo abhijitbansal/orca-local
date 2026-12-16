@@ -1,5 +1,7 @@
 name: Terminal Perf
 
+# Manual only: on shared runners the 25 ms typing budget missed on 56 of 59 nightly runs, on
+# different rows each time (25 to 72 ms), so the schedule could not tell a regression from noise.
 on:
   workflow_dispatch:
     inputs:
@@ -43,15 +45,11 @@ on:
         description: Comma-separated hidden real-PTY pressure pane counts
         required: false
         type: string
-  schedule:
-    # Why: keep the expensive scale run off PRs, but exercise it daily so
-    # terminal throughput regressions are caught before users report typing lag.
-    - cron: '30 8 * * *'
 
 jobs:
   terminal-perf:
     name: terminal scale perf
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       NODE_OPTIONS: --max-old-space-size=4096
