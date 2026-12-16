@@ -334,7 +334,7 @@ export function AutomationDetail({
         </p>
       </header>
 
-      {automation.bot ? <AutomationWontFireNote automation={automation} /> : null}
+      <AutomationWontFireNote automation={automation} />
       {needsMigration ? (
         <DetailNotice>
           <span className="min-w-0">

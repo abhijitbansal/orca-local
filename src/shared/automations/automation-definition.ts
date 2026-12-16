@@ -64,6 +64,9 @@ export type Automation = {
   runContext?: WorkspaceRunContext | null
   /** Task/provider host/account may differ from the workspace run target; persist independently. */
   sourceContext?: TaskSourceContext | null
+  /** Set when a profile load dropped the other host of a same-id project this legacy automation
+   *  never named a host for. Nothing runs it until the user saves a target (which clears this). */
+  hostNeedsChoosing?: true
   /** Older hosts ignore this and see an automation with no project, which they refuse to run. */
   bot?: AutomationBotTarget
   /** Events that start a bot automation; without a schedule it stores EVENT_ONLY_SCHEDULE. */

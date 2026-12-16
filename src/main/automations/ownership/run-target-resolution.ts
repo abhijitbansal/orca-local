@@ -106,7 +106,7 @@ function findLegacyAutomationRunContextStamp(
   automation: Automation,
   options: AutomationRunTargetOptions
 ): WorkspaceRunContext | null {
-  if (automation.runContext || automation.bot) {
+  if (automation.runContext || automation.bot || automation.hostNeedsChoosing) {
     return null
   }
   const legacy = resolveLegacyAutomationRunTarget(store, automation)
@@ -162,6 +162,9 @@ export function resolveAutomationRunTarget(
 ): AutomationRunTargetResult {
   if (automation.bot) {
     return resolveBotAutomationRunTarget(store, automation.bot)
+  }
+  if (automation.hostNeedsChoosing) {
+    return { ok: false, ...automationRunFailure('hostNeedsChoosing') }
   }
   const context = automation.runContext ?? null
   if (!context) {

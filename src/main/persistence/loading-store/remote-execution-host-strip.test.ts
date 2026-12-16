@@ -317,6 +317,25 @@ describe('a local repo that shares its id with a stripped remote repo', () => {
     ])
   })
 
+  it('marks every legacy automation of that repo, an already paused one too, and no other', () => {
+    const state = twinProfile()
+    state.automations = [
+      legacyAutomation({ id: 'on' }),
+      legacyAutomation({ id: 'off', enabled: false }),
+      legacyAutomation({ id: 'captured', runContext: { hostId: 'local', repoId: 'repo-twin' } }),
+      legacyAutomation({ id: 'bot', bot: { botId: 'b' } }),
+      legacyAutomation({ id: 'other-repo', projectId: 'repo-local' })
+    ]
+    stripRemoteExecutionHostState(state)
+    expect(state.automations.map((a) => [a.id, a.hostNeedsChoosing === true])).toEqual([
+      ['on', true],
+      ['off', true],
+      ['captured', false],
+      ['bot', false],
+      ['other-repo', false]
+    ])
+  })
+
   it('leaves a legacy automation alone when its repo had no remote twin', () => {
     const state = getDefaultPersistedState('/home/test')
     state.repos = [repo({})]

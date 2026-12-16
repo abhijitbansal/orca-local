@@ -157,15 +157,23 @@ export function stripRemoteExecutionHostState(
   const remoteOnlyRepoIds = new Set([...strippedRepoIds].filter((id) => !keptRepoIds.has(id)))
   const twinRepoIds = [...strippedRepoIds].filter((id) => keptRepoIds.has(id))
   // Before the strip a legacy automation (no captured host) of a twin repo was refused as ambiguous;
-  // with one row left it would run here. Paused, it keeps its record until the owner picks a host.
+  // with one row left it would resolve to this computer. Marked, it stays unresolved (the context
+  // backfill and the run-target check both read the marker) until the user saves a target, and an
+  // enabled one is also paused so the scheduler does not record a refusal every tick.
   for (const automation of Array.isArray(parsed.automations) ? parsed.automations : []) {
     if (
-      isRecord(automation) &&
-      automation.enabled === true &&
-      !automation.runContext &&
-      !automation.bot &&
-      twinRepoIds.includes(automation.projectId)
+      !isRecord(automation) ||
+      automation.runContext ||
+      automation.bot ||
+      !twinRepoIds.includes(automation.projectId)
     ) {
+      continue
+    }
+    if (automation.hostNeedsChoosing !== true) {
+      automation.hostNeedsChoosing = true
+      changed = true
+    }
+    if (automation.enabled === true) {
       automation.enabled = false
       changed = true
     }

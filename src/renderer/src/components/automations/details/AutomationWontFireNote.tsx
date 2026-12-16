@@ -3,7 +3,7 @@ import type { Automation } from '../../../../../shared/automations/automation-de
 import { automationWontFire } from './automation-wont-fire'
 import { AttentionDot } from '@/components/bots/AttentionDot'
 
-type WontFireProps = { automation: Pick<Automation, 'on' | 'dtstart'> }
+type WontFireProps = { automation: Pick<Automation, 'on' | 'dtstart' | 'hostNeedsChoosing'> }
 
 /** A list row's dot beside the name, its reason in a tooltip. */
 export function AutomationWontFireMark({ automation }: WontFireProps): React.JSX.Element | null {

@@ -206,6 +206,10 @@ export function mergeAutomationUpdate(
   if (retainContexts && !Object.hasOwn(current, 'sourceContext')) {
     delete merged.sourceContext
   }
+  // Only a saved target settles which host a marked legacy automation runs on.
+  if (definedUpdates.runContext && merged.runContext) {
+    delete merged.hostNeedsChoosing
+  }
   applyAutomationSetupTrust(merged, definedUpdates, current)
   delete merged.launchSetup
   for (const key of ['surface', 'launchPreferences', 'agentArgs', 'extraAgentArgs'] as const) {
