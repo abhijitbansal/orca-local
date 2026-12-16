@@ -1,4 +1,3 @@
-import { liveRepoIdsWithRowlessWslMoved } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import {
   normalizeMobileSessionTabSelection,
   restoreLegacyMobileSessionNavigation
@@ -173,7 +172,8 @@ export abstract class OrcaRuntimeWithHydrateHeadlessMobileSessionTabsFromWorkspa
         const ownerRepoId = splitWorktreeIdForFilesystem(entryWorktreeId)?.repoId
         if (ownerRepoId) {
           if (liveRepoIds === undefined) {
-            liveRepoIds = liveRepoIdsWithRowlessWslMoved(this.store)
+            const knownRepos = this.store?.getRepos?.()
+            liveRepoIds = knownRepos ? new Set(knownRepos.map((repo) => repo.id)) : null
           }
           if (liveRepoIds && !liveRepoIds.has(ownerRepoId)) {
             continue

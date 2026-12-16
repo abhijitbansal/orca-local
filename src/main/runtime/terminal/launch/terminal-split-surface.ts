@@ -6,7 +6,6 @@ import type { RuntimeTerminalSplit } from '../../../../shared/terminal/runtime/r
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { recordPtySurface } from '../surface/pty-recorded-surface-topology'
 import { randomUUID } from 'node:crypto'
-import { teammateTerminalStart } from '../../session-tabs/person/teammate-workspace-surfaces'
 import { runtimeSplitPlacement } from '../layout/runtime-terminal-spawn-placement'
 import { ownerSurfacing } from './terminal-presentation'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -97,7 +96,6 @@ export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeW
       tabId: parentTabId,
       leafId,
       persistHostSessionBinding: true,
-      ...teammateTerminalStart(list),
       placement: runtimeSplitPlacement(parsedPaneKey.leafId, direction),
       // Layout-owner build: views mounting the pane from main's frame attach, never spawn.
       ...this.paneStartStatusArgs({}),

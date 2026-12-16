@@ -6,7 +6,6 @@ import '../../orchestration/db/dispatch-row-writer'
 import '../../orchestration/db/attempt-outcome-projection'
 import { createRootDispatch } from '../../orchestration/db/root-dispatch-test-fixture'
 import { stopReportId } from '../../orchestration/workers/turn-stops/worker-turn-stop-report'
-import { parseRelayedMessage } from '../../orchestration/legacy-remote-home/federation-sync-message'
 import type { TerminalModelWait } from '../../../agent-hooks/server/server-model-wait'
 import {
   readWorkerModelWaitStall,
@@ -125,12 +124,6 @@ function expectNoScreenText(text: string, sentinel: string): void {
   expect(text).not.toContain('lastSeen')
 }
 
-/** Every message this machine holds, under any id or mailbox. */
-function localMailCount(store: OrchestrationDb): number {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: COUNT(*) always returns one row with n.
-  return (store.db.prepare('SELECT COUNT(*) AS n FROM messages').get() as { n: number }).n
-}
-
 function localRoute(store: OrchestrationDb): { runId: string; taskId: string; dispatchId: string } {
   const run = store.createRun({
     objective: 'ship',
@@ -140,36 +133,6 @@ function localRoute(store: OrchestrationDb): { runId: string; taskId: string; di
   const task = store.createTask({ spec: 'work', runId: run.id })
   const dispatch = createRootDispatch(store, task.id, HANDLE, PANE)
   return { runId: run.id, taskId: task.id, dispatchId: dispatch.id }
-}
-
-function pairedRoute(store: OrchestrationDb): { dispatchId: string; taskId: string } {
-  const dispatchId = 'ctx_paired_worker'
-  const taskId = 'task_paired'
-  store.createRemoteDispatchAttachment({
-    runId: 'run-home',
-    dispatchId,
-    taskId,
-    homePeerFingerprint: 'home_peer',
-    protocolVersion: 3,
-    runtimeEpoch: 'worker_epoch',
-    mutationReceipt: {
-      callerFingerprint: 'home_peer',
-      requestId: 'attach_paired',
-      method: 'orchestration.federationAttachStart',
-      payloadHash: 'attach_hash_paired'
-    }
-  })
-  store.prepareRemoteAttachmentAuthority({
-    dispatchId,
-    paneKey: PANE,
-    processIncarnation: 'proc-1',
-    worktreeId: 'wt-1',
-    terminalHandle: HANDLE,
-    setupState: 'ready',
-    effects: []
-  })
-  store.recordRemoteAttachmentStage({ dispatchId, stage: 'input_accepted', state: 'ready' })
-  return { dispatchId, taskId }
 }
 
 describe('a terminal Claude worker waiting on its model', () => {
@@ -206,47 +169,6 @@ describe('a terminal Claude worker waiting on its model', () => {
       const again = db.getUnreadRunMailbox(runId, 100, ['escalation'])
       expect(again).toHaveLength(1)
       expect(again[0]).toEqual(message)
-    })
-
-    it(`relays the same notice to a paired Run home, with nothing from ${frame.name}`, async () => {
-      db = new OrchestrationDb(':memory:')
-      const { dispatchId, taskId } = pairedRoute(db)
-      expect(db.listPendingFederationRelay(dispatchId, 'to_home')).toHaveLength(0)
-      expect(localMailCount(db)).toBe(0)
-      const watcher = observer(db, frame.screen)
-      const wait = stalledStretch()
-      const id = stopReportId(dispatchId, `model-waiting:${wait.turnKey}:${wait.since}`)
-
-      await observeStalledStretch(watcher, wait)
-
-      const relayed = db.listPendingFederationRelay(dispatchId, 'to_home')
-      expect(relayed).toHaveLength(1)
-      expect(relayed[0].message_id).toBe(id)
-      // The Run home's own parser accepts it as a high-priority escalation from the worker.
-      const outer = parseRelayedMessage(relayed[0].payload)
-      expect(outer).toMatchObject({
-        from: HANDLE,
-        type: 'escalation',
-        priority: 'high',
-        threadId: null
-      })
-      expect(outer.body).toContain(HANDLE)
-      expect(outer.body).toContain(taskId)
-      expect(outer.body).toContain('12 min')
-      expectNoScreenText(relayed[0].payload, frame.sentinel)
-      expectNoScreenText(outer.body, frame.sentinel)
-      const inner = JSON.parse(outer.payload ?? '{}')
-      expect(inner).toEqual({ taskId, dispatchId, handle: HANDLE, modelWait: 'waiting' })
-      expectNoScreenText(outer.payload ?? '', frame.sentinel)
-      // A paired worker's notice goes home, not into this machine's mail.
-      expect(localMailCount(db)).toBe(0)
-
-      // The same stretch again changes nothing.
-      await observeStalledStretch(watcher, wait)
-      const again = db.listPendingFederationRelay(dispatchId, 'to_home')
-      expect(again).toHaveLength(1)
-      expect(again[0]).toEqual(relayed[0])
-      expect(localMailCount(db)).toBe(0)
     })
   }
 })

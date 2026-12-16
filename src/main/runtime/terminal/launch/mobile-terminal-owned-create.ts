@@ -26,7 +26,6 @@ import {
   findTerminalParentLayout,
   getHeadlessMobileSessionGroupId
 } from '../surface/mobile-session-layout-projection'
-import { teammateTerminalStart } from '../../session-tabs/person/teammate-workspace-surfaces'
 
 const OWNED_MOBILE_DISPATCH_RECIPE_TTL_MS = 15 * 60_000
 
@@ -63,14 +62,10 @@ export abstract class OrcaRuntimeWithCreateRuntimeOwnedMobileSessionTerminal ext
     })
     const cwd = this.resolveWorkspaceTerminalStartupCwd(workspace, opts.cwd)
     // Why: an SSH sessionId means reattach; only synthesize local serve ids so SSH fresh terminals
-    // still call pty.spawn. A teammate's id names their own workspace on any host (a new session).
+    // still call pty.spawn.
     const stableSessionId =
       opts.identity?.sessionId ??
-      (holder
-        ? teammateTerminalStart(worktreeId).sessionId
-        : workspace.connectionId
-          ? undefined
-          : mintServePtySessionId(workspace.id, randomUUID()))
+      (workspace.connectionId ? undefined : mintServePtySessionId(workspace.id, randomUUID()))
     const isNewSession = stableSessionId !== undefined && opts.identity?.sessionId === undefined
     const mutation = opts.createMutation
     const mutationHandle =

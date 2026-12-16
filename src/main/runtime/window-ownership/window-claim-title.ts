@@ -20,7 +20,6 @@ import type { Worktree } from '../../../shared/worktree/types'
 import type { CachedPairedBotRoster } from '../../bots/paired-bot-rosters'
 import type { CatalogBotGroupRef } from './runtime-window-ownership-bot-catalog'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
-import type { PairedServerRowsProducer } from '../sidebar-inputs/workspace-rows/paired-server-rows-producer'
 
 export type DescribeWindowClaimTitleOptions = {
   readonly floatingTerminalLabel?: string
@@ -29,21 +28,12 @@ export type DescribeWindowClaimTitleOptions = {
 export function describeWindowClaimTitles(params: {
   readonly claims: readonly WindowClaim[]
   readonly store: RuntimeStore | null
-  readonly pairedServerRows: PairedServerRowsProducer | null
   readonly pairedBotRosters?: readonly CachedPairedBotRoster[]
   readonly getLocalBotGroups?: () => readonly CatalogBotGroupRef[]
   readonly collectRows: () => readonly Worktree[]
   readonly options?: DescribeWindowClaimTitleOptions
 }): readonly (string | null)[] {
-  const {
-    claims,
-    store,
-    pairedServerRows,
-    pairedBotRosters,
-    getLocalBotGroups,
-    collectRows,
-    options
-  } = params
+  const { claims, store, pairedBotRosters, getLocalBotGroups, collectRows, options } = params
   if (claims.length === 0) {
     return []
   }
@@ -65,14 +55,6 @@ export function describeWindowClaimTitles(params: {
     sshLabelByTargetId.set(target.id, label)
   }
 
-  const pairedLabelByHostId = new Map<string, string>()
-  for (const server of pairedServerRows?.peekSnapshot()?.servers ?? []) {
-    const label = server.host?.label?.trim()
-    if (label) {
-      pairedLabelByHostId.set(server.hostId, label)
-    }
-  }
-
   const resolveHostLabel = (hostId: ExecutionHostId): string | null => {
     if (hostId === LOCAL_EXECUTION_HOST_ID) {
       return null
@@ -81,9 +63,7 @@ export function describeWindowClaimTitles(params: {
     if (parsed?.kind === 'ssh') {
       return sshLabelByTargetId.get(parsed.targetId) ?? parsed.targetId
     }
-    return (
-      pairedLabelByHostId.get(hostId) ?? (parsed?.kind === 'runtime' ? parsed.environmentId : null)
-    )
+    return parsed?.kind === 'runtime' ? parsed.environmentId : null
   }
 
   const resolveRepoName = (hostId: ExecutionHostId, repoId: string): string | null =>
@@ -196,7 +176,6 @@ export function describeWindowClaimTitles(params: {
 export function describeWindowClaimTitle(params: {
   readonly claim: WindowClaim
   readonly store: RuntimeStore | null
-  readonly pairedServerRows: PairedServerRowsProducer | null
   readonly pairedBotRosters?: readonly CachedPairedBotRoster[]
   readonly getLocalBotGroups?: () => readonly CatalogBotGroupRef[]
   readonly collectRows: () => readonly Worktree[]
@@ -206,7 +185,6 @@ export function describeWindowClaimTitle(params: {
     describeWindowClaimTitles({
       claims: [params.claim],
       store: params.store,
-      pairedServerRows: params.pairedServerRows,
       pairedBotRosters: params.pairedBotRosters,
       getLocalBotGroups: params.getLocalBotGroups,
       collectRows: params.collectRows,

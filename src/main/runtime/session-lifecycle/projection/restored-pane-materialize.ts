@@ -12,7 +12,6 @@ import { isSavedResumeRefused, markResumedRecordLive } from './sleep-record-pane
 import { isWorktreeTerminalsSleepingError } from '../../../../shared/workspace/lifecycle/workspace-sleep'
 import { mainHoldsSleptPane, workspaceWakePanes } from './slept-workspace-wake'
 import { storedPaneBindingForTab, storedPaneResumeRecordIn } from './stored-pane-binding'
-import { claimMovedPaneHistorySession } from './moved-pane-history-claim'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentLaunchRuntime } from '../../../../shared/agent-launch/startup/agent-launch-runtime'
@@ -257,21 +256,12 @@ export abstract class OrcaRuntimeWithRestoredPaneStart extends OrcaRuntimeWithBu
     let dispatched = false
     let resumedSessionId: string | null = null
     try {
-      const claim = await claimMovedPaneHistorySession({
-        worktreeId,
-        tab,
-        session,
-        resolveLaunchScope,
-        commitSessionEdit: (e) => this.commitWorkspaceSessionEdit(hostId, e),
-        store: this.store,
-        storedSessionId: sessionId
-      })
       const created = await this.createRuntimeOwnedMobileSessionTerminal(
         worktreeId,
         targetsHost,
         undefined,
         {
-          identity: { tabId: tab.parentTabId, leafId: tab.leafId, sessionId: claim.sessionId },
+          identity: { tabId: tab.parentTabId, leafId: tab.leafId, sessionId },
           cwd: tab.startupCwd,
           command: agentStartup.command,
           env: agentStartup.env,
@@ -316,7 +306,6 @@ export abstract class OrcaRuntimeWithRestoredPaneStart extends OrcaRuntimeWithBu
       // A worker held across this pane's restart comes back only in the conversation this start resumed.
       this.terminalWorkerRestartResume.releaseReplacedPane(paneKey, resumedSessionId)
       if (created.tab.ptyId) {
-        await claim.persistSiblingRestoreBindings()
         if (resumedRecord) {
           void markResumedRecordLive(
             (e) => this.commitWorkspaceSessionEdit(hostId, e),

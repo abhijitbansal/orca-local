@@ -323,7 +323,6 @@ function wireOwnershipWithStore(store: Store, stream: WorkspaceLayoutStream) {
     catalog: createRuntimeWindowOwnershipCatalog({
       getStore: () => store,
       getWorkspaceRows: () => null,
-      getPairedServerRows: () => null,
       getCachedResolvedWorktrees: () => undefined,
       getOwnInstallationId: () => undefined
     })
