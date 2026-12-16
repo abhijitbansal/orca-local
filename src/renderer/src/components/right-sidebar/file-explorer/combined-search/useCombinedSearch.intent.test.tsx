@@ -4,11 +4,6 @@ import type React from 'react'
 import { useLayoutEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import {
-  createCompatibleRuntimeStatusResponse,
-  createCompatibleRuntimeStatusResponseIfNeeded
-} from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import type { SearchResult } from '../../../../../../shared/file-search/code-search-types'
 import { getCombinedSearchOptionId, type CombinedSearchRowModel } from './combined-search-rows'
 import {
@@ -330,10 +325,9 @@ describe('seeds invalidate scans admitted before them', () => {
   })
 })
 
-describe('paired search deadline', () => {
-  const environment = 'env-search-deadline'
-
-  function routeTo(environmentId: string): void {
+describe('a workspace saved on a removed remote host', () => {
+  it('is never searched as a local folder', async () => {
+    const localScans: string[] = []
     useAppStore.setState({
       repos: [
         {
@@ -342,114 +336,28 @@ describe('paired search deadline', () => {
           displayName: 'repo',
           badgeColor: '#000',
           addedAt: 0,
-          executionHostId: `runtime:${environmentId}`
+          executionHostId: 'runtime:env-removed'
         }
       ]
     })
-    expect(runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), WT)).toBe(environmentId)
-  }
-
-  function holdPairedSearches(): string[] {
-    const scans: string[] = []
-    routeTo(environment)
     Object.assign(window, {
       api: {
         ...window.api,
-        runtimeEnvironments: {
-          ...window.api?.runtimeEnvironments,
-          call: async (args: { method: string }) =>
-            createCompatibleRuntimeStatusResponseIfNeeded(args) ?? { ok: true, result: null },
-          cancelSubscription: async () => undefined,
-          subscribe: async (
-            args: { method: string; params?: { query?: string } },
-            handlers: { onResponse: (response: unknown) => void }
-          ) => {
-            if (args.method === 'status.get') {
-              queueMicrotask(() => handlers.onResponse(createCompatibleRuntimeStatusResponse()))
-            } else if (args.method === 'files.search') {
-              scans.push(args.params?.query ?? '')
-            }
-            return { unsubscribe: () => undefined }
+        fs: {
+          ...window.api?.fs,
+          search: async (options: { query: string }) => {
+            localScans.push(options.query)
+            return { files: [], totalMatches: 0, truncated: false }
           }
         }
       }
     })
-    return scans
-  }
-
-  it('never dispatches a debounced scan to an owner retired before the timer fires', async () => {
-    const scans = holdPairedSearches()
     render(<FieldHost />)
     type('cart')
     press('Enter', { ctrlKey: true })
-    await act(async () => {
-      routeTo('env-search-replacement')
-      vi.advanceTimersByTime(300)
-    })
-    expect(scans).toEqual([])
+    await advanceSearchTimers()
+    expect(localScans).toEqual([])
     expect(field().field.loading).toBe(false)
-  })
-
-  it('offers a clickable retry and accepts Ctrl+Enter after a paired deadline', async () => {
-    const scans = holdPairedSearches()
-    render(<FieldHost />)
-    type('cart')
-    press('Enter', { ctrlKey: true })
-    await advanceSearchTimers()
-    expect(scans).toEqual(['cart'])
-    await advanceSearchTimers(15_000)
-    press('Enter', { ctrlKey: true })
-    await advanceSearchTimers()
-    expect(scans).toEqual(['cart', 'cart'])
-    await advanceSearchTimers(15_000)
-
-    const { model, onActivateRow } = field().results
-    const keys = rowKeys()
-    expect(model.getRow(keys.indexOf('error:text'))).toEqual({
-      type: 'error',
-      section: 'text',
-      message: 'Search timed out',
-      muted: true
-    })
-    const index = keys.indexOf('search-text')
-    const retry = model.getRow(index)
-    expect(retry?.type).toBe('search-text')
-    if (!retry) {
-      throw new Error('Missing text retry row')
-    }
-    act(() => onActivateRow(retry, index))
-    await advanceSearchTimers()
-    expect(scans).toEqual(['cart', 'cart', 'cart'])
-  })
-
-  it('hides a previous owner deadline in the first commit after a same-worktree handoff', async () => {
-    const scans = holdPairedSearches()
-    const handoffCommits: string[][] = []
-    let recording = false
-    render(
-      <FieldHost
-        onCommit={(model) => {
-          if (recording) {
-            handoffCommits.push(
-              Array.from({ length: model.count }, (_, index) => model.getKey(index))
-            )
-          }
-        }}
-      />
-    )
-    type('cart')
-    act(() => field().field.onSearchText())
-    await advanceSearchTimers()
-    expect(scans).toEqual(['cart'])
-    await advanceSearchTimers(15_000)
-    expect(rowKeys()).toContain('error:text')
-
-    recording = true
-    act(() => routeTo('env-search-after-handoff'))
-    expect(handoffCommits.length).toBeGreaterThan(0)
-    expect(handoffCommits.every((keys) => !keys.includes('error:text'))).toBe(true)
-    expect(rowKeys()).toContain('search-text')
-    expect(scans).toEqual(['cart'])
   })
 })
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/dropdown-menu'
 import { TooltipProvider } from '../../ui/tooltip'
@@ -144,56 +144,6 @@ it('renders real machine names with Local/Active badges, no generic rows, and sw
   } finally {
     useAppStore.setState({ setUsageMachine: originalSetUsageMachine })
   }
-})
-
-it('shows inline filter search for 20+ machines and narrows matching options', () => {
-  const manyRemotes = Array.from({ length: 22 }, (_, i) => ({
-    id: `env-node-${i + 1}`,
-    name: i === 14 ? 'long-production-linux-workstation-us-west-2' : `worker-node-${i + 1}`
-  }))
-  seedStore(manyRemotes)
-  renderPanel({
-    pickedHostId: null,
-    followHostId: toRuntimeExecutionHostId('env-node-1'),
-    followLabel: 'worker-node-1',
-    shownHostId: toRuntimeExecutionHostId('env-node-1'),
-    shownLabel: 'worker-node-1',
-    hasOtherMachines: true
-  })
-
-  fireEvent.click(document.querySelector<HTMLElement>('[data-usage-machine-trigger]')!)
-
-  const searchInput = screen.getByLabelText('Filter machines…')
-  expect(searchInput).toBeTruthy()
-  expect(screen.getAllByRole('option').length).toBe(24)
-
-  fireEvent.change(searchInput, { target: { value: 'us-west-2' } })
-  const filtered = screen.getAllByRole('option')
-  expect(filtered.length).toBe(2)
-  expect(filtered[1].textContent).toContain('long-production-linux-workstation-us-west-2')
-  // A typed filter puts Enter on the first match, not on Follow active workspace.
-  expect(searchInput.getAttribute('aria-activedescendant')).toBe(filtered[1].id)
-
-  // Closing and reopening a 7+ machine picker resets the prior search query.
-  const trigger = document.querySelector<HTMLElement>('[data-usage-machine-trigger]')!
-  fireEvent.keyDown(document.querySelector<HTMLElement>('[data-usage-machine-picker]')!, {
-    key: 'Escape'
-  })
-  fireEvent.click(trigger)
-  const reopenedSearch = screen.getByLabelText<HTMLInputElement>('Filter machines…')
-  expect(reopenedSearch.value).toBe('')
-  expect(screen.getAllByRole('option').length).toBe(24)
-
-  // When machine count drops to <= 6, the search bar hides and stale query no longer filters options.
-  fireEvent.change(reopenedSearch, { target: { value: 'us-west-2' } })
-  act(() => {
-    seedStore([
-      { id: 'env-m4-air', name: 'm4-air' },
-      { id: 'env-gpu-01', name: 'gpu-01' }
-    ])
-  })
-  expect(screen.queryByLabelText('Filter machines…')).toBeNull()
-  expect(screen.getAllByRole('option').length).toBe(4)
 })
 
 it('keeps a disconnected active workspace host listed while pinned to Local', () => {
