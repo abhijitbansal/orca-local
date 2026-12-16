@@ -65,20 +65,16 @@ export const sideChatOwesNothingSync = (
 }
 
 export function isThreadLinkedChat(
-  runtime: Partial<Pick<OrcaRuntimeService, 'getExternalConversationSeam' | 'requireStore'>>,
+  runtime: Partial<Pick<OrcaRuntimeService, 'requireStore'>>,
   ids: readonly string[]
 ): boolean {
-  const seam = runtime.getExternalConversationSeam?.()
-  if (seam && ids.some((id) => Boolean(seam.linkForSession(id)))) {
-    return true
-  }
   try {
     const store = runtime.requireStore?.()
     if (store && ids.some((id) => Boolean(findLinkForSession(store, id)))) {
       return true
     }
   } catch {
-    // Store not ready; fall back to seam check above.
+    // Store not ready: nothing is known to be linked.
   }
   return false
 }

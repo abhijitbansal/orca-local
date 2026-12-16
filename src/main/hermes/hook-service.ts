@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 import type {
   AgentHookInstallState,
@@ -217,7 +217,7 @@ export class HermesHookService {
     return this.getStatus()
   }
 
-  installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
+  installRemote(sftp: HookSftp, remoteHome: string): Promise<AgentHookInstallStatus> {
     return installHermesHooksRemote(sftp, remoteHome)
   }
 

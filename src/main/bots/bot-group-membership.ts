@@ -14,10 +14,10 @@ import type { Bot } from '../../shared/bot-types'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import { requireStructuredHost, startBotSession } from './bot-chat-session'
 import type { BotGroupRuntime } from './bot-group-runtime'
-import * as remote from './bot-group-remote'
 import { closeMemberChat } from './bot-mail-chat'
 import { publishMembershipRevocation } from './bot-group-membership-revocation'
 import { removeBotGroupHome } from './bot-home-workspace'
+import { assertNoNewRemoteMembers } from './bot-group-local-only'
 
 /** The bots behind these ids, refusing duplicates and bots this host cannot run in a room. */
 export function requireGroupBots(groups: BotGroupRuntime, ids: readonly string[]): Bot[] {
@@ -42,7 +42,7 @@ export async function createBotGroup(
   input: z.infer<typeof BotGroupCreate>
 ): Promise<BotGroup> {
   const bots = requireGroupBots(groups, input.botIds)
-  const remoteMembers = await remote.resolveNewGroupRemoteMembers(groups, bots, input)
+  assertNoNewRemoteMembers(input.remoteBots)
   const id = randomUUID()
   const members = await startMembers(groups, bots)
   let home: Awaited<ReturnType<typeof groups.runtime.bots.createGroupHome>> | null = null
@@ -55,7 +55,6 @@ export async function createBotGroup(
       revision: 1,
       ...home,
       members,
-      ...(remoteMembers.length > 0 ? { remoteMembers } : {}),
       replyMode: { kind: 'bot', botId: bots[0].id },
       createdAt: Date.now()
     }
@@ -76,7 +75,6 @@ export async function updateBotGroup(
   groups: BotGroupRuntime,
   input: z.infer<typeof BotGroupUpdate>
 ): Promise<BotGroup> {
-  const computers = await remote.checkRemoteComputers(groups, input)
   return runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
     const previous = groups.store.get(input.groupId)
     if (previous.revision !== input.revision) {
@@ -84,7 +82,7 @@ export async function updateBotGroup(
     }
     const botIds = input.botIds ?? previous.members.map(({ botId }) => botId)
     const bots = requireGroupBots(groups, botIds)
-    const remoteMembers = remote.resolveRemoteMembers(groups, bots, input, previous, computers)
+    assertNoNewRemoteMembers(input.remoteBots, previous.remoteMembers)
     const joiningBots = bots.filter(
       (bot) => !previous.members.some((member) => member.botId === bot.id)
     )
@@ -116,7 +114,6 @@ export async function updateBotGroup(
         ...previous,
         name: input.name ?? previous.name,
         members: roster(previous.members, joining[0] ?? []),
-        remoteMembers: remoteMembers.length > 0 ? remoteMembers : undefined,
         ...(previous.threads && {
           threads: previous.threads.map((thread, index) => ({
             ...thread,

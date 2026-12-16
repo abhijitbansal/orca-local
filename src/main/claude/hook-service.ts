@@ -5,7 +5,7 @@ import {
   listClaudeProfileHomesAsync
 } from '../claude-accounts/profiles/claude-profile-homes'
 import type { AgentHookSource } from '../../shared/agent-hook-listener/transport/agent-hook-relay'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type {
   AgentHookInstallState,
   AgentHookInstallStatus
@@ -237,7 +237,7 @@ export class ClaudeHookService {
   }
 
   async installRemote(
-    sftp: SFTPWrapper,
+    sftp: HookSftp,
     remoteHome: string,
     options: ClaudeHookInstallOptions = {}
   ): Promise<AgentHookInstallStatus> {

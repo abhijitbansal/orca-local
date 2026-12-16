@@ -162,7 +162,7 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
     if (anyGeneralRuleEnabled && !repoOverride && !args.onlyWorktreeIds) {
       await backfillWorkspaceCleanupPRCache({
         store,
-        runtime,
+        runtime: null,
         worktreeId: scopedWorktreeId,
         signal
       })
@@ -192,7 +192,12 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
             .map((s) => s.worktreeId)
         : []
     if (scopedIds.length > 0) {
-      await backfillWorkspaceCleanupPRCache({ store, runtime, worktreeIds: scopedIds, signal })
+      await backfillWorkspaceCleanupPRCache({
+        store,
+        runtime: null,
+        worktreeIds: scopedIds,
+        signal
+      })
       ;({ membership, summaries } = await loadSummaries())
     }
     const basePre = { store, runtime, anyRuleEnabled, readAutomationIndex, signal }
@@ -217,7 +222,7 @@ export async function collectWorkspaceCleanupWorkspaces(args: {
     if (backfillIds.length > 0) {
       await backfillWorkspaceCleanupPRCache({
         store,
-        runtime,
+        runtime: null,
         worktreeIds: backfillIds,
         includeClosedUnlinked: true,
         signal

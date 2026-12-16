@@ -11,7 +11,6 @@ import {
   createPluginTerminalThemeRegistry,
   createPluginThemeRegistry
 } from './plugin-theme-registries'
-import { PluginVmRecipeRegistry } from './plugin-vm-recipe-registry'
 import { PluginCommandRegistry } from '../commands/plugin-command-registry'
 import { settleAllOrThrowFirst } from '../../../shared/concurrency/map-with-concurrency'
 import { verifyDeclarativePluginContent } from '../artifacts/plugin-declarative-content-integrity'
@@ -33,7 +32,6 @@ export class PluginContentPackRegistry {
   readonly terminalThemes: ReturnType<typeof createPluginTerminalThemeRegistry>
   readonly iconThemes: PluginIconThemeRegistry
   readonly syntaxes: PluginSyntaxRegistry
-  readonly vmRecipes: PluginVmRecipeRegistry
   readonly commands: PluginCommandRegistry
   private readonly activationErrors = new Map<string, string>()
 
@@ -55,7 +53,6 @@ export class PluginContentPackRegistry {
     )
     this.iconThemes = new PluginIconThemeRegistry(contentVerifier)
     this.syntaxes = new PluginSyntaxRegistry(contentVerifier)
-    this.vmRecipes = new PluginVmRecipeRegistry()
     this.commands = new PluginCommandRegistry()
   }
 
@@ -92,11 +89,7 @@ export class PluginContentPackRegistry {
 
     await Promise.all(
       discovered.map(async (plugin) => {
-        if (
-          isInvalidDiscoveredPlugin(plugin) ||
-          !approvedKeys.has(plugin.pluginKey) ||
-          plugin.manifest.contributes.vmRecipes.length > 0
-        ) {
+        if (isInvalidDiscoveredPlugin(plugin) || !approvedKeys.has(plugin.pluginKey)) {
           return
         }
         try {
@@ -165,7 +158,6 @@ export class PluginContentPackRegistry {
       this.terminalThemes,
       this.iconThemes,
       this.syntaxes,
-      this.vmRecipes,
       {
         reconcile: async (discovered, isApproved) =>
           this.commands.reconcile(

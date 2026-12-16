@@ -16,7 +16,7 @@ export function getSupportedSpeechModels(
   if (supportsLocalSpeechRecognition(platform, architecture)) {
     return models
   }
-  // Offer cloud models when the packaged speech engine has no native build for this host.
+  // No local model runs when the packaged speech engine has no native build for this host.
   return models.filter((model) => model.provider !== 'local')
 }
 

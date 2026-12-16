@@ -1,5 +1,5 @@
 // Adapt the guest fs bridge to SFTP so WSL can reuse SSH hook installers over the existing relay.
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../installation/remote/hook-sftp-channel'
 
 import type { installRemoteManagedAgentHooks } from '../installation/remote-managed-hook-installers'
 import {
@@ -93,7 +93,7 @@ function toSftpError(failure: { errno?: string; message?: string }): Error {
   return err
 }
 
-export function createWslHookSftpAdapter(mux: SshChannelMultiplexer): SFTPWrapper {
+export function createWslHookSftpAdapter(mux: SshChannelMultiplexer): HookSftp {
   const call = <Wire extends object, Value>(
     method: string,
     params: Record<string, unknown>,
@@ -173,5 +173,5 @@ export function createWslHookSftpAdapter(mux: SshChannelMultiplexer): SFTPWrappe
     }
   }
 
-  return adapter as unknown as SFTPWrapper
+  return adapter as unknown as HookSftp
 }

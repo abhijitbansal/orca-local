@@ -430,14 +430,7 @@ function makeDeliveryDeps() {
     },
     noteToChat: async () => {},
     homeOf: () => 'owner',
-    postAsBot: async (_bot: unknown, body: { text: string }) => {
-      posted.push(body.text)
-      return { ok: true as const, value: {} }
-    },
-    cloudSignedOut: () => false,
     noteToRun: async () => {},
-    replyInThread: async () => ({ ok: true as const, value: {} }),
-    turnForOf: async () => 'owner' as const,
     notify: () => {}
   } as unknown as BotRunDeliveryDependencies
   const deliver = (ended: BotRunResult['ended']) =>
@@ -452,7 +445,7 @@ function makeDeliveryDeps() {
         folderWorkspaceId: 'folder-1',
         notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true }
       } as BotRunResult['bot'],
-      target: { runsIn: 'new', resultsTo: { channel: 'C0EXAMPLE' }, letBotReact: false },
+      target: { runsIn: 'new', resultsTo: 'chat', letBotReact: true },
       sessionId: 'chat-example-1',
       ended
     })
@@ -487,7 +480,7 @@ describe('automation runs with late Claude background work', () => {
     expect(completion.status).toBe('completed')
     expect(completion.error).toBeUndefined()
     expect(completion.outputSnapshot?.content).toBe('Weekly report: all 12 checks green.')
-    expect(posted).toEqual(['Weekly report: all 12 checks green.'])
+    expect(posted).toEqual(['Result of "Weekly check":\n\nWeekly report: all 12 checks green.'])
   })
 
   it('handles real Claude background command order (task_updated then task_notification) with one delivery', async () => {
@@ -537,7 +530,7 @@ describe('automation runs with late Claude background work', () => {
     const completion = await deliver(ended)
     expect(completion.status).toBe('completed')
     expect(completion.outputSnapshot?.content).toBe('Build finished cleanly in 14s.')
-    expect(posted).toEqual(['Build finished cleanly in 14s.'])
+    expect(posted).toEqual(['Result of "Weekly check":\n\nBuild finished cleanly in 14s.'])
   })
 
   it('settles at awake-time cap expiry with Turn 1 prose and non-fatal notice, ignoring sleep', async () => {

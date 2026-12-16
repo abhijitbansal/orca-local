@@ -1,5 +1,5 @@
 import { unlinkSync } from 'node:fs'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type {
   AgentHookInstallState,
   AgentHookInstallStatus
@@ -74,7 +74,7 @@ export function installKiroStandaloneHooks(command: string): AgentHookInstallSta
 }
 
 export async function installKiroStandaloneHooksRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   configPath: string,
   command: string
 ): Promise<AgentHookInstallStatus> {

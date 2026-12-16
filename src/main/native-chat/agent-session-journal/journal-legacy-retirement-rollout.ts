@@ -19,8 +19,8 @@ export function legacyJournalRetirementDeletes(
     return false
   }
   const installId = rolloutInstallId()
-  // Irreversible: an `on` that names no share admits nobody, rather than everyone.
-  if (!hasAppEnvironment() || !installId || config?.[FLAG]?.percent === undefined) {
+  // Irreversible: with no install id (this build has none) and the flag baked off, it never deletes.
+  if (!hasAppEnvironment() || !installId) {
     return false
   }
   return resolveRolloutFlag(FLAG, {

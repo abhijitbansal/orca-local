@@ -1,6 +1,6 @@
 import { join, posix as pathPosix } from 'node:path'
 import semver from 'semver'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import { openDirectory } from '../../shared/open-directory'
 import {
@@ -248,7 +248,7 @@ export async function describeDshProfilesMissingHookPackages(
 
 /** Async SFTP counterpart so remote hook installs verify profile packages instead of blindly reporting installed. */
 export async function describeRemoteDshProfilesMissingHookPackages(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteDshHome: string
 ): Promise<string | null> {
   const profilesDir = pathPosix.join(remoteDshHome, 'profiles')

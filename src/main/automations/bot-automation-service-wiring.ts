@@ -4,12 +4,9 @@ import type { AutomationService } from './automation-service'
 import type { AutomationBotLauncher } from './launch/automation-launch'
 import { runtimeBotAutomationSessions } from '../bots/bot-automation-sessions'
 import { bindLookAroundToAutomations } from '../bots/bot-look-around-runtime'
-import { bindGoogleTriggersToAutomations } from '../google/google-trigger-runtime'
 import { runtimeBotRunResults } from '../bots/bot-run-results'
 import { runtimeBotRunRefusals, runtimeBotRunsNotLaunched } from '../bots/bot-could-not-finish'
 import { runtimeBotWaits } from '../bots/bot-waits'
-import { runtimeChatHost } from '../external-conversations/external-conversation-chat'
-import { OWNER_RPC_CALLER_SCOPE } from '../runtime/rpc/callers/rpc-caller-scope'
 
 /** The scheduler's bot side: runs that open in a bot's chat, and the alert when one cannot. */
 export function botAutomationServiceOptions(runtime: OrcaRuntimeService) {
@@ -24,32 +21,7 @@ export function botAutomationServiceOptions(runtime: OrcaRuntimeService) {
         .then(({ createBotAutomationDispatcher }) => {
           loadedDispatcher = createBotAutomationDispatcher(
             runtimeBotAutomationSessions(runtime),
-            runtimeBotRunResults(runtime),
-            {
-              adopt: (conversation, chat, text, slackThread) => {
-                const adopted =
-                  runtime
-                    .getExternalConversationSeam()
-                    ?.adoptRun(conversation, chat, text, slackThread) ?? false
-                if (adopted) {
-                  // A run's thread is the run's, never a new thread waiting to be opened.
-                  runtime.markBotThreadSeen(chat.sessionId, OWNER_RPC_CALLER_SCOPE)
-                }
-                return adopted
-              },
-              ownerChat: async (conversation) => {
-                const seam = runtime.getExternalConversationSeam()
-                const chat =
-                  seam &&
-                  (await seam.goneChats.linkedChatOf(
-                    { chat: runtimeChatHost(runtime) },
-                    conversation
-                  ))
-                return chat ?? null
-              },
-              release: (conversation) =>
-                runtime.getExternalConversationSeam()?.goneChats.release(conversation)
-            }
+            runtimeBotRunResults(runtime)
           )
           return loadedDispatcher
         })
@@ -81,15 +53,14 @@ export function botAutomationServiceOptions(runtime: OrcaRuntimeService) {
   }
 }
 
-/** Bots' waits, Look around and Google triggers, on the runtime's scheduler. */
+/** Bots' waits and Look around, on the runtime's scheduler. */
 export function bindBotAutomations(
   service: AutomationService,
-  store: Store,
+  _store: Store,
   runtime: OrcaRuntimeService
 ): void {
   service.once = runtimeBotWaits(runtime)
   runtime.inAutomationLane = (automationId, operation) =>
     service.runInAutomationLane(automationId, operation)
   bindLookAroundToAutomations(service, runtime)
-  bindGoogleTriggersToAutomations(service, store, runtime)
 }

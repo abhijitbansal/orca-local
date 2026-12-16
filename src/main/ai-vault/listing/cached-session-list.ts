@@ -107,10 +107,7 @@ export async function listAiVaultSessions(
         throw new Error('Local scan progress was not created.')
       }
       const scope = await resolveAiVaultScopeRealPaths(args?.scopePaths ?? [])
-      const { roots, wslConfirmed } = await resolveLocalAiVaultScanRoots({
-        includeAntigravitySummaryReaders: true,
-        includeAntigravityIdeSessions: args?.includeAntigravityIdeSessions === true
-      })
+      const { roots, wslConfirmed } = await resolveLocalAiVaultScanRoots()
       const scanProgressWithAliases: LocalAiVaultScanProgressHandle = {
         ...scanProgress,
         partialSessions: (sessions) => {

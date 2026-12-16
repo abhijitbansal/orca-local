@@ -5,7 +5,6 @@ import {
 } from '../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import { AGENT_JOURNAL_THREAD_SCOPE } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION } from '../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
-import { withStructuredChatStatus } from '../../../../runtime/session-lifecycle/projection/runtime-mobile-structured-tab-status'
 import {
   createQueuedMessageTestRig,
   type QueuedMessageTestRig
@@ -141,33 +140,6 @@ describe('in-chat harness switching invariants', () => {
     ).toMatchObject({ ok: true })
     await eventually(() => expect(current.dispatch.mock.calls).toHaveLength(b2 + 1))
     expect(current.dispatch.mock.calls[b2]![0].executionOptions?.model).not.toBe('claude-opus-4-8')
-  })
-
-  it('projects the switched live agent onto mobile structured tab summaries', () => {
-    const projected = withStructuredChatStatus(
-      {
-        type: 'agent-session',
-        id: 'tab-1',
-        title: 'Claude',
-        sessionId: SESSION,
-        agent: 'claude',
-        isActive: true
-      },
-      'wt-1',
-      () => [
-        {
-          paneKey: `chat:${SESSION}`,
-          connectionId: null,
-          worktreeId: 'wt-1',
-          state: 'done',
-          agentType: 'codex',
-          prompt: '',
-          stateStartedAt: 2_000,
-          receivedAt: 2_000
-        }
-      ]
-    )
-    expect(projected.agent).toBe('codex')
   })
 
   it('recovers earlier user prompt and assistant prose on first harness switch behind a 300-tool-call tail', async () => {

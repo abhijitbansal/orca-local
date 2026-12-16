@@ -6,13 +6,9 @@ export type PluginListProjectionContext = Pick<
 > & {
   options: Pick<
     PluginService['options'],
-    | 'getPluginConsents'
-    | 'getDisabledPlugins'
-    | 'getPluginKillListEntry'
-    | 'getCatalogManagingTeams'
+    'getPluginConsents' | 'getDisabledPlugins' | 'getPluginKillListEntry'
   >
   contentPacks: {
     commands: Pick<PluginService['contentPacks']['commands'], 'preview'>
-    vmRecipes: Pick<PluginService['contentPacks']['vmRecipes'], 'preview'>
   }
 }

@@ -1,17 +1,6 @@
 import { isDocumentPreview } from '../../shared/file-preview/file-preview-kind'
 import { openLocalPreviewGrantFile } from './local-preview-grant-file'
-import {
-  previewGrantForSender,
-  remotePreviewReader,
-  remotePreviewVersion,
-  revokeGrant,
-  type PreviewSender
-} from './preview-grant-registry'
-import { abortWhenRendererGone } from '../ipc/renderer-requests/renderer-lifetime-abort'
-import {
-  RemotePreviewPairingChangedError,
-  readRemotePreviewRange
-} from './remote-file-preview-reader'
+import { previewGrantForSender, type PreviewSender } from './preview-grant-registry'
 
 /** pdf.js asks in 256 KiB chunks but may merge neighbours; the renderer splits anything larger. */
 export const PREVIEW_RANGE_READ_MAX_BYTES = 4 * 1024 * 1024
@@ -39,25 +28,7 @@ export async function readPreviewGrantRange(
   if (!found || !isDocumentPreview(found.grant.preview)) {
     throw new Error('Preview is no longer available')
   }
-  const { token, grant } = found
-  if ('remote' in grant.target) {
-    // A closed window stops its remote chunk reads instead of draining them.
-    const lifetime = abortWhenRendererGone(sender)
-    try {
-      const version = await remotePreviewVersion(grant)
-      const read = remotePreviewReader(grant, version)
-      return await read((remote) =>
-        readRemotePreviewRange(remote, offset, length, version.snapshot.size, lifetime.signal)
-      )
-    } catch (error) {
-      if (error instanceof RemotePreviewPairingChangedError) {
-        revokeGrant(token)
-      }
-      throw error
-    } finally {
-      lifetime.dispose()
-    }
-  }
+  const { grant } = found
   if (grant.target.connectionId) {
     throw new Error('Preview is no longer available')
   }

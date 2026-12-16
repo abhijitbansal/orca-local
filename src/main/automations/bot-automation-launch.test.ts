@@ -14,16 +14,11 @@ import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { automationHomeOf, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import type { BotAccountShare } from '../../shared/bots/bot-team-shares'
 import { setStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
-import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
-import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { withCallerHome } from '../runtime/rpc/methods/automations/runs-in-caller-chat'
 import type { BotRunFields } from '../bots/bot-run-message-body'
 import { readBotActingTurn } from '../bots/bot-request-asker'
 import { firstMessageActsFor } from '../bots/first-message-acts-for'
 import { deliverBotRunResult, type BotRunDeliveryDependencies } from '../bots/bot-run-results'
 import { makeTestBot } from '../bots/bot.test-fixture'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { createBotAutomationDispatcher, type BotAutomationSessions } from './bot-automation-launch'
 import { WAIT_EXPIRY_MS } from '../../shared/automation-once'
 
@@ -48,44 +43,6 @@ const aliceShare: BotAccountShare = {
 }
 const bot = makeTestBot({ chatSessionId: 'owner-home', shares: [aliceShare] })
 const personName = (accountId: string) => (accountId === ALICE_ID ? 'Alice' : null)
-
-// Chats of the agent: whom each acts for, as Orca recorded it.
-const ACTS_FOR: Record<string, BotRequestAsker[]> = {
-  'alice-chat': [alice],
-  'owner-chat': OWNER
-}
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: stamping reads only this record.
-const db = {
-  listBotConversationActsFor: (roots: readonly string[]) =>
-    new Map(roots.flatMap((root) => (ACTS_FOR[root] ? [[root, { actsFor: ACTS_FOR[root] }]] : [])))
-} as unknown as OrchestrationDb
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: stamping reads the agent list and these records.
-const runtime = {
-  bots: { list: () => [bot] },
-  getOrchestrationDb: () => db,
-  listAutomationRuns: () => [],
-  showAutomation: () => {
-    throw new Error('gone')
-  }
-} as unknown as OrcaRuntimeService
-
-function installBotChats(): void {
-  const home = folderWorkspaceKey(bot.folderWorkspaceId)
-  const records = ['alice-chat', 'owner-chat'].map((sessionId) => ({
-    sessionId,
-    location: { workspaceId: home }
-  }))
-  const host = {
-    deps: {
-      store: {
-        getConversation: (id: string) => records.find((record) => record.sessionId === id),
-        listConversations: () => records
-      }
-    }
-  }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: stamping reads only where a chat lives.
-  setStructuredAgentSessionHost(host as unknown as StructuredAgentSessionHost)
-}
 
 const TARGET = (runsIn: AutomationBotTarget['runsIn']): AutomationBotTarget => ({
   botId: bot.id,
@@ -187,15 +144,6 @@ const lookups = (conversationActsFor: readonly BotRequestAsker[]) => ({
 
 describe('a teammate’s automation acts for the teammate', () => {
   afterEach(() => setStructuredAgentSessionHost(null))
-
-  it('is stamped with the teammate made in their chat, whatever it runs in; the owner’s is not', () => {
-    installBotChats()
-    for (const runsIn of ['new', 'chat'] as const) {
-      expect(withCallerHome(runtime, 'alice-chat', TARGET(runsIn)).home).toBe(ALICE_ID)
-      expect(withCallerHome(runtime, 'owner-chat', TARGET(runsIn))).toEqual(TARGET(runsIn))
-    }
-    expect(withCallerHome(runtime, undefined, TARGET('new'))).toEqual(TARGET('new'))
-  })
 
   it('opens its new conversation for the teammate, and that turn acts for them alone', async () => {
     const sent = await launch({ ...TARGET('new'), home: ALICE_ID })

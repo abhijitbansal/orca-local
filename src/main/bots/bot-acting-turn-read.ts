@@ -1,11 +1,25 @@
 import type { JournalSqlReads } from '../native-chat/agent-session-journal/journal-sql-reads'
-import { endedChatTurnRow } from '../external-conversations/external-conversation-turn-opener'
+import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
+import { isRootAgentJournalItem } from '../../shared/agent-session/journal/agent-session-journal-producer'
+import { readAgentJournalTurn } from '../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import {
   readBotActingTurnWithin,
   type BotActingTurn,
   type BotActingTurnLookups
 } from './bot-request-asker'
 import { isRootTurnRecord } from './bot-turn-messages'
+
+/** The ended turn's own row: its lifecycle record, or the item the turn id names. */
+function endedChatTurnRow(
+  items: readonly AgentJournalRenderItem[],
+  turnId: string
+): AgentJournalRenderItem | undefined {
+  return items.findLast(
+    (item) =>
+      isRootAgentJournalItem(item) &&
+      (readAgentJournalTurn(item.body)?.turnId === turnId || item.itemId === turnId)
+  )
+}
 
 /** The acting turn from the newest turns back, widening the read until one decides it or the read
  *  holds the whole chat: a turn woken only by a worker's report reads the one before it. `before`:

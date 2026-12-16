@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
@@ -40,7 +40,7 @@ function remoteGrokHome(remoteHome: string, remoteGrokHome?: string): string {
 }
 
 export async function installRemoteGrokHook(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string,
   remoteGrokHomeDir: string | undefined,
   script: string

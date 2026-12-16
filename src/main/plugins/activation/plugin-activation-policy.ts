@@ -9,17 +9,9 @@ import {
   isRequiredTeamPluginInstall,
   teamDevelopmentPluginError
 } from '../installation/plugin-team-install-policy'
-import { requiredPluginInstallError } from '../installation/required-plugin-release-policy'
 
 export function installedPluginReleasePolicyError(plugin: ValidDiscoveredPlugin): string | null {
-  return plugin.isDev
-    ? teamDevelopmentPluginError(plugin.pluginKey)
-    : requiredPluginInstallError(
-        plugin.teamPolicyInstall ?? {
-          pluginKey: plugin.pluginKey,
-          version: plugin.manifest.version
-        }
-      )
+  return plugin.isDev ? teamDevelopmentPluginError(plugin.pluginKey) : null
 }
 
 export function snapshotPluginConsentLists(

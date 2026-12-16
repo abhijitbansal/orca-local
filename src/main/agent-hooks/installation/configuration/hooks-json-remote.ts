@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../remote/hook-sftp-channel'
 import type { HooksConfig } from './hook-config-schema'
 import { parseHooksJsonText, type HooksJsonSnapshot } from './hooks-json-read'
 import { readFile, isNoEntryError } from '../remote/hook-sftp-operations'
@@ -6,7 +6,7 @@ import { writeTextFileRemoteAtomic } from '../remote/hook-text-files-remote'
 
 /** Null config means invalid JSON, {} means missing; propagate other I/O failures. */
 export async function readHooksJsonRemoteWithRaw(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string
 ): Promise<HooksJsonSnapshot> {
   let raw: string
@@ -23,7 +23,7 @@ export async function readHooksJsonRemoteWithRaw(
 
 /** Null means invalid JSON, {} means missing; propagate other I/O failures. */
 export async function readHooksJsonRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string
 ): Promise<HooksConfig | null> {
   return (await readHooksJsonRemoteWithRaw(sftp, remotePath)).config
@@ -35,7 +35,7 @@ export async function readHooksJsonRemote(
  * publishing when the file changed since, so the caller redoes its edit instead of clobbering.
  */
 export async function writeHooksJsonRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string,
   config: Record<string, unknown>,
   // JSONC callers can supply text edited in place.

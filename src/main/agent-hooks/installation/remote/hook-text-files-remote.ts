@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from './hook-sftp-channel'
 import {
   DEFAULT_REMOTE_CONFIG_MODE,
   readFile,
@@ -17,7 +17,7 @@ import {
 } from './hook-sftp-operations'
 
 export async function readTextFileRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string
 ): Promise<string | null> {
   try {
@@ -32,7 +32,7 @@ export async function readTextFileRemote(
 
 /** Null means the directory is missing; propagate other I/O failures. */
 export async function listRemoteDirectory(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string
 ): Promise<string[] | null> {
   try {
@@ -50,7 +50,7 @@ export async function listRemoteDirectory(
  * publishing when the file changed since, so the caller redoes its edit instead of clobbering a save.
  */
 export async function writeTextFileRemoteAtomic(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remotePath: string,
   content: string,
   options?: { computedFrom: string | null }

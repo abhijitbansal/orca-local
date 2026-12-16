@@ -2,12 +2,11 @@
 import type { WorkerLineage } from '../runtime/orchestration/db/dispatch-context/worker-follow-up-lineage'
 import { orchestrationReader } from '../runtime/orchestration/db/reader-worker/orchestration-reader-client'
 import { sessionWorkerIsWorking } from '../../shared/orchestration-session-workers'
-import { readServerOwnedWorkers } from './bot-work-server-owned-worker'
 import type { BotWorkRuntime } from './bot-work-runtime'
 import type { BotWorkWorker } from './bot-work-types'
 
-/** Each Dispatch's worker as its lineage's newest Dispatch, read in one batch; a server-owned one from
- *  this Orca's record of it. Null when its records are gone; left out when it can't be read. */
+/** Each Dispatch's worker as its lineage's newest Dispatch, read in one batch. Null when its
+ *  records are gone; left out when it can't be read. */
 export async function readWorkers(
   runtime: BotWorkRuntime,
   dispatchIds: readonly string[],
@@ -41,13 +40,10 @@ export async function readWorkers(
   })
   const reads = new Map(workerReads.map((entry) => [entry.dispatchId, entry]))
   const workers = new Map<string, BotWorkWorker | null>()
-  const remoteCandidateIds: string[] = []
   for (const [dispatchId, latest] of latestOf) {
     if (!latest) {
       if (latest === null) {
         workers.set(dispatchId, null)
-      } else {
-        remoteCandidateIds.push(dispatchId)
       }
       continue
     }
@@ -76,16 +72,6 @@ export async function readWorkers(
       startedAt: read?.startedAt ?? Date.now(),
       settledAt: read?.settledAt ?? null
     })
-  }
-  if (remoteCandidateIds.length > 0) {
-    const remoteWorkers = await readServerOwnedWorkers(runtime, remoteCandidateIds).catch(
-      () => undefined
-    )
-    if (remoteWorkers) {
-      for (const [id, worker] of remoteWorkers) {
-        workers.set(id, worker)
-      }
-    }
   }
   return workers
 }

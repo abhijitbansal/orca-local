@@ -5,9 +5,7 @@ import {
 } from '../../../shared/plugins/approval/plugin-consent-state'
 import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { getActiveTeamCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { PluginKillListStore } from '../catalog/plugin-kill-list-store'
-import { getCatalogManagingTeams } from '../catalog/plugin-marketplace-team-policy'
 import { findTeamPluginBlock } from '../installation/plugin-team-install-policy'
 import {
   discoverPlugins,
@@ -97,13 +95,10 @@ export async function listInstalledPluginsWhileDisabled(input: {
       getPluginConsents: () => normalizePluginConsents(input.settings.pluginConsents),
       getDisabledPlugins: () => normalizePluginIdList(input.settings.disabledPlugins),
       getPluginKillListEntry: (pluginKey) =>
-        killListByKey.get(pluginKey) ?? findTeamPluginBlock(pluginKey),
-      getCatalogManagingTeams: (source) =>
-        getCatalogManagingTeams(source, getActiveTeamCapabilities())
+        killListByKey.get(pluginKey) ?? findTeamPluginBlock(pluginKey)
     },
     contentPacks: {
-      commands: { preview: () => [] },
-      vmRecipes: { preview: () => [] }
+      commands: { preview: () => [] }
     }
   }
   return buildPluginList(disabledContext, lock, discovered)

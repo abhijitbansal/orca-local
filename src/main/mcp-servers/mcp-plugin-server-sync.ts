@@ -6,7 +6,6 @@ import { stat } from 'node:fs/promises'
 import { freeBotToolName, type BotToolServer } from '../../shared/bot-tools'
 import type { BotToolNewCredential } from '../bots/bot-tools-file'
 import { botToolsPath } from '../bots/bot-tools-path'
-import { sortAddedBotTool } from '../bots/tool-oauth/bot-tool-owned-sign-in'
 import { changeHostEntries, readHostEntries, type HostEntry } from './mcp-host-list'
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { pluginMarkOf, type PluginMark } from './mcp-plugin-server-mark'
@@ -46,14 +45,9 @@ function definitionOf(server: BotToolServer): string {
   )
 }
 
-/** As add sorts an address: Orca signs in to one that asks for it. One it can't reach stays plain
- *  for now and is sorted again by the next sync. */
-async function sortServer(server: BotToolServer, signal?: AbortSignal): Promise<Sorted> {
-  const sorted = await sortAddedBotTool(server, signal)
-  if ('failure' in sorted) {
-    return { server, unsorted: sorted.failure === 'unavailable' }
-  }
-  return { ...sorted, unsorted: false }
+/** This build never asks an address whether it needs a sign-in, so a server stays as declared. */
+function sortServer(server: BotToolServer): Sorted {
+  return { server, unsorted: false }
 }
 
 function needsSorting(item: PluginMcpServer, current: HostEntry | undefined): boolean {
@@ -197,7 +191,7 @@ export async function syncPluginMcpServers(
     await Promise.all(
       plugins.declared
         .filter((item) => needsSorting(item, byKey.get(itemKey(item))))
-        .map(async (item) => [itemKey(item), await sortServer(item.server, signal)] as const)
+        .map(async (item) => [itemKey(item), sortServer(item.server)] as const)
     )
   )
   // Filled by the change below and read by the write after it: the sign-ins its entries name.

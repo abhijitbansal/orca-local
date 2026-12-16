@@ -1,5 +1,5 @@
 import { win32 as pathWin32 } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../../../agent-hooks/installation/remote/hook-sftp-channel'
 import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { dedupeInFlightRun } from '../../../runtime/concurrency/in-flight-run-dedupe'
 import { refreshManagedScriptIfPresent } from '../../../agent-hooks/installation/scripts/managed-hook-script-refresh'
@@ -260,7 +260,7 @@ export class CodexHookService {
   }
 
   installRemote(
-    sftp: SFTPWrapper,
+    sftp: HookSftp,
     remoteHome: string,
     options?: { codexHomeDir?: string; deferTrustUntilConfigToml?: boolean }
   ): Promise<AgentHookInstallStatus> {

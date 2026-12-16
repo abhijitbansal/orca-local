@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import {
   createManagedCommandMatcher,
@@ -18,7 +18,7 @@ function getRemoteManagedHookDefinition(command: string): HookDefinition {
 }
 
 export async function installCopilotHooksRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string
 ): Promise<AgentHookInstallStatus> {
   const home = remoteHome.replace(/\/$/, '')

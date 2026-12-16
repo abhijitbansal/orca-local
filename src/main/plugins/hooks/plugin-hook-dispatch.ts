@@ -4,13 +4,11 @@ import {
   type PluginHookName
 } from '../../../shared/plugins/contributions/plugin-hook-contribution'
 import type { PluginHookChainOutcome } from '../../../shared/plugins/workers/plugin-hook-chain'
-import { toWireWorkspaces } from '../../bots/team-share/teammate-wire-workspace-values'
 
 /**
  * Where Orca's own code meets plugin hooks. Hooks run in the plugin workers of the Orca process
- * handling the request, before it acts: an SSH or WSL terminal or workspace is decided on the
- * desktop before the work is sent to its host; a paired client's request is decided by the server
- * it reaches.
+ * handling the request, before it acts: a WSL terminal or workspace is decided on the desktop
+ * before the work is sent to its distro.
  */
 export type PluginHookRunner = {
   /** Synchronous so the common case (no plugin lists the hook) adds no await. */
@@ -54,7 +52,7 @@ export async function runPluginHook<S extends z.ZodType>(
   if (!runner?.wants(event)) {
     return payload
   }
-  const outcome = await runner.run(event, toWireWorkspaces(payload))
+  const outcome = await runner.run(event, payload)
   if (outcome.kind === 'deny') {
     throw new PluginHookDeniedError(event, outcome.pluginKey, outcome.reason)
   }
@@ -66,6 +64,6 @@ export async function runPluginHook<S extends z.ZodType>(
 /** Observe-only hooks: Orca never waits on them. */
 export function notifyPluginHook(event: PluginHookName, payload: unknown): void {
   if (runner?.wants(event)) {
-    void runner.run(event, toWireWorkspaces(payload)).catch(() => undefined)
+    void runner.run(event, payload).catch(() => undefined)
   }
 }

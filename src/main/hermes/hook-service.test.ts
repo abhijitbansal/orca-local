@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 
@@ -12,7 +12,7 @@ import { publishHermesSessionToolEnv } from './hermes-session-tool-env'
 function createMemorySftp(
   files: Map<string, string>,
   hooks?: { onWriteFile?: (path: string) => void }
-): SFTPWrapper {
+): HookSftp {
   const enoent = (path: string): Error & { code: number } =>
     Object.assign(new Error(`ENOENT: ${path}`), { code: 2 })
 
@@ -91,8 +91,8 @@ function createMemorySftp(
       cb(null)
     }
   }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: in-memory test double implements every SFTPWrapper method used by remote hook installation
-  return sftp as unknown as SFTPWrapper
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: in-memory test double implements every HookSftp method used by remote hook installation
+  return sftp as unknown as HookSftp
 }
 
 describe('HermesHookService', () => {

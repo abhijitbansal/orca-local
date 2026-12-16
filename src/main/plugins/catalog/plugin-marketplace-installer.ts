@@ -105,12 +105,6 @@ export class PluginMarketplaceInstaller {
         stagingDirectory,
         inspection.manifest
       )
-      const vmRecipeIdentities =
-        inspection.manifest.contributes.vmRecipes.length > 0
-          ? await (
-              await import('../contributions/plugin-vm-recipe-identities')
-            ).readPluginVmRecipeIdentities(stagingDirectory, inspection.manifest)
-          : undefined
       // Why every preview, not only updates: an install link to an installed plugin replaces it too.
       const moved = marketplaceInstallMoved(await this.readLockEntry(pluginKey), listing.source)
       return {
@@ -129,7 +123,6 @@ export class PluginMarketplaceInstaller {
         bundled: listing.bundled,
         ...(listing.blockedByKillList ? { blockedByKillList: listing.blockedByKillList } : {}),
         ...(images ? { images } : {}),
-        ...(vmRecipeIdentities !== undefined ? { vmRecipeIdentities } : {}),
         ...(moved ? { repositoryMoved: true as const } : {})
       }
     } finally {

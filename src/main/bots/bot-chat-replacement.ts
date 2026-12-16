@@ -66,12 +66,9 @@ export async function dropReplacedChatMail(
 }
 
 export function isBotSessionThreadLinked(
-  runtime: Partial<Pick<OrcaRuntimeService, 'getExternalConversationSeam' | 'requireStore'>>,
+  runtime: Partial<Pick<OrcaRuntimeService, 'requireStore'>>,
   sessionId: string
 ): boolean {
-  if (runtime.getExternalConversationSeam?.()?.linkForSession(sessionId)) {
-    return true
-  }
   try {
     const store = runtime.requireStore?.()
     return Boolean(store && findLinkForSession(store, sessionId))

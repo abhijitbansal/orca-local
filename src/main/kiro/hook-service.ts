@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix as pathPosix } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 import type {
   AgentHookInstallState,
@@ -220,7 +220,7 @@ export class KiroHookService {
 
   /** SSH hosts execute hooks through sh. */
   async installRemote(
-    sftp: SFTPWrapper,
+    sftp: HookSftp,
     remoteHome: string,
     kiroHomeDir?: string
   ): Promise<AgentHookInstallStatus> {

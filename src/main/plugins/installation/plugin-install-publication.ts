@@ -1,7 +1,6 @@
 import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { findTeamPluginBlock, teamAllowsPluginInstallSource } from './plugin-team-install-policy'
-import { requiredPluginInstallError } from './required-plugin-release-policy'
 import {
   PLUGIN_CONTENT_HASH_PATTERN,
   upsertPluginLock,
@@ -92,7 +91,7 @@ function pluginInstallPolicyError(entry: PluginLockEntry): string | null {
     findTeamPluginBlock(entry.pluginKey)?.reason ??
     (!teamAllowsPluginInstallSource(entry.source)
       ? 'This plugin source is turned off by your team.'
-      : requiredPluginInstallError(entry))
+      : null)
   )
 }
 

@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import {
   readHooksJsonRemoteWithRaw,
@@ -23,7 +23,7 @@ function remoteErrorStatus(configPath: string, detail: string): AgentHookInstall
 }
 
 export async function installAntigravityHooksRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string,
   posixCommandForEvent: (scriptPath: string, event: AntigravityEvent) => string
 ): Promise<AgentHookInstallStatus> {

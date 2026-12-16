@@ -1,4 +1,4 @@
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../../../agent-hooks/installation/remote/hook-sftp-channel'
 import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import {
   createManagedCommandMatcher,
@@ -29,7 +29,7 @@ import {
 import { getManagedScript } from '../definitions/codex-hook-script'
 
 export async function installCodexHooksRemote(
-  sftp: SFTPWrapper,
+  sftp: HookSftp,
   remoteHome: string,
   options?: { codexHomeDir?: string; deferTrustUntilConfigToml?: boolean }
 ): Promise<AgentHookInstallStatus> {

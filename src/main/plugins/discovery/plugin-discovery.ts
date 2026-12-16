@@ -159,7 +159,7 @@ async function readManifestDir(
     consentContentIdentity = installedContentHash
   }
   if (isDev && hasDeclarativePluginContributions(manifest)) {
-    const reviewed = await hashDeclarativePluginContent(rootDir, manifest, true)
+    const reviewed = await hashDeclarativePluginContent(rootDir, true)
     if (!reviewed.ok) {
       return { pluginKey, rootDir, error: reviewed.error, isDev }
     }

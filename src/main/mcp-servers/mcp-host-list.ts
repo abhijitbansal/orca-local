@@ -27,7 +27,6 @@ import {
 } from '../bots/bot-tools-file'
 import { mcpServerSettingsOf as settingsOf } from './mcp-host-list-launch'
 import type { BotToolEntry } from '../bots/bot-tool-entry-extras'
-import { classifyAddedBotTool } from '../bots/tool-oauth/bot-tool-owned-sign-in'
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { McpServersError } from './mcp-servers-error'
 import { assertNotFromPlugin, pluginViewOf } from './mcp-plugin-server-mark'
@@ -206,15 +205,14 @@ export async function updateMcpServer(
     'url' in before.server &&
     (('url' in savedBefore && Object.keys(savedBefore.headers ?? {}).length > 0) ||
       (Boolean(before.server.credential) && !resolved.credential))
-  // Re-classify on URL change (even from OAuth) or when all headers are removed on the same URL.
-  const reclassify = noHeaders && (urlChanged || clearedHeaders)
-  const candidate =
-    reclassify && 'url' in resolved && resolved.credential
+  // A URL change (even from OAuth), or every header removed on the same URL, drops the saved
+  // credential; this build never probes the address for a sign-in to start in its place.
+  const dropsCredential = noHeaders && (urlChanged || clearedHeaders)
+  const server =
+    dropsCredential && 'url' in resolved && resolved.credential
       ? { ...resolved, credential: undefined }
       : resolved
-  const { server, signIn } = reclassify
-    ? await classifyAddedBotTool(candidate, signal)
-    : { server: resolved, signIn: undefined }
+  signal?.throwIfAborted()
   await changeHostEntries(
     folder,
     (entries) => {
@@ -239,7 +237,6 @@ export async function updateMcpServer(
     },
     {
       rename: { from: before.server.name, to: input.name },
-      credentials: signIn,
       replaceSignInWithHeaders: true
     }
   )

@@ -76,10 +76,12 @@ async function opensPerCall(count: number, signedIn: boolean): Promise<number> {
     credentialId,
     signal: new AbortController().signal
   })
-  expect(answer).toMatchObject({
-    kind: 'ready',
-    headers: { authorization: signedIn ? 'Bearer token' : 'secret-0' }
-  })
+  // This build never sends or renews a saved sign-in's token.
+  expect(answer).toMatchObject(
+    signedIn
+      ? { kind: 'sign-in-needed' }
+      : { kind: 'ready', headers: { authorization: 'secret-0' } }
+  )
   return opened
 }
 

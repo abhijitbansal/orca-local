@@ -10,6 +10,7 @@ import {
   changeBotToolCredentials,
   commitBotToolOAuth,
   readBotToolCredential,
+  readBotToolOAuth,
   useBotToolCredentialsRoot
 } from './bot-tool-credentials'
 import {
@@ -151,6 +152,37 @@ describe("a bot's sealed tool credentials", () => {
       new Map([['cred-3', { url: LINEAR, headers: {}, source: 'composio' }]])
     )
     expect(readBotToolCredential(folder, 'cred-3')).toMatchObject({ source: 'composio' })
+  })
+
+  it('keep a saved sign-in whole through an unrelated tools edit and never hand out its token', async () => {
+    const folder = tempDir('signed-in-')
+    const record = {
+      resource: LINEAR,
+      issuer: 'https://auth.example.test',
+      client: { client_id: 'orca-client', registration_extra: 'kept' },
+      tokens: { access_token: 'ACCESS_TOKEN_VALUE', token_type: 'Bearer', refresh_token: 'r' }
+    }
+    commitBotToolOAuth(folder, 'cred-oauth', () => ({ url: LINEAR, grant: 3, record }))
+    mkdirSync(join(folder, '.orca'), { recursive: true })
+    writeFileSync(
+      botToolsPath(folder),
+      JSON.stringify({
+        servers: [
+          { name: 'linear', url: LINEAR, credential: 'cred-oauth' },
+          { name: 'other', url: 'https://mcp.other.example/mcp' }
+        ]
+      })
+    )
+
+    await changeBotToolServers(folder, (servers) =>
+      servers.filter((server) => server.name !== 'other')
+    )
+
+    expect(readBotToolOAuth(folder, 'cred-oauth')).toMatchObject({ url: LINEAR, grant: 3, record })
+    expect((await readBotToolServers(folder))[0]).toMatchObject({ credential: 'cred-oauth' })
+    const answer = await ask(folder, 'cred-oauth')
+    expect(answer).toEqual({ kind: 'sign-in-needed' })
+    expect(JSON.stringify(answer)).not.toContain('ACCESS_TOKEN_VALUE')
   })
 
   it('keep older-layout entries on disk untouched when another tool is removed', async () => {

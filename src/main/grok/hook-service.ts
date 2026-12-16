@@ -1,6 +1,6 @@
 import { lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 import type {
   AgentHookInstallState,
   AgentHookInstallStatus
@@ -189,7 +189,7 @@ export class GrokHookService {
   }
 
   async installRemote(
-    sftp: SFTPWrapper,
+    sftp: HookSftp,
     remoteHome: string,
     remoteGrokHome?: string
   ): Promise<AgentHookInstallStatus> {

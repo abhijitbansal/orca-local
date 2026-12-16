@@ -20,11 +20,22 @@ import {
   legacyResultPlaceOf,
   legacySubjectOf
 } from '../../shared/connector-place-names'
-import {
-  ConnectorRefNotFoundError,
-  type ConnectorRefResolver,
-  type ConnectorRefRole
-} from '../connector-cloud/connector-ref-resolution'
+
+/** place: a channel, repo or Linear team; subject: a thread, issue or pull request; project: a
+ *  Linear project. */
+export type ConnectorRefRole = 'place' | 'subject' | 'project'
+type ResolvedConnectorRef = { ref: string; label: string; key?: string }
+
+/** Looks a name up in a connector cloud. This build has none, so every caller passes null and only
+ *  the ids and keys the older matching takes are kept. */
+type ConnectorRefResolver = (
+  botId: string,
+  source: string,
+  role: ConnectorRefRole,
+  input: string
+) => Promise<ResolvedConnectorRef>
+
+class ConnectorRefNotFoundError extends Error {}
 
 export type BotPlaces = { on?: AutomationEventTrigger[]; resultsTo?: AutomationBotResultsTo }
 type ResultPlace = Extract<AutomationBotResultsTo, object>
