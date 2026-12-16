@@ -262,16 +262,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   // Desktop webviews and runtime commands share sessions; initialize without waiting for renderer IPC.
   await initializeBrowserSessionsForApp({
     orcaProfileId: profile.profile.id,
-    profileDirectory: profile.profileDirectory,
-    // Sweep against current SSH targets or live target cookie jars look orphaned.
-    listLocalSshTargetIds: () => {
-      const currentStore = state.store
-      if (!currentStore) {
-        // An empty list would delete every SSH jar; throw to skip sweeping when the store is unavailable.
-        throw new Error('ssh target store unavailable at partition sweep')
-      }
-      return currentStore.getSshTargets().map((target) => target.id)
-    }
+    profileDirectory: profile.profileDirectory
+    // No listLocalSshTargetIds: this build has no SSH targets, so the orphan sweep would delete every
+    // SSH cookie jar left in the profile; without the list it is skipped and the data stays.
   })
   browserSiteDisplayController.followZoomSettings(nativeSettings)
   browserManager.setSiteDisplayController(browserSiteDisplayController)
