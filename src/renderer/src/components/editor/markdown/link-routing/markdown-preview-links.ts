@@ -27,6 +27,20 @@ export function resolveMarkdownPreviewHref(rawUrl: string, filePath: string): UR
   }
 }
 
+/** A file: URL naming a computer other than the one the document is on; loading it would reach that host. */
+function namesForeignFileHost(resolved: URL, filePath: string): boolean {
+  if (resolved.protocol !== 'file:' || !resolved.hostname || resolved.hostname === 'localhost') {
+    return false
+  }
+  return resolved.hostname !== new URL(toFileUrl(filePath)).hostname
+}
+
+/** True when an image source points at another computer's file share, so it is never loaded. */
+export function isImageSrcOnForeignFileHost(rawSrc: string, filePath: string): boolean {
+  const resolved = resolveMarkdownPreviewHref(rawSrc, filePath)
+  return resolved !== null && namesForeignFileHost(resolved, filePath)
+}
+
 export function getMarkdownPreviewLinkTarget(
   rawHref: string | undefined,
   filePath: string
@@ -63,6 +77,9 @@ export function getMarkdownPreviewImageSrc(
   if (!resolved) {
     return rawSrc
   }
+  if (namesForeignFileHost(resolved, filePath)) {
+    return undefined
+  }
 
   if (
     resolved.protocol === 'http:' ||
@@ -84,7 +101,7 @@ export function getMarkdownPreviewImageOpenTarget(
   }
 
   const resolved = resolveMarkdownPreviewHref(rawSrc, filePath)
-  if (!resolved) {
+  if (!resolved || namesForeignFileHost(resolved, filePath)) {
     return null
   }
 
@@ -136,7 +153,7 @@ export function resolveImageAbsolutePath(
   }
 
   const resolved = resolveMarkdownPreviewHref(rawSrc, filePath)
-  if (!resolved || resolved.protocol !== 'file:') {
+  if (!resolved || resolved.protocol !== 'file:' || namesForeignFileHost(resolved, filePath)) {
     return null
   }
 
