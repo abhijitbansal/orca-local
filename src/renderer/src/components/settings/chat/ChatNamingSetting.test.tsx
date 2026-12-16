@@ -110,27 +110,6 @@ describe('ChatNamingSetting host scope', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false')
   })
 
-  it('shows a WSL host following this computer, read-only and without asking the host', () => {
-    render(
-      <ChatNamingSetting
-        settings={{ ...baseSettings(), nativeChatAutoName: false }}
-        updateSettings={vi.fn()}
-        writeSourceControlAiSettings={async () => {}}
-        hostScope={{
-          target: { kind: 'environment', environmentId: 'wsl-ubuntu' },
-          available: true
-        }}
-        forceVisible
-      />
-    )
-
-    const toggle = screen.getByRole('switch', { name: 'Name chats automatically' })
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(toggle.hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/^Ubuntu follows this computer’s setting\./)).toBeDefined()
-    expect(rpcCallMock).not.toHaveBeenCalled()
-  })
-
   it('updates local settings and shows local naming recipe controls when scoped to this machine', () => {
     const updateLocalSettings = vi.fn()
 

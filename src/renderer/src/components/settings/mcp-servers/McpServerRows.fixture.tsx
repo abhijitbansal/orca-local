@@ -67,7 +67,6 @@ export const lostCredentials = defineFixture({
           status={{ label: 'Sign in again', tone: 'attention', replacesLine: false }}
           summary="All agents · All workspaces"
           onOpen={() => {}}
-          onSignIn={() => {}}
         />
       </div>
       <McpKeyMissingRow onEnterKey={() => {}} />

@@ -5,6 +5,7 @@ import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { SettingsSetupGuidePane } from '../setup-guide/SettingsSetupGuidePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
+import { SkillsSettingsPane } from '../skills/SkillsSettingsPane'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
@@ -101,6 +102,26 @@ export function renderAutomationsSettingsSection(
       {view.isSectionMounted('automations') ? (
         <AutomationsSettingsPane settings={model.settings} updateSettings={model.updateSettings} />
       ) : null}
+    </SettingsSection>
+  )
+}
+
+export function renderShareSkillsSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { navigation, view } = context
+  return (
+    <SettingsSection
+      id="share-skills"
+      title={t('auto.hooks.useSettingsNavigationMetadata.skillsTitle', 'Skills')}
+      description={t(
+        'auto.hooks.useSettingsNavigationMetadata.skillsDescription',
+        'Choose whether the Skills shortcut appears in the sidebar.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('share-skills')}
+    >
+      {view.isSectionMounted('share-skills') ? <SkillsSettingsPane /> : null}
     </SettingsSection>
   )
 }

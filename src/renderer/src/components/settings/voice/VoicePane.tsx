@@ -197,7 +197,6 @@ export function VoicePane({
         />
         <VoiceModelUnloadSetting
           voiceSettings={voiceSettings}
-          selectedModel={selectedModel}
           onUpdateVoiceSettings={updateVoiceSettings}
         />
       </SettingsGroup>

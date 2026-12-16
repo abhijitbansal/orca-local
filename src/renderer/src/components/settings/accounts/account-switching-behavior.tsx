@@ -15,7 +15,6 @@ import {
   type useAutomaticAccountSwitching
 } from './providers/AutomaticAccountSwitchingSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { ClaudeOAuthUsageSetting } from './claude/claude-oauth-usage-setting'
 import { RunningSessionSwitchSetting } from './running-session-switch-setting'
 import {
   claudeAccountSwitchCopy,
@@ -62,20 +61,12 @@ export function ProviderSettings({
   model: AccountsPaneSectionModel
 }) {
   const t = useTranslate()
-  const {
-    settings,
-    updateSettings,
-    accountRuntime,
-    isRemoteAccountScope,
-    recordFeatureInteraction,
-    pausedAccounts
-  } = model
+  const { settings, updateSettings, accountRuntime, isRemoteAccountScope, pausedAccounts } = model
   const claude = provider === 'claude' && !isRemoteAccountScope
   const agy =
     provider === 'antigravity' && !isRemoteAccountScope && accountRuntime.runtime === 'host'
-  const [target, setTarget] = useState<'dialog' | 'terminals' | 'polling' | null>(null)
+  const [target, setTarget] = useState<'dialog' | 'terminals' | null>(null)
   const terminals = useSettingsTargetReveal<HTMLSpanElement>(() => setTarget('terminals'))
-  const polling = useSettingsTargetReveal<HTMLSpanElement>(() => setTarget('polling'))
   const rows =
     !target || !pausedAccounts
       ? []
@@ -106,7 +97,6 @@ export function ProviderSettings({
   return (
     <Dialog open={target !== null} onOpenChange={(open) => setTarget(open ? 'dialog' : null)}>
       {(claude || agy) && <span hidden id={`accounts-${provider}-terminals`} ref={terminals} />}
-      {claude && <span hidden id="accounts-claude-polling" ref={polling} />}
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
@@ -123,14 +113,12 @@ export function ProviderSettings({
         scrollable
         className="sm:max-w-xl"
         onOpenAutoFocus={(event) => {
-          if (target !== 'polling' && target !== 'terminals') {
+          if (target !== 'terminals') {
             return
           }
           const control =
             event.currentTarget instanceof HTMLElement &&
-            event.currentTarget.querySelector<HTMLElement>(
-              target === 'polling' ? '#claude-oauth-usage' : '[role="combobox"]'
-            )
+            event.currentTarget.querySelector<HTMLElement>('[role="combobox"]')
           if (control) {
             event.preventDefault()
             control.focus()
@@ -151,18 +139,11 @@ export function ProviderSettings({
             </p>
           )}
           {claude && (
-            <>
-              <RunningSessionSwitchSetting
-                copy={claudeAccountSwitchCopy(t)}
-                value={settings.claudeAccountSwitchRunningSessions}
-                onChange={(value) => updateSettings({ claudeAccountSwitchRunningSessions: value })}
-              />
-              <ClaudeOAuthUsageSetting
-                settings={settings}
-                updateSettings={updateSettings}
-                recordFeatureInteraction={recordFeatureInteraction}
-              />
-            </>
+            <RunningSessionSwitchSetting
+              copy={claudeAccountSwitchCopy(t)}
+              value={settings.claudeAccountSwitchRunningSessions}
+              onChange={(value) => updateSettings({ claudeAccountSwitchRunningSessions: value })}
+            />
           )}
           {agy && (
             <RunningSessionSwitchSetting

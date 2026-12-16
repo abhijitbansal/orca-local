@@ -1,7 +1,3 @@
-import {
-  getRuntimeEnvironmentsSearchEntry,
-  getWebRuntimeEnvironmentsSearchEntry
-} from '@/components/settings/runtime-environments/catalog/runtime-environments-search'
 import { getTerminalPaneSearchEntries } from '@/components/settings/terminal/terminal-search'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import type { Translate } from '@/i18n/use-translate'
@@ -42,14 +38,8 @@ export function buildSettingsNavigationMetadata(
     workspaceBoardAvailable = true,
     isDev = import.meta.env.DEV,
     showAgentDashboardExperiment = false,
-    isLinearConnected = false,
-    accountSelfDeleteAvailable = false,
     mcpServersAvailable = false,
-    defaultWorktreeHostAvailable = false,
     promptCacheTimerEnabled = false,
-    showZcodeCliSetup = !isWebClient,
-    showUpdateDelay = true,
-    showRemoteServerUpdates = false,
     repos,
     bots = [],
     projectGroups,
@@ -66,9 +56,6 @@ export function buildSettingsNavigationMetadata(
     { isWindows, isLocalWindowsHost, isWindowsTerminalHost, isMac },
     t
   )
-  const runtimeEnvironmentsSearchEntry = isWebClient
-    ? getWebRuntimeEnvironmentsSearchEntry()
-    : getRuntimeEnvironmentsSearchEntry()
   const reposById = new Map<string, Repo>()
   for (const repo of repos) {
     if (!reposById.has(repo.id)) {
@@ -95,14 +82,8 @@ export function buildSettingsNavigationMetadata(
     optInOnlyExperiments: {
       agentDashboard: showAgentDashboardExperiment
     },
-    isLinearConnected,
-    accountSelfDeleteAvailable,
     mcpServersAvailable,
-    defaultWorktreeHostAvailable,
     promptCacheTimerEnabled,
-    showZcodeCliSetup,
-    showUpdateDelay,
-    showRemoteServerUpdates,
     repos,
     bots,
     projectGroups,
@@ -115,7 +96,7 @@ export function buildSettingsNavigationMetadata(
     ...buildBotsPageSettingsSections(options),
     ...buildWorkflowSettingsSections(options, terminalPaneSearchEntries, t),
     ...buildInterfaceSettingsSections(options, t),
-    ...buildRemoteSettingsSections(options, runtimeEnvironmentsSearchEntry, t),
+    ...buildRemoteSettingsSections(options, t),
     // Directly above Projects, as bots sit above the projects in the sidebar.
     ...buildBotSettingsSections(options),
     ...buildProjectSettingsSections(options, reposById, t)

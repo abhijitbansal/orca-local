@@ -2,7 +2,6 @@ import { Bot as BotIcon } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
-import { ACCOUNT_CONNECTORS } from '@/components/bots/bot-connectors'
 import {
   BOTS_SETTINGS_SECTION_ID,
   botSettingsSectionId
@@ -30,15 +29,12 @@ export function buildBotsPageSettingsSections({
       ),
       icon: BotIcon,
       searchEntries: [
-        {
-          title: translate('settings.bots.title', 'Bots'),
-          keywords: [translate('settings.bots.connectors', 'Connectors')]
-        },
+        { title: translate('settings.bots.title', 'Bots') },
         {
           title: translate('settings.bots.queueFollowUps', 'Queue follow-ups while a bot works'),
           description: translate(
             'settings.bots.queueFollowUpsDescription',
-            'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step. Slack messages aren’t affected.'
+            'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step.'
           )
         },
         getWorkspaceCleanupSettingsSearchParts().botWorkspaces
@@ -70,15 +66,6 @@ export function buildBotSettingsSections({
           translate('settings.bots.memory', 'Memory'),
           translate('settings.bots.permissions', 'Permissions'),
           translate('settings.bots.notifications', 'Notifications'),
-          translate('settings.bots.connectors', 'Connectors'),
-          // Not Webhooks or gated connectors: only the host/cloud knows whether they're offered.
-          ...ACCOUNT_CONNECTORS.filter(
-            (connector) =>
-              connector.available &&
-              connector.id !== 'discord' &&
-              connector.id !== 'telegram' &&
-              connector.id !== 'lark'
-          ).map((connector) => connector.label),
           translate('settings.bots.whoCanAsk', 'Who can ask {{bot}}', { bot: bot.name })
         ]
       }

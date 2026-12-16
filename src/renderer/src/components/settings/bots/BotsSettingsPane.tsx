@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { botQueueFollowUps } from '../../../../../shared/bots/bot-follow-up-behavior'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { useTranslate } from '@/i18n/use-translate'
-import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -13,10 +10,9 @@ import { matchesSettingsSearch } from '../search/settings-search'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/workspace-cleanup-settings-search'
-import { useBotSettingsAccounts, useBotSettingsComputers } from './bot-settings-computers'
-import { BotAccountGroup, BotComputerGroup } from './BotSettingsGroups'
+import { LocalBotsGroup } from './BotSettingsGroups'
 
-/** The bots switch and this computer's bot settings, then each Orca account and each computer with bots. */
+/** The bots switch and this computer's bot settings, then its bots. */
 export function BotsSettingsPane({
   settings,
   updateSettings,
@@ -31,11 +27,7 @@ export function BotsSettingsPane({
   cleanupHostPicker?: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const computers = useBotSettingsComputers()
-  const accounts = useBotSettingsAccounts(computers)
-  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)
-  const enabled = !blocked && settings.botsEnabled !== false
-  const sharingOffered = useTeamSharingOffered()
+  const enabled = settings.botsEnabled !== false
   const query = useAppStateValue((state) => state.settingsSearchQuery)
   const showCleanup = matchesSettingsSearch(query, [
     getWorkspaceCleanupSettingsSearchParts().botWorkspaces
@@ -43,16 +35,11 @@ export function BotsSettingsPane({
   const enableRow = (
     <SettingsSwitchRow
       label={t('settings.bots.enable', 'Enable bots')}
-      description={
-        blocked
-          ? t('settings.bots.teamDisabled', 'Bots are turned off by your team.')
-          : t(
-              'settings.bots.enableDescription',
-              'Shows bots on this computer, including bots on your servers, and lets this computer’s bots take messages and run automations. Turning this off hides them; their folders, memory and chats stay where they are.'
-            )
-      }
+      description={t(
+        'settings.bots.enableDescription',
+        'Shows bots on this computer and lets them run automations. Turning this off hides them; their folders, memory and chats stay where they are.'
+      )}
       checked={enabled}
-      disabled={blocked}
       onChange={() => updateSettings({ botsEnabled: !enabled })}
     />
   )
@@ -78,24 +65,11 @@ export function BotsSettingsPane({
             label={t('settings.bots.queueFollowUps', 'Queue follow-ups while a bot works')}
             description={t(
               'settings.bots.queueFollowUpsDescription',
-              'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step. Slack messages aren’t affected.'
+              'On, a message you send while a bot is working waits until it finishes. Off, the bot picks it up at its next step.'
             )}
             checked={botQueueFollowUps(settings)}
             onChange={() =>
               updateSettings({ botFollowUps: botQueueFollowUps(settings) ? 'steer' : 'queue' })
-            }
-          />
-        ) : null}
-        {enabled && sharingOffered ? (
-          <SettingsSwitchRow
-            label={t('settings.bots.askRemoveAccess', 'Ask before removing access')}
-            description={t(
-              'settings.bots.askRemoveAccessDescription',
-              'Confirm before someone you shared a bot with loses access.'
-            )}
-            checked={!settings.skipRemoveAccessConfirm}
-            onChange={() =>
-              updateSettings({ skipRemoveAccessConfirm: !settings.skipRemoveAccessConfirm })
             }
           />
         ) : null}
@@ -116,16 +90,7 @@ export function BotsSettingsPane({
           />
         </div>
       ) : null}
-      {enabled ? (
-        <div className="space-y-6">
-          {accounts.map((account) => (
-            <BotAccountGroup key={account.email ?? ''} account={account} />
-          ))}
-          {computers.map((computer) => (
-            <BotComputerGroup key={computer.hostId} computer={computer} />
-          ))}
-        </div>
-      ) : null}
+      {enabled ? <LocalBotsGroup /> : null}
     </div>
   )
 }

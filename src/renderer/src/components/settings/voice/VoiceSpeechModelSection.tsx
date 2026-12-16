@@ -32,9 +32,6 @@ type VoiceSpeechModelSectionProps = {
   onRefreshModelStates: () => void
 }
 
-// Why: the fork ships no cloud speech models, so the row's cloud set-up action can never fire.
-const noCloudSetup = (): void => {}
-
 export function VoiceSpeechModelSection({
   voiceSettings,
   catalog,
@@ -111,7 +108,6 @@ export function VoiceSpeechModelSection({
                 cancelSpeechModelDownload(modelId, onRefreshModelStates)
               }
               onDelete={deleteModel}
-              onSetUpCloud={noCloudSetup}
               onSetUp={onSetUp}
             />
           ))}

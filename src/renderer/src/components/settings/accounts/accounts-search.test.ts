@@ -18,7 +18,6 @@ describe('Accounts settings section search gates cover child localized keywords'
   it('matches German child keywords on Claude, Antigravity, Grok, and MiniMax section gates', async () => {
     await setRendererUiLanguage('de')
 
-    expect(matchesSettingsSearch('Zugangsdaten', getAccountsClaudeSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Neustart', getAccountsClaudeSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Neustart', getAccountsAntigravitySearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Credits', getAccountsGrokSearchEntries())).toBe(true)

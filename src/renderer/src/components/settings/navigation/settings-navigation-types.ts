@@ -37,7 +37,6 @@ const SETTINGS_NAV_TARGETS = [
   'voice',
   'shortcuts',
   'stats',
-  'ssh',
   'experimental',
   'plugins',
   'agents',
@@ -45,17 +44,17 @@ const SETTINGS_NAV_TARGETS = [
   'orchestration',
   'session-history',
   'share-skills',
-  'shared-links',
   'automations',
   'setup-guide',
   'mobile-emulator',
+  'workspace-cleanup',
+  'bots',
   'project-settings',
   'repo'
 ] as const
 
 const SETTINGS_NAV_INTENTS = [
   'add-quick-command',
-  'add-ssh-host',
   'enter-mcp-key',
   'native-accounts',
   // Closes Settings when the target pane is already showing.

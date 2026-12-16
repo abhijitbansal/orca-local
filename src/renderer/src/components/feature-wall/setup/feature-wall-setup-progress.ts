@@ -12,9 +12,7 @@ export type FeatureWallSetupProgressInput = {
   ready?: boolean
   settings: GlobalSettings | null
   featureInteractions: FeatureInteractionState
-  browserUseBlocked?: boolean
   browserUseSkillInstalled: boolean
-  computerUseBlocked?: boolean
   computerUseSkillInstalled: boolean
   computerUsePermissionsReady: boolean
   computerUseUnavailable?: boolean
@@ -44,9 +42,7 @@ function countAvailableNonMainWorktrees(worktreesByRepo: Record<string, Worktree
 }
 
 export type AgentCapabilitiesState = {
-  browserUseBlocked?: boolean | undefined
   browserUseSkillInstalled: boolean
-  computerUseBlocked?: boolean | undefined
   computerUseSkillInstalled: boolean
   computerUseReady: boolean
   computerUseUnavailable: boolean
@@ -55,10 +51,9 @@ export type AgentCapabilitiesState = {
 
 export function isAgentCapabilitiesDone(state: AgentCapabilitiesState): boolean {
   return (
-    (state.browserUseBlocked || state.browserUseSkillInstalled) &&
-    (state.computerUseBlocked ||
-      (state.computerUseSkillInstalled &&
-        (state.computerUseReady || state.computerUseUnavailable))) &&
+    state.browserUseSkillInstalled &&
+    state.computerUseSkillInstalled &&
+    (state.computerUseReady || state.computerUseUnavailable) &&
     state.orchestrationSkillInstalled
   )
 }

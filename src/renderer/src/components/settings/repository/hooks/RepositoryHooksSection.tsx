@@ -12,7 +12,6 @@ import {
 } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { isOrcaHookRepoIdOnSeveralHosts } from '../../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import { Button } from '@/components/ui/button'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { resolveHookCommandSourcePolicy } from '../../../../../../shared/workspace-setup/hooks/hook-command-source-policy'
@@ -36,9 +35,7 @@ import {
   RepositorySetupRunPolicySetting
 } from './RepositoryHookPolicySettings'
 import { OrcaYamlApprovalRow } from './OrcaYamlApprovalRow'
-import { RepositoryIssueCommandSetting } from './RepositoryIssueCommandSetting'
 import { useRepositoryHookSettingsDraft } from './use-repository-hook-settings-draft'
-import { useRepositoryIssueCommand } from './use-repository-issue-command'
 import {
   getRepositoryGitHooksSearchParts,
   getRepositoryHookScriptDescription
@@ -46,7 +43,6 @@ import {
 
 type RepositoryHooksSectionProps = {
   repo: WorkspaceHookOwner
-  gitRepo?: Repo
   showArchive?: boolean
   yamlPresentation?: HookYamlPresentation
   setupExample?: string
@@ -62,7 +58,6 @@ type RepositoryHooksSectionProps = {
 
 export function RepositoryHooksSection({
   repo,
-  gitRepo,
   setupExample,
   showArchive = true,
   yamlPresentation,
@@ -284,13 +279,6 @@ export function RepositoryHooksSection({
             />
           </div>
         ) : null}
-        {gitRepo && !isFolder ? (
-          <RepositoryIssueCommandRow
-            repo={gitRepo}
-            repoHostIdentity={repoHostIdentity}
-            forceVisible={forceVisible}
-          />
-        ) : null}
         <SearchableSetting
           title={t('auto.components.settings.RepositoryHooksSection.c9bc1bfd8f', 'Advanced')}
           description={t(
@@ -319,41 +307,5 @@ export function RepositoryHooksSection({
         </SearchableSetting>
       </SettingsGroup>
     </div>
-  )
-}
-
-/** The issue command needs a GitHub repo, so only Git projects mount its file inspection. */
-function RepositoryIssueCommandRow({
-  repo,
-  repoHostIdentity,
-  forceVisible
-}: {
-  repo: Repo
-  repoHostIdentity: string
-  forceVisible: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
-  const { githubIssueCommand } = getRepositoryGitHooksSearchParts(repo, t)
-  const issueCommand = useRepositoryIssueCommand({
-    repoId: repo.id,
-    repoHostIdentity,
-    selectedHostId: getRepoExecutionHostId(repo)
-  })
-  return (
-    <SearchableSetting
-      title={t(
-        'auto.components.settings.RepositoryHooksSection.da00f141c2',
-        'Custom GitHub issue command'
-      )}
-      description={t(
-        'auto.components.settings.RepositoryHooksSection.2cc27dc12b',
-        'Optional per-user override for the linked-issue command.'
-      )}
-      className="py-4"
-      forceVisible={forceVisible}
-      keywords={githubIssueCommand.keywords}
-    >
-      <RepositoryIssueCommandSetting {...issueCommand} />
-    </SearchableSetting>
   )
 }

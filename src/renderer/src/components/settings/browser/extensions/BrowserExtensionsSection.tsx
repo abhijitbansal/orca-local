@@ -18,7 +18,6 @@ import { browserExtensionRemovalDescription } from '../../../browser-pane/assemb
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { Switch } from '@/components/ui/switch'
 import { getBrowserExtensionsSearchEntry } from './browser-extensions-search'
-import { BrowserExtensionsWebStoreInstall } from './BrowserExtensionsWebStoreInstall'
 
 type BrowserExtensionsSectionProps = {
   profileId: string
@@ -261,18 +260,11 @@ export function BrowserExtensionsSection({
           />
         </div>
       </div>
-      {enabled ? (
-        <BrowserExtensionsWebStoreInstall
-          profileId={profileId}
-          disabled={!active || busyId !== null}
-          onFinished={() => setRevision((value) => value + 1)}
-        />
-      ) : null}
       {enabled && active && result.extensions.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.browser.extensions.empty',
-            'No extensions installed. Add one from the Chrome Web Store above.'
+            'No extensions installed. Use Load unpacked to add one from a folder.'
           )}
         </p>
       ) : null}

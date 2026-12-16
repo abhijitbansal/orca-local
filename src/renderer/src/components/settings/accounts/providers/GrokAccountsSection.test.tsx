@@ -58,34 +58,4 @@ describe('GrokAccountsSection', () => {
     ).toBeTruthy()
     expect(screen.queryByText(/then click Refresh usage/i)).toBeNull()
   })
-
-  it('keeps the Refresh usage instruction for an expired standard xAI session', async () => {
-    stubGrokStatus({
-      signedIn: true,
-      email: 'xai@example.test',
-      teamId: null,
-      tokenFresh: false,
-      usageSupported: true,
-      error: null
-    })
-    useAppStore.setState({
-      rateLimits: {
-        ...initialRateLimits,
-        grok: {
-          provider: 'grok',
-          session: null,
-          weekly: null,
-          updatedAt: 1_000,
-          error:
-            'Grok sign-in expired — run grok on the computer running Orca; sign in if prompted. No chat message is needed.',
-          status: 'error',
-          usageMetadata: { failureKind: 'delegated-refresh-required', source: 'oauth' }
-        }
-      }
-    })
-
-    render(<GrokAccountsSection />)
-
-    expect(await screen.findByText(/then click Refresh usage/i)).toBeTruthy()
-  })
 })

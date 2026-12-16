@@ -27,11 +27,6 @@ export const SETTINGS_NAV_GROUPS = [
     titleDefault: 'Workflows'
   },
   {
-    id: 'remote',
-    titleKey: 'auto.components.settings.Settings.23931df7e8',
-    titleDefault: 'Remote Hosts'
-  },
-  {
     id: 'security',
     titleKey: 'auto.components.settings.Settings.084d8fac5b',
     titleDefault: 'Privacy & Security'

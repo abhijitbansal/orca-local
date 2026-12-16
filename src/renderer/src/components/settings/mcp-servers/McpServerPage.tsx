@@ -2,27 +2,16 @@
 // agents and workspaces get it, and Remove. A plugin's server keeps its details and stays; its switches still work.
 import { SettingsBackButton, SettingsSubpageHeading } from '../navigation/SettingsBackButton'
 import React, { useEffect, useRef, useState } from 'react'
-import { Ellipsis, Loader2, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import type { BotToolProblem } from '../../../../../shared/bot-tools'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import {
-  removeMcpServer,
-  signOutMcpServer,
-  type McpServerView
-} from '@/runtime/mcp-servers/mcp-servers-client'
+import { removeMcpServer, type McpServerView } from '@/runtime/mcp-servers/mcp-servers-client'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useMcpServers, useStableMcpTarget } from './use-mcp-servers'
 import { useMcpHostPlatform, useMcpServerAgents } from './mcp-server-agents'
@@ -39,19 +28,14 @@ import { McpKeyMissingRow, McpStatusLine } from './McpServerRows'
 import { McpServerLaunchGroup } from './McpServerLaunchGroup'
 import { McpServerAgentsGroup } from './McpServerAgentsGroup'
 import { McpServerWorkspacesGroup } from './McpServerWorkspacesGroup'
-import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 
 function SignInRow({
-  target,
   hostName,
-  server,
-  onSignIn
+  server
 }: {
-  target: RuntimeClientTarget
   hostName: string
   server: McpServerView
-  onSignIn: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const needs = mcpServerNeedsSignIn(server)
@@ -84,48 +68,6 @@ function SignInRow({
             t('settings.mcpServers.status.signedIn', 'Signed in')
           )}
         </span>
-        {needs ? (
-          <Button variant="secondary" size="pill" onClick={onSignIn}>
-            {t('settings.mcpServers.signIn', 'Sign in')}
-          </Button>
-        ) : (
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('settings.mcpServers.signInActions', 'Sign-in actions')}
-              >
-                <Ellipsis className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onSignIn}>
-                <RefreshCw />
-                {t('settings.mcpServers.signInAgain', 'Sign in again')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() =>
-                  void signOutMcpServer(target, server.id).then(
-                    () =>
-                      showMcpServerChangeToast(
-                        target,
-                        t('settings.mcpServers.toast.signedOut', 'Signed out of {{name}}', {
-                          name: mcpServerTitle(server.name)
-                        })
-                      ),
-                    (error: unknown) => toast.error(botToolErrorMessage(error))
-                  )
-                }
-              >
-                <LogOut />
-                {t('settings.mcpServers.signOut', 'Sign out')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
       </div>
     </SettingsGroup>
   )
@@ -208,7 +150,6 @@ export function McpServerPage({
     workspacesCatalog.retry()
   }
   const platform = useMcpHostPlatform(target)
-  const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
   const [checkedConnection, setCheckedConnection] = useState(false)
   const [headerPromptCount, setHeaderPromptCount] = useState(0)
   const [removing, setRemoving] = useState(false)
@@ -335,12 +276,7 @@ export function McpServerPage({
           onEnterKey={!plugin ? () => setHeaderPromptCount((count) => count + 1) : undefined}
         />
       ) : server.signIn ? (
-        <SignInRow
-          target={target}
-          hostName={hostName}
-          server={server}
-          onSignIn={() => setSigningIn({ id: server.id, name: server.name, detail: server.detail })}
-        />
+        <SignInRow hostName={hostName} server={server} />
       ) : (
         <ConnectionCheckRow
           server={server}
@@ -398,12 +334,6 @@ export function McpServerPage({
           </Button>
         </div>
       )}
-      <McpServerSignInDialog
-        target={target}
-        hostName={hostName}
-        server={signingIn}
-        onClose={() => setSigningIn(null)}
-      />
     </>
   )
 }

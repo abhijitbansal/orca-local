@@ -60,7 +60,7 @@ export function McpStatusLine({
   )
 }
 
-/** A server on the list: a click opens its page; one needing auth or a lost key offers an action. */
+/** A server on the list: a click opens its page; one with a lost key offers an action. */
 export function McpServerListRow({
   name,
   detail,
@@ -68,7 +68,6 @@ export function McpServerListRow({
   status,
   summary,
   onOpen,
-  onSignIn,
   onEnterKey
 }: {
   name: string
@@ -77,16 +76,13 @@ export function McpServerListRow({
   status: McpRowStatus | null
   summary: string
   onOpen: () => void
-  onSignIn?: () => void
   onEnterKey?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const title = mcpServerTitle(name)
-  const action = onSignIn
-    ? { label: t('settings.mcpServers.signIn', 'Sign in'), onClick: onSignIn }
-    : onEnterKey
-      ? { label: t('bots.toolApp.enterKey', 'Enter key'), onClick: onEnterKey }
-      : null
+  const action = onEnterKey
+    ? { label: t('bots.toolApp.enterKey', 'Enter key'), onClick: onEnterKey }
+    : null
   return (
     <div data-settings-row="" className="relative flex items-center gap-3">
       <button type="button" onClick={onOpen} className={cn(ROW, 'min-w-0 flex-1')}>

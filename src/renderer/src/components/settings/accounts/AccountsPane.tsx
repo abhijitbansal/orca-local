@@ -21,7 +21,6 @@ import { AccountDirectory } from './account-directory'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { providerAccountMatchesView } from '../../provider-accounts/provider-account-visibility'
 import { GrokAccountsSection } from './providers/GrokAccountsSection'
-import { RemoteCliUsageAccountsSection } from './providers/RemoteCliUsageAccountsSection'
 import { AntigravityAccountsSection } from './providers/AntigravityAccountsSection'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
@@ -348,17 +347,6 @@ export function AccountsPane({
         <SettingsSearchScope key="grok" entries={getAccountsGrokSearchEntries()}>
           <GrokAccountsSection />
         </SettingsSearchScope>
-      ) : scopeEnvironmentId ? (
-        <RemoteCliUsageAccountsSection
-          key={`grok:${accountOwnerKey}`}
-          provider="grok"
-          environmentId={scopeEnvironmentId}
-          hostLabel={remoteServerLabel ?? ''}
-          usage={remoteRateLimits?.grok ?? null}
-          authConfigured={remoteRateLimits?.grokAuthConfigured === true}
-          loaded={roster.ownerUsage?.environmentId === scopeEnvironmentId}
-          onRefreshed={(next) => roster.applyRemoteUsageSnapshot(scopeEnvironmentId, 'grok', next)}
-        />
       ) : null
     ) : null,
     managedDataShown ? (

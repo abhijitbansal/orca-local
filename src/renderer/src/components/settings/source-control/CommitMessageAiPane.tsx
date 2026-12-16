@@ -33,12 +33,11 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 const RESOLVED_WRITE_QUEUE = Promise.resolve()
 import { SOURCE_CONTROL_AI_SETTINGS_SECTION_ID } from './source-control-ai-settings-targets'
 import { SourceControlAiActionRecipeDefaults } from './SourceControlAiActionRecipeDefaults'
-import type { SettingsSearchEntry } from '../search/settings-search'
+import { type SettingsSearchEntry, matchesSettingsSearch } from '../search/settings-search'
 import { searchKeywordTranslator } from '../search/settings-search-keywords'
 import { getSettingOwnershipSummary } from '../page/setting-ownership'
 import { useTranslate } from '@/i18n/use-translate'
 import { getShowSourceControlAiActionsSearchEntry } from './commit-message-ai-search'
-import { matchesSettingsSearch } from '../settings-search'
 
 type CommitMessageAiPaneProps = {
   settings: GlobalSettings

@@ -3,14 +3,10 @@ import { ChevronDown, Plus, Puzzle, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { BotConnectorRowFrame, ConnectorStatus } from '@/components/bots/BotConnectorRow'
-import { ConnectorPageBrowserPicker } from '@/components/bots/ConnectorPageBrowserPicker'
 import { AddBotToolDialog } from '@/components/bots/AddBotToolDialog'
-import { BotToolFinishSignIn } from '@/components/bots/BotToolFinishSignIn'
 import { BotToolKeyEntry, useBotToolKeyFix } from '@/components/bots/BotToolKeyEntry'
 import { botToolSubtitle, botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
 import { botToolErrorMessage, removeBotTool } from '@/components/bots/bot-tools-client'
-import { useBotToolSignInAction } from '@/components/bots/bot-tool-sign-in-action'
 import { useBotTools } from '@/components/bots/bot-tool-checks'
 import { retryBotToolCheck } from '@/components/bots/bot-tools-revision'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -28,9 +24,8 @@ import {
 import { cn } from '@/lib/class-names'
 import { BotHostMcpServersRow } from './BotHostMcpServersRow'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
-import { ComposioToolRow } from '@/components/bots/composio/ComposioToolRow'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
-import { COMPOSIO_SESSION_MCP_URL } from '../../../../../shared/composio/composio-apps'
+import { BotSettingsFoldRow, BotSettingsRowStatusLabel } from './BotSettingsFoldRow'
 
 function OwnToolRow(props: {
   bot: Bot
@@ -41,7 +36,6 @@ function OwnToolRow(props: {
   const { bot, tool, problem } = props
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
-  const signIn = useBotToolSignInAction(bot, tool, problem)
   const keyFix = useBotToolKeyFix(tool, busy)
   const run = (action: () => Promise<void>) => {
     setBusy(true)
@@ -49,8 +43,8 @@ function OwnToolRow(props: {
       .catch((error: unknown) => toast.error(botToolErrorMessage(error)))
       .finally(() => setBusy(false))
   }
-  const checking = !tool.signIn && !keyFix && problem?.kind === 'unconfirmed' && !problem.detail
-  // A problem the sign-in doesn't explain: the server won't start, or the check didn't finish.
+  const checking = !keyFix && problem?.kind === 'unconfirmed' && !problem.detail
+  // A problem the key doesn't explain: the server won't start, or the check didn't finish.
   const other = !checking && problem && problem.kind !== 'sign-in' && !keyFix ? problem : undefined
   const otherText = botToolProblemText(other, t)
   const editButtonRef = useRef<HTMLButtonElement>(null)
@@ -74,21 +68,8 @@ function OwnToolRow(props: {
       }
     }
   }, [hasCheckAgain])
-  const signInPicker =
-    !keyFix && signIn.action?.choices ? (
-      <ConnectorPageBrowserPicker
-        bot={bot}
-        service={botToolTitle(tool.name)}
-        label={signIn.action.label}
-        choices={signIn.action.choices}
-        onChoose={signIn.action.run}
-        size="xs"
-        className="relative w-auto"
-        disabled={busy || signIn.action.busy}
-      />
-    ) : null
   return (
-    <BotConnectorRowFrame
+    <BotSettingsFoldRow
       icon={null}
       logo={<BotToolLogo name={tool.name} detail={tool.detail} />}
       name={botToolTitle(tool.name)}
@@ -107,25 +88,10 @@ function OwnToolRow(props: {
       checking={checking}
       notice={
         keyFix ? (
-          <ConnectorStatus label={keyFix.line} tone="attention" checking={false} />
-        ) : signIn.line && signIn.face !== 'signed-in' ? (
-          <ConnectorStatus label={signIn.line} tone="attention" checking={false} />
+          <BotSettingsRowStatusLabel label={keyFix.line} tone="attention" checking={false} />
         ) : null
       }
-      fix={
-        keyFix
-          ? keyFix.fix
-          : signIn.action && !signInPicker
-            ? {
-                label: signIn.action.label,
-                disabled: busy || signIn.action.busy,
-                onClick: () => signIn.action?.run(),
-                opensRow: true
-              }
-            : null
-      }
-      trailing={signInPicker}
-      defaultOpen={signIn.started}
+      fix={keyFix ? keyFix.fix : null}
     >
       <div className="flex items-center gap-2 pt-4">
         <p className="min-w-0 flex-1 truncate font-mono text-xs leading-5 text-muted-foreground">
@@ -170,7 +136,6 @@ function OwnToolRow(props: {
       {keyFix?.entering ? (
         <BotToolKeyEntry bot={bot} name={tool.name} onClose={keyFix.close} />
       ) : null}
-      {signIn.pasteBack ? <BotToolFinishSignIn bot={bot} name={tool.name} openAgain /> : null}
       {otherText ? (
         <p
           className={cn(
@@ -181,7 +146,7 @@ function OwnToolRow(props: {
           {otherText}
         </p>
       ) : null}
-    </BotConnectorRowFrame>
+    </BotSettingsFoldRow>
   )
 }
 
@@ -313,19 +278,15 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
             workspaceKey={tools.hostMcpWorkspaceKey ?? null}
           />
         ) : null}
-        <ComposioToolRow bot={bot} />
         {tools
-          ? tools.own
-              // The Composio row above is this tool, drawn as its app catalog.
-              .filter((tool) => !COMPOSIO_SESSION_MCP_URL.test(tool.detail))
-              .map((tool) => (
-                <OwnToolRow
-                  key={tool.name}
-                  bot={bot}
-                  tool={tool}
-                  problem={view.status === 'ready' ? view.problems[tool.name] : undefined}
-                />
-              ))
+          ? tools.own.map((tool) => (
+              <OwnToolRow
+                key={tool.name}
+                bot={bot}
+                tool={tool}
+                problem={view.status === 'ready' ? view.problems[tool.name] : undefined}
+              />
+            ))
           : null}
         {tools && tools.inherited.length > 0 ? (
           <InheritedToolsRow agent={bot.agent} tools={tools.inherited} />
