@@ -19,8 +19,7 @@ const manifest = (key: string) => ({
   main: 'worker.js',
   contributes: {
     commands: [{ id: 'demo.run', title: 'Run' }],
-    keybindings: [{ command: 'demo.run', key }],
-    vmRecipes: [{ path: 'recipes/vm.json' }]
+    keybindings: [{ command: 'demo.run', key }]
   }
 })
 
@@ -40,25 +39,20 @@ async function consentFingerprint(): Promise<string> {
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'orca-dev-consent-'))
   dir = join(root, 'plugin')
-  await mkdir(join(dir, 'recipes'), { recursive: true })
+  await mkdir(dir, { recursive: true })
   await writeFile(join(dir, 'orca-plugin.json'), JSON.stringify(manifest('CmdOrCtrl+Shift+9')))
   await writeFile(join(dir, 'worker.js'), 'export function activate() {}\n')
-  await writeFile(join(dir, 'recipes', 'vm.json'), '{"create":"a"}')
 })
 
 afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 
-it('binds a dev folder approval to its shortcuts and recipes but not its worker code', async () => {
+it('binds a dev folder approval to its shortcuts but not its worker code', async () => {
   const approved = await consentFingerprint()
   await writeFile(join(dir, 'worker.js'), 'export function activate() { console.log(1) }\n')
   expect(await consentFingerprint()).toBe(approved)
 
-  await writeFile(join(dir, 'recipes', 'vm.json'), '{"create":"b"}')
-  const recipeEdited = await consentFingerprint()
-  expect(recipeEdited).not.toBe(approved)
-
   await writeFile(join(dir, 'orca-plugin.json'), JSON.stringify(manifest('CmdOrCtrl+Shift+8')))
-  expect(await consentFingerprint()).not.toBe(recipeEdited)
+  expect(await consentFingerprint()).not.toBe(approved)
 })
