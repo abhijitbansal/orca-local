@@ -7,7 +7,6 @@ import {
 import { isManagedAgentHookTarget } from '../../shared/agent-hook-listener/configuration/managed-agent-hook-targets'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
 import type { AgentLaunchProfileSettings } from '../../shared/agent-launch/choices/tui-agent-launch-defaults'
-import type { ServeServiceRun } from '../../shared/remote-runtime/serve-supervisor/serve-service-unit-removal'
 import type {
   OrcaUninstallAgentEntry,
   OrcaUninstallHostEntry,
@@ -28,12 +27,7 @@ import type { OrcaInstallIdentity } from './orca-install-identity'
 import { forgetClaudeAgentViewMarkers } from '../claude/agent-view/agent-view-uninstall'
 import { collapseHomePath } from '../../shared/skills/bundled/bundled-skill-locations'
 import { describeOrcaUninstallPath } from './orca-uninstall-path-display'
-import {
-  runBackgroundService,
-  runTerminalDaemon,
-  serviceEntry,
-  terminalDaemonEntry
-} from './orca-uninstall-background-processes'
+import { runTerminalDaemon, terminalDaemonEntry } from './orca-uninstall-terminal-daemon'
 import {
   commandStillRegisteredDetail,
   disableHooksFailedDetail,
@@ -50,7 +44,6 @@ export type OrcaUninstallHost = {
   platform: NodeJS.Platform
   homeDir: string
   userDataPath: string
-  uid: number
   identity: OrcaInstallIdentity
   /** Persists `agentStatusHooksEnabled: false`, so startup reconciliation cannot reinstall. */
   disableAgentStatusHooks: () => Promise<void>
@@ -61,7 +54,6 @@ export type OrcaUninstallHost = {
   removeCli: () => Promise<CliInstallStatus>
   listHosts: () => Promise<OrcaUninstallHostEntry[]>
   removeHostHooks: (hostId: string) => Promise<void>
-  runServiceManager?: ServeServiceRun
   isTerminalDaemonLive: () => Promise<boolean>
   /** Ends the daemon and every terminal it runs; throws if one is still running. */
   stopTerminalDaemon: () => Promise<void>
@@ -69,8 +61,15 @@ export type OrcaUninstallHost = {
 
 const PLUGIN_AGENTS: ReadonlySet<string> = new Set(['opencode', 'pi', 'omp', 'prime-agent'])
 
-function isOrcaOwnedCli(status: CliInstallStatus | null): status is CliInstallStatus {
-  return status !== null && (status.state === 'installed' || status.state === 'stale')
+/** A stale link may be another Orca build's own command, so it is ours only when no other build is here. */
+function isOrcaOwnedCli(
+  status: CliInstallStatus | null,
+  otherOrcaBuildName: string | null
+): status is CliInstallStatus {
+  return (
+    status !== null &&
+    (status.state === 'installed' || (status.state === 'stale' && otherOrcaBuildName === null))
+  )
 }
 
 /** Read-only: lists what Orca added outside its own folders. */
@@ -97,7 +96,7 @@ export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<O
   return {
     installKind: host.identity.installKind,
     agents: [...registryAgents, ...pluginAgents],
-    cliCommand: isOrcaOwnedCli(cli)
+    cliCommand: isOrcaOwnedCli(cli, host.identity.otherOrcaBuildName)
       ? {
           commandName: cli.commandName,
           location: cli.commandPath
@@ -107,7 +106,8 @@ export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<O
           detail: null
         }
       : null,
-    backgroundService: await serviceEntry(host),
+    // This build installs no `orca serve` service; one found here is official Orca's.
+    backgroundService: null,
     hookScripts: !scriptsMissing
       ? { location: collapseHomePath(scripts, host.homeDir), state: 'present', detail: null }
       : null,
@@ -208,7 +208,7 @@ async function runCliCommand(
   }
   try {
     const status = await host.removeCli()
-    return isOrcaOwnedCli(status)
+    return isOrcaOwnedCli(status, plan.otherOrcaBuildName)
       ? { ...entry, state: 'error', detail: status.detail ?? commandStillRegisteredDetail() }
       : { ...entry, state: 'removed', detail: null }
   } catch (error) {
@@ -296,7 +296,7 @@ export async function runOrcaUninstallStep(
     case 'cli-command':
       return { ...plan, cliCommand: await runCliCommand(plan, host) }
     case 'background-service':
-      return { ...plan, backgroundService: await runBackgroundService(plan, host) }
+      return plan
     case 'hook-scripts':
       return { ...plan, hookScripts: await runHookScripts(plan, host) }
     case 'ssh-hosts':

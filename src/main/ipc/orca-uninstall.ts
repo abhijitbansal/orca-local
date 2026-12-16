@@ -45,7 +45,6 @@ async function createHost(store: Store): Promise<OrcaUninstallHost> {
     platform: process.platform,
     homeDir: homedir(),
     userDataPath,
-    uid: process.getuid?.() ?? 0,
     identity: await resolveOrcaInstallIdentity({
       platform: process.platform,
       isPackaged: app.isPackaged,
