@@ -16699,9 +16699,6 @@
         "modelApplyFailed": "{{value}} 모델을 적용하지 못했습니다.",
         "effortApplyFailed": "{{value}} 추론 수준을 적용하지 못했습니다."
       },
-      "webPeek": {
-        "unavailable": "이 페이지는 미리 볼 수 없습니다."
-      },
       "workers": {
         "stopUnconfirmed": "Orca가 워커가 중지되었는지 확인하지 못했습니다.",
         "stopHelperUnconfirmed": "Orca가 {{agent}}의 도우미 중지 여부를 확인하지 못했습니다."
@@ -17908,11 +17905,6 @@
         "shellEnvSearchVariables": "환경 변수",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "프록시",
-        "linkPreviewsToggleLabel": "링크 미리보기 전환",
-        "linkPreviewsTitle": "링크 미리보기",
-        "linkPreviewsCopy": "웹 링크에 마우스를 올리면 미리보기 카드를 표시합니다. Orca가 카드를 만들려고 해당 페이지를 가져오므로 사이트에서 요청을 확인할 수 있습니다.",
-        "linkPreviewsSearchUnfurl": "펼치기",
-        "linkPreviewsSearchHover": "호버 카드",
         "composerSpellcheckTitle": "맞춤법 검사 및 자동 고침",
         "composerSpellcheckCopy": "메시지 입력란에서 틀린 단어에 밑줄을 긋고 시스템 텍스트 대치를 적용합니다. 끄면 시스템 전체 설정은 바꾸지 않고 이곳에서만 둘 다 중지합니다.",
         "composerSpellcheckSearchSpelling": "맞춤법 검사",

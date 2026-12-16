@@ -10,7 +10,6 @@ import {
   useNativeChatTabMarkdownImageOwner,
   type NativeChatMarkdownImageOwner
 } from './media/images/native-chat-markdown-image-owner'
-import { NativeChatLinkPeekProvider } from './links/previews/native-chat-link-peek-context'
 import { NativeChatFileLinkExistenceContext } from './links/actions/native-chat-file-link-existence'
 import type { NativeChatFileLinkExistence } from '../../../../shared/native-chat/file-access/native-chat-file-link-existence'
 import { useNativeChatTabFileLinkExistence } from './links/actions/use-native-chat-file-link-existence'
@@ -33,12 +32,7 @@ export function NativeChatTranscriptScope({
     <NativeChatVisualOwnerContext.Provider value={value.visualOwner}>
       <NativeChatFileLinkExistenceContext.Provider value={value.existence}>
         <NativeChatMarkdownImageOwnerContext.Provider value={value.image}>
-          <NativeChatLinkPeekProvider
-            fileLinkContext={value.image.fileLinkContext}
-            isVisible={value.image.isVisible}
-          >
-            {children}
-          </NativeChatLinkPeekProvider>
+          {children}
         </NativeChatMarkdownImageOwnerContext.Provider>
       </NativeChatFileLinkExistenceContext.Provider>
     </NativeChatVisualOwnerContext.Provider>

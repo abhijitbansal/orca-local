@@ -18383,9 +18383,6 @@
         "modelApplyFailed": "Не удалось применить модель {{value}}.",
         "effortApplyFailed": "Не удалось применить глубину рассуждений {{value}}."
       },
-      "webPeek": {
-        "unavailable": "Нет предпросмотра для этой страницы."
-      },
       "workers": {
         "stopUnconfirmed": "Orca не удалось подтвердить остановку исполнителя.",
         "stopHelperUnconfirmed": "Orca не удалось подтвердить остановку помощника агента {{agent}}."
@@ -19673,11 +19670,6 @@
         "shellEnvSearchVariables": "переменные окружения",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "прокси",
-        "linkPreviewsToggleLabel": "Переключить предпросмотр ссылок",
-        "linkPreviewsTitle": "Предпросмотр ссылок",
-        "linkPreviewsCopy": "При наведении на веб-ссылку показывается карточка предпросмотра. Чтобы её построить, Orca загружает страницу, поэтому сайт может увидеть запрос.",
-        "linkPreviewsSearchUnfurl": "развёртывание ссылок",
-        "linkPreviewsSearchHover": "карточка при наведении",
         "composerSpellcheckTitle": "Проверка орфографии и автозамена",
         "composerSpellcheckCopy": "Подчёркивает слова с ошибками и применяет системные замены текста в поле сообщения. Выключите, чтобы отключить и то и другое здесь, не меняя их во всей системе.",
         "composerSpellcheckSearchSpelling": "проверка орфографии",

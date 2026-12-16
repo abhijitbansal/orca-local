@@ -17677,9 +17677,6 @@
         "modelApplyFailed": "Modell {{value}} konnte nicht angewendet werden.",
         "effortApplyFailed": "Denkaufwand {{value}} konnte nicht angewendet werden."
       },
-      "webPeek": {
-        "unavailable": "Keine Vorschau für diese Seite."
-      },
       "workers": {
         "stopUnconfirmed": "Orca konnte nicht bestätigen, dass der Worker gestoppt wurde.",
         "stopHelperUnconfirmed": "Orca konnte nicht bestätigen, dass ein Helfer für {{agent}} gestoppt wurde."
@@ -18904,11 +18901,6 @@
         "promptSuggestionsCopy": "Nachdem Claude oder Codex geantwortet hat, erscheint ein Vorschlag für deine nächste Nachricht im leeren Eingabefeld. Drücke Tab, um ihn zu übernehmen. Jeder Vorschlag ist eine zusätzliche Anfrage, die auf die Nutzung dieses Agenten angerechnet wird.",
         "promptSuggestionsSearchNext": "nächster Prompt",
         "promptSuggestionsSearchGhost": "Geistertext",
-        "linkPreviewsToggleLabel": "Linkvorschauen ein-/ausschalten",
-        "linkPreviewsTitle": "Linkvorschauen",
-        "linkPreviewsCopy": "Beim Überfahren eines Weblinks wird eine Vorschaukarte angezeigt. Orca ruft dazu die Seite ab, daher kann die Website die Anfrage sehen.",
-        "linkPreviewsSearchUnfurl": "Vorschau",
-        "linkPreviewsSearchHover": "Hover-Karte",
         "composerSpellcheckTitle": "Rechtschreibprüfung und Autokorrektur",
         "composerSpellcheckCopy": "Unterstreicht falsch geschriebene Wörter und wendet Textersetzungen des Systems im Nachrichtenfeld an. Schalte es aus, um beides hier zu stoppen, ohne es systemweit zu ändern.",
         "composerSpellcheckSearchSpelling": "Rechtschreibprüfung",

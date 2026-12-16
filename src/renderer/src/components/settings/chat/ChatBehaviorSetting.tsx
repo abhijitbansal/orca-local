@@ -69,7 +69,6 @@ export function ChatBehaviorSetting({
     ...(hostQueuesMessages ? [entries.queueFollowUps] : []),
     entries.scrollToLatestOnSend,
     entries.markNewMessages,
-    entries.linkPreviews,
     entries.composerSpellcheck,
     entries.composerMarkdown,
     entries.composerDetails,
@@ -84,7 +83,6 @@ export function ChatBehaviorSetting({
   const queueFollowUps = nativeChatQueueFollowUps(settings)
   const scrollToLatestOnSend = nativeChatScrollsToLatestOnSend(settings)
   const markNewMessages = nativeChatMarksNewMessages(settings)
-  const linkPreviewsEnabled = settings.nativeChatLinkPreviews !== false
   const composerSpellcheckEnabled = settings.nativeChatComposerSpellcheck !== false
   const composerMarkdownEnabled = settings.nativeChatComposerMarkdown !== false
   const composerDetailsShown = settings.nativeChatComposerDetails === true
@@ -239,23 +237,6 @@ export function ChatBehaviorSetting({
           checked={markNewMessages}
           ariaLabel={entries.markNewMessages.title}
           onChange={() => updateSettings({ nativeChatMarkNewMessages: !markNewMessages })}
-        />
-      </SearchableSetting>
-      <SearchableSetting
-        {...entries.linkPreviews}
-        id={entries.linkPreviews.targetSectionId}
-        forceVisible={forceVisible}
-        className="max-w-none"
-      >
-        <SettingsSwitchRow
-          label={entries.linkPreviews.title}
-          description={entries.linkPreviews.description}
-          checked={linkPreviewsEnabled}
-          ariaLabel={t(
-            'components.settings.nativeChat.linkPreviewsToggleLabel',
-            'Toggle link previews'
-          )}
-          onChange={() => updateSettings({ nativeChatLinkPreviews: !linkPreviewsEnabled })}
         />
       </SearchableSetting>
       <SearchableSetting

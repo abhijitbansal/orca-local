@@ -64,7 +64,6 @@ export const BACKEND_INTEGRATION_IPC_INVOKE_CHANNELS = [
   'hostedReview:getCreationEligibility',
   'hostedReview:create',
   'hostedReview:createStacked',
-  'linkPreview:get',
   // Row 11b: GitLab, Jira, Linear, and Bitbucket
   'gitlab:viewer',
   'gitlab:diagnoseAuth',

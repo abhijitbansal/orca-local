@@ -17680,9 +17680,6 @@
         "modelApplyFailed": "無法套用模型 {{value}}。",
         "effortApplyFailed": "無法套用推理強度 {{value}}。"
       },
-      "webPeek": {
-        "unavailable": "此頁面沒有預覽。"
-      },
       "workers": {
         "stopUnconfirmed": "Orca 無法確認工作者已停止。",
         "stopHelperUnconfirmed": "Orca 無法確認 {{agent}} 的一個助手已停止。"
@@ -18889,11 +18886,6 @@
         "shellEnvSearchVariables": "環境變數",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "代理",
-        "linkPreviewsToggleLabel": "切換連結預覽",
-        "linkPreviewsTitle": "連結預覽",
-        "linkPreviewsCopy": "滑鼠暫留在網頁連結上時會顯示預覽卡片。Orca 會擷取該網頁來產生預覽，因此網站能看到這個請求。",
-        "linkPreviewsSearchUnfurl": "連結展開",
-        "linkPreviewsSearchHover": "暫留卡片",
         "composerSpellcheckTitle": "拼字檢查與自動修正",
         "composerSpellcheckCopy": "在訊息輸入框中為拼錯的字加上底線，並套用系統的文字替換。關閉後只會在這裡停用這兩項功能，不會變更系統層級的設定。",
         "composerSpellcheckSearchSpelling": "拼字檢查",

@@ -17504,9 +17504,6 @@
         "modelApplyFailed": "Impossible d’appliquer le modèle {{value}}.",
         "effortApplyFailed": "Impossible d’appliquer l’effort {{value}}."
       },
-      "webPeek": {
-        "unavailable": "Aucun aperçu pour cette page."
-      },
       "workers": {
         "stopUnconfirmed": "Orca n’a pas pu confirmer l’arrêt du worker.",
         "stopHelperUnconfirmed": "Orca n’a pas pu confirmer l’arrêt d’un assistant rattaché à {{agent}}."
@@ -18863,11 +18860,6 @@
         "shellEnvSearchVariables": "variables d'environnement",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "proxy",
-        "linkPreviewsToggleLabel": "Activer/désactiver les aperçus de liens",
-        "linkPreviewsTitle": "Aperçus de liens",
-        "linkPreviewsCopy": "Le survol d'un lien web affiche une carte d'aperçu. Orca récupère la page pour la générer ; le site peut donc voir la requête.",
-        "linkPreviewsSearchUnfurl": "aperçu enrichi",
-        "linkPreviewsSearchHover": "carte au survol",
         "composerSpellcheckTitle": "Vérification orthographique et correction automatique",
         "composerSpellcheckCopy": "Souligne les mots mal orthographiés et applique les remplacements de texte du système dans la zone de message. Désactivez cette option pour arrêter les deux ici sans les modifier dans tout le système.",
         "composerSpellcheckSearchSpelling": "orthographe",

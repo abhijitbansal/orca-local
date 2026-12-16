@@ -155,24 +155,6 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
       )
     ]
   },
-  linkPreviews: {
-    targetSectionId: 'chat-link-previews',
-    title: translate('components.settings.nativeChat.linkPreviewsTitle', 'Link previews'),
-    description: translate(
-      'components.settings.nativeChat.linkPreviewsCopy',
-      'Hovering a web link shows a preview card. Orca fetches the page to build it, so the site can see the request.'
-    ),
-    keywords: [
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.linkPreviewsSearchUnfurl',
-        'unfurl'
-      ),
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.linkPreviewsSearchHover',
-        'hover card'
-      )
-    ]
-  },
   composerSpellcheck: {
     targetSectionId: 'chat-composer-spellcheck',
     title: translate(

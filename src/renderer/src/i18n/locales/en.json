@@ -17738,9 +17738,6 @@
         "modelApplyFailed": "Could not apply model {{value}}.",
         "effortApplyFailed": "Could not apply effort {{value}}."
       },
-      "webPeek": {
-        "unavailable": "No preview for this page."
-      },
       "workers": {
         "stopUnconfirmed": "Orca couldn’t confirm the worker stopped.",
         "stopHelperUnconfirmed": "Orca couldn’t confirm a helper of {{agent}} stopped."
@@ -18953,11 +18950,6 @@
         "shellEnvSearchVariables": "environment variables",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "proxy",
-        "linkPreviewsToggleLabel": "Toggle link previews",
-        "linkPreviewsTitle": "Link previews",
-        "linkPreviewsCopy": "Hovering a web link shows a preview card. Orca fetches the page to build it, so the site can see the request.",
-        "linkPreviewsSearchUnfurl": "unfurl",
-        "linkPreviewsSearchHover": "hover card",
         "composerSpellcheckTitle": "Spellcheck and autocorrect",
         "composerSpellcheckCopy": "Underlines misspelled words and applies system text replacements in the message box. Turn off to stop both here without changing them system-wide.",
         "composerSpellcheckSearchSpelling": "spellcheck",

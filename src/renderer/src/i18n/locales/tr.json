@@ -17543,9 +17543,6 @@
         "sentWithMany": "{{count}} otomasyon sonucuyla birlikte gönderildi",
         "cleared": "Sohbet temizlenmeden önce ulaştı. {{name}} bunu görmeyecek."
       },
-      "webPeek": {
-        "unavailable": "Bu sayfanın önizlemesi yok."
-      },
       "workers": {
         "stopUnconfirmed": "Orca, çalışanın durduğunu doğrulayamadı.",
         "stopHelperUnconfirmed": "Orca, {{agent}} yardımcılarından birinin durduğunu doğrulayamadı."
@@ -18907,11 +18904,6 @@
         "promptSuggestionsCopy": "Claude veya Codex yanıt verdikten sonra, bir sonraki mesajınız için tahmini boş mesaj kutusunda görünür. Kullanmak için Tab tuşuna basın. Her tahmin, o ajanın kullanımına sayılan ek bir istektir.",
         "promptSuggestionsSearchNext": "sonraki istem",
         "promptSuggestionsSearchGhost": "hayalet metin",
-        "linkPreviewsToggleLabel": "Bağlantı önizlemelerini aç veya kapat",
-        "linkPreviewsTitle": "Bağlantı önizlemeleri",
-        "linkPreviewsCopy": "İşaretçiyi bir web bağlantısının üzerine getirdiğinizde önizleme kartı görünür. Orca kartı oluşturmak için sayfayı getirir; dolayısıyla site bu isteği görebilir.",
-        "linkPreviewsSearchUnfurl": "bağlantı önizlemesini genişlet",
-        "linkPreviewsSearchHover": "üzerine gelince açılan kart",
         "composerSpellcheckTitle": "Yazım denetimi ve otomatik düzeltme",
         "composerSpellcheckCopy": "Mesaj kutusunda yanlış yazılan sözcüklerin altını çizer ve sistemde tanımlı metin değiştirme kurallarını uygular. Kapatırsanız her iki özellik de yalnızca burada devre dışı kalır; sistem ayarları değişmez.",
         "composerSpellcheckSearchSpelling": "yazım denetimi",

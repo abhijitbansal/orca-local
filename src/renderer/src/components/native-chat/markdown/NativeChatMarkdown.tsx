@@ -40,7 +40,6 @@ import {
 import { remarkNativeChatFileDestinations } from './native-chat-markdown-file-destinations'
 import { remarkNativeChatListItemNumbers } from './native-chat-markdown-list-item-numbers'
 import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-links'
-import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
   createNativeChatMentionExtension,
   NativeChatMentionEveryoneContext,
@@ -264,19 +263,12 @@ function createNativeChatImageExtension(
           <NativeChatMarkdownImageFallback src={src} alt={alt} Anchor={Anchor} />
         ),
       a: (props) => {
-        const renderAnchor = (children: ReactNode): ReactNode => {
-          const anchor =
-            typeof Anchor === 'function' ? (
-              <Anchor {...props}>{children}</Anchor>
-            ) : (
-              <a href={props.href}>{children}</a>
-            )
-          return documentVariant ? (
-            <NativeChatLinkPeek href={props.href}>{anchor}</NativeChatLinkPeek>
+        const renderAnchor = (children: ReactNode): ReactNode =>
+          typeof Anchor === 'function' ? (
+            <Anchor {...props}>{children}</Anchor>
           ) : (
-            anchor
+            <a href={props.href}>{children}</a>
           )
-        }
         if (!renderImages) {
           return renderAnchor(
             <NativeChatMarkdownImageLinkContext.Provider value={props.href ?? ''}>

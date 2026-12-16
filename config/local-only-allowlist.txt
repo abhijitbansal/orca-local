@@ -155,7 +155,6 @@ src/preload/browser/extensions/api/browser-extension-main-world.ts:network-call
 src/preload/browser/extensions/messaging/browser-extension-native-messaging.ts:network-call
 src/preload/browser/extensions/storage/browser-extension-storage-relay.ts:network-call
 src/preload/browser/extensions/storage/browser-extension-storage-sync.ts:network-call
-src/renderer/src/components/native-chat/links/previews/native-chat-hover-preview-cache.ts:network-call
 src/renderer/src/components/onboarding/AgentSurfaceStep.tsx:network-call
 src/renderer/src/components/plugins/state/plugin-preview-cache.ts:network-call
 src/renderer/src/components/right-sidebar/source-control/panel/source-control-dropdown-items.ts:network-call

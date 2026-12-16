@@ -70,7 +70,6 @@ import type {
   LocalhostWorktreeLabelsApi,
   WorkspacePortsApi
 } from './api/workspaces/workspace-port-api'
-import type { LinkPreviewApi } from './api/link-preview/link-preview-api'
 import type { WorkspaceSessionApi } from './api/workspaces/workspace-session-api'
 import type {
   FolderWorkspacesApi,
@@ -95,7 +94,6 @@ export type PreloadApi = {
   workspaceCleanup: WorkspaceCleanupApi
   workspaceSpace: WorkspaceSpaceApi
   workspacePorts: WorkspacePortsApi
-  linkPreview: LinkPreviewApi
   pty: PtyApi
   crashReports: CrashReportsApi
   export: ExportApi

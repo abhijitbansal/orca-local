@@ -19122,9 +19122,6 @@
         "waitingOn": "Aguardando aprovação em {{computer}}"
       },
       "editDeliveryNotice": "Editar",
-      "webPeek": {
-        "unavailable": "Nenhuma visualização para esta página."
-      },
       "workers": {
         "stopUnconfirmed": "O Orca não conseguiu confirmar se o worker parou.",
         "stopHelperUnconfirmed": "O Orca não conseguiu confirmar se um auxiliar que {{agent}} usava parou."
@@ -19981,11 +19978,6 @@
         "turnDiffsCopy": "Mostra os arquivos alterados em cada turno, com contagens de linhas, abaixo da resposta.",
         "turnDiffsSearchChangedFiles": "arquivos alterados",
         "turnDiffsSearchEdits": "edições",
-        "linkPreviewsToggleLabel": "Alternar visualizações de links",
-        "linkPreviewsTitle": "Visualizações de links",
-        "linkPreviewsCopy": "Ao passar o mouse sobre um link, aparece um cartão de prévia. O Orca busca a página para criá-lo, então o site pode ver a solicitação.",
-        "linkPreviewsSearchUnfurl": "prévia de link",
-        "linkPreviewsSearchHover": "cartão flutuante",
         "usageLimitContinueTitle": "Continuar chats automaticamente quando o limite de uso for redefinido",
         "usageLimitContinueCopy": "O Orca envia “Continue where you left off. Retry with the same models you were using, including for subagents.” quando o limite de uso é redefinido. Isso se aplica a todos os chats com um horário de redefinição conhecido.",
         "usageLimitContinueSearchLimit": "limite de uso",

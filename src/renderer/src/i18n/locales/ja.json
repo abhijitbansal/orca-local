@@ -16699,9 +16699,6 @@
         "modelApplyFailed": "モデル {{value}} を適用できませんでした。",
         "effortApplyFailed": "推論レベル {{value}} を適用できませんでした。"
       },
-      "webPeek": {
-        "unavailable": "このページのプレビューはありません。"
-      },
       "workers": {
         "stopUnconfirmed": "Orca はワーカーの停止を確認できませんでした。",
         "stopHelperUnconfirmed": "Orca は {{agent}} のヘルパーの停止を確認できませんでした。"
@@ -17908,11 +17905,6 @@
         "shellEnvSearchVariables": "環境変数",
         "shellEnvSearchPath": "PATH",
         "shellEnvSearchProxy": "プロキシ",
-        "linkPreviewsToggleLabel": "リンクプレビューの切り替え",
-        "linkPreviewsTitle": "リンクプレビュー",
-        "linkPreviewsCopy": "Web リンクにホバーするとプレビューカードが表示されます。カードを作るために Orca がページを取得するので、サイト側からそのリクエストが見えます。",
-        "linkPreviewsSearchUnfurl": "展開",
-        "linkPreviewsSearchHover": "ホバーカード",
         "usageLimitContinueTitle": "使用量の上限がリセットされたらチャットを自動的に続ける",
         "usageLimitContinueCopy": "上限がリセットされると、Orca が「Continue where you left off. Retry with the same models you were using, including for subagents.」を送信します。リセット時刻がわかっているすべてのチャットに適用されます。",
         "usageLimitContinueSearchLimit": "使用量の上限",
