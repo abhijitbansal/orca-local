@@ -31,7 +31,6 @@ type NewWorkspaceComposerProjectSectionProps = Pick<
   projectDescriptionId: string
   onAddProject: () => void
   focusNameInput: () => void
-  selectedProjectName: string
 }
 
 export function NewWorkspaceComposerProjectSection({
@@ -50,7 +49,6 @@ export function NewWorkspaceComposerProjectSection({
   focusNameInput,
   selectedProjectHostSetupId,
   selectedRepoExecutionHostId,
-  selectedProjectName,
   onManageProjects = openManageProjectsSettings
 }: NewWorkspaceComposerProjectSectionProps): React.JSX.Element {
   const t = useTranslate()
@@ -106,7 +104,6 @@ export function NewWorkspaceComposerProjectSection({
               {selectedProjectOption ? <ProjectOptionMark option={selectedProjectOption} /> : null}
               <span className="min-w-0 flex-1 truncate">
                 {selectedProjectOption?.displayName ??
-                  selectedProjectName ??
                   projectPlaceholder ??
                   t('auto.components.NewWorkspaceComposerCard.dccd26d4e4', 'Choose project')}
               </span>

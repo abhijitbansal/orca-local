@@ -2,7 +2,6 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import { buildGitHubRepoUrl } from '../../../../../shared/github/repositories/links'
 import { normalizeGitRemoteUrl } from '../../../../../shared/git/remotes/git-remote-identity'
 import { getGitRemoteProviderIdentity } from '../../../../../shared/project/host-setup/project-host-setup-projection'
-import { parseRemoteRepo } from '../../right-sidebar/source-control/review/remote-repo'
 
 export type ProjectRemoteDisplay = {
   provider: 'github' | 'gitlab' | 'other'
@@ -27,6 +26,19 @@ function githubIdentityFromAvatar(
   }
   const [owner, name, ...rest] = (repo.repoIcon.label ?? '').split('/')
   return owner && name && rest.length === 0 ? { owner, repo: name } : null
+}
+
+/** The identity key drops the scheme and port that self-hosted http(s) forges need; credentials are never kept. */
+function remoteWebUrl(remoteUrl: string, normalized: string): string {
+  try {
+    const url = new URL(remoteUrl)
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '').replace(/\.git$/i, '')}`
+    }
+  } catch {
+    // scp-style remotes are not URLs; the normalized identity names their web host.
+  }
+  return `https://${normalized}`
 }
 
 /** The checkout's own remote; a fork's parent is reported separately by the fork indicator. */
@@ -58,7 +70,6 @@ export function getProjectRemoteDisplay(repo: RemoteRepo): ProjectRemoteDisplay 
     owner: null,
     name: null,
     host: host === 'gitlab.com' ? null : host,
-    // The identity key drops the scheme and port that self-hosted http(s) forges need.
-    webUrl: parseRemoteRepo(remoteUrl)?.webBaseUrl ?? `https://${normalized}`
+    webUrl: remoteWebUrl(remoteUrl, normalized)
   }
 }

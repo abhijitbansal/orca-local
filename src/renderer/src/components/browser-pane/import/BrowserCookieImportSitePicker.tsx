@@ -24,8 +24,6 @@ const MAX_LISTED_SITES = 100
 
 type BrowserCookieImportSitePickerProps = {
   source: { browserFamily: string; profileDirectory: string; browserLabel: string }
-  /** The paired server whose own browsers the import reads, from Settings. */
-  environmentId: string | null
   siteScope: BrowserCookieImportSiteScopeState
   disabled: boolean
 }
@@ -33,7 +31,6 @@ type BrowserCookieImportSitePickerProps = {
 /** Under Cookies in the import dialog: every site (default), or only the sites ticked here. */
 export function BrowserCookieImportSitePicker({
   source,
-  environmentId,
   siteScope,
   disabled
 }: BrowserCookieImportSitePickerProps): React.JSX.Element {
@@ -60,8 +57,7 @@ export function BrowserCookieImportSitePicker({
     onSitesLoading()
     void listBrowserCookieImportSourceSites({
       browserFamily,
-      browserProfile: profileDirectory,
-      ...(environmentId ? { environmentId } : {})
+      browserProfile: profileDirectory
     })
       .then((result) => {
         if (!current) {
@@ -85,15 +81,7 @@ export function BrowserCookieImportSitePicker({
     return () => {
       current = false
     }
-  }, [
-    listing,
-    disabled,
-    browserFamily,
-    profileDirectory,
-    environmentId,
-    onSitesLoading,
-    onSitesLoaded
-  ])
+  }, [listing, disabled, browserFamily, profileDirectory, onSitesLoading, onSitesLoaded])
 
   const chosen = useMemo(() => new Set(scope.mode === 'chosen' ? scope.sites : []), [scope])
   const needle = query.trim().toLowerCase()

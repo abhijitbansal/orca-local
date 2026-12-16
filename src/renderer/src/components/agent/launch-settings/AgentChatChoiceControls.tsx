@@ -5,7 +5,6 @@ import {
   useManagedRuntimeInstall,
   type ManagedRuntimeInstallObservation
 } from '@/runtime/hosts/installation/use-managed-runtime-install'
-import { ManagedRuntimeInstallRow } from '../../managed-runtime/ManagedRuntimeInstallRow'
 import type { AgentOpensAs } from '../../../lib/agent-session/launch/native-chat-provider-choice'
 import { SettingsSegmentedControl } from '../../settings/form-controls/SettingsFormControls'
 import { structuredChatUnavailableOnPlatform } from '../../../../../shared/agent-session/capabilities/structured-chat-platform-support'
@@ -75,7 +74,7 @@ export function useAgentChatRuntimeInstall(agent: TuiAgent): ManagedRuntimeInsta
   return useManagedRuntimeInstall(CHAT_HOST, agent, true)
 }
 
-/** The program Orca downloads for an agent's chats, apart from its CLI; mounted only while its row is open. */
+/** Chat-runtime area of an agent's settings row: only the Windows note, since this build downloads no chat programs. */
 export function AgentChatRuntimeArea({
   agent,
   label
@@ -83,27 +82,5 @@ export function AgentChatRuntimeArea({
   agent: TuiAgent
   label: string
 }): React.JSX.Element | null {
-  const t = useTranslate()
-  const runtime = useAgentChatRuntimeInstall(agent)
-  if (chatUnavailableOnThisDesktop(agent)) {
-    return <ChatUnavailableOnWindowsNote label={label} />
-  }
-  if (runtime.kind !== 'active') {
-    return null
-  }
-  return (
-    <ManagedRuntimeInstallRow observation={runtime} agentLabel={label}>
-      {(line, actions) => (
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium leading-none">
-              {t('settings.agents.chatRuntime', 'Chat runtime')}
-            </p>
-            <div className="mt-1">{line}</div>
-          </div>
-          {actions}
-        </div>
-      )}
-    </ManagedRuntimeInstallRow>
-  )
+  return chatUnavailableOnThisDesktop(agent) ? <ChatUnavailableOnWindowsNote label={label} /> : null
 }

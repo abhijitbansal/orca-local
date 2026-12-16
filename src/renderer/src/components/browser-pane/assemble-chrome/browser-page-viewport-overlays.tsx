@@ -19,11 +19,6 @@ import type {
 } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { BROWSER_GUEST_RECOVERY_ERROR_CODE } from '../host-guest/recovery/browser-page-guest-recovery'
 import { BrowserLoadFailureOverlay } from '../navigate/browser-load-failure-overlay'
-import {
-  useSshRoutedPagePortForwards,
-  useSshWorkspaceBrowserLoadFailureRoute
-} from './profile-routing/use-ssh-workspace-browser-route'
-import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded-url-system-browser-open'
 import type { BrowserLoadFailureAutoRetry } from '../navigate/browser-load-failure-auto-retry'
 import BrowserFind from './find/BrowserFind'
 import { BrowserNewTabPage } from '../new-tab/BrowserNewTabPage'
@@ -52,7 +47,6 @@ export function BrowserPageViewportOverlays({
   retryGuestRecoveryRef,
   navigateToUrl,
   certificateFailure,
-  sshRouted,
   autoRetry,
   isBlankTab,
   containerRef,
@@ -80,7 +74,6 @@ export function BrowserPageViewportOverlays({
   retryGuestRecoveryRef: MutableRefObject<() => void>
   navigateToUrl: (url: string) => void
   certificateFailure: BrowserCertificateFailure | null
-  sshRouted: boolean
   autoRetry: Omit<BrowserLoadFailureAutoRetry, 'loading'>
   isBlankTab: boolean
   containerRef: RefObject<HTMLDivElement | null>
@@ -142,8 +135,6 @@ export function BrowserPageViewportOverlays({
           loadError={browserTab.loadError}
           failureExternalUrl={failureExternalUrl}
           certificateFailure={certificateFailure}
-          sshRouted={sshRouted}
-          worktreeId={worktreeId}
           autoRetry={autoRetry}
           onRetry={() => {
             const webview = webviewRef.current
@@ -170,14 +161,11 @@ export function BrowserPageViewportOverlays({
   )
 }
 
-/** Mounted only while the page shows a failure, so its SSH-route reads cost nothing otherwise. */
 function BrowserPageLoadFailure({
   browserTab,
   loadError,
   failureExternalUrl,
   certificateFailure,
-  sshRouted,
-  worktreeId,
   autoRetry,
   onRetry
 }: {
@@ -185,27 +173,17 @@ function BrowserPageLoadFailure({
   loadError: BrowserLoadError
   failureExternalUrl: string | null
   certificateFailure: BrowserCertificateFailure | null
-  sshRouted: boolean
-  worktreeId: string
   autoRetry: Omit<BrowserLoadFailureAutoRetry, 'loading'>
   onRetry: () => void
 }): React.JSX.Element {
-  const ssh = useSshWorkspaceBrowserLoadFailureRoute(worktreeId)
-  const sshPortForwards = useSshRoutedPagePortForwards(worktreeId, sshRouted)
   return (
     <BrowserLoadFailureOverlay
       loadError={loadError}
       externalUrl={failureExternalUrl}
       onRetry={onRetry}
-      onOpenExternal={(url) =>
-        sshRouted
-          ? openSshRoutedUrlInSystemBrowser(url, sshPortForwards)
-          : void window.api.shell.openUrl(url)
-      }
+      onOpenExternal={(url) => void window.api.shell.openUrl(url)}
       certificateFailure={certificateFailure}
-      sshRoutedHint={sshRouted}
-      onRecheckSshRoute={sshRouted ? ssh.recheck : null}
-      route={sshRouted ? ssh.route : { routed: false }}
+      route={{ routed: false }}
       autoRetry={{ ...autoRetry, loading: browserTab.loading }}
       expectedBrowserPageId={browserTab.id}
       onProceedCertificate={(challengeId) =>

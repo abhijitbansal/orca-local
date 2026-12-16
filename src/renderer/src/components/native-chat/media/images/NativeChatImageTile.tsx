@@ -7,10 +7,7 @@ import type { RuntimeFileOperationArgs } from '../../../../runtime/files/runtime
 import { copyableNativeChatImageSrc } from './native-chat-image-copy'
 import { nativeChatImageLabel } from './native-chat-image-label'
 import { observeTranscriptVisibility } from './native-chat-image-visibility'
-import {
-  classifyRemoteImageRefBlock,
-  isApprovedRemoteChatImageUrl
-} from '../../../../../../shared/native-chat/media/remote-chat-image-url'
+import { classifyRemoteImageRefBlock } from '../../../../../../shared/native-chat/media/remote-chat-image-url'
 import { NativeChatRemoteImageGate } from './NativeChatRemoteImageGate'
 import {
   ImageLabelChip,
@@ -35,8 +32,6 @@ export function NativeChatImageTile({
   runtimeContext,
   stagedScope,
   onOpen,
-  onRemoteImageLoaded,
-  remoteLoaded = false,
   className = 'size-20',
   imageClassName = 'size-full object-cover'
 }: {
@@ -44,41 +39,12 @@ export function NativeChatImageTile({
   runtimeContext: RuntimeFileOperationArgs | null | undefined
   stagedScope?: string | null
   onOpen: () => void
-  onRemoteImageLoaded?: (url: string) => void
-  remoteLoaded?: boolean
   className?: string
   imageClassName?: string
 }): React.JSX.Element {
   const remote = classifyRemoteImageRefBlock(block)
-  const [localApprovedUrl, setLocalApprovedUrl] = useState<string | null>(null)
-  const needsRemoteGate =
-    remote !== null &&
-    (remote.kind === 'http' ||
-      (!remoteLoaded &&
-        localApprovedUrl !== remote.url &&
-        !isApprovedRemoteChatImageUrl(remote.url)))
-  if (needsRemoteGate) {
-    return (
-      <NativeChatRemoteImageGate
-        key={remote.url}
-        remote={remote}
-        alt={block.alt}
-        onLoad={() => {
-          setLocalApprovedUrl(remote.url)
-          onRemoteImageLoaded?.(remote.url)
-        }}
-        renderLoaded={() => (
-          <NativeChatImageTileContent
-            block={block}
-            runtimeContext={runtimeContext}
-            stagedScope={stagedScope}
-            onOpen={onOpen}
-            className={className}
-            imageClassName={imageClassName}
-          />
-        )}
-      />
-    )
+  if (remote) {
+    return <NativeChatRemoteImageGate key={remote.url} remote={remote} alt={block.alt} />
   }
   return (
     <NativeChatImageTileContent

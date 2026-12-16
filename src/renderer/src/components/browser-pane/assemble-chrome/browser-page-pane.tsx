@@ -16,11 +16,7 @@ import {
   setBrowserPageViewportPresetSize
 } from '../host-guest/viewport/browser-page-viewport'
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
-import {
-  createBrowserPageExternalOpeners,
-  toDisplayUrl
-} from '../describe-page/browser-page-url-display'
-import { useSshRoutedPagePortForwards } from './profile-routing/use-ssh-workspace-browser-route'
+import { getOpenableExternalUrl, toDisplayUrl } from '../describe-page/browser-page-url-display'
 import type { BrowserPagePaneProps } from '../describe-page/browser-page-types'
 import { BrowserPageChromeHeader } from './browser-page-chrome-header'
 import { BrowserPageContextMenu } from './context-menu/browser-page-context-menu'
@@ -41,7 +37,6 @@ import { useBrowserPageWebviewUrlSync } from '../navigate/use-browser-page-webvi
 import { useBrowserPageZoomFeedback } from '../host-guest/viewport/use-browser-page-zoom-feedback'
 import { useBrowserPageViewportScrollReporting } from '../host-guest/viewport/use-browser-page-viewport-scroll-reporting'
 import { BrowserPageDevToolsDock } from '../devtools-dock/BrowserDevToolsDock'
-import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded-url-system-browser-open'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useBrowserPageViewportSizeFeedback } from '../host-guest/viewport/use-browser-page-viewport-size-feedback'
 import { useHasFixedPageViewport } from '../host-guest/viewport/browser-page-agent-viewport'
@@ -286,18 +281,12 @@ export function BrowserPagePane({
 
   // Why: synchronous webview URL access blocks render; navigation handlers update this cache before their store writes can re-render the pane.
   const liveBrowserUrl = getLiveBrowserUrl(browserTab.id) ?? browserTab.url
-  // An SSH-routed page's localhost is the SSH host's; the system browser reaches it only through a forward.
-  const sshRouted = Boolean(sessionPartition?.startsWith('persist:orca-browser-v1-'))
-  const sshPortForwards = useSshRoutedPagePortForwards(worktreeId, sshRouted)
-  const openExternalUrl = (url: string): void =>
-    sshRouted ? openSshRoutedUrlInSystemBrowser(url, sshPortForwards) : void openSystemHttpLink(url)
-  const { sshRoutedExternalUrl, resolveOpenExternal } = createBrowserPageExternalOpeners(
-    sshRouted,
-    sshPortForwards,
-    openExternalUrl
-  )
+  const resolveOpenExternal = (url: string): (() => void) | null => {
+    const resolved = getOpenableExternalUrl(url)
+    return resolved ? () => void openSystemHttpLink(resolved) : null
+  }
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
-  const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
+  const failureExternalUrl = normalizeExternalBrowserUrl(
     browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
   const showFailureOverlay = Boolean(browserTab.loadError) && !isBlankTab
@@ -336,8 +325,6 @@ export function BrowserPagePane({
         canGoForward={browserTab.canGoForward}
         webviewRef={webviewRef}
         onReload={() => reload.reloadWebviewOrRecoverGuest(false)}
-        externalUrl={sshRoutedExternalUrl}
-        openExternal={sshRouted ? openExternalUrl : undefined}
       />
       <BrowserPageChromeHeader
         chromeHeaderRef={chromeHeaderRef}
@@ -385,7 +372,6 @@ export function BrowserPagePane({
               retryGuestRecoveryRef={retryGuestRecoveryRef}
               navigateToUrl={nav.navigateToUrl}
               certificateFailure={certificateFailure}
-              sshRouted={sshRouted}
               autoRetry={{
                 active: isPaintable,
                 whileWindowHidden: isMobileDriven || isRemotelyViewed

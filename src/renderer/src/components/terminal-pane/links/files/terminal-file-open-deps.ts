@@ -1,7 +1,6 @@
 import type { HttpLinkDestination } from '@/lib/browser/navigation/http-link-destinations'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
-import { refuseStoppedWslHostFile } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import {
   isPathOutsideAllowedDirectoriesError,
   isUncHostAccessCancelledError
@@ -94,18 +93,12 @@ export function refuseUnresolvedTerminalHost(
 export function reportTerminalFileOpenError(
   error: unknown,
   isCurrentRequest: () => boolean,
-  deps: Pick<TerminalFileOpenDeps, 'onOpenFailure'>,
-  fileContext: Parameters<typeof statUserOpenedPath>[0],
-  filePath: string
+  deps: Pick<TerminalFileOpenDeps, 'onOpenFailure'>
 ): void {
   if (!isCurrentRequest() || !deps.onOpenFailure) {
     return
   }
   const missing = isMissingRuntimePathError(error)
-  // A distro that stopped during the ask is said so, with Start, not "couldn't check".
-  if (!missing && refuseStoppedWslHostFile(fileContext, filePath, true)) {
-    return
-  }
   // Why: loss of contact with the host is not evidence the file is gone.
   deps.onOpenFailure({ verdict: missing ? 'missing' : 'unverifiable', error })
 }
@@ -128,7 +121,7 @@ export async function statConfinedFile(
       deps.onContainmentRefused?.('outside-worktree')
       return null
     }
-    reportTerminalFileOpenError(error, isCurrentRequest, deps, fileContext, mappedFilePath)
+    reportTerminalFileOpenError(error, isCurrentRequest, deps)
     return null
   }
   if (!isCurrentRequest()) {

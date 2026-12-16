@@ -12,7 +12,6 @@ import { EditorFileLoadErrorView } from './loading/EditorFileLoadErrorView'
 import { MarkdownPreviewSizeGate } from './markdown-preview/render-tree/MarkdownPreviewSizeGate'
 import { markdownPreviewContent } from './markdown-preview/markdown-preview-content'
 import {
-  HOST_STARTED,
   USER_RETRY,
   type FileContent,
   type ReloadContentOptions
@@ -192,9 +191,7 @@ export function EditorContent({
         <EditorFileLoadErrorView
           message={fileContent.loadError}
           code={fileContent.loadErrorCode}
-          worktreeId={activeFile.worktreeId}
           onRetry={() => reloadContent(activeFile, USER_RETRY)}
-          onHostStarted={() => reloadContent(activeFile, HOST_STARTED)}
         />
       )
     }

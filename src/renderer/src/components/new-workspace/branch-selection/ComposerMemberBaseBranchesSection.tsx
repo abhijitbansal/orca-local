@@ -25,7 +25,6 @@ type ComposerMemberBaseBranchesSectionProps = {
   projectId: string | null | undefined
   repoId: string
   executionHostId?: string | null
-  isVm: boolean
 }
 
 function defaultPlaceholderForMember(member: ProjectMember, defaultLabel: string): string {
@@ -40,8 +39,7 @@ function defaultPlaceholderForMember(member: ProjectMember, defaultLabel: string
 export function ComposerMemberBaseBranchesSection({
   projectId,
   repoId,
-  executionHostId,
-  isVm
+  executionHostId
 }: ComposerMemberBaseBranchesSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const projects = useAppStoreKey('projects')
@@ -107,7 +105,6 @@ export function ComposerMemberBaseBranchesSection({
   }
 
   const selectable =
-    !isVm &&
     !isWebClientLocation() &&
     anchorRepo &&
     getRepoExecutionHostId(anchorRepo) === LOCAL_EXECUTION_HOST_ID &&

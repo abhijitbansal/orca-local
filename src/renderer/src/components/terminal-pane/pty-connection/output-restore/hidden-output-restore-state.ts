@@ -6,7 +6,6 @@ import {
   HIDDEN_OUTPUT_RESTORE_DEFERRED_RETRY_MAX
 } from './hidden-output-restore-limits'
 import { discardTerminalOutput } from '@/lib/pane-manager/terminal-output/pane-terminal-output-queue-registry'
-import { hasHiddenGraphicsOutputGap } from '../output/hidden-graphics-delivery'
 
 export function initializeHiddenOutputRestoreState(session: ConnectPanePtySession): void {
   session.hiddenOutputRestoreNeeded = false
@@ -80,13 +79,7 @@ export function bindHiddenOutputRestoreDemand(session: ConnectPanePtySession): v
       return false
     }
     const revoked = session.revokeHiddenGraphicsAfterGap(ptyId)
-    // The legacy relay owns its replay and sends the screen before later data.
-    if (
-      ptyId !== session.legacyRelayBridgePtyId ||
-      !hasHiddenGraphicsOutputGap(session.transport, ptyId)
-    ) {
-      session.markHiddenOutputRestoreNeeded()
-    }
+    session.markHiddenOutputRestoreNeeded()
     return revoked
   }
 }

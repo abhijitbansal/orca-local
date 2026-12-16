@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,8 +9,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
-import type { ManagedRuntimeInstallObservation } from '@/runtime/hosts/installation/use-managed-runtime-install'
-import type { ManagedRuntimeInstallState } from '../../../../shared/agent-launch/installation/managed-runtime-install'
 import type { Bot } from '../../../../shared/bot-types'
 import { AgentInstallOffers } from './AgentInstallOffers'
 import { AgentLaunchPicker } from './AgentLaunchPicker'
@@ -19,91 +17,15 @@ import { createAgentPickerInventorySource } from './agent-picker-inventory-sourc
 import { ProjectedAgentMenuItems } from './launch-menu/AgentMenuItems'
 import { BotNewChatMenuItems } from '../bots/BotNewChatMenuItems'
 
-const mockUseManagedRuntimeInstall =
-  vi.fn<(target: unknown, agent: string, shown: boolean) => ManagedRuntimeInstallObservation>()
-const mockInstallManagedRuntime = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {})
-
-vi.mock('@/runtime/hosts/installation/use-managed-runtime-install', () => ({
-  useManagedRuntimeInstall: (target: unknown, agent: string, shown: boolean) =>
-    mockUseManagedRuntimeInstall(target, agent, shown)
-}))
-
-vi.mock('@/runtime/hosts/installation/managed-runtime-install-status', () => ({
-  installManagedRuntime: (...args: unknown[]) => mockInstallManagedRuntime(...args),
-  cancelManagedRuntimeInstall: vi.fn(async () => {}),
-  removeManagedRuntime: vi.fn(async () => {})
-}))
-
 vi.mock('../bots/use-bot-new-chat-launch', () => ({
   useBotNewChatLaunch: () => ({
     startSideChat: vi.fn()
   })
 }))
 
-const activeObservation = (agent: string): ManagedRuntimeInstallObservation => {
-  const state: ManagedRuntimeInstallState = {
-    agent,
-    revision: 1,
-    available: true,
-    version: '1.0.0',
-    downloadBytes: 12_000_000,
-    installedVersion: null,
-    installedCurrent: false,
-    canRemove: false,
-    source: null,
-    operation: null
-  }
-  return {
-    kind: 'active',
-    subject: { target: { kind: 'local' }, runtimeId: null, agent },
-    snapshot: { kind: 'known', state },
-    removable: false
-  }
-}
-
-beforeEach(() => {
-  mockUseManagedRuntimeInstall.mockReset()
-  mockInstallManagedRuntime.mockReset()
-  mockInstallManagedRuntime.mockResolvedValue(undefined)
-  mockUseManagedRuntimeInstall.mockReturnValue({ kind: 'inactive' })
-})
-
 afterEach(cleanup)
 
-it('offers one-click managed install for Claude and Codex without closing the menu, excluding disabled agents', async () => {
-  mockUseManagedRuntimeInstall.mockImplementation((_target, agent, shown) =>
-    shown ? activeObservation(agent) : { kind: 'inactive' }
-  )
-  const onOpenChange = vi.fn()
-  const onOpenSettings = vi.fn()
-  render(
-    <DropdownMenu open onOpenChange={onOpenChange} modal={false}>
-      <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <AgentInstallOffers
-          disabledAgents={['codex']}
-          leadingChoices={[{ id: 'blank', label: 'Blank Terminal', onSelect: vi.fn() }]}
-          onOpenAgentSettings={onOpenSettings}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-
-  expect(screen.getByText('Blank Terminal')).toBeTruthy()
-  expect(screen.getByText('Claude')).toBeTruthy()
-  expect(screen.queryByText('Codex')).toBeNull()
-  expect(screen.getByText('Agent settings…')).toBeTruthy()
-  expect(screen.getByText('Claude').closest('[role="menuitem"]')).toBeTruthy()
-
-  const installBtn = screen.getByRole('button', { name: 'Install' })
-  await act(async () => {
-    fireEvent.click(installBtn)
-  })
-  expect(onOpenChange).not.toHaveBeenCalledWith(false)
-  expect(screen.getByRole('menu')).toBeTruthy()
-})
-
-it('falls back to chat setup rows when managed runtime is inactive and omits dead rows on SSH/unsupported hosts', () => {
+it('offers chat setup rows for the offered agents and omits dead rows on unsupported hosts', () => {
   const runLaunch = vi.fn()
   const { rerender } = render(
     <DropdownMenu open modal={false}>
@@ -239,9 +161,6 @@ it('hides uninstalled rail tabs, falls back initial pane to first ready agent, a
 })
 
 it('omits New Home Chat and shows AgentInstallOffers in bot + menu when 0 offered agents are ready', () => {
-  mockUseManagedRuntimeInstall.mockImplementation((_target, agent, shown) =>
-    shown ? activeObservation(agent) : { kind: 'inactive' }
-  )
   const bot: Bot = {
     id: 'helper',
     name: 'Helper',
@@ -286,6 +205,7 @@ it('omits New Home Chat and shows AgentInstallOffers in bot + menu when 0 offere
               refresh: async () => []
             }
           }}
+          runLaunch={vi.fn()}
         />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -298,9 +218,6 @@ it('omits New Home Chat and shows AgentInstallOffers in bot + menu when 0 offere
 })
 
 it('does not render install offers or empty search copy beneath a detection error in the + menu', () => {
-  mockUseManagedRuntimeInstall.mockImplementation((_target, agent, shown) =>
-    shown ? activeObservation(agent) : { kind: 'inactive' }
-  )
   const inventory = createAgentPickerInventorySource([])
   render(
     <DropdownMenu open modal={false}>
@@ -425,57 +342,4 @@ it('omits misleading chat setup Install rows in AgentLaunchPicker when managed r
   expect(screen.queryByText('Claude')).toBeNull()
   expect(screen.queryByText('Install')).toBeNull()
   expect(screen.queryByText('Agent settings…')).toBeNull()
-})
-
-it('omits install offers for teammate shared bots even when model has a chat setup row', () => {
-  const bot: Bot = {
-    id: 'shared',
-    name: 'Shared',
-    hostId: 'local',
-    folder: 'shared',
-    folderWorkspaceId: 'fw-shared',
-    agent: 'claude',
-    avatar: null,
-    paused: false,
-    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-    members: [],
-    slack: null,
-    linear: null,
-    github: null,
-    chatSessionId: 'shared-chat',
-    createdAt: 0,
-    updatedAt: 0
-  }
-  render(
-    <DropdownMenu open modal={false}>
-      <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <BotNewChatMenuItems
-          bot={bot}
-          offers={{
-            agents: [],
-            searchAgents: [],
-            workspaceTabs: 'teammate'
-          }}
-          model={{
-            state: 'settled',
-            rows: [{ kind: 'chat', agent: 'claude', setup: true }],
-            detection: {
-              detectedIds: [],
-              isLoading: false,
-              detectionFailed: false,
-              isRefreshing: false,
-              needsServerUpdate: false,
-              refresh: async () => []
-            }
-          }}
-          runLaunch={vi.fn()}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-
-  expect(screen.queryByText('New Home Chat')).toBeNull()
-  expect(screen.getByText('No agents detected')).toBeTruthy()
-  expect(screen.queryByText('Claude')).toBeNull()
 })

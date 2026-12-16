@@ -145,7 +145,6 @@ export function installRunDeferredConnect(session: ConnectPanePtySession): void 
       Boolean(session.paneStartup?.command || session.paneStartup?.agentLaunch) &&
       session.deps.isVisibleRef.current &&
       getWindowParkVisible() &&
-      !session.unservedSshTargetId &&
       session.runtimeEnvironmentId === null
     // Retained-grid fallback must not become slower while frames are available.
     if (waitForFit && !fitCompleted && !deadlinePassed && failedFitRetries < 12) {

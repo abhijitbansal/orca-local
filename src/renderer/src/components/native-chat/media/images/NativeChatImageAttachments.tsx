@@ -26,10 +26,7 @@ import {
   useNativeChatGalleryRecord,
   type NativeChatGalleryImage
 } from './gallery/native-chat-image-gallery-context'
-import {
-  classifyRemoteImageRefBlock,
-  isApprovedRemoteChatImageUrl
-} from '../../../../../../shared/native-chat/media/remote-chat-image-url'
+import { classifyRemoteImageRefBlock } from '../../../../../../shared/native-chat/media/remote-chat-image-url'
 import {
   useIsNativeChatStagedFileInScope,
   useNativeChatStagedScopePaths
@@ -158,24 +155,16 @@ export function NativeChatImageViewer({
 /** An attachment the gallery can show again later, read the same way its tile reads it. */
 function galleryAttachment(
   block: ImageRef,
-  runtimeContext: RuntimeFileOperationArgs | null | undefined,
-  loadedRemoteUrls: ReadonlySet<string>
+  runtimeContext: RuntimeFileOperationArgs | null | undefined
 ): NativeChatGalleryImage | null {
   const source = block.url?.trim() || block.path
   const label = nativeChatImageLabel(block)
   if (!source) {
     return null
   }
-  const remote = classifyRemoteImageRefBlock(block)
-  if (
-    remote &&
-    (remote.kind === 'http' ||
-      (!loadedRemoteUrls.has(remote.url) && !isApprovedRemoteChatImageUrl(remote.url)))
-  ) {
+  // A remote image is never fetched, so it never joins the gallery.
+  if (classifyRemoteImageRefBlock(block)) {
     return null
-  }
-  if (remote) {
-    return { title: label, label, source: { kind: 'url', url: remote.url } }
   }
   if (renderableImageSource(source)) {
     return { title: label, label, source: { kind: 'url', url: source } }
@@ -272,10 +261,6 @@ export function NativeChatImageAttachments({
   const t = useTranslate()
   // Opened from the chat's image set by Annotate: the viewer starts ready to place notes.
   const [annotateOnOpen, setAnnotateOnOpen] = useState(false)
-  const [loadedRemoteUrls, setLoadedRemoteUrls] = useState<ReadonlySet<string>>(() => new Set())
-  const markRemoteLoaded = (url: string): void => {
-    setLoadedRemoteUrls((current) => (current.has(url) ? current : new Set([...current, url])))
-  }
   // The image set can outlive this row (scrolled out of range): only a mounted row takes Annotate.
   const mounted = useRef(false)
   useLayoutEffect(() => {
@@ -286,14 +271,7 @@ export function NativeChatImageAttachments({
   }, [])
   const images = blocks.filter((block) => block.type === 'image-ref')
   const contextOf = useStoredImageContexts(images, runtimeContext, stagedScope)
-  const isImageViewable = (block: ImageRef): boolean => {
-    const remote = classifyRemoteImageRefBlock(block)
-    return (
-      !remote ||
-      (remote.kind === 'https' &&
-        (loadedRemoteUrls.has(remote.url) || isApprovedRemoteChatImageUrl(remote.url)))
-    )
-  }
+  const isImageViewable = (block: ImageRef): boolean => !classifyRemoteImageRefBlock(block)
   // Keep original block identities stable so useNativeChatFollowedImage does not loop on open.
   const viewableImages = images.filter(isImageViewable)
   // The image open in this message's viewer, followed by identity as the message's images change.
@@ -310,7 +288,7 @@ export function NativeChatImageAttachments({
   // Only images a tile can show join, so a label chip never becomes a step.
   const shown = enablePreview
     ? images.flatMap((block) => {
-        const image = galleryAttachment(block, contextOf(block), loadedRemoteUrls)
+        const image = galleryAttachment(block, contextOf(block))
         return image ? [{ block, image }] : []
       })
     : []
@@ -376,18 +354,11 @@ export function NativeChatImageAttachments({
     >
       {images.map((image) => {
         const { key } = nextImageKey(image, `-${transcriptImageIdentity(image, contextOf(image))}`)
-        const remote = classifyRemoteImageRefBlock(image)
         return (
           <NativeChatImageTile
             key={key}
             block={image}
             runtimeContext={contextOf(image)}
-            remoteLoaded={
-              remote
-                ? loadedRemoteUrls.has(remote.url) || isApprovedRemoteChatImageUrl(remote.url)
-                : false
-            }
-            onRemoteImageLoaded={markRemoteLoaded}
             onOpen={() => {
               if (!(group.current && gallery?.tryOpen(group.current, image))) {
                 const viewableIndex = viewableImages.indexOf(image)
