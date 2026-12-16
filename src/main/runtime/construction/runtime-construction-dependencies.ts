@@ -25,7 +25,6 @@ import type {
 import type { RuntimeDesktopWindowStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { AgentSessionClaimSigner } from '../agent-session/ownership/agent-session-claim-identity'
 import type { OrchestrationEnvironmentTransport } from '../orchestration/federation/environment-transport'
-import type { WorkspaceSleepPlatform } from '../workspaces/sleep/workspace-sleep-platform'
 import type { SessionSearchSettingsApply } from '../integrations/ai-vault/runtime-session-search-settings'
 
 export type RuntimeConstructionDependencies = {
@@ -120,7 +119,6 @@ export type RuntimeConstructionDependencies = {
   skillTransactionRecovery?: Promise<unknown>
   applySessionSearchSettings?: SessionSearchSettingsApply
   orchestrationEnvironmentTransport?: OrchestrationEnvironmentTransport
-  workspaceSleepPlatform?: WorkspaceSleepPlatform
   /** The Orca profile whose store this runtime serves; fixed for the process, unlike the active one. */
   servedOrcaProfileId?: string
 }

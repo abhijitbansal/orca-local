@@ -92,7 +92,6 @@ export type WorktreeApi = {
     hostId?: ExecutionHostId
   }) => Promise<GitWorktreeInfo[]>
   sleep: (request: WorkspaceSleepRequest) => Promise<WorkspaceSleepOutcome[]>
-  sleepReopened: (worktreeId: string) => Promise<void>
   /** True once running, so the renderer's subsequent spawn reattaches. */
   resumeSleptPane: (
     pane: { worktreeId: string; tabId: string; leafId: string },

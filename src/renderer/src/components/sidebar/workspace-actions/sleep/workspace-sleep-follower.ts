@@ -19,27 +19,12 @@ import type { WorkspaceSleepNotice } from '../../../../../../shared/workspace/li
 
 type FollowedSleep = {
   settle: (stop: HostTerminalStop) => void
-  stopWatchingReopen: () => void
   teardown: Promise<Error | null>
   /** The selection to put back if the sleep fails and the user picked nothing meanwhile. */
   selectionBeforeSleep: WorkspaceSelection | null
 }
 
 const followed = new Map<string, FollowedSleep>()
-
-/** Tells main once if the user opens the workspace before its sleep ends: its VM then keeps running. */
-function watchReopenDuringSleep(worktreeId: string): () => void {
-  const unsubscribe = useAppStore.subscribe((state) => {
-    if (state.activeWorktreeId === worktreeId) {
-      unsubscribe()
-      // Best effort: a missed note only suspends a VM the user can resume.
-      void Promise.resolve()
-        .then(() => window.api.worktrees.sleepReopened(worktreeId))
-        .catch(() => {})
-    }
-  })
-  return unsubscribe
-}
 
 /** On main’s started notice, guard panes before exits; on ended, commit teardown or restore failed sleeps. */
 export function followWorkspaceSleep(
@@ -54,7 +39,6 @@ export function followWorkspaceSleep(
   if (notice.phase === 'started') {
     noteWorkspaceSleepStarted(worktreeId, notice.projectMovePauseId !== undefined)
     const previous = followed.get(worktreeId)
-    previous?.stopWatchingReopen()
     previous?.settle({ failed: true, stoppedPtyIds: [] })
     const state = useAppStore.getState()
     const wasActive = state.activeWorktreeId === worktreeId
@@ -86,14 +70,12 @@ export function followWorkspaceSleep(
     followed.set(worktreeId, {
       settle,
       teardown,
-      selectionBeforeSleep,
-      stopWatchingReopen: watchReopenDuringSleep(worktreeId)
+      selectionBeforeSleep
     })
     return
   }
   const entry = followed.get(worktreeId)
   followed.delete(worktreeId)
-  entry?.stopWatchingReopen()
   entry?.settle(
     notice.slept
       ? { failed: false, records: notice.records }

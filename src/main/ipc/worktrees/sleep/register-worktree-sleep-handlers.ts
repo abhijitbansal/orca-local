@@ -27,10 +27,6 @@ export function registerWorktreeSleepHandlers(
       markChatsAsleep: request.markChatsAsleep
     })
   )
-  // Reopening during sleep must preserve the running VM.
-  ipc.handle('worktrees:sleepReopened', (_event, worktreeId: string) =>
-    context.runtime.noteWorkspaceReopened(worktreeId)
-  )
   // Main resumes the session before the renderer attaches its spawn.
   ipc.handle('worktrees:resumeSleptPane', (_event, pane: unknown, automatic: unknown) => {
     if (!isRestoredPane(pane)) {

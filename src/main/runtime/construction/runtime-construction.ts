@@ -13,7 +13,6 @@ import type { ProjectExecutionRuntimeResolution } from '../../../shared/executio
 import { OrcaRuntimeWithBotSessionHost } from '../orca-runtime-bot-session-host'
 
 import type { RuntimeStore } from './runtime-store-contract'
-import type { WorkspaceSleepPlatform } from '../workspaces/sleep/workspace-sleep-platform'
 import type { StatsCollector } from '../../stats/collector'
 
 import type { PrepareClaudeAuth } from '../../ipc/pty/host-env/types'
@@ -107,8 +106,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   readonly getSetupTerminalTitle: () => string
 
   protected readonly prepareClaudeAuth?: PrepareClaudeAuth
-
-  readonly workspaceSleepPlatform: WorkspaceSleepPlatform | null
 
   declare protected readonly getAgentStatusSnapshotForPaneFn: HostServices['getAgentStatusSnapshotForPaneFn']
 
@@ -216,7 +213,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
     })
     this.wireSessionTabLists(store?.getMobileClientTabSelections?.())
     this.orchestrationEnvironmentTransport = deps?.orchestrationEnvironmentTransport ?? null
-    this.workspaceSleepPlatform = deps?.workspaceSleepPlatform ?? null
     this.orchestrationFederation = new LazyRuntimeOrchestrationFederation()
     if (stats) {
       this.stats = stats

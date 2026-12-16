@@ -23,7 +23,6 @@ const WORKTREE_PREFETCH_CHANNELS = ['worktrees:prefetchCreateBase'] as const
 const WORKTREE_REMOVAL_CHANNELS = ['worktrees:previewNestedRemoval', 'worktrees:remove'] as const
 const WORKTREE_SLEEP_CHANNELS = [
   'worktrees:sleep',
-  'worktrees:sleepReopened',
   'worktrees:resumeSleptPane',
   'worktrees:retireStrandedSleepRecord'
 ] as const

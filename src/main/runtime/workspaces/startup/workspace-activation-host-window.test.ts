@@ -25,7 +25,6 @@ function runtimeWith(sent: boolean | undefined | 'no-notifier', windowOpen: bool
   )
   Object.assign(runtime, {
     resolveGitWorktreeSelector: async () => ({ id: WORKTREE_ID, repoId: REPO.id }),
-    wakeWorkspaceVm: async () => null,
     getExistingOrchestrationDb: () => null
   })
   runtime.attachWindow(WINDOW_ID)

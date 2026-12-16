@@ -36,7 +36,6 @@ function navigationRuntime(): OrcaRuntimeService {
   // activation, the focus and the window's notices run for real.
   Object.assign(runtime, {
     resolveGitWorktreeSelector: async () => ({ id: WORKTREE_ID, repoId: REPO.id }),
-    wakeWorkspaceVm: async () => null,
     getExistingOrchestrationDb: () => null,
     getLivePtyForHandle: () => null,
     getLiveLeafForHandle: () => ({ leaf: LEAF })

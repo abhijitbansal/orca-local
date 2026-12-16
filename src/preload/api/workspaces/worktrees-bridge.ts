@@ -41,7 +41,6 @@ export const worktreesApi = {
   prefetchCreateBase: (args) => ipcRenderer.invoke('worktrees:prefetchCreateBase', args),
 
   sleep: (request) => ipcRenderer.invoke('worktrees:sleep', request),
-  sleepReopened: (worktreeId) => ipcRenderer.invoke('worktrees:sleepReopened', worktreeId),
   resumeSleptPane: (pane, automatic) =>
     ipcRenderer.invoke('worktrees:resumeSleptPane', pane, automatic),
   retireStrandedSleepRecord: (args) =>
