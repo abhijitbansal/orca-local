@@ -163,11 +163,15 @@ describe('agentSession.readVisual', () => {
     expect(await doc('fork-child', 'preview.html')).toMatchObject({ ok: true, html })
     expect(await img({ src: 'shots/render.png' })).toMatchObject(pngOk)
     expect([
-      await doc('fork-child', 'preview.html', share),
-      await img({ src: 'shots/render.png' }, share),
       await img({ src: 'shots/render.png', sharedCopy: true }),
       await doc('fork-cycle', 'missing.html')
-    ]).toEqual([notFound, notFound, notFound, notFound])
+    ]).toEqual([notFound, notFound])
+    for (const refused of [
+      await doc('fork-child', 'preview.html', share),
+      await img({ src: 'shots/render.png' }, share)
+    ]) {
+      expect(refused).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+    }
     expect(await img({ src: outside, sharedCopy: true })).toEqual({ ok: false, error: 'denied' })
 
     await mkdir(childDir, { recursive: true })

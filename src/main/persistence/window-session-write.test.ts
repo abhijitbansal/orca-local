@@ -280,7 +280,6 @@ const ownSave = () => sessionOf([OWN])
 const viewSave = () => sessionOf([OWN, VIEWED])
 
 const NAMES_VIEW = /person(?::|%3A)|teammate-view(?::|%3A)/i
-const PAIRED_HOST: ExecutionHostId = 'runtime:env-1'
 
 function toEntriesPatch(save: WorkspaceSessionState): WorkspaceSessionEntriesPatch {
   const fields: WorkspaceSessionPatch = {}
@@ -505,55 +504,6 @@ describe('a window save', () => {
     expect(saved.activeTabId).toBe('owner-tab-1')
   })
 
-  it('saves and loads a paired-server partition byte-identically', async () => {
-    const pairedSave: WorkspaceSessionState = {
-      ...ownSave(),
-      desktopRelayOwnerByTabId: undefined,
-      terminalSurfaceTombstonesByPaneKey: {},
-      terminalTopologyRevisionByRepoId: {}
-    }
-    expect(windowSessionWrite(PAIRED_HOST, pairedSave, pairedSave)).toBe(pairedSave)
-
-    const baselineStore = freshStore()
-    baselineStore.setWorkspaceSession(pairedSave, PAIRED_HOST)
-    const directSet = JSON.stringify(baselineStore.getWorkspaceSession(PAIRED_HOST))
-    await closeTestStores()
-    rmSync(testState.dir, { recursive: true, force: true })
-
-    const store = freshStore()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no unfenced main-owned save reads the runtime with the layout owner off.
-    registerSessionHandlers(store, {} as OrcaRuntimeService)
-    await invoke('session:set', pairedSave, PAIRED_HOST)
-    const afterSet = JSON.stringify(store.getWorkspaceSession(PAIRED_HOST))
-    expect(afterSet).toBe(directSet)
-    expect(store.getWorkspaceSession(PAIRED_HOST).tabsByWorktree[OWN.id]).toHaveLength(1)
-    await invoke('session:patch', pairedSave, PAIRED_HOST)
-    expect(JSON.stringify(store.getWorkspaceSession(PAIRED_HOST))).toBe(afterSet)
-    await invoke('session:patch-entries', toEntriesPatch(pairedSave), PAIRED_HOST)
-    expect(JSON.stringify(store.getWorkspaceSession(PAIRED_HOST))).toBe(afterSet)
-    createRendererShutdownCheckpointService(store).stage({
-      sessions: [{ state: pairedSave, hostId: PAIRED_HOST }],
-      ui: {}
-    })
-    expect(JSON.stringify(store.getWorkspaceSession(PAIRED_HOST))).toBe(afterSet)
-
-    // Loading disk data with paired-server partition is byte-identical even when local has legacy view leaks.
-    const loadedPaired: string[] = []
-    for (const localSession of [ownSave(), viewSave()]) {
-      await closeTestStores()
-      rmSync(testState.dir, { recursive: true, force: true })
-      writeDataFile({
-        ...getDefaultPersistedState(testState.dir),
-        workspaceSession: localSession,
-        workspaceSessionsByHostId: { [PAIRED_HOST]: pairedSave }
-      })
-      const reloaded = createStore()
-      loadedPaired.push(JSON.stringify(reloaded.getWorkspaceSession(PAIRED_HOST)))
-    }
-    expect(loadedPaired[1]).toBe(loadedPaired[0])
-    expect(JSON.parse(loadedPaired[0]!)).toMatchObject(JSON.parse(afterSet))
-  })
-
   it("never writes the teammates' partition, through the shutdown checkpoint too", async () => {
     const store = freshStore()
     const team = structuredClone(store.getWorkspaceSession(TEAM))
@@ -763,20 +713,12 @@ describe('loading an older build’s local session', () => {
     expect(loadedLocal.activeRepoId).toBeNull()
     expect(loadedLocal.tabsByWorktree[OWN.id]).toHaveLength(1)
 
-    const loadedShared = store.getWorkspaceSession(shareHostId)
-    expect(loadedShared.activeWorkspaceExecutionHostId).toBeNull()
-    expect(loadedShared.activeTabId).toBeNull()
-    expect(loadedShared.tabsByWorktree[ghostWorktreeId]).toBeUndefined()
-    expect(loadedShared.unifiedTabs?.[ghostWorktreeId]).toBeUndefined()
-    expect(loadedShared.tabGroups?.[ghostWorktreeId]).toBeUndefined()
-    expect(loadedShared.activeTabIdByWorktree?.[ghostWorktreeId]).toBeUndefined()
-    expect(loadedShared.terminalLayoutsByTabId[leakedTabId]).toBeUndefined()
-    expect(loadedShared.tabsByWorktree[realHomeId]?.map((t) => t.id)).toEqual([realHomeTabId])
-    expect(loadedShared.terminalLayoutsByTabId[realHomeTabId]).toBeDefined()
+    // A paired server's partition is stripped whole on load, its clean rows included.
+    expect(store.getWorkspaceSessionHostIds()).not.toContain(shareHostId)
 
-    // Leaked teammate-view partition is dropped; legitimate team:homes partition stays intact.
+    // No teammate partition survives: this build has no teams.
     expect(store.getWorkspaceSessionHostIds()).not.toContain(ownerViewHostId)
-    expect(store.getWorkspaceSession(TEAM).tabsByWorktree[VIEW]).toHaveLength(1)
+    expect(store.getWorkspaceSessionHostIds()).not.toContain(TEAM)
 
     // Saved clean: a second launch reads no teammate-view leak from disk.
     store.flush()

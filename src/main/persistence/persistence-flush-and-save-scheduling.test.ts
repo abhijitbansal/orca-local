@@ -299,8 +299,8 @@ describe('Store', () => {
 
     const restartedProfileA = createSqliteTestStore(Store, { dataFile: profileADataFile })
     const restartedProfileB = createSqliteTestStore(Store, { dataFile: profileBDataFile })
-    expect(restartedProfileA.getGitHubCache().pr['o/r#a']).toEqual({ fetchedAt: 10 })
+    expect(restartedProfileA.getGitHubCache().pr['o/r#a']).toEqual({ data: null, fetchedAt: 10 })
     expect(restartedProfileA.getGitHubCache().pr['o/r#b']).toBeUndefined()
-    expect(restartedProfileB.getGitHubCache().pr['o/r#b']).toEqual({ fetchedAt: 20 })
+    expect(restartedProfileB.getGitHubCache().pr['o/r#b']).toEqual({ data: null, fetchedAt: 20 })
   })
 })

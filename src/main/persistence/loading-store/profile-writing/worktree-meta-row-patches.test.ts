@@ -109,7 +109,6 @@ describe('worktree metadata row patches', () => {
 
     const localRow = (comment: string) =>
       `{"instanceId":"instance-local","projectId":"project-fixture","hostId":"local","projectHostSetupId":"setup-local","displayName":"Fixture local","comment":"${comment}","linkedPR":42,"isUnread":true,"isPinned":true,"sortOrder":1,"lastActivityAt":${NOW},"createdAt":${NOW}}`
-    const remoteRow = `{"instanceId":"instance-remote","projectId":"project-fixture","hostId":"ssh:build-host","projectHostSetupId":"setup-remote","displayName":"Fixture remote","comment":"Preserve this comment","linkedPR":42,"isUnread":true,"isPinned":true,"sortOrder":1,"lastActivityAt":${NOW},"createdAt":${NOW}}`
     const secondRow = `{"instanceId":"instance-second","displayName":"Second","comment":"","isUnread":false,"sortOrder":${NOW},"lastActivityAt":0,"workspaceStatus":"in-progress","hostId":"local"}`
     const stored = () => {
       const state = readState()
@@ -125,7 +124,7 @@ describe('worktree metadata row patches', () => {
     const aliases =
       '{"local|repo-local::/fixture/local":["wt2:local:instance-local"],"ssh:twin-host|repo-local::/fixture/local":["wt2:ssh%3Atwin-host:instance-twin"],"local|repo-local::/fixture/second":["wt2:local:instance-second"]}'
     expect(stored()).toEqual([
-      `{"${LOCAL}":${localRow('naïve 修复 ✓✓')},"repo-remote::/fixture/remote":${remoteRow},"repo-local::/fixture/second":${secondRow}}`,
+      `{"${LOCAL}":${localRow('naïve 修复 ✓✓')},"repo-local::/fixture/second":${secondRow}}`,
       byIdentity,
       aliases
     ])
@@ -138,7 +137,7 @@ describe('worktree metadata row patches', () => {
     store.setWorktreeMeta(local, { comment: 'patched again' })
     await store.flushPendingOrThrowAsync()
     expect(stored()).toEqual([
-      `{"${LOCAL}":${localRow('patched again')},"repo-remote::/fixture/remote":${remoteRow},"repo-local::/fixture/second":${secondRow}}`,
+      `{"${LOCAL}":${localRow('patched again')},"repo-local::/fixture/second":${secondRow}}`,
       byIdentity,
       aliases
     ])

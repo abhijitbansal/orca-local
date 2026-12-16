@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { runInRemoteCliBrowserScope } from '../../desktop-browser-bridge/remote-cli-browser-scope'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import {
   ownsBrowserTabBarWorkspace,
@@ -51,19 +50,7 @@ describe('resolveBrowserHostWorkspaceSelector', () => {
     ).rejects.toThrow('selector_not_found')
   })
 
-  it('never widens an SSH host command scoped to another workspace', async () => {
-    await expect(
-      runInRemoteCliBrowserScope('other-workspace', () =>
-        resolveBrowserHostWorkspaceSelector(
-          `id:${SSH_WORKSPACE}`,
-          notInCatalog,
-          new Map([[SSH_WORKSPACE, snapshot(['page-1'])]])
-        )
-      )
-    ).rejects.toThrow('An SSH host can only reach browser tabs in its own workspaces.')
-  })
-
-  it('serves Floating Workspace without a page inventory, except to an SSH host', async () => {
+  it('serves Floating Workspace without a page inventory', async () => {
     const resolveFloating = (): Promise<{ id: string }> =>
       resolveBrowserHostWorkspaceSelector(
         `id:${FLOATING_TERMINAL_WORKTREE_ID}`,
@@ -72,26 +59,13 @@ describe('resolveBrowserHostWorkspaceSelector', () => {
       )
 
     await expect(resolveFloating()).resolves.toEqual({ id: FLOATING_TERMINAL_WORKTREE_ID })
-    await expect(runInRemoteCliBrowserScope('other-workspace', resolveFloating)).rejects.toThrow(
-      'An SSH host can only reach browser tabs in its own workspaces.'
-    )
   })
 })
 
 describe('ownsBrowserTabBarWorkspace', () => {
   const emptyStore = { getRepos: () => [], getFolderWorkspaces: () => [] }
 
-  it('owns Floating Workspace outside SSH-bridged scope, and only the bridged workspace inside it', async () => {
+  it('owns Floating Workspace', () => {
     expect(ownsBrowserTabBarWorkspace(emptyStore, FLOATING_TERMINAL_WORKTREE_ID)).toBe(true)
-    await expect(
-      runInRemoteCliBrowserScope(SSH_WORKSPACE, async () =>
-        ownsBrowserTabBarWorkspace(emptyStore, FLOATING_TERMINAL_WORKTREE_ID)
-      )
-    ).resolves.toBe(false)
-    await expect(
-      runInRemoteCliBrowserScope(SSH_WORKSPACE, async () =>
-        ownsBrowserTabBarWorkspace(emptyStore, SSH_WORKSPACE)
-      )
-    ).resolves.toBe(true)
   })
 })

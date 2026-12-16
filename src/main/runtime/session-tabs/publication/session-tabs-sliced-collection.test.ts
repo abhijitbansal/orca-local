@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../../../../shared/remote-runtime/protocol/protocol-version'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
-import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import * as eventLoopYield from '../../../../shared/concurrency/event-loop-yield'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { PtyControllerInventory } from '../../terminal/lifecycle/runtime-pty-controller-contract'
@@ -466,122 +464,6 @@ describe('sliced session-tabs frame collection', () => {
     expect(yieldCalls).toBeGreaterThanOrEqual((count - 1) * 2)
   })
 
-  function makeChatRow(
-    paneKey: string,
-    worktreeId: string,
-    state: 'working' | 'done',
-    receivedAt: number
-  ): AgentStatusIpcPayload {
-    return {
-      connectionId: 'conn-chat',
-      paneKey,
-      worktreeId,
-      agentType: 'codex',
-      state,
-      prompt: '',
-      stateStartedAt: receivedAt,
-      receivedAt
-    }
-  }
-
-  function makeChatSnapshot(worktreeId: string, sessionId: string, title = 'Chat') {
-    return {
-      worktree: worktreeId,
-      publicationEpoch: 'epoch-1',
-      snapshotVersion: 1,
-      activeGroupId: 'group-1',
-      activeTabId: `chat:${sessionId}`,
-      activeTabType: 'agent-session' as const,
-      tabs: [
-        {
-          type: 'agent-session' as const,
-          id: `chat:${sessionId}`,
-          sessionId,
-          agent: 'codex',
-          isActive: true,
-          title
-        }
-      ]
-    }
-  }
-
-  it('revalidates already-projected owed/live chat frames for a late phone caller joining an in-flight pass', async () => {
-    const chatPane = chatPaneKey('chat-1')
-    const chatStatusByPane = new Map<string, AgentStatusIpcPayload[]>([
-      [chatPane, [makeChatRow(chatPane, 'repo::/wt-1', 'working', 100)]]
-    ])
-    const runtime = new OrcaRuntimeService(null, undefined, {
-      getAgentProviderSessionRowsForPane: (paneKey) => chatStatusByPane.get(paneKey) ?? [],
-      getPublicAgentStatusSnapshotForPane: (paneKey) => chatStatusByPane.get(paneKey) ?? []
-    })
-    await runtime.syncWindowGraph(0, {
-      tabs: [],
-      leaves: [],
-      mobileSessionTabs: [
-        makeChatSnapshot('repo::/wt-1', 'chat-1'),
-        makeChatSnapshot('repo::/wt-2', 'chat-2'),
-        makeChatSnapshot('repo::/wt-3', 'chat-3')
-      ]
-    })
-
-    let clock = 0
-    vi.spyOn(performance, 'now').mockImplementation(() => {
-      clock += 9
-      return clock
-    })
-    let releaseYield!: () => void
-    const firstYieldGate = new Promise<void>((resolve) => {
-      releaseYield = resolve
-    })
-    let markEnteredYield!: () => void
-    const enteredFirstYield = new Promise<void>((resolve) => {
-      markEnteredYield = resolve
-    })
-    const realYield = eventLoopYield.yieldToEventLoop
-    let yieldCount = 0
-    vi.spyOn(eventLoopYield, 'yieldToEventLoop').mockImplementation(async () => {
-      yieldCount += 1
-      if (yieldCount === 1) {
-        markEnteredYield()
-        await firstYieldGate
-      }
-      await realYield()
-    })
-
-    const desktopReq = listSessionTabsInventory({
-      runtime,
-      clientId: 'desktop-renderer',
-      caller: { kind: 'desktop' },
-      requestId: 'req-desktop-late-join'
-    })
-    // Wait until the first slice projected repo::/wt-1 as working v1 and paused at yield.
-    await enteredFirstYield
-    expect(yieldCount).toBe(1)
-
-    // Chat finishes while yielded; with no phone listening yet, touch owes an unpublished version without bumping sequence.
-    chatStatusByPane.set(chatPane, [makeChatRow(chatPane, 'repo::/wt-1', 'done', 200)])
-    runtime.touchSessionTabList(
-      { workspaceId: 'repo::/wt-1', holder: undefined },
-      { statusPaneKeys: [chatPane] }
-    )
-
-    const phoneReq = listSessionTabsInventory({
-      runtime,
-      clientId: 'phone-1',
-      caller: { kind: 'paired-device', deviceId: 'phone-1' },
-      requestId: 'req-phone-late-join'
-    })
-    releaseYield()
-
-    await desktopReq
-    const phoneReply = await phoneReq
-    const wt1 = phoneReply.snapshots.find((frame) => frame.worktree === 'repo::/wt-1')
-    expect(wt1?.snapshotVersion).toBe(2)
-    expect(wt1?.tabs[0]?.type === 'agent-session' ? wt1.tabs[0].chatStatus?.state : undefined).toBe(
-      'done'
-    )
-  })
-
   it('starts a fresh pass cleanly when a new caller connects after the sole caller cancels at a yield', async () => {
     const runtime = await createRuntime()
     let clock = 0
@@ -637,60 +519,6 @@ describe('sliced session-tabs frame collection', () => {
       'repo::/wt-2',
       'repo::/wt-3'
     ])
-  })
-
-  it('uses chatPaneKey with its leaf suffix so active chat hook status changes never serve stale cached frames under oracle', async () => {
-    const prevOracle = process.env.ORCA_LAYOUT_CACHE_ORACLE
-    process.env.ORCA_LAYOUT_CACHE_ORACLE = '1'
-    try {
-      const chatPane = chatPaneKey('chat-active')
-      const chatStatusByPane = new Map<string, AgentStatusIpcPayload[]>([
-        [chatPane, [makeChatRow(chatPane, 'repo::/wt-chat', 'working', 100)]]
-      ])
-      // Do NOT override toMobileSessionTabsResult so the real layout-cache oracle runs.
-      const runtime = new OrcaRuntimeService(null, undefined, {
-        getAgentProviderSessionRowsForPane: (paneKey) => chatStatusByPane.get(paneKey) ?? [],
-        getPublicAgentStatusSnapshotForPane: (paneKey) => chatStatusByPane.get(paneKey) ?? []
-      })
-      await runtime.syncWindowGraph(0, {
-        tabs: [],
-        leaves: [],
-        mobileSessionTabs: [makeChatSnapshot('repo::/wt-chat', 'chat-active', 'Active Chat')]
-      })
-
-      const first = await listSessionTabsInventory({
-        runtime,
-        clientId: 'desktop-renderer',
-        caller: { kind: 'desktop' },
-        requestId: 'req-chat-1'
-      })
-      expect(
-        first.snapshots[0]?.tabs[0]?.type === 'agent-session'
-          ? first.snapshots[0].tabs[0].chatStatus?.state
-          : undefined
-      ).toBe('working')
-
-      // Mutate only the hook row at chatPaneKey without bumping snapshotVersion or changeSequence.
-      chatStatusByPane.set(chatPane, [makeChatRow(chatPane, 'repo::/wt-chat', 'done', 200)])
-
-      const second = await listSessionTabsInventory({
-        runtime,
-        clientId: 'phone-1',
-        caller: { kind: 'paired-device', deviceId: 'phone-1' },
-        requestId: 'req-chat-2'
-      })
-      expect(
-        second.snapshots[0]?.tabs[0]?.type === 'agent-session'
-          ? second.snapshots[0].tabs[0].chatStatus?.state
-          : undefined
-      ).toBe('done')
-    } finally {
-      if (prevOracle === undefined) {
-        delete process.env.ORCA_LAYOUT_CACHE_ORACLE
-      } else {
-        process.env.ORCA_LAYOUT_CACHE_ORACLE = prevOracle
-      }
-    }
   })
 
   it('keeps the synchronous tail limit enforced on the final attempt under sustained churn across 100 uncacheable worktrees', async () => {

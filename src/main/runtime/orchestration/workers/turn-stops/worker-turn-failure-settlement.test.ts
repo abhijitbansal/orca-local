@@ -206,6 +206,7 @@ describe('settleFailedWorkerTurn', () => {
       mutate(s)
       expect(s.settle()).toBe(want)
       s.d.close()
+      db = undefined
     }
     check(
       (x) =>

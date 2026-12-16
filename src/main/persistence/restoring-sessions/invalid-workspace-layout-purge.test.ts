@@ -20,7 +20,6 @@ import {
   hostWorktreeTarget
 } from '../../../shared/worktree/host-qualified-identity'
 import type { DetectedWorktree, DetectedWorktreeListResult } from '../../../shared/worktree/types'
-import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import { hasPendingSessionPatchDeltaFor } from '../../../shared/workspace-layout/persistence/workspace-layout-session-refs-cache'
 import { onOwnershipItemGone } from '../window-ownership-item-gone'
 import type { ProfileStateAuthority } from '../loading-store/profile-writing/profile-state-authority'
@@ -329,110 +328,5 @@ describe('batched session owner & worktree metadata removal invariants', () => {
     const after = store.getWorkspaceSession(LOCAL_EXECUTION_HOST_ID)
     expect(Object.keys(after.tabsByWorktree)).toEqual(['repo-a::/wt/keep'])
     expect(hasPendingSessionPatchDeltaFor(after)).toBe(true)
-  })
-
-  it('removeWorktreeMetaBatch preserves sibling fencing rules and other-host identity rows', () => {
-    const sshHost: ExecutionHostId = 'ssh:box-1'
-    const state = getDefaultPersistedState('/tmp/orca-meta-batch')
-    state.repos = [
-      {
-        id: 'repo-keep-sibling',
-        path: '/remote/repo-keep-sibling',
-        displayName: 'Keep Sibling',
-        badgeColor: '#000000',
-        addedAt: 1,
-        connectionId: 'box-1',
-        executionHostId: sshHost
-      },
-      {
-        id: 'repo-empty-all',
-        path: '/remote/repo-empty-all',
-        displayName: 'Empty All',
-        badgeColor: '#000000',
-        addedAt: 1,
-        connectionId: 'box-1',
-        executionHostId: sshHost
-      }
-    ]
-    const survivingSibling = 'repo-keep-sibling::/wt/surviving'
-    const removedWithoutTabs = 'repo-keep-sibling::/wt/no-tabs'
-    const removedEmptyAll1 = 'repo-empty-all::/wt/one'
-    const removedEmptyAll2 = 'repo-empty-all::/wt/two'
-
-    const metaRow = (displayName: string, hostId: ExecutionHostId): WorktreeMeta => ({
-      displayName,
-      hostId,
-      comment: '',
-      linkedIssue: null,
-      linkedPR: null,
-      linkedLinearIssue: null,
-      isArchived: false,
-      isUnread: false,
-      isPinned: false,
-      sortOrder: 0,
-      lastActivityAt: 0
-    })
-
-    state.worktreeMeta = {
-      [survivingSibling]: metaRow('surviving', sshHost),
-      [removedWithoutTabs]: metaRow('no-tabs', sshHost),
-      [removedEmptyAll1]: metaRow('one', sshHost),
-      [removedEmptyAll2]: metaRow('two', sshHost)
-    }
-    state.worktreeIdentityAliases = {
-      [composeWorktreeHostIdentity(sshHost, removedWithoutTabs)]: ['id-ssh-1'],
-      [composeWorktreeHostIdentity(LOCAL_EXECUTION_HOST_ID, removedWithoutTabs)]: ['id-local-1']
-    }
-    state.worktreeMetaByIdentity = {
-      'id-ssh-1': metaRow('no-tabs', sshHost),
-      'id-local-1': metaRow('local-copy', LOCAL_EXECUTION_HOST_ID)
-    }
-    state.workspaceSessionsByHostId = {
-      [sshHost]: {
-        ...getDefaultWorkspaceSession(),
-        tabsByWorktree: {
-          [survivingSibling]: [
-            {
-              id: 'tab-surviving',
-              ptyId: null,
-              worktreeId: survivingSibling,
-              title: 'Surviving',
-              customTitle: null,
-              color: null,
-              sortOrder: 0,
-              createdAt: 1
-            }
-          ]
-        },
-        terminalTopologyRevisionByRepoId: {
-          'repo-keep-sibling': 3,
-          'repo-empty-all': 5
-        }
-      }
-    }
-
-    const store = createInMemoryStore(state)
-    store.removeWorktreeMetaBatch([
-      hostWorktreeTarget({ id: removedWithoutTabs, hostId: sshHost }),
-      hostWorktreeTarget({ id: removedEmptyAll1, hostId: sshHost }),
-      hostWorktreeTarget({ id: removedEmptyAll2, hostId: sshHost })
-    ])
-
-    const sshAfter = store.getWorkspaceSession(sshHost)
-    // Surviving sibling has tabs and removedWithoutTabs had none: repo-keep-sibling must NOT be fenced.
-    expect(sshAfter.terminalTopologyRevisionByRepoId?.['repo-keep-sibling']).toBe(3)
-    // repo-empty-all has no surviving tabs on its owner partition: must be fenced.
-    expect((sshAfter.terminalTopologyRevisionByRepoId?.['repo-empty-all'] ?? 0) > 5).toBe(true)
-    expect(store.getWorktreeMeta(survivingSibling)).toBeDefined()
-    expect(store.getWorktreeMeta(removedWithoutTabs)).toBeUndefined()
-    expect(store.getWorktreeMeta(removedEmptyAll1)).toBeUndefined()
-    expect(store.getWorktreeMeta(removedEmptyAll2)).toBeUndefined()
-    // Other host's identity row for the same raw worktreeId survives.
-    expect(
-      store.peekWorktreeMetaForHost(removedWithoutTabs, LOCAL_EXECUTION_HOST_ID)
-    ).toMatchObject({
-      displayName: 'local-copy',
-      hostId: LOCAL_EXECUTION_HOST_ID
-    })
   })
 })

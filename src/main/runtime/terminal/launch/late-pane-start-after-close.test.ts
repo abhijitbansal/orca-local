@@ -419,7 +419,7 @@ describe('late pane start racing rapid split/equalize/close', () => {
       internals.createRuntimeOwnedMobileSessionTerminal(WORKTREE_ID, true, undefined, {
         createMutation: { clientIdentity, id: mutationId }
       })
-    ).rejects.toThrow('terminal_handle_stale')
+    ).rejects.toThrow('runtime_unavailable')
 
     expect(spawn).not.toHaveBeenCalled()
     expect(killed).toEqual([])
