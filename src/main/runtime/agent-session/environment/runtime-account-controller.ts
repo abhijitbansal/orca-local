@@ -1,5 +1,7 @@
 import type { ClaudeAccountSwitchRunningSessions } from '../../../../shared/agent-accounts/claude/claude-account-switch-settings'
 import type { ClaudeAccountService } from '../../../claude-accounts/service'
+import { hasAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
+import { getManagedDataAccountService } from '../../../managed-data-accounts/service'
 import type { CodexAccountService } from '../../../codex-accounts/service'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
@@ -9,7 +11,9 @@ import type {
   ClaudeAccountSignIn,
   ClaudeRateLimitAccountsState,
   ClaudeSignInRequest,
-  CodexRateLimitAccountsState
+  CodexRateLimitAccountsState,
+  ManagedDataAccountProvider,
+  ManagedDataAccountsState
 } from '../../../../shared/agent-accounts/managed-account-types'
 import type { RateLimitState } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { CommitMessageAgentEnvironmentResolvers } from '../../../text-generation/execution/commit-message-agent-environment'
@@ -119,6 +123,36 @@ export class RuntimeAccountController {
       codex: await codexAccounts.listAccounts(),
       rateLimits: await rateLimits.getState()
     }
+  }
+
+  dataAccountsSnapshot(): Partial<Record<ManagedDataAccountProvider, ManagedDataAccountsState>> {
+    if (!hasAppEnvironment()) {
+      return {}
+    }
+    const service = getManagedDataAccountService()
+    return { opencode: service.list('opencode'), devin: service.list('devin') }
+  }
+
+  addDataFromHome(
+    provider: ManagedDataAccountProvider,
+    sourceDataHome: string,
+    label: string
+  ): Promise<ManagedDataAccountsState> {
+    return getManagedDataAccountService().add(provider, sourceDataHome, label)
+  }
+
+  selectData(
+    provider: ManagedDataAccountProvider,
+    accountId: string | null
+  ): Promise<ManagedDataAccountsState> {
+    return getManagedDataAccountService().select(provider, accountId)
+  }
+
+  removeData(
+    provider: ManagedDataAccountProvider,
+    accountId: string
+  ): Promise<ManagedDataAccountsState> {
+    return getManagedDataAccountService().remove(provider, accountId)
   }
 
   /** Desktop switches go through IPC and handle their own sessions; this path moves the others. */

@@ -1,5 +1,6 @@
 import { defineMethod, defineStreamingMethod, type RpcContext, notShared } from '../../core'
 import { ACCOUNT_RENAME_METHODS } from './account-rename-methods'
+import { DATA_ACCOUNT_METHODS } from './data-account-methods'
 import type { OrcadFeature } from '../../startup/orcad-readiness'
 import { rpcCallerOperationKey } from '../../callers/rpc-caller-identity'
 import { HostAccountSignInFlows } from '../../../agent-session/environment/host-account-sign-in-flows'
@@ -145,6 +146,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
       return {}
     }
   }),
+  ...DATA_ACCOUNT_METHODS,
   defineMethod({
     name: 'accounts.addCodexFromHome',
     ...notShared('accounts-admin'),
