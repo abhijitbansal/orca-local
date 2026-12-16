@@ -1,6 +1,5 @@
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
-import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
 import { forwardRef, useCallback, useLayoutEffect, useRef } from 'react'
 import { useNativeChatComposerCaret } from './editor/use-native-chat-composer-caret'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
@@ -89,7 +88,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     })
     const { notices, setNotice } = useNativeChatComposerNotice(
       chatNotices,
-      useNativeChatMobileHoldNotice(structuredTransport ? null : targetPtyId, canSend),
+      null,
       draftScopeKey,
       draft
     )

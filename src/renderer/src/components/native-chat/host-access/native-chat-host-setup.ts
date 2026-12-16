@@ -26,8 +26,6 @@ import {
   useNativeChatHostCommandTerminal,
   type NativeChatHostCommandTerminal
 } from './native-chat-host-command-terminal'
-import type { AgentCliUpdateView } from '@/components/agent-cli-update/use-agent-cli-update'
-import { useNativeChatCliUpdate } from './native-chat-cli-update'
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -90,8 +88,6 @@ type NativeChatInstall = {
 export type NativeChatHostSetup = {
   signIn: NativeChatSignIn | null
   install: NativeChatInstall | null
-  /** The user's own CLI update on the chat's host; null for agents Orca can't update. */
-  update?: AgentCliUpdateView | null
   /** The chat's host, so setup links open Settings on it. */
   host?: RuntimeClientTarget
   /** Rows whose failure no later successful turn resolved; absent when the transcript is unknown. */
@@ -280,7 +276,6 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   const signInAccountLabel =
     input.agent === 'antigravity' && signIn === null ? undefined : rawSignInAccountLabel
   const install = useNativeChatInstall(input, terminal)
-  const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   const rows = input.hasSignInNotice ? rowsBesideStreamedText(input.journalItems) : undefined
   const switchedToSignInAccount = useMemo(
@@ -291,7 +286,6 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
     () => ({
       signIn,
       install,
-      update,
       host: input.target,
       unresolvedFailureRows,
       ...(signInAccountLabel ? { signInAccountLabel } : {}),
@@ -301,7 +295,6 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
     [
       signIn,
       install,
-      update,
       input.target,
       unresolvedFailureRows,
       signInAccountLabel,

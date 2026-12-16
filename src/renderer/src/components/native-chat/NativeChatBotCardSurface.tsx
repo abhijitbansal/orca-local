@@ -1,5 +1,3 @@
-import { ComposioSetupChatCard } from '../bots/composio/ComposioSetupChatCard'
-import { GoogleSetupChatCard } from '../bots/google/setup-cards/GoogleSetupChatCard'
 import type {
   NativeChatBlockBotCardKind,
   NativeChatBotCardValues,
@@ -7,7 +5,6 @@ import type {
 } from '../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
-import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
@@ -32,9 +29,6 @@ const DESKTOP_BOT_CARDS: {
   ) => React.JSX.Element
 } = {
   memoryUpdated: (note) => <NativeChatMemoryUpdatedRow note={note} />,
-  connectorOffer: (offer, { messageId, fallback }) => (
-    <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  ),
   importPlan: (plan, { messageId }) => (
     <NativeChatImportPlanCard plan={plan} messageId={messageId} />
   ),
@@ -50,8 +44,6 @@ const DESKTOP_BOT_CARDS: {
   sentSessionRequest: (card, { timestamp }) => (
     <NativeChatSentSessionRequest card={card} timestamp={timestamp} />
   ),
-  googleSetup: (card, { fallback }) => <GoogleSetupChatCard card={card} fallback={fallback} />,
-  composioSetup: (card, { fallback }) => <ComposioSetupChatCard card={card} fallback={fallback} />,
   createOffer: (offer, { messageId, fallback }) => (
     <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
   )

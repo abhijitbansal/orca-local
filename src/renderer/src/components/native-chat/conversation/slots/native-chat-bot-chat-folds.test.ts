@@ -372,17 +372,6 @@ it('folds sent requests and importDone with adjacent starts while keeping action
       }
     ]
   }
-  const offer: NativeChatMessage = {
-    ...row('offer', 'system', 'Connect Slack'),
-    blocks: [
-      {
-        type: 'text',
-        text: 'Connect Slack',
-        presentation: 'connector-offer',
-        connectorOffer: { botId: 'b1', source: 'slack' }
-      }
-    ]
-  }
   expect(
     shape(
       slotsOf([
@@ -392,17 +381,10 @@ it('folds sent requests and importDone with adjacent starts while keeping action
         askNote('ask', 'q1'),
         imported,
         mail('m1'),
-        offer,
         mail('m2')
       ])
     )
-  ).toEqual([
-    'fold:reopened,handed-to,sent-session',
-    'needs-you:item-7',
-    'fold:import-done,m1',
-    'offer',
-    'm2'
-  ])
+  ).toEqual(['fold:reopened,handed-to,sent-session', 'needs-you:item-7', 'fold:import-done,m1,m2'])
 })
 
 it('keeps a loaded fold key when an earlier page joins it and a worker row is merged', () => {

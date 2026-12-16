@@ -1,11 +1,5 @@
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
-import {
-  readWslHostChatOfferForLaunch,
-  useWslHostChatOfferSettingUp
-} from '@/lib/agent-session/launch/structured-chat-wsl-host-offer'
 import { useNativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 import {
   nativeChatAgySignedOutBeforeSend,
@@ -156,10 +150,6 @@ export function useNativeChatStructuredPaneNotices({
     submissions: controller.submissions,
     deliveryNotices
   })
-  const wslHostOffer = useAppStore(
-    useShallow((s) => readWslHostChatOfferForLaunch(s, provisionalLaunch, ownerWorktreeId))
-  )
-  const wslHostOfferSettingUp = useWslHostChatOfferSettingUp(wslHostOffer?.distro)
   // While Install shows, it says what to do; a start failure's "send again" or Retry can't help.
   const notices = structuredSessionNotices(
     {
@@ -177,9 +167,7 @@ export function useNativeChatStructuredPaneNotices({
       composerError: composerError ?? continuation.continueError,
       setup,
       availability,
-      hostPermission: hostSendGate.notice,
-      wslHostOffer,
-      wslHostOfferSettingUp
+      hostPermission: hostSendGate.notice
     },
     t
   )

@@ -9,11 +9,8 @@ import type {
   SessionOptionsSurface
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import type { RuntimeEnvironmentStatus } from '../../../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useAppStore } from '@/store'
-import { appRuntimeStatusSubscriptions } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { NativeChatSessionOptionPickers } from './NativeChatSessionOptionPickers'
-import { resetClientAppVersionForTests } from './NativeChatHarnessSwitcherPopover'
 import { TooltipProvider } from '../../../../ui/tooltip'
 import type { NewTabAgentMenuRow } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import type {
@@ -78,11 +75,9 @@ afterEach(() => {
   inventoryAgentsSeen.agents = []
   retryAgentPickerCatalog.mockReset()
   forgetHostModelCatalogSnapshots.mockReset()
-  resetClientAppVersionForTests()
   useAppStore.setState({
     runtimeEnvironments: [],
-    runtimeStatusByEnvironmentId: new Map(),
-    agentCliUpdates: new Map()
+    runtimeStatusByEnvironmentId: new Map()
   })
   vi.restoreAllMocks()
 })
@@ -164,8 +159,7 @@ function Harness({
   target,
   defaultOpen = true,
   refuseSwitch = false,
-  demandModelCatalog,
-  checkCliUpdate
+  demandModelCatalog
 }: {
   onSwitch?: (agent: string, options?: Readonly<Record<string, string>>) => void
   onSwitchWithLabel?: (
@@ -182,7 +176,6 @@ function Harness({
   defaultOpen?: boolean
   refuseSwitch?: boolean
   demandModelCatalog?: () => void
-  checkCliUpdate?: () => void
 }) {
   const [pick, setPick] = useState(initialPick)
   const [targetModelLabel, setTargetModelLabel] = useState<string | undefined>(undefined)
@@ -190,7 +183,6 @@ function Harness({
     getSnapshot: () => snapshot,
     subscribe: () => () => {},
     ...(demandModelCatalog ? { demandModelCatalog } : {}),
-    ...(checkCliUpdate ? { checkCliUpdate } : {}),
     setOption: async (id, value) => (onSet(id, value), { ok: true, snapshot }),
     invokeAction: async () => ({ ok: true, snapshot })
   }
@@ -335,12 +327,7 @@ it('shows the pending switch footer and clears it on Cancel', async () => {
   expect(screen.queryByRole('status')).toBeNull()
 })
 
-it('adds zero host-status listeners while closed and updates all three unavailable lock reasons live while open', async () => {
-  const getVersion = vi.fn(() => Promise.resolve('1.4.295'))
-  Object.defineProperty(window, 'api', {
-    configurable: true,
-    value: { updater: { getVersion } }
-  })
+it('updates the unavailable lock reasons live while open', async () => {
   const hostEnv: PublicKnownRuntimeEnvironment = {
     id: 'env-old',
     name: 'Build Box',
@@ -351,32 +338,13 @@ it('adds zero host-status listeners while closed and updates all three unavailab
     endpoints: [],
     preferredEndpointId: ''
   }
-  const statusWithVersion = (appVersion: string): RuntimeEnvironmentStatus => ({
-    checkedAt: 1,
-    appVersion,
-    status: {
-      runtimeId: 'rt-old',
-      rendererGraphEpoch: 1,
-      graphStatus: 'ready',
-      authoritativeWindowId: null,
-      liveTabCount: 0,
-      liveLeafCount: 0,
-      appVersion
-    }
-  })
-  useAppStore.setState({
-    runtimeEnvironments: [hostEnv],
-    runtimeStatusByEnvironmentId: new Map([['env-old', statusWithVersion('1.4.294')]])
-  })
+  useAppStore.setState({ runtimeEnvironments: [hostEnv] })
 
-  const subscribeSpy = vi.spyOn(appRuntimeStatusSubscriptions(), 'subscribeEntry')
   const unavailableUnsupported: NativeChatHarnessSwitchUnavailable = {
     environmentId: 'env-old',
     reason: 'host-unsupported'
   }
   const view = render(<Harness defaultOpen={false} unavailable={unavailableUnsupported} />)
-  expect(subscribeSpy).not.toHaveBeenCalled()
-  expect(getVersion).not.toHaveBeenCalled()
 
   const trigger = screen.getByRole('button', { name: /Sonnet 5\.5/ })
   await act(async () => fireEvent.keyDown(trigger, { key: 'ArrowDown' }))
@@ -384,26 +352,7 @@ it('adds zero host-status listeners while closed and updates all three unavailab
   await waitFor(() => {
     const codexTab = screen.getByRole('tab', { name: 'Codex' })
     expect(codexTab.getAttribute('aria-disabled')).toBe('true')
-    expect(codexTab.getAttribute('aria-description')).toBe(
-      'Switching needs a newer version on Build Box'
-    )
-    expect(screen.getByRole('status').textContent).toBe(
-      'Switching needs a newer version on Build Box'
-    )
-  })
-  expect(subscribeSpy).toHaveBeenCalledTimes(1)
-  expect(getVersion).toHaveBeenCalledTimes(1)
-
-  // Live host version update while open flips tooltip and footer from outdated to host-off.
-  act(() => {
-    useAppStore.setState({
-      runtimeStatusByEnvironmentId: new Map([['env-old', statusWithVersion('1.4.295')]])
-    })
-  })
-  await waitFor(() => {
-    expect(screen.getByRole('tab', { name: 'Codex' }).getAttribute('aria-description')).toBe(
-      "Build Box can't switch agents yet"
-    )
+    expect(codexTab.getAttribute('aria-description')).toBe("Build Box can't switch agents yet")
     expect(screen.getByRole('status').textContent).toBe("Build Box can't switch agents yet")
   })
 
@@ -438,11 +387,7 @@ it('adds zero host-status listeners while closed and updates all three unavailab
   })
 })
 
-it('keeps ready disabled stubs in the rail on an older remote host without surfacing their models in search', async () => {
-  Object.defineProperty(window, 'api', {
-    configurable: true,
-    value: { updater: { getVersion: vi.fn(() => Promise.resolve('1.4.295')) } }
-  })
+it('keeps ready disabled stubs in the rail on a host that cannot switch without surfacing their models in search', async () => {
   const hostEnv: PublicKnownRuntimeEnvironment = {
     id: 'env-old',
     name: 'Build Box',
@@ -453,23 +398,7 @@ it('keeps ready disabled stubs in the rail on an older remote host without surfa
     endpoints: [],
     preferredEndpointId: ''
   }
-  const hostStatus: RuntimeEnvironmentStatus = {
-    checkedAt: 1,
-    appVersion: '1.4.294',
-    status: {
-      runtimeId: 'rt-old',
-      rendererGraphEpoch: 1,
-      graphStatus: 'ready',
-      authoritativeWindowId: null,
-      liveTabCount: 0,
-      liveLeafCount: 0,
-      appVersion: '1.4.294'
-    }
-  }
-  useAppStore.setState({
-    runtimeEnvironments: [hostEnv],
-    runtimeStatusByEnvironmentId: new Map([['env-old', hostStatus]])
-  })
+  useAppStore.setState({ runtimeEnvironments: [hostEnv] })
   observedRows.rows = [
     { kind: 'chat', agent: 'claude' },
     { kind: 'chat', agent: 'codex' },
@@ -491,12 +420,8 @@ it('keeps ready disabled stubs in the rail on an older remote host without surfa
   const codexTab = screen.getByRole('tab', { name: 'Codex' })
   await waitFor(() => {
     expect(codexTab.getAttribute('aria-disabled')).toBe('true')
-    expect(codexTab.getAttribute('aria-description')).toBe(
-      'Switching needs a newer version on Build Box'
-    )
-    expect(screen.getByRole('status').textContent).toBe(
-      'Switching needs a newer version on Build Box'
-    )
+    expect(codexTab.getAttribute('aria-description')).toBe("Build Box can't switch agents yet")
+    expect(screen.getByRole('status').textContent).toBe("Build Box can't switch agents yet")
   })
   expect(screen.queryByRole('tab', { name: /Grok/ })).toBeNull()
 
@@ -760,99 +685,4 @@ it('marks the empty-catalog default row current only when no explicit model is s
   expect(document.querySelectorAll('[data-agent-launch-setup] [data-current="true"]')).toHaveLength(
     1
   )
-})
-
-it('resolves CLI updates per displayed pane, uses selectedAgent initially, suppresses empty search on match, and reloads non-active catalog on update', async () => {
-  const localTarget = { kind: 'local' as const }
-  const origRun = useAppStore.getState().runAgentCliUpdate
-  const origCheck = useAppStore.getState().checkAgentCliUpdatesOnOpen
-  const runAgentCliUpdate = vi.fn().mockResolvedValue(true)
-  const checkOnOpen = vi.fn().mockResolvedValue(undefined)
-  const demandModelCatalog = vi.fn()
-  const checkActiveCliUpdate = vi.fn()
-  const scoped = (agent: string) => [localTarget, { agents: [agent], refreshModelList: true }]
-  const update = {
-    agent: 'codex' as const,
-    installedVersion: '0.172.0',
-    latestVersion: '0.173.0',
-    command: 'codex update',
-    runnable: true,
-    models: [{ id: 'gpt-6.3-astra', name: 'GPT-6.3-Astra', minVersion: '0.173.0' }]
-  }
-  useAppStore.setState({
-    agentCliUpdates: new Map([['', { updates: [update], runs: {} }]]),
-    runAgentCliUpdate,
-    checkAgentCliUpdatesOnOpen: checkOnOpen
-  })
-  try {
-    render(
-      <Harness
-        target={localTarget}
-        initialPick={{ agent: 'codex', model: 'GPT-6.2-Sol' }}
-        entries={[
-          entry('claude', 'Claude', { ownerKey: 'owner-1' }),
-          entry('codex', 'Codex', { ownerKey: 'owner-1' })
-        ]}
-        demandModelCatalog={demandModelCatalog}
-        checkCliUpdate={checkActiveCliUpdate}
-      />
-    )
-    const prompt = document.querySelector('[data-cli-update-prompt="codex"]')!
-    expect(prompt.textContent).toContain('Requires Codex CLI 0.173.0+')
-    expect(prompt.querySelector('[data-cli-update-model="gpt-6.3-astra"]')?.textContent).toBe(
-      'GPT-6.3-Astra'
-    )
-    // Placed inside the right-hand model CommandList (above the Effort footer, never spanning the rail).
-    expect(document.querySelector('[cmdk-list]')?.contains(prompt)).toBe(true)
-    // Opening on the kept Codex pick asks for Codex alone; the hidden active Claude waits for its pane.
-    expect(demandModelCatalog).toHaveBeenCalledTimes(1)
-    expect(checkActiveCliUpdate).not.toHaveBeenCalled()
-    expect(checkOnOpen.mock.calls).toEqual([scoped('codex')])
-    await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Claude' })))
-    expect(checkOnOpen.mock.calls).toEqual([scoped('codex'), scoped('claude')])
-    expect(document.querySelector('[data-cli-update-prompt]')).toBeNull()
-    await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
-    await act(async () => fireEvent.change(search(), { target: { value: 'gpt-6.3' } }))
-    expect(document.querySelector('[data-cli-update-prompt="codex"]')).toBeTruthy()
-    expect(screen.queryByText('No models match your search.')).toBeNull()
-    await act(async () => fireEvent.change(search(), { target: { value: 'no-such-model' } }))
-    expect(document.querySelector('[data-cli-update-prompt="codex"]')).toBeNull()
-    expect(screen.getByText('No models match your search.')).toBeTruthy()
-    await act(async () => fireEvent.change(search(), { target: { value: '' } }))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Update' })))
-    expect(runAgentCliUpdate).toHaveBeenCalledWith(localTarget, 'codex')
-    expect(forgetHostModelCatalogSnapshots).toHaveBeenCalledWith(localTarget, ['codex'])
-    expect(retryAgentPickerCatalog).toHaveBeenCalledWith('owner-1', 'codex', true)
-    // Unready/absent retained pick falls back to active Claude pane without showing Codex's prompt.
-    cleanup()
-    checkOnOpen.mockClear()
-    render(
-      <Harness
-        target={localTarget}
-        initialPick={{ agent: 'codex', model: 'GPT-6.2-Sol' }}
-        entries={[entry('claude', 'Claude', { ownerKey: 'owner-1' })]}
-      />
-    )
-    expect(document.querySelector('[data-cli-update-prompt]')).toBeNull()
-    expect(checkOnOpen.mock.calls).toEqual([scoped('claude')])
-    // Browsing to Codex from an active Claude pane requests a scoped check for Codex.
-    cleanup()
-    checkOnOpen.mockClear()
-    render(
-      <Harness
-        target={localTarget}
-        entries={[entry('claude', 'Claude'), entry('codex', 'Codex')]}
-      />
-    )
-    expect(checkOnOpen.mock.calls).toEqual([scoped('claude')])
-    await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
-    expect(checkOnOpen.mock.calls).toEqual([scoped('claude'), scoped('codex')])
-    // Without the agent switcher, the picker asks for the chat's own agent itself.
-    cleanup()
-    release.on = false
-    render(<Harness checkCliUpdate={checkActiveCliUpdate} />)
-    expect(checkActiveCliUpdate).toHaveBeenCalledTimes(1)
-  } finally {
-    useAppStore.setState({ runAgentCliUpdate: origRun, checkAgentCliUpdatesOnOpen: origCheck })
-  }
 })
