@@ -1,12 +1,27 @@
 import { WorktreeCreateCollisionError } from '../../../../shared/new-workspace/worktree-create-collision'
 import { getBranchConflictKind } from '../../../git/refs/resolution/repo-branch-conflict'
-import { getSelectedReviewBranch } from '../../integrations/reviews/selected-review-branch'
 import type { RemoteTrackingBase } from '../../repositories/runtime-remote-fetch-controller'
 import type { RuntimeManagedWorktreeCreateArgs } from './runtime-managed-worktree-create-types'
 import {
   canCheckoutExistingLocalBranch,
   resolveCreateBranchName
 } from './runtime-worktree-create-git'
+
+/** A request that names a linked review (PR or MR) picked its branch from that review, not by name. */
+export function hasLinkedReviewBranch(
+  request: Pick<
+    RuntimeManagedWorktreeCreateArgs,
+    'linkedPR' | 'linkedGitLabMR' | 'linkedBitbucketPR' | 'linkedAzureDevOpsPR' | 'linkedGiteaPR'
+  >
+): boolean {
+  return [
+    request.linkedPR,
+    request.linkedGitLabMR,
+    request.linkedBitbucketPR,
+    request.linkedAzureDevOpsPR,
+    request.linkedGiteaPR
+  ].some((number) => typeof number === 'number')
+}
 
 /** open-existing-v2 pins the selected branch, or refuses before any candidate is tried. */
 export async function resolveExplicitReuseBranch(args: {
@@ -25,7 +40,7 @@ export async function resolveExplicitReuseBranch(args: {
   if (
     !args.request.branchNameOverride ||
     args.request.pushTarget ||
-    getSelectedReviewBranch(args.request)
+    hasLinkedReviewBranch(args.request)
   ) {
     throw new Error(
       'Reuse branch requires an explicit branch selection without a review push target.'

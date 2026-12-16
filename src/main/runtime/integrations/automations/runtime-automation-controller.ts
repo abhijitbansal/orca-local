@@ -12,7 +12,6 @@ import type {
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { AutomationRunEvent } from '../../../../shared/automation-event-triggers'
-import { AutomationWebhookSaves } from '../../../webhooks/automation-webhook-saves'
 import type {
   AutomationListParams,
   AutomationListResult
@@ -30,22 +29,19 @@ import type {
   RuntimeAutomationCreateInput,
   RuntimeAutomationUpdateInput
 } from './runtime-automation-run-context'
-import type { ConnectorRefResolver } from '../../../connector-cloud/connector-ref-resolution'
 import type { Bot } from '../../../../shared/bot-types'
 import type { TriggerPeopleSearch } from '../../../automations/bot-trigger-people'
 import { NO_CLOUD_TRIGGERS } from '../../../automations/bot-trigger-people'
 import type { BotChatLookup, RuntimeAutomationTargetResolvers } from './runtime-automation-target'
+import { localOnlyAutomationWebhooks } from './runtime-automation-webhooks'
 
 export class RuntimeAutomationController {
   /** Null until the runtime starts automations. */
   service: AutomationService | null = null
-  /** Set once this host can make webhooks. */
-  readonly webhooks = new AutomationWebhookSaves()
+  readonly webhooks = localOnlyAutomationWebhooks
 
   /** Whether this host's Orca Cloud binds an event run to its thread; set with the connector. */
   takesThreadReplies: () => boolean = () => false
-  /** Looks places up as refs where this host's Orca Cloud takes them; set with the connector. */
-  placeRefs: () => ConnectorRefResolver | null = () => null
   /** Who a rule's from= names, where this host's Orca Cloud takes it; set with the connector. */
   triggerPeople: (bot: Bot) => TriggerPeopleSearch | null = () => null
   /** Which rules this host's Orca Cloud takes (CloudTriggers); set with the connector. */

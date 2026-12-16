@@ -262,8 +262,9 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
       }),
     cloneRepo: (args) =>
       this.repositoryClones.clone(args.url, args.destination, args.hostId, args.folderName),
-    resolveRepositoryMetadata: (repo) => this.repositoryForkBackfill.resolve(repo),
-    enqueueRepositoryMetadata: (repos) => void this.repositoryForkBackfill.enqueue(repos),
+    // No hosted-provider lookup in this build, so a repo's upstream is never filled in: false is the unfinished answer.
+    resolveRepositoryMetadata: async () => false,
+    enqueueRepositoryMetadata: () => {},
     invalidateResolvedWorktrees: () => this.invalidateResolvedWorktreeCache(),
     invalidateWorktreeScan: (repoId) => this.invalidateWorktreeScanCacheForRepo(repoId),
     notifyReposChanged: () => this.notifyReposChanged(),

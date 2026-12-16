@@ -11,7 +11,7 @@ import {
 } from './metadata/runtime-managed-worktree-metadata'
 import { releaseBotHomeOwners } from './metadata/release-bot-home-owners'
 import type { CrossStoreParentRef } from '../../../shared/worktree/lineage-types'
-import { RuntimeWorktreeReviewBase } from './metadata/runtime-worktree-review-base'
+import { RuntimeRemoteFetchOperations } from '../repositories/runtime-remote-fetch-operations'
 import type { WorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import {
   folderWorkspaceKey,
@@ -27,7 +27,7 @@ function writesWorkspaceRecords(domains: readonly string[] | undefined): boolean
   return domains === undefined || WORKSPACE_RECORD_DOMAINS.some((d) => domains.includes(d))
 }
 
-export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase {
+export abstract class RuntimeWorkspaceMetadata extends RuntimeRemoteFetchOperations {
   countUnreadWorkspaces(): number {
     return countUnreadWorkspaces(this.store)
   }

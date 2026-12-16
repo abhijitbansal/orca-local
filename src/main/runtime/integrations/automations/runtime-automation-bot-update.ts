@@ -38,7 +38,7 @@ function withSavedHome(
 
 type BotAutomationLookups = Pick<
   RuntimeAutomationController,
-  'webhooks' | 'triggerPeople' | 'cloudTriggers' | 'placeRefs' | 'botChat'
+  'webhooks' | 'triggerPeople' | 'cloudTriggers' | 'botChat'
 >
 
 /** The rules and bot target a new automation is saved with, looked up for its bot. */
@@ -63,9 +63,7 @@ export async function botAutomationCreateRules(
   )
   const rules = bot ? await withTriggerPeople(lookups.triggerPeople(bot), input.on) : input.on
   const inChat = await withCheckedBotChat(input.bot, bot, lookups.botChat)
-  const placed = bot
-    ? await withPatchPlaceRefs(lookups.placeRefs(), bot.id, { on: rules, bot: inChat })
-    : {}
+  const placed = bot ? await withPatchPlaceRefs(null, bot.id, { on: rules, bot: inChat }) : {}
   return { on: placed.on ?? rules, bot: placed.bot ?? inChat }
 }
 
@@ -103,8 +101,5 @@ export async function patchBotAutomationUpdate(
       patch.on = await withTriggerPeople(lookups.triggerPeople(bot), patch.on, current.on)
     }
   }
-  Object.assign(
-    patch,
-    await withPatchPlaceRefs(lookups.placeRefs(), current.bot.botId, patch, current)
-  )
+  Object.assign(patch, await withPatchPlaceRefs(null, current.bot.botId, patch, current))
 }
