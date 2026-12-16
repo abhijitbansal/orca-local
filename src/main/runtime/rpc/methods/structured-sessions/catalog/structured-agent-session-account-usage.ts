@@ -5,12 +5,9 @@ import {
 import type { AgentSessionRecord } from '../../../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { requireLegacyAgentSessionAccountHome } from '../../../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { RateLimitState } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
-import { buildCodexResetCreditExpectedScope } from '../../../../../../shared/agent-accounts/codex/codex-reset-credit-scope'
 import { getManagedAccountDisplayName } from '../../../../../../shared/agent-accounts/managed-account-display-names'
 import { getSystemCodexHomePath } from '../../../../../codex/configuration/homes/codex-home-paths'
-import { getSelectedCodexAccountIdForTarget } from '../../../../../codex-accounts/account-management/runtime-selection'
 import {
   isCodexMethodNotFoundError,
   isCodexAppServerUnsupportedError
@@ -25,40 +22,16 @@ import '../../../../../../shared/rpc-contract/structured-agent-session/structure
 
 export function sessionAccountUsageOffer(
   record: AgentSessionRecord,
-  settings: Partial<
-    Pick<
-      GlobalSettings,
-      | 'codexManagedAccounts'
-      | 'activeCodexManagedAccountId'
-      | 'activeCodexManagedAccountIdsByRuntime'
-      | 'managedAccountDisplayNames'
-    >
-  >,
-  state: RateLimitState | undefined
+  settings: Partial<Pick<GlobalSettings, 'codexManagedAccounts' | 'managedAccountDisplayNames'>>
 ) {
   const home = normalizeRuntimePathForComparison(
     requireLegacyAgentSessionAccountHome(record.accountHome).path
   )
-  // Usage is offered only for native-local chats, so the chat always runs on the host runtime.
-  const target = { runtime: 'host' as const, wslDistro: null }
   const account = (settings.codexManagedAccounts ?? []).find(
     (candidate) =>
       (candidate.managedHomeRuntime ?? 'host') === 'host' &&
       normalizeRuntimePathForComparison(candidate.managedHomePath) === home
   )
-  const matches =
-    account &&
-    state &&
-    state.codexTarget.runtime === target.runtime &&
-    state.codexTarget.wslDistro === target.wslDistro &&
-    getSelectedCodexAccountIdForTarget(
-      { ...settings, activeCodexManagedAccountId: settings.activeCodexManagedAccountId ?? null },
-      target
-    ) === account.id
-  const scope = matches
-    ? buildCodexResetCreditExpectedScope({ target, account, limits: state.codex })
-    : null
-  const credits = scope ? state?.codex?.rateLimitResetCredits : undefined
   const displayName = account
     ? getManagedAccountDisplayName(settings.managedAccountDisplayNames, 'codex', account.id)
     : undefined
@@ -67,16 +40,7 @@ export function sessionAccountUsageOffer(
       ? { kind: 'managed' as const, email: account.email, ...(displayName ? { displayName } : {}) }
       : home === normalizeRuntimePathForComparison(getSystemCodexHomePath())
         ? { kind: 'system' as const }
-        : null,
-    ...(scope && credits
-      ? {
-          reset: {
-            available: credits.availableCount,
-            expiresAt: credits.nextExpiresAt,
-            expectedScope: scope
-          }
-        }
-      : {})
+        : null
   }
 }
 
@@ -114,11 +78,7 @@ export const STRUCTURED_AGENT_SESSION_ACCOUNT_USAGE_METHODS = [
             }, 40_000)
           })
         ])
-        const offer = sessionAccountUsageOffer(
-          record,
-          ctx.runtime.requireStore().getSettings(),
-          await ctx.runtime.getUsageRateLimits()?.getState()
-        )
+        const offer = sessionAccountUsageOffer(record, ctx.runtime.requireStore().getSettings())
         return {
           status: 'ok',
           ...offer,

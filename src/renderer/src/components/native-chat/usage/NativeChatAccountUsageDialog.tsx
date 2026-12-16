@@ -64,12 +64,7 @@ function UsageDialog({
           </DialogClose>
         </div>
         <div className="scrollbar-sleek min-h-0 overflow-y-auto">
-          <NativeChatAccountUsageCard
-            result={usage.result}
-            notice={usage.notice}
-            target={request.target}
-            onRetry={usage.refresh}
-          />
+          <NativeChatAccountUsageCard result={usage.result} onRetry={usage.refresh} />
         </div>
       </DialogContent>
     </Dialog>

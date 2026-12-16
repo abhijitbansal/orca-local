@@ -207,7 +207,6 @@
 2 src/renderer/src/components/native-chat/session/terminal/read/use-native-chat-live-session.ts
 3 src/renderer/src/components/native-chat/session/terminal/read/use-native-chat-retained-session.ts
 1 src/renderer/src/components/native-chat/tools/runs/use-native-chat-tool-run-window.ts
-2 src/renderer/src/components/native-chat/usage/use-native-chat-account-usage.ts
 1 src/renderer/src/components/native-chat/viewport/find/use-native-chat-find.ts
 1 src/renderer/src/components/native-chat/viewport/history/use-native-chat-selected-history.ts
 3 src/renderer/src/components/native-chat/viewport/rail/use-native-chat-message-rail.ts
