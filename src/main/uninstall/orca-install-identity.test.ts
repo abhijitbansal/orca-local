@@ -61,4 +61,22 @@ describe('resolveOrcaInstallIdentity beside official Orca', () => {
       otherOrcaBuildName: 'Orca (system package)'
     })
   })
+
+  it('reports official Orca on Windows and never its own folder', async () => {
+    const own = 'C:\\Users\\me\\AppData\\Local\\Programs\\orca-local\\Orca.exe'
+    const official = 'C:\\Users\\me\\AppData\\Local\\Programs\\Orca\\Orca.exe'
+    const windows = (files: string[]): OrcaInstallIdentityInput => ({
+      platform: 'win32',
+      isPackaged: true,
+      exePath: own,
+      homeDir: 'C:\\Users\\me',
+      env: { LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local' },
+      linuxPackageType: null,
+      exists: async (path) => files.includes(path)
+    })
+    const alone = await resolveOrcaInstallIdentity(windows([own]))
+    const beside = await resolveOrcaInstallIdentity(windows([own, official]))
+    expect(alone.otherOrcaBuildName).toBeNull()
+    expect(beside.otherOrcaBuildName).toBe('Orca in C:\\Users\\me\\AppData\\Local\\Programs\\Orca')
+  })
 })

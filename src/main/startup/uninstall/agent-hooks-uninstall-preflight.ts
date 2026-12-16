@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { app } from 'electron'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -67,6 +68,19 @@ export function runAgentHooksUninstallPreflight(argv: readonly string[] = proces
   }
   // Loaded only here, so ordinary startup never pays for every agent's hook module.
   void removeAgentHooksForUninstall(async () => {
+    // The NSIS check knows only this app's own registrations; official Orca uses the same hook scripts.
+    const { resolveOrcaInstallIdentity } = await import('../../uninstall/orca-install-identity')
+    const { otherOrcaBuildName } = await resolveOrcaInstallIdentity({
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      exePath: app.getPath('exe'),
+      homeDir: homedir(),
+      env: process.env,
+      linuxPackageType: null
+    })
+    if (otherOrcaBuildName) {
+      return []
+    }
     const [{ removeManagedAgentHooks }, { removePluginHookFiles }] = await Promise.all([
       import('../../agent-hooks/installation/managed-agent-hook-controls'),
       import('../../agent-hooks/installation/opencode-pi-plugin-hook-files')
