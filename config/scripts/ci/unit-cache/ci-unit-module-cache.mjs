@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { pathToFileURL } from 'node:url'
 import { runProcessSync } from '@orca/process-host'
-import { collectNodeServerInputs } from '../../node-server/qualification/node-server-change-scope.mjs'
+import { collectBundleInputs } from './bundle-input-files.mjs'
 import { workspacePackageManifests } from '../../workspace/source-exports/workspace-source-exports.mjs'
 import { writeAssignment } from '../sharding/ci-shard-assignment.mjs'
 import { sealModuleCache, validateModuleCache } from './ci-unit-module-cache-contents.mjs'
@@ -40,7 +40,7 @@ export async function moduleCachePolicyHash(root = ROOT) {
   const runnerScripts = globSync('config/scripts/vitest*.{mjs,ts}', { cwd: root }).filter(
     (file) => !file.includes('.test.')
   )
-  const configInputs = await collectNodeServerInputs({
+  const configInputs = await collectBundleInputs({
     root,
     entryPoints: [
       'config/vitest.config.ts',
