@@ -107,8 +107,8 @@ export default function BotFollowUpsChangeDialogSurface(): React.JSX.Element {
         </div>
         <p className="text-xs text-muted-foreground">
           {t(
-            'bots.followUpsChangeDialog.footnote',
-            'Slack messages aren’t affected. You can change this anytime in Settings › Bots.'
+            'bots.followUpsChangeDialog.footnoteLocal',
+            'You can change this anytime in Settings › Bots.'
           )}
         </p>
         <DialogFooter>

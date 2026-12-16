@@ -225,8 +225,8 @@ export function BotChatsTab({
           {onlyHome ? (
             <p className={NOTE}>
               {t(
-                'bots.chats.empty',
-                'Side chats, Slack and Linear threads and automation runs show up here, each with the workers it starts.'
+                'bots.chats.emptyLocal',
+                'Side chats and automation runs show up here, each with the workers it starts.'
               )}
             </p>
           ) : null}
