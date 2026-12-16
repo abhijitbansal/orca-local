@@ -11,11 +11,8 @@ export const BOT_OPEN_SETTINGS_PLACES = [
   'soul',
   'memory',
   'memory-history',
-  'connectors',
-  'who-can-ask',
   'tools',
-  'skills',
-  'sharing'
+  'skills'
 ] as const
 
 export type BotOpenSettingsPlace = (typeof BOT_OPEN_SETTINGS_PLACES)[number]
@@ -38,8 +35,6 @@ export type BotOpenTarget =
   | { readonly kind: 'item'; readonly uid: string }
   | { readonly kind: 'itemNumber'; readonly number: number }
   | { readonly kind: 'settings'; readonly place?: BotOpenSettingsPlace }
-  | { readonly kind: 'connectors'; readonly entryKey?: string }
-  | { readonly kind: 'people' }
   | BotOpenFileTarget
 
 /** An item's file link, opened where the bot's workspace is; the owner re-resolves and re-confines it. */
@@ -135,16 +130,6 @@ export function parseBotOpenTarget(raw: unknown): BotOpenTarget | null {
       }
       return raw.place !== undefined ? { kind: 'settings', place: raw.place } : { kind: 'settings' }
     }
-    case 'connectors': {
-      if (raw.entryKey !== undefined && !isNonEmptyString(raw.entryKey)) {
-        return null
-      }
-      return raw.entryKey !== undefined
-        ? { kind: 'connectors', entryKey: raw.entryKey }
-        : { kind: 'connectors' }
-    }
-    case 'people':
-      return { kind: 'people' }
     case 'file':
       return parseBotOpenFileTarget(raw)
     default:

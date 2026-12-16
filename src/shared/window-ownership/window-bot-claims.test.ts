@@ -723,10 +723,7 @@ describe('window-bot-claims pure model (B1)', () => {
       { kind: 'item', uid: 'item-42' },
       { kind: 'itemNumber', number: 12 },
       { kind: 'settings' },
-      { kind: 'settings', place: 'memory-history' },
-      { kind: 'connectors' },
-      { kind: 'connectors', entryKey: 'slack' },
-      { kind: 'people' }
+      { kind: 'settings', place: 'memory-history' }
     ] as const
     for (const target of validTargets) {
       expect(parseBotOpenTarget(target)).toEqual(target)
@@ -743,7 +740,9 @@ describe('window-bot-claims pure model (B1)', () => {
       { kind: 'itemNumber', number: 1.5 },
       { kind: 'itemNumber', number: '12' },
       { kind: 'settings', place: 'not-a-place' },
-      { kind: 'connectors', entryKey: '' },
+      { kind: 'connectors' },
+      { kind: 'people' },
+      { kind: 'settings', place: 'sharing' },
       { kind: 'unknown' }
     ]) {
       expect(parseBotOpenTarget(bad)).toBeNull()
@@ -761,7 +760,7 @@ describe('window-bot-claims pure model (B1)', () => {
         botId: 'bot-1',
         target: { kind: 'newChat' }
       },
-      { hostId: HOST, homeWorkspaceKey: homeKey, botId: '', target: { kind: 'people' } }
+      { hostId: HOST, homeWorkspaceKey: homeKey, botId: '', target: { kind: 'newChat' } }
     ]) {
       expect(parseBotOpenRequest(badReq)).toBeNull()
     }
