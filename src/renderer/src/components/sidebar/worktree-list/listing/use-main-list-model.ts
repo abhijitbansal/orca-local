@@ -19,11 +19,6 @@ import {
   readEndedCreations,
   subscribeEndedCreations
 } from '@/components/sidebar/sidebar-feed/sidebar-ended-creations'
-import {
-  readHiddenVmCheckouts,
-  subscribeHiddenVmCheckouts,
-  withoutHiddenVmCheckouts
-} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import {
   getLocalExecutionHostLabel,
@@ -73,7 +68,6 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const feed = useDesktopSidebarFeed()
   const pending = useSyncExternalStore(subscribeSidebarPendingLayer, readSidebarPendingLayer)
   const endedCreationIds = useSyncExternalStore(subscribeEndedCreations, readEndedCreations)
-  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   const pendingCreationKeys = useAppStoreKey('pendingWorktreeCreations', useShallow(creationKeys))
   const hiddenCreationKeys = useAppStoreKey(
     'pendingWorktreeCreations',
@@ -84,13 +78,10 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const domains = useMemo(
     () =>
       withWindowCreations(
-        withoutHiddenVmCheckouts(
-          overlaySidebarPendingLayer(feed?.domains ?? EMPTY_SIDEBAR_FEED_DOMAINS, pending, {
-            repos,
-            lineageById: args.worktreeLineageById
-          }),
-          hiddenVmCheckouts
-        ),
+        overlaySidebarPendingLayer(feed?.domains ?? EMPTY_SIDEBAR_FEED_DOMAINS, pending, {
+          repos,
+          lineageById: args.worktreeLineageById
+        }),
         pendingCreationKeys,
         endedCreationIds,
         hiddenCreationKeys
@@ -101,7 +92,6 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       pendingCreationKeys,
       endedCreationIds,
       hiddenCreationKeys,
-      hiddenVmCheckouts,
       repos,
       args.worktreeLineageById
     ]

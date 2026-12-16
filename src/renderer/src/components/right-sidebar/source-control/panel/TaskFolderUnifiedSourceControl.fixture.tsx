@@ -97,9 +97,6 @@ function buildFixture(options: {
 
   return defineFixture({
     width: panelWidth + FRAME_PADDING_PX,
-    store: {
-      fetchHostedReviewForBranch: async () => null
-    },
     setup: () => {
       const originalProjects = window.api.projects
       const previousLanguage = i18n.language

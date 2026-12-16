@@ -5,24 +5,20 @@ import type { AppState } from '@/store/types'
 import { persistedUIValuesEqual } from '../../../../../../shared/collections/persisted-ui-equality'
 import { getProjectHeaderHostContexts } from '../rows/project-header-host-context'
 
-type ContextArgs = Omit<
-  Parameters<typeof getProjectHeaderHostContexts>[0],
-  'runtimeEnvironments' | 'sshConnectionStates'
->
+type ContextArgs = Omit<Parameters<typeof getProjectHeaderHostContexts>[0], 'runtimeEnvironments'>
 
 function createProjectHeaderHostContextsSelector(args: ContextArgs) {
   let inputs: readonly unknown[] = []
   let result: ReturnType<typeof getProjectHeaderHostContexts> = new Map()
   return (state: AppState) => {
-    const nextInputs = [state.runtimeEnvironments, state.sshConnectionStates]
+    const nextInputs = [state.runtimeEnvironments]
     if (shallow(inputs, nextInputs)) {
       return result
     }
     inputs = nextInputs
     const next = getProjectHeaderHostContexts({
       ...args,
-      runtimeEnvironments: state.runtimeEnvironments,
-      sshConnectionStates: state.sshConnectionStates
+      runtimeEnvironments: state.runtimeEnvironments
     })
     if (!persistedUIValuesEqual([...result], [...next])) {
       result = next

@@ -18,9 +18,7 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
-import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
 import WorktreeList from './worktree-list/listing/WorktreeList'
-import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
@@ -37,7 +35,6 @@ import { SidebarActivityBody } from './sidebar-activity-body'
 import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
-import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
 import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import {
@@ -274,7 +271,6 @@ function Sidebar({
           {projectsCollapsed ? null : (
             <>
               <LocalGitToolchainScanBanner />
-              <WslSidebarAskSlot />
               <StartupWorktreeRefreshStatus />
               <WorktreeCardsIntroNotice />
             </>
@@ -296,7 +292,6 @@ function Sidebar({
               projectsCollapseTarget={projectsCollapseTarget}
             />
           </SidebarProjectsListSlot>
-          {projectsCollapsed || projectScoped ? null : <WslMovedProjectsSection />}
           {projectsCollapsed || projectScoped ? null : <HiddenProjectsSection />}
         </>
       )}
@@ -367,11 +362,10 @@ function Sidebar({
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
               </DndContext>
 
-              {/* Popped-out windows omit setup prompts, update pills, and the bottom settings/footer bar. */}
+              {/* Popped-out windows omit setup prompts and the bottom settings/footer bar. */}
               {setScoped ? null : (
                 <div className="relative mt-auto shrink-0">
                   <SetupScriptPromptCard />
-                  <SidebarUpdatePillGate />
 
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}

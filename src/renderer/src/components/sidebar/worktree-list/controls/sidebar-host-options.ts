@@ -198,8 +198,7 @@ export function sidebarHostSemantics(host: SidebarHostOption & ExecutionHostRegi
     remoteControlState: remoteControlState && {
       state: remoteControlState.state,
       lastError: remoteControlState.lastError,
-      lastClose: remoteControlState.lastClose,
-      lastCloseCause: remoteControlState.lastCloseCause
+      lastClose: remoteControlState.lastClose
     }
   }
 }

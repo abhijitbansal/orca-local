@@ -3,15 +3,10 @@ import { applySleepingMailWorktrees } from '@/attention/sleeping-mail-worktrees'
 import { clearHeldBrowserPagePrompts } from '@/components/browser-pane/page-prompts/browser-page-prompt-held-state'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type {
-  HostedReviewInfo,
-  HostedReviewState
-} from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import * as agentExpansion from './workspace-card/activity/worktree-card-agents-expansion-state'
-import { getWorktreeReviewCacheKeys } from './workspace-card/review/worktree-card-pr-derivation'
 
 /** Store seeding for the 2.0 card fixtures: workspaces, their agents, and which results are read. */
 export const MINUTE = 60_000
@@ -34,8 +29,6 @@ export type WorkspaceSeed = {
   agents: AgentSeed[]
   manualUnread?: boolean
   lastActivityMinutesAgo?: number
-  /** The workspace's PR, seeded into the hosted-review cache. */
-  pr?: { number: number; state: HostedReviewState }
 }
 
 export const FIXTURE_REPO: Repo = {
@@ -146,36 +139,6 @@ export function seedWorkspaces(seeds: readonly WorkspaceSeed[], now: number): vo
       }
     })
   }
-  const settings = useAppStore.getState().settings
-  const hostedReviewCache: Record<
-    string,
-    { data: HostedReviewInfo; fetchedAt: number; linkedReviewHintKey: string }
-  > = {}
-  for (const seed of seeds) {
-    if (!seed.pr) {
-      continue
-    }
-    const { hostedReviewCacheKey } = getWorktreeReviewCacheKeys(
-      makeWorktree(seed, now),
-      FIXTURE_REPO,
-      settings
-    )
-    hostedReviewCache[hostedReviewCacheKey] = {
-      fetchedAt: now,
-      // A plain branch lookup, not a linked-PR request.
-      linkedReviewHintKey: '',
-      data: {
-        provider: 'github',
-        number: seed.pr.number,
-        title: seed.name,
-        state: seed.pr.state,
-        url: `https://github.com/stablyai/orca/pull/${seed.pr.number}`,
-        status: 'success',
-        updatedAt: new Date(now).toISOString(),
-        mergeable: 'MERGEABLE'
-      }
-    }
-  }
   useAppStore.setState((state) => ({
     // Child rollups look workspaces up in the store, as the sidebar does.
     worktreesByRepo: {
@@ -190,7 +153,6 @@ export function seedWorkspaces(seeds: readonly WorkspaceSeed[], now: number): vo
     repos: state.repos.some((repo) => repo.id === FIXTURE_REPO.id)
       ? state.repos
       : [...state.repos, FIXTURE_REPO],
-    hostedReviewCache: { ...state.hostedReviewCache, ...hostedReviewCache },
     settings: state.settings
       ? {
           ...state.settings,

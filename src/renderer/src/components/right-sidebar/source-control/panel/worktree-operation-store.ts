@@ -19,12 +19,6 @@ import type {
   RebaseStopToken
 } from '../../../../../../shared/git/status/git-status-types'
 import type { SourceControlActionError } from '../sync/action-error'
-import type { CreatePrIntentNotice } from '../commit/commit-area-types'
-import {
-  createPrIntentCurrentTargetConflictsWithToken,
-  type CreatePrIntentCurrentTarget,
-  type CreatePrIntentRunToken
-} from '../review/create-pr-intent-flow'
 
 // `unsupported`: an older host without the probe, which callers treat as off.
 export type RebaseAutoStashSetting = boolean | 'unsupported' | null
@@ -79,11 +73,6 @@ export type WorktreeOperationRecord = {
   remoteActionSequence: number
   generateInFlight: boolean
   generateError: string | null
-  isCreatingPr: boolean
-  /** The run that owns this copy's Create PR intent; null when idle or invalidated. */
-  createPrIntentRun: CreatePrIntentRunToken | null
-  createPrIntentNotice: CreatePrIntentNotice | null
-  createPrIntentTarget: CreatePrIntentCurrentTarget
   observedConflictOperation: GitConflictOperation
 }
 
@@ -125,10 +114,6 @@ function createRecord(draftKey: string): WorktreeOperationRecord {
     remoteActionSequence: 0,
     generateInFlight: false,
     generateError: null,
-    isCreatingPr: false,
-    createPrIntentRun: null,
-    createPrIntentNotice: null,
-    createPrIntentTarget: {},
     observedConflictOperation: 'unknown'
   }
 }
@@ -139,8 +124,7 @@ const UNOWNED_STORE: WorktreeOperationStore = createStore(() => createRecord('')
 function retire(key: string, entry: Entry): void {
   entries.delete(key)
   retiredStores.add(entry.store)
-  // A late finally on the detached store can no longer claim the run or resurrect the draft.
-  entry.store.setState({ createPrIntentRun: null })
+  // A late finally on the detached store can no longer resurrect the draft.
   clearSessionCommitDraftForWorktree(entry.store.getState().draftKey)
 }
 
@@ -248,23 +232,4 @@ export function clearLandedBranchSwitchError(store: WorktreeOperationStore): voi
   if (store.getState().remoteActionError) {
     store.setState({ remoteActionError: null })
   }
-}
-
-export function setCreatePrIntentNotice(
-  store: WorktreeOperationStore,
-  notice: CreatePrIntentNotice | null
-): void {
-  store.setState({ createPrIntentNotice: notice })
-}
-
-/** The run still owns the copy and the user has not moved its branch or base underneath it. */
-export function createPrIntentRunIsCurrent(
-  store: WorktreeOperationStore,
-  token: CreatePrIntentRunToken
-): boolean {
-  const { createPrIntentRun, createPrIntentTarget } = store.getState()
-  return (
-    createPrIntentRun === token &&
-    !createPrIntentCurrentTargetConflictsWithToken(token, createPrIntentTarget)
-  )
 }

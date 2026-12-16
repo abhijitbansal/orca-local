@@ -3,7 +3,6 @@ import type {
   ActivityBarPosition,
   ActiveRightSidebarTab
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
-import type { CheckStatus as CoarseCheckStatus } from '../../../../../shared/github/pull-requests/pull-request-types'
 import { cn } from '@/lib/class-names'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import {
@@ -20,13 +19,10 @@ import {
 } from './activity-bar-buttons'
 import { activityItemAriaLabel, activityItemStatus } from './activity-bar-item-names'
 
-type CheckStatus = CoarseCheckStatus | 'cancelled'
-
 export type TopActivityOverflowMenuContentProps = {
   items: ActivityBarItem[]
   activeTab: ActiveRightSidebarTab
   onSelect: (tab: ActiveRightSidebarTab, fromKeyboard: boolean) => void
-  checksStatus?: CheckStatus | null
   arrangementItems: ActivityBarItem[]
   activityBarPosition: ActivityBarPosition
   onChangeActivityBarPosition: (position: ActivityBarPosition) => void
@@ -40,7 +36,6 @@ export function TopActivityOverflowMenuContent({
   items,
   activeTab,
   onSelect,
-  checksStatus,
   arrangementItems,
   activityBarPosition,
   onChangeActivityBarPosition,
@@ -75,7 +70,7 @@ export function TopActivityOverflowMenuContent({
       {items.map((item) => {
         const Icon = item.icon
         const active = item.id === activeTab
-        const status = activityItemStatus(item, checksStatus)
+        const status = activityItemStatus(item)
         return (
           <ContextMenu key={item.id}>
             <ContextMenuTrigger asChild>

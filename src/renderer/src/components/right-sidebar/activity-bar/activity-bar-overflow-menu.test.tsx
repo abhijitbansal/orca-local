@@ -85,15 +85,14 @@ it('moves past hidden tabs and resets the arrangement', async () => {
   expect(useAppStore.getState().activityBarHidden).toEqual([])
 })
 
-it('names the checks status on its overflowed row', async () => {
-  const checks: ActivityBarItem = { id: 'checks', title: 'Checks', icon: () => null, shortcut: '' }
+it('names the failure status on its overflowed row', async () => {
+  const failing: ActivityBarItem = { ...items[1], statusIndicator: 'failure' }
   render(
     <TopActivityOverflowMenu
-      items={[checks]}
-      arrangementItems={[items[0], checks]}
+      items={[failing]}
+      arrangementItems={[items[0], failing]}
       activeTab="explorer"
       onSelect={vi.fn()}
-      checksStatus="failure"
       activityBarPosition="top"
       onChangeActivityBarPosition={vi.fn()}
     />
@@ -103,7 +102,7 @@ it('names the checks status on its overflowed row', async () => {
     pointerType: 'mouse',
     ctrlKey: false
   })
-  expect(await screen.findByRole('menuitem', { name: 'Checks — Error' })).toBeTruthy()
+  expect(await screen.findByRole('menuitem', { name: 'Plugin — Error' })).toBeTruthy()
 })
 
 it('opens the neighbouring panel when hiding the active panel', async () => {
@@ -217,7 +216,6 @@ it('focuses the neighbouring tab when hiding the last overflowed plugin removes 
           topActivityLayout={getTopActivityBarLayout(visible, 200, 'explorer')}
           effectiveTab="explorer"
           onSelectTab={vi.fn()}
-          checksStatus={null}
           closeButton={null}
           activityBarPosition="top"
           onChangeActivityBarPosition={vi.fn()}

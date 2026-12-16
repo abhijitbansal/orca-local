@@ -19,11 +19,9 @@ export function useWorktreeCardLinkedDetails({
   branch
 }: Pick<WorktreeCardProps, 'worktree'> &
   Pick<Foundation, 'newCardStyle' | 'deleteState'> &
-  Pick<ReviewDetails, 'branch'> &
-  Record<string, unknown>) {
+  Pick<ReviewDetails, 'branch'>) {
   const t = useTranslate()
   const issueDisplay = null
-  const linearIssue = null
   const linearIssueDisplay = null
   const jiraIssueDisplay = null
   const visibleCardTitle = newCardStyle
@@ -43,7 +41,6 @@ export function useWorktreeCardLinkedDetails({
   const deleteModifierPressed = useWorkspaceDeleteModifierPressed()
   return {
     issueDisplay,
-    linearIssue,
     linearIssueDisplay,
     jiraIssueDisplay,
     visibleCardTitle,

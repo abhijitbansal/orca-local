@@ -68,9 +68,7 @@ function ChatClaudeSwitcherMenu(
     wslHostDistroForTarget(target, runtimeEnvironments)
   )
   const owner = useMemo(() => accountOwnerFor(target, distro), [target, distro])
-  const ownerUsage = useAccountOwnerUsage(owner, useAppStoreKey('rateLimits'), null, {
-    includeAntigravity: false
-  })
+  const ownerUsage = useAccountOwnerUsage(owner, useAppStoreKey('rateLimits'), null)
   return (
     <ClaudeSwitcherForOwner
       {...props}

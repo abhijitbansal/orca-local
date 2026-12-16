@@ -22,7 +22,6 @@ import { ChatRows } from './resource-usage-chat-row'
 import { firstRuntimePaneTitle } from '../workspace-attribution/resource-session-labels'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { ConnectorAvatar } from '@/components/ConnectorAvatar'
 import { readLiveRuntimePaneTitles } from '@/store/keyed-subscriptions/live-tab-title-store'
 import { useLiveRuntimePaneTitles } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
 
@@ -304,16 +303,7 @@ export const WorktreeRow = React.memo(function WorktreeRow({
             className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none focus-visible:underline disabled:cursor-default"
             disabled={!isNavigable}
           >
-            <span className="truncate font-medium">
-              {worktree.teammate && (
-                <ConnectorAvatar
-                  avatarUrl={null}
-                  name={worktree.teammate.name}
-                  className="mr-1.5 inline-flex size-4 align-text-bottom"
-                />
-              )}
-              {rowLabel}
-            </span>
+            <span className="truncate font-medium">{rowLabel}</span>
             {/* Use execution-host evidence; missing samples also occur during local warm reattach. */}
             {worktree.isRemote && (
               <span className="shrink-0 text-2xs text-muted-foreground">

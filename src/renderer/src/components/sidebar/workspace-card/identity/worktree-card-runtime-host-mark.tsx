@@ -1,4 +1,3 @@
-import { useAppStoreFieldsWhen } from '@/store/use-app-store-keys'
 import React from 'react'
 import { Server, ServerOff } from 'lucide-react'
 
@@ -11,9 +10,6 @@ import {
   runtimeHostMarkState,
   type RuntimeHostMarkState
 } from '@/runtime/hosts/connections/runtime-host-mark-state'
-import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
-import type { WslHostConnectionState } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
-import { isWslHostRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import {
   parseExecutionHostId,
   type ExecutionHostId
@@ -29,26 +25,7 @@ export function useRuntimeHostMarkState(
     disconnected ? environmentId : null,
     isNeverAskedRuntimeHostEntry
   )
-  // WSL hosts only: SSH and paired servers keep their marks. Undefined: not on a WSL host.
-  const wslState = useAppStoreFieldsWhen(
-    Boolean(environmentId),
-    ['runtimeEnvironments', 'wslHostStatuses'],
-    ({ runtimeEnvironments, wslHostStatuses }): WslHostConnectionState | 'none' | undefined => {
-      // Keyed lookup; the WSL gate keeps a host whose WSL link is hidden by a conflict on its own mark.
-      const environment = environmentId
-        ? runtimeEnvironmentById(runtimeEnvironments, environmentId)
-        : undefined
-      return environment && isWslHostRuntimeEnvironment(environment)
-        ? (wslHostStatuses[environment.id]?.state ?? 'none')
-        : undefined
-    },
-    undefined
-  )
-  return runtimeHostMarkState(
-    disconnected ? 'disconnected' : 'connected',
-    neverAsked,
-    wslState === undefined ? null : { state: wslState === 'none' ? undefined : wslState }
-  )
+  return runtimeHostMarkState(disconnected ? 'disconnected' : 'connected', neverAsked, null)
 }
 
 function markTooltip(state: RuntimeHostMarkState, hostLabel: string | null, t: Translate): string {

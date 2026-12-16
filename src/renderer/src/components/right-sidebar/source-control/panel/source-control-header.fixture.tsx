@@ -8,7 +8,6 @@ import type { SourceControlViewMode } from '../../../../../../shared/ui-chrome/u
 import { getWorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { BranchPicker } from '../branches/BranchPicker'
-import type { PrimaryAction } from '../review/source-control-primary-action-types'
 import { GitGraphOpenButton } from '../sync/git-graph-open-button'
 import { SourceControlChangeScopeBar } from './change-scope-bar'
 import { ALL_CHANGES_SCOPE, type SourceControlChangeScope } from './change-scope'
@@ -20,10 +19,7 @@ import type { SourceControlPanelReadyProps } from './panel-props'
 import {
   FixtureCommitComposer,
   FixtureFileRows,
-  FixtureFolderCard,
-  hostedReviewFor,
-  PR_REVIEW_STATE_KEYS,
-  type HostedReviewFixtureKey
+  FixtureFolderCard
 } from './source-control-header-fixture-layout'
 
 type Scenario = {
@@ -33,7 +29,6 @@ type Scenario = {
   ahead?: number
   lines?: { added: number; removed: number } | null
   compare?: 'ready' | 'loading' | 'error'
-  review?: 'create' | 'creating' | 'disabled' | 'unlinked' | HostedReviewFixtureKey | null
   filterExpanded?: boolean
   filterQuery?: string
   scope?: SourceControlChangeScope
@@ -60,15 +55,6 @@ const COMMIT = {
   message: 'Move settings sections into tabs',
   author: 'Sam Rivera',
   timestamp: 1_763_000_000_000
-}
-
-function createPrAction(disabled: boolean): PrimaryAction {
-  return {
-    kind: 'create_pr',
-    label: 'Create PR',
-    title: disabled ? 'Push this branch before creating a PR' : 'Create a pull request',
-    disabled
-  }
 }
 
 function summaryFor(scenario: Scenario): GitBranchCompareSummary {
@@ -129,7 +115,6 @@ function Panel(scenario: Scenario) {
     onFilterQueryChange: setFilterQuery,
     onFilterExpandedChange: setFilterExpanded
   }
-  const review = hasGit && scenario.review === undefined ? 'create' : scenario.review
   const model = {
     branchEntries: files.map((entry) => ({ ...entry, added: 40, removed: 4 })),
     branchLineTotal,
@@ -179,18 +164,6 @@ function Panel(scenario: Scenario) {
           ) : undefined
         }
         headDisplay={headDisplay}
-        visibleCreatePrHeaderAction={
-          review === 'create'
-            ? createPrAction(false)
-            : review === 'disabled' || review === 'creating'
-              ? createPrAction(true)
-              : null
-        }
-        hostedReview={hostedReviewFor(review)}
-        onCreatePrHeaderClick={() => {}}
-        onOpenHostedReviewInChecks={() => {}}
-        suppressedGitHubPRNumber={review === 'unlinked' ? 812 : null}
-        onRelinkSuppressedGitHubPR={() => {}}
         panelActions={panelActions}
         onRefreshBranchCompare={() => {}}
         branchSummary={summary}
@@ -280,24 +253,13 @@ export const upToDateNarrow = upToDate.narrow
 export const upToDateStandard = upToDate.standard
 export const upToDateWide = upToDate.wide
 
-const prOpen = variants({ review: 'open', ahead: 3 })
-export const prOpenMinimum = prOpen.minimum
-export const prOpenNarrow = prOpen.narrow
-export const prOpenStandard = prOpen.standard
-export const prOpenWide = prOpen.wide
-
-const longBranch = variants({ branch: LONG_BRANCH, behind: 128, ahead: 3, review: 'open' })
+const longBranch = variants({ branch: LONG_BRANCH, behind: 128, ahead: 3 })
 export const longBranchMinimum = longBranch.minimum
 export const longBranchNarrow = longBranch.narrow
 export const longBranchStandard = longBranch.standard
 export const longBranchWide = longBranch.wide
 
-const longBranchCreate = variants({ branch: LONG_BRANCH, behind: 128 })
-export const longBranchCreatePrMinimum = longBranchCreate.minimum
-export const longBranchCreatePrNarrow = longBranchCreate.narrow
-export const longBranchCreatePrWide = longBranchCreate.wide
-
-const detached = variants({ detached: true, review: null, behind: 2 })
+const detached = variants({ detached: true, behind: 2 })
 export const detachedMinimum = detached.minimum
 export const detachedNarrow = detached.narrow
 export const detachedStandard = detached.standard
@@ -324,19 +286,7 @@ export const compareFailed = defineFixture({
 })
 export const nothingToShow = defineFixture({
   width: panelWidth(264),
-  render: () => <Panel clean lines={null} review={null} />
-})
-export const creatingPr = defineFixture({
-  width: panelWidth(240),
-  render: () => <Panel review="creating" behind={45} />
-})
-export const createPrDisabled = defineFixture({
-  width: panelWidth(264),
-  render: () => <Panel review="disabled" />
-})
-export const unlinkedPr = defineFixture({
-  width: panelWidth(264),
-  render: () => <Panel review="unlinked" />
+  render: () => <Panel clean lines={null} />
 })
 const filterOpen = variants({ filterExpanded: true, filterQuery: 'settings', behind: 45 })
 export const filterOpenMinimum = filterOpen.minimum
@@ -394,31 +344,4 @@ export const overflowOpenGraphUnsupported = defineFixture({
   width: panelWidth(264),
   render: () => <Panel behind={45} graphSupported={false} />,
   interact: openOverflowMenu
-})
-
-export const prReviewStates = defineFixture({
-  width: panelWidth(280),
-  render: () => (
-    <div className="flex flex-col divide-y divide-border bg-sidebar text-foreground">
-      {PR_REVIEW_STATE_KEYS.map((key) => (
-        <div key={key}>
-          <div className="px-3 pt-1 text-[10px] font-mono text-muted-foreground">{key}</div>
-          <Panel review={key} ahead={2} clean headerOnly />
-        </div>
-      ))}
-    </div>
-  )
-})
-
-export const prOpenFailureMinimum = defineFixture({
-  width: panelWidth(220),
-  render: () => <Panel branch={LONG_BRANCH} behind={128} ahead={3} review="openFailure" />
-})
-export const prOpenFailure = defineFixture({
-  width: panelWidth(264),
-  render: () => <Panel review="openFailure" ahead={2} />
-})
-export const folderCardPrOpenFailure = defineFixture({
-  width: panelWidth(264),
-  render: () => <Panel layout="folderCard" review="openFailure" ahead={2} />
 })

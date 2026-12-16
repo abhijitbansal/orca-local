@@ -8,7 +8,7 @@ import { useSourceControlActionModel } from '../actions/use-action-model'
 import { useSourceControlUpstreamStatusFetch } from '../sync/use-upstream-status-fetch'
 import { useRebaseAutoStashProbe } from '../sync/use-rebase-auto-stash-probe'
 import { useOrcaRebaseMarker } from '../sync/use-orca-rebase-marker'
-import { checksPanelDivergedTwins } from '../../checks-panel/presentation/checks-panel-empty-state'
+import { orcaRebaseMarkerMatchesCollisionHead } from '../sync/orca-rebase-marker'
 import { hasUpstreamPatchIdCollision } from '../../../../../../shared/git/remotes/git-upstream-status'
 import type {
   GitConflictOperation,
@@ -33,10 +33,15 @@ export function resolveDivergedTwinsNextStep(args: {
   if (args.conflictOperation !== 'unknown' || !hasUpstreamPatchIdCollision(args.remoteStatus)) {
     return undefined
   }
-  // Same rule as Checks: Force Push alone only after Orca's own rebase, when it lands on the upstream.
+  const upstreamName = args.remoteStatus?.upstreamName
+  // Force Push alone only after Orca's own rebase, when it lands on the upstream the copy names.
+  const pushesToUpstream = args.pushTarget
+    ? `${args.pushTarget.remoteName}/${args.pushTarget.branchName}` === upstreamName
+    : args.remoteStatus?.pushesToUpstream === true
   const forcePushResolves =
-    checksPanelDivergedTwins(args.remoteStatus, args.orcaRebase, args.branchName, args.pushTarget)
-      ?.action === 'force_push' &&
+    Boolean(upstreamName) &&
+    pushesToUpstream &&
+    orcaRebaseMarkerMatchesCollisionHead(args.orcaRebase, args.branchName, args.remoteStatus) &&
     // Status can observe a reset before the upstream probe catches up.
     (!args.statusHead || args.statusHead === args.orcaRebase?.headOid)
   return forcePushResolves ? 'force_push' : 'pull'

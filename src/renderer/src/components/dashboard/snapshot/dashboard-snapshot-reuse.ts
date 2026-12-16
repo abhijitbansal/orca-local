@@ -73,8 +73,6 @@ export function dashboardSnapshotReuseInputs(state: DashboardSnapshotInput): unk
     getAppLiveTabTitleStore()?.getVersion() ?? 0,
     state.acknowledgedAgentsByPaneKey,
     state.settings,
-    state.hostedReviewCache,
-    state.prCache,
     state.workspaceStatuses,
     selectDetectedWorktreesByRepo(state),
     selectFolderWorkspaces(state),

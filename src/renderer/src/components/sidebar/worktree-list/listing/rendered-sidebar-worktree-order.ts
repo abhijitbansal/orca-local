@@ -41,7 +41,6 @@ import {
   getVisibleSidebarHostIdSet
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
-import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import {
@@ -144,8 +143,7 @@ export function computeRenderedSidebarRows(
           worktreesByRepo,
           visibleWorktrees,
           filterRepoIds: effectiveFilterRepoIds,
-          hiddenProjects,
-          pendingVmRepoIds: readHiddenVmCheckouts().repoIds
+          hiddenProjects
         }),
     importedWorktreesByRepo: buildImportedWorktreesCardCandidates(noticeInputs),
     newExternalWorktreesInboxByRepo: buildNewExternalWorktreesInboxCandidates(noticeInputs),

@@ -7,13 +7,11 @@ import { normalizeRightSidebarRoute } from '@/store/slices/right-sidebar/right-s
 import { resolveRightSidebarEffectiveTab } from './right-sidebar-effective-tab'
 import { useInstalledPluginRouteReconciliation } from '../plugin-panels/use-installed-plugin-route-reconciliation'
 import type { ActivityBarItem } from './activity-bar-buttons'
-import { openBotConnectorPage } from '@/components/bots/bot-connector-page'
-import { endSharedBotPendingOpen } from '@/lib/shared-bot-pending-open'
 import { appStoreActions } from '@/store/actions'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 
 // The last route request the panel saw, kept across unmounts: Settings unmounts it, and a request
-// made while closed or in Settings (open a bot's Connectors) is still new when the panel mounts.
+// made while closed or in Settings is still new when the panel mounts.
 let seenRouteRequestId = 0
 
 export type RightSidebarTabRouting = {
@@ -96,20 +94,12 @@ export function useRightSidebarTabRouting({
     rememberedFolderTabByWorkspaceKeyRef.current[activeFolderWorkspaceKey] = effectiveTab
   }, [activeFolderWorkspaceKey, effectiveTab, visibleItems])
   const selectActivityTab = (tab: ActiveRightSidebarTab, fromKeyboard: boolean): void => {
-    // The user picked another panel: a remembered shared-agent click no longer holds this one.
-    if (tab !== effectiveTab) {
-      endSharedBotPendingOpen()
-    }
     if (activeFolderWorkspaceKey) {
       rememberedFolderTabByWorkspaceKeyRef.current[activeFolderWorkspaceKey] = tab
     }
     if (tab === 'explorer') {
       showRightSidebarFiles()
       return
-    }
-    // Connectors again, while it shows a connector's page: back to the list.
-    if (tab === 'bot-connectors' && effectiveTab === 'bot-connectors') {
-      openBotConnectorPage(null)
     }
     // A mouse switch leaves focus where it is (#46611); keyboard activation moves into Agents search.
     setRightSidebarTab(tab, { focusVaultSearch: fromKeyboard })

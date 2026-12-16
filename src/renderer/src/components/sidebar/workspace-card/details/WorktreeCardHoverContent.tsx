@@ -69,11 +69,7 @@ export function WorktreeCardHoverContent({
   onWorkspaceTitleEditingChange,
   onEditIssue,
   onEditComment,
-  onOpenGitHubIssueInOrca,
   onOpenIssueInBrowser,
-  onOpenLinearIssueInOrca,
-  onOpenReviewInOrca,
-  onUnlinkReview,
   onOpenAutomation,
   onOpenAutomationRun,
   detailsHoverControl,
@@ -97,9 +93,7 @@ export function WorktreeCardHoverContent({
 
   const taskActions = getWorktreeCardTaskActions(closeHover, {
     onEditIssue,
-    onOpenGitHubIssueInOrca,
-    onOpenIssueInBrowser,
-    onOpenLinearIssueInOrca
+    onOpenIssueInBrowser
   })
 
   return (
@@ -143,9 +137,7 @@ export function WorktreeCardHoverContent({
                 onManageLinks={onManageLinks ? dismissAndRun(onManageLinks) : undefined}
                 reviewMenuOpen={reviewMenuOpen}
                 onReviewMenuOpenChange={handleReviewMenuOpenChange}
-                onOpenReviewInOrca={onOpenReviewInOrca}
                 onOpenLink={onOpenLink}
-                onUnlinkReview={onUnlinkReview}
                 closeHover={closeHover}
               />
 
@@ -172,18 +164,11 @@ export function WorktreeCardHoverContent({
             onManage={onManageLinks ? dismissAndRun(onManageLinks) : undefined}
             onOpen={onOpenLink}
             taskMenu={{ actions: taskActions, onOpenChange: handleIssueMenuOpenChange }}
-            renderReviewActions={({ item, storedItem, live }) => (
+            renderReviewActions={({ item, live }) => (
               <WorktreeCardLinkedReviewActions
                 item={item}
                 review={live}
                 onOpenChange={handleReviewMenuOpenChange}
-                onOpenInOrca={onOpenReviewInOrca}
-                // An unstored live row can only be hidden by GitHub's suppression; others have no link to drop.
-                onUnlink={
-                  onUnlinkReview && (storedItem || live?.provider === 'github')
-                    ? () => onUnlinkReview(storedItem)
-                    : undefined
-                }
                 closeHover={closeHover}
               />
             )}
