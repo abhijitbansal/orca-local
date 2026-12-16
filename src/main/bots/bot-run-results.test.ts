@@ -32,13 +32,9 @@ function harness(overrides?: Partial<BotRunDeliveryDependencies>) {
       notes.push(note)
     },
     homeOf: () => 'owner',
-    postAsBot: async () => ({ ok: true, value: {} }),
-    cloudSignedOut: () => false,
     noteToRun: async (_sessionId, _noteId, text) => {
       runNotes.push(text)
     },
-    replyInThread: async () => ({ ok: true, value: {} }),
-    turnForOf: async () => 'owner',
     notify: (notice) => {
       notices.push(notice)
     },
@@ -157,35 +153,6 @@ describe('deliverBotRunResult status table', () => {
       homeNote: 'couldNotFinish'
     },
     {
-      name: 'postFailed on channel',
-      result: makeResult(),
-      deps: {
-        postAsBot: async () => ({ ok: false, status: 500, error: 'boom', retryAfterMs: null })
-      },
-      status: 'dispatch_failed',
-      alert: true,
-      homeNote: 'couldNotFinish',
-      errorMatch: /couldn't be posted/
-    },
-    {
-      name: 'cloudOff on channel',
-      result: makeResult(),
-      deps: { postAsBot: () => null },
-      status: 'dispatch_failed',
-      alert: true,
-      homeNote: 'couldNotFinish',
-      errorMatch: /Orca Cloud isn't connected/
-    },
-    {
-      name: 'signedOut on channel',
-      result: makeResult(),
-      deps: { cloudSignedOut: () => true },
-      status: 'dispatch_failed',
-      alert: true,
-      homeNote: 'couldNotFinish',
-      errorMatch: /Not posted to Slack/
-    },
-    {
       name: 'chatFailed when sending to Chat',
       result: makeResult({
         target: { runsIn: 'new', resultsTo: 'chat', letBotReact: true }
@@ -226,24 +193,6 @@ describe('deliverBotRunResult status table', () => {
       alert: true,
       homeNote: 'couldNotFinish',
       errorMatch: /didn't link this event to a thread/
-    },
-    {
-      name: 'postFailed on threadPost',
-      result: makeResult({
-        target: {
-          runsIn: 'new',
-          resultsTo: 'thread',
-          letBotReact: false,
-          threadPost: { source: 'slack', externalId: 'T1' }
-        }
-      }),
-      deps: {
-        replyInThread: async () => ({ ok: false, status: 503, error: 'down', retryAfterMs: null })
-      },
-      status: 'dispatch_failed',
-      alert: true,
-      homeNote: 'couldNotFinish',
-      errorMatch: /couldn't be posted/
     },
     {
       name: 'backgroundTimedOut',
@@ -336,7 +285,11 @@ describe('deliverBotRunResult status table', () => {
       sendToChat: async () => send,
       homeOf: () => 'owner'
     }
-    const h = harness({ cloudSignedOut: () => true })
+    const h = harness({
+      sendToChat: async () => {
+        throw new Error('chat down')
+      }
+    })
     const dispatch = createBotAutomationDispatcher(sessions, {
       watch: async () => ({
         next: async () => ({ outcome: 'success', message: 'Report ready.' }),
@@ -352,7 +305,7 @@ describe('deliverBotRunResult status table', () => {
       prompt: 'Check status.',
       enabled: true,
       dtstart: 1,
-      bot: { botId: BOT.id, runsIn: 'new', resultsTo: { channel: 'C123' } }
+      bot: { botId: BOT.id, runsIn: 'new', resultsTo: 'chat', letBotReact: true }
     } as Automation
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: createBotAutomationDispatcher reads only these run fields.
     const run = {
