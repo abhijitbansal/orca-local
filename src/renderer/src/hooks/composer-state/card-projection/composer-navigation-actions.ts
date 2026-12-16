@@ -10,12 +10,10 @@ type ComposerNavigationActionsInput = Pick<
   | 'openSettingsTarget'
   | 'selectedProjectGroup'
   | 'setActiveRuntimeEnvironmentPreference'
-  | 'smartNameJiraSourceContext'
   | 'sourceIntentBlocksCreate'
 >
 
 import { useCallback } from 'react'
-import { taskSourceRelayedWslHost } from '../../../../../shared/work-items/task-source-relayed-wsl-host'
 
 export function useComposerNavigationActions(input: ComposerNavigationActionsInput) {
   const {
@@ -35,9 +33,6 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
     closeModal()
   }, [closeModal, openSettingsPage, openSettingsTarget])
 
-  // Local-only: Jira is removed, so there are no integration settings to open.
-  const handleOpenJiraSettings = useCallback((): void => {}, [])
-
   const folderCreateDisabled =
     creating ||
     sourceIntentBlocksCreate ||
@@ -45,13 +40,8 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
     folderPathStatusBlocksCreate ||
     folderTargetRequiresConnection
 
-  // Why: a relayed WSL host's Jira connection lives on that host, which Settings here cannot show,
-  // and switching servers to it fails. No link; the status says where to connect instead.
-  const jiraSourceIsRelayedWslHost = taskSourceRelayedWslHost(smartNameJiraSourceContext) !== null
-
   return {
     handleOpenAgentSettings,
-    handleOpenJiraSettings: jiraSourceIsRelayedWslHost ? undefined : handleOpenJiraSettings,
     folderCreateDisabled
   }
 }

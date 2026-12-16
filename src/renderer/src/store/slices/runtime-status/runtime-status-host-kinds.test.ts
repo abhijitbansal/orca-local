@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
-import { readStructuredChatHostPermissionVerdict } from '@/runtime/native-chat/host-capabilities/structured-chat-host-permission'
-import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
-import { createCompatibleRuntimeStatusResponseIfNeeded } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import type { RuntimeHostStatusSnapshot } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 
 // What a paired server's chat pane gets, a shared host's must get too: the same snapshot reads the
@@ -78,30 +75,6 @@ describe.each(HOSTS)('a $kind host', (host) => {
       })
     )
     expect(stateOf(host.id)).toBe('reconnecting')
-  })
-
-  // The composer's Send waits on this verdict.
-  it('lets a chat send once the host’s status advertises per-chat permission modes', async () => {
-    clearRuntimeCompatibilityCache(host.id)
-    useAppStore.getState().setRuntimeEnvironments(host.catalog)
-    vi.stubGlobal('window', {
-      api: {
-        runtimeEnvironments: {
-          call: async (request: { method: string }) =>
-            createCompatibleRuntimeStatusResponseIfNeeded(request) ?? {
-              id: request.method,
-              ok: false,
-              error: { code: 'method_not_found', message: request.method }
-            }
-        }
-      }
-    })
-    await expect(
-      readStructuredChatHostPermissionVerdict(
-        { kind: 'environment', environmentId: host.id },
-        'claude'
-      )
-    ).resolves.toEqual({ kind: 'allowed' })
   })
 })
 

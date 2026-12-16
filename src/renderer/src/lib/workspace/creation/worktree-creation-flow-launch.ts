@@ -205,16 +205,7 @@ export async function launchCreatedWorktreeFromCrossWindowPayload(
     ...(payload.launchDraftPrompt ? { launchDraftPrompt: payload.launchDraftPrompt } : {}),
     ...(payload.promptDelivery ? { promptDelivery: payload.promptDelivery } : {}),
     quickTelemetry: payload.quickTelemetry ?? null,
-    ...(payload.setupOnly ? { setupOnly: true } : {}),
-    ...(payload.ephemeralVmRecipe
-      ? {
-          ephemeralVmRecipe: {
-            sourceRepoId: payload.repoId,
-            recipeId: '',
-            projectId: payload.repoId
-          }
-        }
-      : {})
+    ...(payload.setupOnly ? { setupOnly: true } : {})
   }
   const result: CreatedWorktreeResult = {
     worktree: known ?? {

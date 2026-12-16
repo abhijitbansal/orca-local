@@ -1,19 +1,4 @@
-import { getOrcadSshDeployment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { useAppStore } from '@/store/index'
 import { getRuntimeEnvironmentRevision } from '../../rpc/environment-revisions/runtime-environment-revision'
-
-// Managed SSH hosts reach this desktop's own browser through the desktop browser bridge instead.
-function hostsBrowserPagesOn(
-  environment: Parameters<typeof getOrcadSshDeployment>[0] | undefined
-): boolean {
-  return Boolean(environment && !getOrcadSshDeployment(environment))
-}
-
-/** Whether this desktop offers to host the browser pages of the server it subscribes to. */
-export function hostsBrowserPagesFor(environmentId: string): boolean {
-  const environments = useAppStore.getState().runtimeEnvironments
-  return hostsBrowserPagesOn(environments?.find((entry) => entry.id === environmentId))
-}
 
 /** Start hosting a server's browser pages when it asks and this desktop would host new pages there anyway (#35066). */
 export async function answerBrowserClientHostRequest(
@@ -41,12 +26,6 @@ async function prepareRequestedHost(
   expectedPairingRevision: number | undefined
 ): Promise<string | undefined> {
   try {
-    const environment = (await window.api.runtimeEnvironments.list()).find(
-      (entry) => entry.id === environmentId
-    )
-    if (!hostsBrowserPagesOn(environment)) {
-      return undefined
-    }
     // Answers server placement when the user renders this server's pages there or it cannot host them.
     const placement = await window.api.runtimeEnvironments.prepareBrowserClientHostPlacement({
       selector: environmentId,

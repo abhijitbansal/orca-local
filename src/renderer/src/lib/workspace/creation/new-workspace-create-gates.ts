@@ -6,7 +6,6 @@ export type ComposerCreateGateInput = {
   creating: boolean
   sourceIntentBlocksCreate?: boolean
   selectedRepoRequiresConnection: boolean
-  selectedTargetNeedsVisibleHost: boolean
   sparseError: string | null
 }
 
@@ -16,7 +15,6 @@ function hasBlockingCreateState(input: ComposerCreateGateInput): boolean {
     input.sourceIntentBlocksCreate === true ||
     input.creating ||
     input.selectedRepoRequiresConnection ||
-    input.selectedTargetNeedsVisibleHost ||
     input.sparseError !== null
   )
 }

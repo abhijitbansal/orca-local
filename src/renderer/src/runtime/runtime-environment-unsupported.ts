@@ -1,4 +1,4 @@
-import { RuntimeRpcCallError } from './runtime-rpc-result'
+import { RuntimeRpcCallError } from './rpc/calls/runtime-rpc-result'
 
 export const UNSUPPORTED_IN_LOCAL_BUILD_CODE = 'unsupported_in_local_build'
 // Diagnostic text on an unreachable path, not UI copy.

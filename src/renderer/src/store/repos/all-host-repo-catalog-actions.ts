@@ -165,14 +165,7 @@ export function createAllHostRepoCatalogActions(
       const localFence = claimHostCatalogFence(get, 'repos', { kind: 'local' })
       try {
         if (
-          !applyCatalog(
-            await fetchRepoCatalogForTarget(
-              { kind: 'local' },
-              get().repos,
-              get().githubSourceCollections
-            ),
-            localFence
-          )
+          !applyCatalog(await fetchRepoCatalogForTarget({ kind: 'local' }, get().repos), localFence)
         ) {
           failed = true
         }
@@ -199,7 +192,7 @@ export function createAllHostRepoCatalogActions(
         'repos',
         async (target, fence) => {
           const [catalogResult, visibilitySnapshot] = await Promise.all([
-            fetchRepoCatalogForTarget(target, get().repos, get().githubSourceCollections).then(
+            fetchRepoCatalogForTarget(target, get().repos).then(
               (catalog) => ({ ok: true as const, catalog }),
               (error: unknown) => ({ ok: false as const, error })
             ),

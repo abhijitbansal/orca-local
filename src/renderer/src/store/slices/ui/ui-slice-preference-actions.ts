@@ -44,7 +44,6 @@ import {
 import { createHostWorkspaceStatusActions } from './ui-slice-host-workspace-statuses'
 import { createUiBotPreferenceActions } from './ui-slice-bot-preference-actions'
 import { toggleCollapsedGroupSet } from './collapsed-group-toggle'
-import { scheduleRemoteAntigravityUsageToggleSync } from './remote-antigravity-usage-toggle-sync'
 
 /** Builds preference defaults and setters for the UI slice, leaving durable writes to the persistence layer. */
 export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
@@ -271,10 +270,7 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
       const enabled = !current.includes(item)
       const updated = enabled ? [...current, item] : current.filter((i) => i !== item)
       set({ statusBarItems: updated })
-      const persisted = window.api.ui.set({ statusBarItems: updated }).catch(console.error)
-      if (item === 'antigravity') {
-        scheduleRemoteAntigravityUsageToggleSync(get, persisted, enabled)
-      }
+      window.api.ui.set({ statusBarItems: updated }).catch(console.error)
     },
 
     agentDashboardDrawerOpen: false,

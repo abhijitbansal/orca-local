@@ -1,8 +1,4 @@
 import type { HttpLinkSourceOwner, HttpLinkStoreState } from './http-link-routing'
-import {
-  serverForwardsWorkspacePorts,
-  sshForwardsPorts
-} from '@/lib/workspace-ports/server-port-forward-support'
 import { isLoopbackBrowserUrl } from '../../../../../shared/browser/navigation/loopback-browser-url'
 import {
   isLoopbackHttpUrl,
@@ -26,54 +22,32 @@ export type LocalhostLinkWorktree = {
   projectId?: string
 }
 
-// Why: a remote process's loopback URL names its own host; only that host's Orca browser reaches it,
-// unless its SSH host or paired server forwards its ports here, where the system browser opens the forward.
+// Why: a remote process's loopback URL names its own host, and this build forwards no remote ports.
 export function isRemoteLoopbackHttpLink(
   url: string | undefined,
-  sourceOwner: HttpLinkSourceOwner | undefined,
-  worktreeId?: string | null
+  sourceOwner: HttpLinkSourceOwner | undefined
 ): boolean {
   return (
-    ((sourceOwner?.kind === 'ssh' && !sshForwardsPorts(sourceOwner.connectionId)) ||
-      (sourceOwner?.kind === 'runtime' &&
-        !serverForwardsWorkspacePorts(
-          sourceOwner.runtimeEnvironmentId,
-          worktreeId,
-          sourceOwner.executionHostId
-        ))) &&
+    (sourceOwner?.kind === 'ssh' || sourceOwner?.kind === 'runtime') &&
     url !== undefined &&
     isLoopbackHttpUrl(url)
   )
 }
 
-/** Opens a link in the system browser; an SSH host's or paired server's own localhost opens through
- *  a forward of its port, never as this computer's localhost. */
+/** Opens a link in the system browser; an SSH host's or paired server's own localhost is never opened
+ *  as this computer's localhost. */
 export function openOwnedSystemHttpLink(
   url: string,
   sourceOwner: HttpLinkSourceOwner | undefined,
-  worktreeId: string | null | undefined,
   openSystem: (url: string) => Promise<void>
 ): void {
   if (
-    (sourceOwner?.kind !== 'runtime' && sourceOwner?.kind !== 'ssh') ||
-    !isLoopbackBrowserUrl(url)
+    (sourceOwner?.kind === 'runtime' || sourceOwner?.kind === 'ssh') &&
+    isLoopbackBrowserUrl(url)
   ) {
-    void openSystem(url)
     return
   }
-  // Loaded on demand: the opener reads the store, which imports link routing.
-  void import('@/lib/workspace-ports/server-port-forward-open')
-    .then(({ openServerLoopbackInSystemBrowser, openSshLoopbackInSystemBrowser }) =>
-      sourceOwner.kind === 'ssh'
-        ? openSshLoopbackInSystemBrowser(url, sourceOwner.connectionId)
-        : openServerLoopbackInSystemBrowser(
-            url,
-            sourceOwner.runtimeEnvironmentId,
-            worktreeId,
-            sourceOwner.executionHostId
-          )
-    )
-    .catch((error: unknown) => console.error('Failed to open the server port:', error))
+  void openSystem(url)
 }
 
 export function localhostLabelRouteForHttpLink(

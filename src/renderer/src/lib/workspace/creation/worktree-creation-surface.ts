@@ -26,10 +26,7 @@ export function isInstantFolderWorktreeCreation(
     request.worktreeCreateProgressMode === 'stepped' &&
     repos.length === 1 &&
     isFolderRepo(repos[0]) &&
-    request.agentLaunchRoute !== 'structured-native-chat' &&
-    !request.ephemeralVmRecipe &&
-    !request.ephemeralVmRuntimeId &&
-    !request.ephemeralVmRuntimeEnvironmentId
+    request.agentLaunchRoute !== 'structured-native-chat'
   )
 }
 

@@ -36,17 +36,13 @@ export type FetchedRepoCatalog = DeferredCatalogIcons & {
   hostId: ReturnType<typeof getRuntimeTargetHostId>
   /** This store's repo rows when the request went out; a registration added since is not its to drop. */
   reposAtRequest: readonly Repo[]
-  sourceWrites?: ReturnType<AppState['githubSourceCollections']['catalogSnapshot']>
-  sourceOwner?: AppState['githubSourceCollections']
 }
 
 export async function fetchRepoCatalogForTarget(
   target: RuntimeClientTarget,
   reposAtRequest: readonly Repo[],
-  sourceOwner?: AppState['githubSourceCollections'],
   params?: { deferInlineIcons: true }
 ): Promise<FetchedRepoCatalog> {
-  const sourceWrites = sourceOwner?.catalogSnapshot()
   const repoList =
     target.kind === 'local'
       ? { repos: await window.api.repos.list(), deferredIcons: undefined }
@@ -64,9 +60,7 @@ export async function fetchRepoCatalogForTarget(
     deferredIcons: listing.deferredIcons,
     projectHostSetupCompatibility: projects ?? projectHostSetupProjectionFromRepos(repos),
     hostId: getRuntimeTargetHostId(target),
-    reposAtRequest,
-    sourceOwner,
-    sourceWrites
+    reposAtRequest
   }
 }
 
@@ -80,10 +74,7 @@ export function mergeFetchedRepoCatalog(
 } {
   const repos = mergeFetchedReposForHost(
     currentRepos,
-    withoutPendingRuntimeRepoRemovals(
-      catalog.repos.map((repo) => catalog.sourceOwner?.adopt(repo, catalog.sourceWrites) ?? repo),
-      catalog.hostId
-    ),
+    withoutPendingRuntimeRepoRemovals(catalog.repos, catalog.hostId),
     catalog.hostId,
     catalog.reposAtRequest
   )

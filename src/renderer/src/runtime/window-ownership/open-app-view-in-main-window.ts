@@ -35,20 +35,11 @@ function applyMainWindowViewRequest(request: OpenInMainWindowRequest): void {
     case 'skills':
       store.openSkillsPage()
       return
-    case 'artifacts':
-      store.openArtifactsPage()
-      return
-    case 'mobile':
-      store.openMobilePage()
-      return
     case 'plugins':
       store.openPluginsPage()
       return
     case 'activity':
       store.openActivityPage()
-      return
-    case 'app-update':
-      store.setUpdateCardCollapsed(false)
   }
 }
 

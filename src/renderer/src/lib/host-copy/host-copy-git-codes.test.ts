@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import { HOST_COPY, type GitHostCopyCode } from '../../../../shared/host-copy/host-copy'
-import { hostedReviewCreateFailureMessage } from '../../components/right-sidebar/hosted-review/provider-actions/hosted-review-create-failure-copy'
 import { hostCopyCodedText } from './host-copy-text'
 
 const ZH_HANT: [GitHostCopyCode, string][] = [
@@ -10,7 +9,7 @@ const ZH_HANT: [GitHostCopyCode, string][] = [
   ['rebaseStateChanged', '檢查期間重定基底狀態已變更。']
 ]
 
-describe('git and hosted-review failure codes', () => {
+describe('git failure codes', () => {
   afterEach(async () => {
     await setRendererUiLanguage('en')
   })
@@ -37,19 +36,6 @@ describe('git and hosted-review failure codes', () => {
     expect(hostCopyCodedText('someFutureCode', 'future English')).toBe('future English')
     expect(hostCopyCodedText(undefined, 'error: pathspec did not match')).toBe(
       'error: pathspec did not match'
-    )
-  })
-
-  it('words the base-and-title reason as the GitHub and GitLab hosts do', async () => {
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'github')).toBe(
-      'Create PR failed: base branch and title are required.'
-    )
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'gitlab')).toBe(
-      'Create MR failed: base branch and title are required.'
-    )
-    await setRendererUiLanguage('zh-Hant')
-    expect(hostedReviewCreateFailureMessage('base_and_title_required', 'github')).toBe(
-      '建立 PR 失敗：必須提供基底分支和標題。'
     )
   })
 })

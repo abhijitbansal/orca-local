@@ -28,9 +28,6 @@ export const DiagramViewerModal = lazy(
 export const ProjectAddedDialog = lazy(
   () => import('../../components/sidebar/project-admission/completion/ProjectAddedDialog')
 )
-export const NodeDistMirrorDialog = lazy(
-  () => import('../../components/ssh-host-recovery/NodeDistMirrorDialog')
-)
 export const NativeChatAccountUsageDialog = lazy(
   () => import('../../components/native-chat/usage/NativeChatAccountUsageDialog')
 )
@@ -45,14 +42,6 @@ export const DictationController = lazy(() =>
   import('../../components/dictation/DictationController').then((module) => ({
     default: module.DictationController
   }))
-)
-export const SshPassphraseDialog = lazy(() =>
-  import('../../components/ssh-authentication/SshPassphraseDialog').then((module) => ({
-    default: module.SshPassphraseDialog
-  }))
-)
-export const RemoteServerUpdateDialog = lazy(
-  () => import('../../components/settings/runtime-environments/updates/RemoteServerUpdateDialog')
 )
 export const ContextualTourOverlay = lazy(() =>
   import('../../components/contextual-tours/ContextualTourOverlay').then((module) => ({

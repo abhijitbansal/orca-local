@@ -70,7 +70,7 @@ describe('browserUse legacy opt-out migration', () => {
     const storage = memoryStorage({ [BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY]: '1' })
 
     await runOnboardingFeatureSetup(
-      { browserUse: false, computerUse: false, orchestration: false, linearTickets: false },
+      { browserUse: false, computerUse: false, orchestration: false },
       {
         getComputerUsePermissionStatus: vi.fn(),
         openComputerUsePermissionSetup: vi.fn(),

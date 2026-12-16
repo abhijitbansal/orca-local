@@ -199,7 +199,7 @@ export async function dispatchWorktreeCreationInOwnerWindow(args: {
       // Owner window now holds staging and release of these files; don't unlink them when pending clears here.
       detachNativeChatStagedFiles(sourceScope)
     }
-    useAppStore.getState().removePendingWorktreeCreation(creationId, { cleanupVm: false })
+    useAppStore.getState().removePendingWorktreeCreation(creationId)
   }
 
   const resolvedStartupPlan =
@@ -252,7 +252,6 @@ export async function dispatchWorktreeCreationInOwnerWindow(args: {
       ...(finalDraft ? { composerDraft: finalDraft } : {}),
       ...(serializedQueuedMessages ? { queuedChatMessages: serializedQueuedMessages } : {}),
       ...(inputStagedPaths.length > 0 ? { inputStagedAttachmentPaths: inputStagedPaths } : {}),
-      ...(effectiveRequest.ephemeralVmRecipe ? { ephemeralVmRecipe: true } : {}),
       ...(isPairedHost ? { isPairedHost: true } : {})
     }
   })

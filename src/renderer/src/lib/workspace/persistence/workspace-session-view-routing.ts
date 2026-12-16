@@ -16,7 +16,6 @@ import {
 } from '../../../../../shared/workspace/identity/teammate-view-owner-name'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
-  agentHomeHostId,
   agentHomeOwnerHostId,
   type AgentHomeRow
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -28,14 +27,12 @@ import {
   isTeammateViewVisitKey,
   stripTeammateViewSessionTabs
 } from '../../../../../shared/workspace-session/strip-teammate-view-session-entries'
-import type { TeammateViewReturnTarget } from '@/store/slices/teammate-view/teammate-view-slice'
 import type { HostIdByWorktreeId, HostSessionSlices } from './workspace-session-host-split'
 
 export type TeammateViewFocusState = {
   activeWorktreeId?: string | null
   activeWorkspaceExecutionHostId?: ExecutionHostId | null
   activeTabIdByWorktree?: Readonly<Record<string, string | null | undefined>>
-  teammateViewReturnTarget?: TeammateViewReturnTarget | null
   folderWorkspaces?: readonly AgentHomeRow[]
 }
 
@@ -87,28 +84,21 @@ export function withTeammateViewGlobalsRouted<T extends Partial<WorkspaceSession
       leakedTabIds.has(payload.activeTabId))
   )
   if (view || viewHost || viewTab) {
-    const rawTarget = state.teammateViewReturnTarget
-    const target = rawTarget && !isTeammateViewHostId(rawTarget.executionHostId) ? rawTarget : null
     const home = view ? homeOfPersonWorkspace(view) : null
-    const worktreeId = view || viewHost ? (target?.worktreeId ?? home) : state.activeWorktreeId
+    const worktreeId = view || viewHost ? home : state.activeWorktreeId
     const homeContext = { rows: selectFolderWorkspaces(state) }
-    // Back to the Home itself saves it on its live share's host, as activation would land it.
     const homeHostId = !home
       ? view
         ? LOCAL_EXECUTION_HOST_ID
         : null
-      : target?.worktreeId === home
-        ? (agentHomeHostId(home, { ...homeContext, current: target.executionHostId }) ??
-          target.executionHostId)
-        : agentHomeOwnerHostId(home, homeContext)
+      : agentHomeOwnerHostId(home, homeContext)
     const fallbackTabId = (worktreeId && state.activeTabIdByWorktree?.[worktreeId]) ?? null
     const own: Partial<Record<(typeof SESSION_FOCUS_FIELDS)[number], unknown>> = {
       ...((view || viewHost) && {
         activeWorktreeId: worktreeId ?? null,
-        activeWorkspaceKey: target ? target.workspaceKey : home,
-        activeWorkspaceExecutionHostId:
-          target && target.worktreeId !== home ? target.executionHostId : homeHostId,
-        activeRepoId: target?.activeRepoId ?? null
+        activeWorkspaceKey: home,
+        activeWorkspaceExecutionHostId: homeHostId,
+        activeRepoId: null
       }),
       activeTabId: fallbackTabId && !leakedTabIds.has(fallbackTabId) ? fallbackTabId : null
     }

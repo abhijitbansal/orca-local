@@ -45,8 +45,5 @@ export type ComposerSourceState = {
     | 'handleClearSmartNameSelection'
     | 'smartNameSelection'
   >
-  composerNavigationActions: Pick<
-    ComposerModel,
-    'handleOpenAgentSettings' | 'handleOpenJiraSettings' | 'folderCreateDisabled'
-  >
+  composerNavigationActions: Pick<ComposerModel, 'handleOpenAgentSettings' | 'folderCreateDisabled'>
 }

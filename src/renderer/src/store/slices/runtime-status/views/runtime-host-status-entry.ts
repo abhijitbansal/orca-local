@@ -1,6 +1,5 @@
 import type { RuntimeEnvironmentStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { teammateViewStatusEntry } from '@/runtime/hosts/teammate-views/teammate-view-environment'
 
 export type RuntimeStatuses = ReadonlyMap<string, RuntimeEnvironmentStatus>
 
@@ -10,7 +9,7 @@ export type RuntimeStatusChange = {
   deleted: ReadonlySet<string>
 }
 
-/** A host's entry. A view of a teammate's workspace has none, and reads as the status its entry probed. */
+/** A host's entry, if its status was ever recorded. */
 export function runtimeHostStatusEntry(
   statuses: RuntimeStatuses | undefined,
   environmentId: string
@@ -23,7 +22,7 @@ export function runtimeHostStatusEntry(
   statuses: ReadonlyMap<string, { status: unknown }> | undefined,
   environmentId: string
 ): { status: unknown } | undefined {
-  return statuses?.get(environmentId) ?? teammateViewStatusEntry(environmentId)
+  return statuses?.get(environmentId)
 }
 
 export function diffStatuses(

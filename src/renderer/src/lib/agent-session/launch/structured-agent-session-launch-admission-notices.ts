@@ -9,18 +9,14 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { structuredChatUnavailableToast } from '@/lib/agent-session/launch/structured-agent-session-launch-failure'
 
-export function notifyExplicitChatFailure(
-  agent: TuiAgent,
-  reason?: string,
-  worktreeId?: string
-): void {
+export function notifyExplicitChatFailure(agent: TuiAgent, reason?: string): void {
   toast.error(
     translate(
       'auto.components.tab.bar.QuickLaunchButton.chatUnavailableAfterSelection',
       "Couldn't start a {{value0}} chat.",
       { value0: structuredAgentLabel(agent) }
     ),
-    structuredChatUnavailableToast(reason, worktreeId)
+    structuredChatUnavailableToast(reason)
   )
 }
 

@@ -17,13 +17,8 @@ import { assertRuntimeEnvironmentCapability } from '../../runtime/rpc/compatibil
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { adoptEndpointProjectCatalog } from '../../../../shared/project/catalog/endpoint-catalog-adoption'
-import {
-  SERVER_SSH_PROJECT_ADD_UNAVAILABLE_MESSAGE,
-  sshHostWithoutServerMessage,
-  type ProjectHostSetupTarget
-} from '../../../../shared/project/host-setup/project-host-setup-target'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import type { AppState } from '../types'
+import type { ProjectHostSetupTarget } from '../../../../shared/project/host-setup/project-host-setup-target'
+import { LocalOnlyUnsupportedError } from '../../../../shared/local-only-unsupported-error'
 import { findSoleHostCopy } from '../../../../shared/worktree/host-qualified-identity'
 
 export function getProjectSetupRuntimeTarget(
@@ -42,52 +37,12 @@ export function getProjectCloneCheckTarget(
   return parseExecutionHostId(hostId)?.kind === 'ssh' ? null : getProjectSetupRuntimeTarget(hostId)
 }
 
-// Why before dispatch: no process sets up `ssh:` hosts (managed ones are `runtime:`), and a
-// paired server's SSH host would otherwise reach this client's own API.
-export function assertNotSshProjectHost(
-  state: Pick<AppState, 'sshTargetLabels' | 'sshStateByEnvironment'>,
-  hostId: ExecutionHostId
-): void {
-  const parsed = parseExecutionHostId(hostId)
-  if (parsed?.kind !== 'ssh') {
-    return
+// Why before dispatch: no process sets up `ssh:` hosts in this build; a saved `ssh:` id must not
+// reach this client's own API or fall back to local.
+export function assertNotSshProjectHost(hostId: ExecutionHostId): void {
+  if (parseExecutionHostId(hostId)?.kind === 'ssh') {
+    throw new LocalOnlyUnsupportedError('ssh', 'projectHostSetup')
   }
-  if (isPairedServerSshTarget(state, parsed.targetId)) {
-    throw new Error(SERVER_SSH_PROJECT_ADD_UNAVAILABLE_MESSAGE)
-  }
-  throw new SshProjectHostWithoutServerError(
-    parsed.targetId,
-    state.sshTargetLabels.get(parsed.targetId) || parsed.targetId
-  )
-}
-
-/** This computer's SSH host has no Orca server yet; Connect sets one up. */
-export class SshProjectHostWithoutServerError extends Error {
-  constructor(
-    readonly targetId: string,
-    hostLabel: string
-  ) {
-    super(sshHostWithoutServerMessage(hostLabel))
-  }
-}
-
-/**
- * SSH hosts a paired server owns: the server reaches their runtime over its own tunnel, which this
- * client has no route to (#29593). A web client only ever sees its server's hosts.
- */
-function isPairedServerSshTarget(
-  state: Pick<AppState, 'sshTargetLabels' | 'sshStateByEnvironment'>,
-  targetId: string
-): boolean {
-  if (isWebClientLocation()) {
-    return true
-  }
-  if (state.sshTargetLabels.has(targetId)) {
-    return false
-  }
-  return [...state.sshStateByEnvironment.values()].some((bucket) =>
-    bucket.targetLabels.has(targetId)
-  )
 }
 
 async function assertProjectHostSetupRuntimeCapability(target: RuntimeClientTarget): Promise<void> {

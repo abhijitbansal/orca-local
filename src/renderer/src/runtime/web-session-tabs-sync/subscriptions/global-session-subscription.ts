@@ -1,4 +1,4 @@
-import type { RuntimeMobileSessionTabsResult } from '../../../../../shared/runtime-types'
+import type { RuntimeMobileSessionTabsResult } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { getRuntimeEnvironmentRevision } from '../../rpc/environment-revisions/runtime-environment-revision'
 import { clearWebSessionCloseIntentsForOwner } from '../closing/web-session-close-intent'
 import { clearWebSessionFocusIntentsForOwner } from '../navigation/web-session-focus-intent'

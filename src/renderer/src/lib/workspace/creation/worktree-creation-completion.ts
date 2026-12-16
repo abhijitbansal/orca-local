@@ -47,10 +47,7 @@ export async function completeWorktreeCreation(args: {
         'runtime' ||
       Boolean(runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), args.worktreeId))
     const deferred =
-      !args.structuredLaunchAccepted &&
-      !args.backendSpawned &&
-      !args.hostPlannedStartup &&
-      (!paired || request.ephemeralVmRecipe)
+      !args.structuredLaunchAccepted && !args.backendSpawned && !args.hostPlannedStartup && !paired
         ? (request.startupPlan ?? request.creationStartup?.legacy().startupPlan)
         : null
     if (deferred) {

@@ -57,7 +57,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     handleLinkPopoverChange,
     handleNameValueChange,
     handleOpenAgentSettings,
-    handleOpenJiraSettings,
     handleProjectChange,
     handleProjectHostSetupChange,
     handleRemoveLinkedWorkItem,
@@ -100,7 +99,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     selectedRepoRequiresConnection,
     sourceIntentBlocksCreate,
     sparseError,
-    selectedTargetNeedsVisibleHost,
     selectedRepoSshStatus,
     setAdvancedOpen,
     setAgentPrompt,
@@ -113,7 +111,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     setTuiAgent,
     shouldApplyLinkedOnlyTemplate,
     workspaceSeedName,
-    smartNameJiraSourceContext,
     smartNameMode,
     smartNameSelection,
     sparsePresets,
@@ -128,7 +125,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     creating,
     sourceIntentBlocksCreate,
     selectedRepoRequiresConnection,
-    selectedTargetNeedsVisibleHost,
     sparseError
   })
   const createDisabled = isProjectGroupTarget ? folderCreateDisabled : repoCreateDisabled
@@ -166,9 +162,7 @@ export function buildComposerCardProps(state: ComposerModel) {
     onSmartNameModeChange: setSmartNameMode,
     onSmartLinearIssueSelect: handleSmartLinearIssueSelect,
     onSmartJiraIssueSelect: handleSmartJiraIssueSelect,
-    onOpenJiraSettings: handleOpenJiraSettings,
     smartNameGitHubSourceContext: selectedRepoGitHubSourceContext,
-    smartNameJiraSourceContext,
     smartNameMode,
     smartNameSelection,
     onClearSmartNameSelection: handleClearSmartNameSelection,

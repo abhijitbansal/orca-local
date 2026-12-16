@@ -65,11 +65,7 @@ function revealPendingCreation(
 ): void {
   const store = useAppStore.getState()
   const indeterminate = getWorktreeCreationIndeterminate(request)
-  const loaderVisible = !(
-    isInstantFolderWorktreeCreation(store, request) &&
-    phase !== 'preparing' &&
-    phase !== 'provisioning-vm'
-  )
+  const loaderVisible = !(isInstantFolderWorktreeCreation(store, request) && phase !== 'preparing')
   store.beginPendingWorktreeCreation({
     creationId,
     phase,

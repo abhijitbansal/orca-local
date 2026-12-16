@@ -31,22 +31,4 @@ describe('Orca profile IPC failure toasts', () => {
       description: 'A profile named Work already exists'
     })
   })
-
-  it('shows the cloud sign-in reason without Electron’s invoke wrapper', async () => {
-    stubProfiles({
-      createCloudLinked: vi
-        .fn()
-        .mockRejectedValue(
-          new Error(
-            "Error invoking remote method 'orcaProfiles:createCloudLinked': Error: Sign-in was cancelled"
-          )
-        )
-    })
-
-    expect(await useAppStore.getState().createCloudLinkedOrcaProfile({})).toBeNull()
-    expect(toastError).toHaveBeenCalledOnce()
-    expect(toastError.mock.calls[0]?.[1]).toMatchObject({
-      description: 'Sign-in was cancelled'
-    })
-  })
 })

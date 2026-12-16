@@ -1,5 +1,4 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import type { RefObject } from 'react'
 import type {
   ExecutionHostId,
   ParsedExecutionHost
@@ -59,7 +58,5 @@ export type ComposerRuntimeTargetModel = {
   selectedRepoSshStatus: SshConnectionStatus | null
   selectedRepoRequiresConnection: boolean
   /** The resolved target is a per-workspace VM, which Run on never lists. */
-  selectedTargetNeedsVisibleHost: boolean
   selectedRepoConnectInProgress: boolean
-  repoIdRef: RefObject<string>
 }

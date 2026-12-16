@@ -1,4 +1,4 @@
-import { portSystemBrowserOpener } from './server-port-forward-open'
+import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { readRuntimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { translate } from '@/i18n/i18n'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -109,17 +109,12 @@ export async function openWorkspacePortInBrowser(args: {
     runtimeTarget: args.runtimeTarget,
     localhostLabelRoute: args.localhostLabelRoute
   })
-  const openInSystemBrowser =
-    args.openInOrcaBrowser === false
-      ? portSystemBrowserOpener(
-          url,
-          args.runtimeTarget,
-          args.port.kind === 'workspace' ? args.port.owner.worktreeId : null
-        )
-      : null
-  if (openInSystemBrowser) {
+  // A remote host's localhost is never opened as this computer's: only a local port opens in the system browser.
+  const opensInSystemBrowser =
+    args.openInOrcaBrowser === false && args.runtimeTarget.kind === 'local'
+  if (opensInSystemBrowser) {
     try {
-      await openInSystemBrowser()
+      await openSystemHttpLink(url)
       return { ok: true }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

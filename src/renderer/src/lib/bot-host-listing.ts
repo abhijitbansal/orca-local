@@ -135,8 +135,8 @@ export function syncBotHostListing(input: BotHostListingInput, webClient: boolea
     const machines = new Map(
       (input.runtimeEnvironments ?? []).map((env): [string, string] => [
         env.id,
-        // The server's key and its pairing: a re-pair to another server under the same id changes it.
-        `${env.hostKeyFingerprint ?? ''}|${env.pairingRevision ?? ''}`
+        // The server's pairing: a re-pair to another server under the same id changes it.
+        `${env.pairingRevision ?? ''}`
       ])
     )
     for (const [id, pairing] of machines) {

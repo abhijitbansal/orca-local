@@ -39,7 +39,6 @@ import {
   ensureBrowserClientHostsForRestoredPages
 } from '@/runtime/browser/client-hosting/restored-client-hosted-browser-host-attach'
 import { applyRuntimeHostStatusSnapshot, snapshotOutrunsCatalog } from './runtime-status-snapshot'
-import { isTeammateViewOwner } from '../../../../../shared/workspace/identity/teammate-view-owner-name'
 import { isRelayedThroughAny } from '../../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
 import { relayedHostsOfRetiredMachines } from './relayed-hosts-of-retired-machines'
 import { pruneRemovedHostFilters } from './retired-visible-workspace-hosts'
@@ -153,7 +152,6 @@ export const createRuntimeStatusSlice: (
     for (const id of lineageRetired) {
       get().setRuntimeAgentOrchestrationByPaneKey?.({}, toRuntimeExecutionHostId(id))
     }
-    get().forgetRemoteServerUpdates?.(lineageRetired)
     // Prune removed environments’ agent/command caches; partial test stores may omit these slices.
     get().retainRuntimeDetectedAgents?.(environments.map((environment) => environment.id))
     get().retainRuntimeTerminalQuickCommands?.(environments.map((environment) => environment.id))
@@ -171,7 +169,6 @@ export const createRuntimeStatusSlice: (
     if (retiredEnvironmentIds.length > 0) {
       evictInstalledAgentSkillDiscoveryForRuntimeEnvironments(retiredEnvironmentIds)
       get().purgeStaleRuntimeHostState?.(retiredEnvironmentIds)
-      get().forgetAgentCliUpdateHosts?.(retiredEnvironmentIds)
       get().clearHostWorkspaceStatuses?.(retiredEnvironmentIds)
       // Removed only: a re-paired host is still listed, and its saved filter entries still mean it.
       pruneRemovedHostFilters(get, set, removedIds)
@@ -184,9 +181,6 @@ export const createRuntimeStatusSlice: (
   },
 
   applyRuntimeHostStatusSnapshot: (snapshot) => {
-    if (snapshot.sharedHost && isTeammateViewOwner(snapshot.environmentId)) {
-      return
-    }
     const apply = (): void =>
       applyRuntimeHostStatusSnapshot(snapshot, get(), (entry) => {
         set((s) => stageHostStatuses(s, [[snapshot.environmentId, entry]], {}))

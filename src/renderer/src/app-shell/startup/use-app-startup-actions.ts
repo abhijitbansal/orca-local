@@ -14,7 +14,6 @@ const STARTUP_ACTIONS: StartupActions = {
   awaitOwnerWorktreeVisibilityDefaultsHydration:
     appStoreActions.awaitOwnerWorktreeVisibilityDefaultsHydration,
   fetchKeybindings: appStoreActions.fetchKeybindings,
-  initGitHubCache: appStoreActions.initGitHubCache,
   hydrateWorkspaceSession: appStoreActions.hydrateWorkspaceSession,
   hydrateTabsSession: appStoreActions.hydrateTabsSession,
   hydrateEditorSession: appStoreActions.hydrateEditorSession,
