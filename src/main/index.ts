@@ -1,44 +1,79 @@
-import { app, clipboard, dialog, type BrowserWindow } from 'electron'
-import { createMacAppActivationHandler } from './window/macos-app-activation'
-import { isBackgroundLaunch } from './window/foreground-activation-policy'
+import { app, clipboard, dialog } from 'electron'
+import { createMacAppActivationHandler } from './window/activation/macos-app-activation'
+import { isBackgroundLaunch } from './window/activation/foreground-activation-policy'
 import {
   focusExistingWindow as focusExistingWindowAction,
   setMainWindowOpener
-} from './startup/main-window-actions'
-import { openMainWindow as openMainWindowController } from './startup/main-window-controller'
+} from './startup/main-window/main-window-actions'
+import { openMainWindow } from './startup/main-window/lazy-open-main-window'
 import { mainProcessState as state } from './startup/main-process-state'
+import { mainWindow } from './window/app-window-registry'
 import { runMainProcessPreflight } from './startup/main-process-preflight'
+import { runWslHolderUninstallPreflight } from './startup/uninstall/wsl-holder-uninstall-preflight'
+import { runAgentHooksUninstallPreflight } from './startup/uninstall/agent-hooks-uninstall-preflight'
+import {
+  runMainCompileCacheGenerationPreflight,
+  scheduleMacMainCompileCachePrune
+} from './startup/main-compile-cache'
+import { enableLinearRegexpFallback } from './startup/chromium-policy/linear-regexp-fallback'
+import { ensureWindowsRendererRuntimeFiles } from './startup/windows-startup/windows-renderer-runtime-files'
 import { registerMainProcessIpcHandlers } from './startup/main-process-ipc-bootstrap'
 import { initializeMainProcessReady } from './startup/main-process-ready'
-import { installMainProcessQuitHandlers } from './startup/main-process-quit'
-import { shouldActivateDesktopForSecondInstance } from './startup/single-instance-lock'
-import { resolveOsOpenedDocuments } from './startup/os-opened-documents'
+import { installMainProcessQuitHandlers } from './startup/quit/main-process-quit'
+import { shouldActivateDesktopForSecondInstance } from './startup/profile-startup/single-instance-lock'
+import { resolveOsOpenedDocuments } from './startup/open-routing/os-opened-documents'
 import {
   formatProfileStateStartupFailure,
   isDivergedProfileStateFailure,
   profileStateStartupFailureClass
-} from './persistence/profile-state/profile-state-startup-failure'
-import { recordDurableCrashBreadcrumb } from './crash-reporting/durable-crash-breadcrumb'
+} from './persistence/profile-state/startup/profile-state-startup-failure'
+import { recordDurableCrashBreadcrumb } from './crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import {
   chooseProfileStateCopy,
   chooseProfileStateRepair,
   presentProfileStateStartupRecoveryDialog,
   readProfileStateCopySavedTimes
-} from './persistence/profile-state/profile-state-startup-recovery-dialog'
-import { profileStateDesktopRecoveryArgs } from './startup/profile-state-recovery-preflight'
-import { ProfileStateRecoveryRequiredError } from './persistence/profile-state/profile-state-recovery-required'
+} from './persistence/profile-state/startup/profile-state-startup-recovery-dialog'
+import { profileStateDesktopRecoveryArgs } from './startup/profile-startup/profile-state-recovery-preflight'
+import { relaunchWithoutNoNewPrivs } from './startup/quit/relaunch-without-no-new-privs'
+import { profileStateRepairSectionApproval } from '../shared/orca-profiles/profile-state-recovery-command'
+import { prepareEarlyMainUiLanguage, translateMain } from './i18n/main-i18n'
+import { ProfileStateRecoveryRequiredError } from './persistence/profile-state/recovery/profile-state-recovery-required'
 import { getProfileUserDataPath } from './orca-profiles/profile-storage-paths'
-import { leaseAppImageGenerationForCurrentProcess } from './cli/appimage-generation-lease'
+import { leaseAppImageGenerationForCurrentProcess } from './cli/appimage/appimage-generation-lease'
+import { ignoreInheritedWslHostsGateState } from '../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
+import { clearWindowsStdHandleInheritance } from './startup/windows-startup/windows-std-handle-inheritance'
+import { installWindowsIsolatedSpawner } from './startup/windows-startup/windows-isolated-spawner'
+import { dropE2eSpawnLogOutsideE2e } from './startup/testing/e2e-spawn-log-env'
+import {
+  argvRequestsBackgroundOpen,
+  BACKGROUND_OPEN_ARG
+} from '../shared/app-lifecycle/launch/background-open-argv'
+import { setBackgroundWindowOpener } from './window/activation/background-window-open'
+import { installFatalSignalListenerGuard } from './crash-reporting/fatal-signal-listener-guard'
+import { installStdioWriteErrorSink } from './startup/process-failure/main-process-error-guards'
+import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-diagnostics'
+import { installNativeSha256Digest } from './startup/native-sha256'
+import { installAppImageMountExit } from './startup/quit/appimage-mount-exit'
+import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './window/electron-emitter-listener-budget'
 
-function openMainWindow(options: { revealOnDidFinishLoad?: boolean } = {}): BrowserWindow {
-  return openMainWindowController(options)
+// Before anything spawns, so no daemon, PTY or agent inherits it outside e2e.
+dropE2eSpawnLogOutsideE2e()
+// A fatal OOM must crash with a report, never spin on its own trap.
+installFatalSignalListenerGuard()
+// A dead terminal or full log volume must not turn a console line into a modal crash dialog.
+installStdioWriteErrorSink()
+installWorkerThreadDiagnostics()
+installNativeSha256Digest()
+// Each subsystem registers its own will-quit cleanup, more than Node's default cap of 10.
+app.setMaxListeners(ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT)
+if (process.platform === 'linux') {
+  // Register the exit hook synchronously before preflight can call app.exit(1); /proc discovery runs async.
+  void installAppImageMountExit()
 }
 
 setMainWindowOpener(openMainWindow)
-
-function focusExistingWindow(): void {
-  focusExistingWindowAction()
-}
+setBackgroundWindowOpener(() => requestDesktopActivation([BACKGROUND_OPEN_ARG]))
 
 function requestDesktopActivation(argv: readonly string[] = []): void {
   state.osOpenedDocuments.capture(argv, publishOsOpenedDocuments)
@@ -46,7 +81,9 @@ function requestDesktopActivation(argv: readonly string[] = []): void {
   if (!shouldActivateDesktopForSecondInstance(argv)) {
     return
   }
-  state.desktopActivationGate?.requestActivation()
+  state.desktopActivationGate?.requestActivation({
+    background: argvRequestsBackgroundOpen(argv)
+  })
 }
 
 /**
@@ -56,8 +93,8 @@ function requestDesktopActivation(argv: readonly string[] = []): void {
  * with no listener attached is dropped silently and the queue would be gone.
  */
 function publishOsOpenedDocuments(): void {
-  const targetWindow = state.mainWindow
-  if (!state.osDocumentOpenListenerReady || !targetWindow || targetWindow.isDestroyed()) {
+  const targetWindow = mainWindow()
+  if (!state.osDocumentOpenListenerReady || !targetWindow) {
     return
   }
   // Why consumed before the await: a renderer pull racing this resolve must not take the same
@@ -83,20 +120,44 @@ function publishOsOpenedDocuments(): void {
 }
 
 const handleMacAppActivation = createMacAppActivationHandler({
-  getWindow: () => state.mainWindow,
+  getWindow: () => mainWindow(),
   requestActivation: requestDesktopActivation
 })
 
-const preflightReady = runMainProcessPreflight({
-  focusExistingWindow,
-  requestDesktopActivation
-})
+// Before anything spawns: no child may inherit Orca's std handles.
+clearWindowsStdHandleInheritance()
+installWindowsIsolatedSpawner()
+// A relaunch or installer inherits the parent's published WSL gate state; this process recomputes.
+ignoreInheritedWslHostsGateState()
+// Build-time cache generation and uninstaller cleanups run instead of the app, never alongside it.
+const preflightReady =
+  !runMainCompileCacheGenerationPreflight(__dirname) &&
+  !runWslHolderUninstallPreflight() &&
+  !runAgentHooksUninstallPreflight() &&
+  runMainProcessPreflight({
+    focusExistingWindow: focusExistingWindowAction,
+    requestDesktopActivation
+  }) &&
+  ensureWindowsRendererRuntimeFiles(state.isServeMode)
 
 // Skip userData writes after losing the single-instance lock.
 if (preflightReady) {
+  enableLinearRegexpFallback()
+  scheduleMacMainCompileCachePrune()
   void leaseAppImageGenerationForCurrentProcess()
-  // Why: macOS delivers "Open With" as open-file, often before `ready`, and only to a handler
-  // that claims the event. Unsupported paths stay unclaimed.
+  // Worker-row writers and exit proofs read the boot id synchronously; read it before they run.
+  void import('./system/system-boot').then(({ readSystemBootId }) => readSystemBootId())
+  // A launch restore is passive (E9): it never boots a WSL host's distro, so drop the old wake list.
+  if (process.platform === 'win32') {
+    void import('./wsl/host-lifecycle/wsl-host-early-wake').then(
+      ({ deleteLegacyWslHostWakeList }) => deleteLegacyWslHostWakeList(app.getPath('userData'))
+    )
+    // Sync WSL readers wait on this verdict instead of spawning wsl.exe; answer it early.
+    void import('./wsl/discovery/wsl-installation').then(({ readWslInstallation }) =>
+      readWslInstallation()
+    )
+  }
+  // macOS can deliver Open With before ready; claim only supported paths.
   app.on('open-file', (event, filePath) => {
     if (!state.osOpenedDocuments.captureFilePaths([filePath], publishOsOpenedDocuments)) {
       return
@@ -108,7 +169,7 @@ if (preflightReady) {
       requestDesktopActivation()
     }
   })
-  // Why no publish: nothing is listening this early, so the first renderer pulls these on mount.
+  // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)
   registerMainProcessIpcHandlers()
   installMainProcessQuitHandlers()
@@ -119,27 +180,33 @@ if (preflightReady) {
         handleMacAppActivation
       })
     } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
       const message =
-        formatProfileStateStartupFailure(error) ??
-        `Orca could not finish starting: ${error instanceof Error ? error.message : String(error)}`
+        formatProfileStateStartupFailure(error) ?? `Orca could not finish starting: ${detail}`
       const failureClass = profileStateStartupFailureClass(error)
       if (failureClass !== undefined) {
-        recordDurableCrashBreadcrumb('profile_state_startup_failed', {
-          failure_class: failureClass
-        })
+        recordDurableCrashBreadcrumb(
+          'profile_state_startup_failed',
+          { failure_class: failureClass },
+          undefined,
+          undefined,
+          'sync'
+        )
       }
       console.error(`[profile-state] ${message}`)
       if (!state.isServeMode && !isBackgroundLaunch()) {
         try {
+          await prepareEarlyMainUiLanguage()
           const userDataPath = getProfileUserDataPath()
           if (isDivergedProfileStateFailure(error)) {
             const choice = await chooseProfileStateCopy({
               ...readProfileStateCopySavedTimes(userDataPath),
-              showMessageBox: (options) => dialog.showMessageBox(options)
+              showMessageBox: (options) => dialog.showMessageBox(options),
+              translate: translateMain
             })
             if (choice !== undefined) {
               // Recovery needs both profile locks, which only a fresh process can own safely.
-              app.relaunch({
+              relaunchWithoutNoNewPrivs({
                 args: profileStateDesktopRecoveryArgs(process.argv, {
                   userDataPath,
                   selector: { kind: choice }
@@ -157,16 +224,17 @@ if (preflightReady) {
             if (
               await chooseProfileStateRepair({
                 sections,
-                showMessageBox: (options) => dialog.showMessageBox(options)
+                showMessageBox: (options) => dialog.showMessageBox(options),
+                translate: translateMain
               })
             ) {
-              app.relaunch({
+              relaunchWithoutNoNewPrivs({
                 args: profileStateDesktopRecoveryArgs(process.argv, {
                   userDataPath,
                   profileId: error.profileId,
                   selector: {
                     kind: 'repair',
-                    sections: sections.map(({ domain, backupId }) => ({ domain, backupId }))
+                    sections: sections.map(profileStateRepairSectionApproval)
                   }
                 })
               })
@@ -175,12 +243,19 @@ if (preflightReady) {
             return
           }
           await presentProfileStateStartupRecoveryDialog({
-            message,
+            message:
+              formatProfileStateStartupFailure(error, translateMain) ??
+              translateMain(
+                'startupFailure.finishFailed',
+                'Orca could not finish starting: {{detail}}',
+                { detail }
+              ),
             ...(failureClass === 'recovery-required' || failureClass === 'ambiguous-authority'
               ? { recoveryCommand: 'orca profile state exports' }
               : {}),
             showMessageBox: (options) => dialog.showMessageBox(options),
-            copyToClipboard: (text) => clipboard.writeText(text)
+            copyToClipboard: (text) => clipboard.writeText(text),
+            translate: translateMain
           })
         } catch (dialogError) {
           console.warn('[profile-state] Recovery dialog failed; exiting safely:', dialogError)

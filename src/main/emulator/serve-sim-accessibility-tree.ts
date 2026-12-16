@@ -1,4 +1,5 @@
-import { net } from 'electron'
+import { requireLoopbackEndpoint } from '../../shared/network/require-loopback-endpoint'
+import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { EmulatorError } from './emulator-errors'
 import { normalizeServeSimAxTree, type NormalizedAxNode } from './serve-sim-ax-normalization'
 
@@ -7,12 +8,13 @@ const MAX_ERROR_BODY_LENGTH = 512
 
 export async function requestServeSimAccessibilityTree(axUrl: string): Promise<NormalizedAxNode[]> {
   try {
-    const response = await net.fetch(axUrl, {
+    const response = await fetch(requireLoopbackEndpoint(axUrl, 'Simulator accessibility reader'), {
+      redirect: 'error',
       signal: AbortSignal.timeout(AX_REQUEST_TIMEOUT_MS)
     })
     const body = await response.text()
     if (!response.ok) {
-      const detail = body.slice(0, MAX_ERROR_BODY_LENGTH) || response.statusText
+      const detail = sliceAtCodeUnitLimit(body, MAX_ERROR_BODY_LENGTH) || response.statusText
       const retry = response.status === 503 ? ' Accessibility may still be warming up; retry.' : ''
       throw new EmulatorError(
         'emulator_helper_failed',

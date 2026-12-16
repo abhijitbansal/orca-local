@@ -29,7 +29,7 @@ name: Daily macOS Dev Build
 # GITHUB_TOKEN is scoped to this repo and cannot publish there, so writes use the
 # same GitHub App as hourly (installed on orca-daily with Contents: Read and
 # write). Provision the App secrets with
-# `bash config/scripts/setup-hourly-release-token.sh`, then grant the App access
+# `bash config/scripts/release/operations/setup-hourly-release-token.sh`, then grant the App access
 # to orca-daily with `bash config/scripts/setup-daily-release-repo.sh`:
 #   HOURLY_RELEASE_APP_ID           the App's numeric id (shared with hourly/adhoc)
 #   HOURLY_RELEASE_APP_PRIVATE_KEY  the App's .pem private key
@@ -185,7 +185,7 @@ jobs:
       # a missing cert must fail here rather than after a 20-minute build.
       - name: Verify macOS signing environment
         if: steps.freshness.outputs.should_build == 'true'
-        run: node config/scripts/verify-macos-release-env.mjs
+        run: node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
         env:
           CSC_LINK: ${{ secrets.MAC_CERTS }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
@@ -328,7 +328,7 @@ jobs:
           timeout_minutes: 45
           max_attempts: 2
           retry_wait_seconds: 30
-          command: node config/scripts/ensure-native-runtime.mjs --runtime=electron && ORCA_MAC_DAILY=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --mac --publish always
+          command: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron && ORCA_MAC_DAILY=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --mac --publish always
         env:
           # Why: electron-builder's github publisher targets the repo named in the
           # config; the token must therefore carry write access to orca-daily.

@@ -1,5 +1,5 @@
-import { canonicalArtifactFilePath } from '@/lib/file-artifact-source-key'
-import { getRuntimePathBasename } from '../../../../../shared/cross-platform-path'
+import { canonicalArtifactFilePath } from '@/lib/files/artifacts/file-artifact-source-key'
+import { getRuntimePathBasename } from '../../../../../shared/file-access/cross-platform-path'
 
 export type ShareableBrowserArtifactFile = {
   fileName: string

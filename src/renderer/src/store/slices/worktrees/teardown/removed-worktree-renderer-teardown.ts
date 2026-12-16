@@ -1,12 +1,14 @@
-import type { ExecutionHostId } from '../../../../../../shared/execution-host'
+import { retireRemovedWorktreeTerminalNotices } from '../../../terminals/retirement/terminal-notice-removal'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
-import type { WorktreeCatalogVersion } from '../../../../../../shared/worktree/catalog-version'
-import { getRepoIdFromWorktreeId } from '../../worktree-helpers'
+import type { WorktreeCatalogVersion } from '../../../../../../shared/worktree/catalog/catalog-version'
+import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import { appliedWorktreeCatalogVersionPatch } from '../listing/worktree-catalog-version-state'
-import { forgetAgentStartupDeliveriesForTabs } from '@/lib/agent-startup-delivery-guards'
-import { forgetForegroundTerminalTabs } from '@/lib/foreground-terminal-tabs'
-import { requestVirtualizedScrollAnchorRecord } from '@/hooks/requestVirtualizedScrollAnchorRecord'
-import { disposeRemovedWorktreeParkedTerminalWatchers } from '../../../../components/terminal-pane/terminal-parked-watcher-registry'
+import { forgetAgentStartupDeliveriesForTabs } from '@/lib/agent-session/launch/startup/agent-startup-delivery-guards'
+import { forgetForegroundTerminalTabs } from '@/components/terminal-pane/parking/retention/foreground-terminal-tabs'
+import { forgetNativeChatCliForkOriginsForWorktree } from '@/lib/agent-session/resume/cli-fork/native-chat-cli-fork-origins'
+import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
+import { disposeRemovedWorktreeParkedTerminalWatchers } from '../../../../components/terminal-pane/parking/output-watchers/terminal-parked-watcher-registry'
 import { detachedHeadAutoDerivedDisplayNames } from '../metadata/detached-head-display-name'
 import { applyRemoveWorktreeSuccessState } from './remove-worktree-store-cleanup'
 import { deleteWorkspaceChatDrafts } from './removed-worktree-chat-drafts'
@@ -14,16 +16,10 @@ import {
   flushPurgedWorkspaceEdits,
   type ConfirmedUnsavedDiscards
 } from './removed-workspace-unsaved-files'
-import { forgetDesktopCreatedServerTabsOf } from '@/lib/desktop-created-server-tabs'
+import { forgetDesktopCreatedServerTabsOf } from '@/store/workspace-layout/frames/desktop-created-server-tabs'
 import type { WorktreeStateBeforeRemoval } from './worktree-state-before-removal'
 
-/**
- * Renderer-side teardown after the backend removal succeeded.
- *
- * Ordering is load-bearing: browsers unregister before other teardown can
- * intercept their guests, and the SSH relay is disposed AFTER terminal teardown
- * so a still-mounted pane cannot hit a gone relay.
- */
+/** After backend success: unregister browsers before other teardown, then dispose SSH relay only after terminals so mounted panes cannot hit a missing relay. */
 export async function tearDownRemovedWorktreeRendererState(args: {
   set: WorktreeSliceSet
   get: WorktreeSliceGet
@@ -36,8 +32,7 @@ export async function tearDownRemovedWorktreeRendererState(args: {
   confirmedDiscards?: ConfirmedUnsavedDiscards
 }): Promise<void> {
   const { set, get, worktreeId, hostId, requiredExecutionHostId, beforeRemoval } = args
-  // Why first: a listing scanned before this removal must not be applied after it and bring
-  // the row back, so the version is on record before any await below yields.
+  // Record removal version before await so earlier listings cannot restore its row.
   if (hostId && args.catalogVersion) {
     const catalogVersion = args.catalogVersion
     set((s) =>
@@ -61,9 +56,7 @@ export async function tearDownRemovedWorktreeRendererState(args: {
       })
     }
   }
-  // Why: renderer state follows the successful backend result, so blocked dirty deletes keep their terminals intact.
-  // Why browsers first: unregister Chromium guests before other teardown can intercept them (avoids a browser-state race).
-  // Selection clears only with the row (applyRemoveWorktreeSuccessState), where the successor is picked.
+  // Only successful backend removal retires surfaces; browsers unregister first. Selection follows row removal when successor is chosen.
   await Promise.resolve(
     get().shutdownWorktreeBrowsers(worktreeId, { preserveWorktreeSelection: true })
   )
@@ -81,6 +74,7 @@ export async function tearDownRemovedWorktreeRendererState(args: {
   detachedHeadAutoDerivedDisplayNames.delete(worktreeId)
   forgetForegroundTerminalTabs(tabIds)
   forgetAgentStartupDeliveriesForTabs(tabIds)
+  forgetNativeChatCliForkOriginsForWorktree(worktreeId)
 
   // Why: snapshot the sidebar top-row anchor in the same tick we remove the row; recording at click time goes stale across the await.
   requestVirtualizedScrollAnchorRecord('[data-worktree-sidebar]')
@@ -96,6 +90,7 @@ export async function tearDownRemovedWorktreeRendererState(args: {
     requiredExecutionHostId ?? hostId,
     args.confirmedDiscards
   )
+  retireRemovedWorktreeTerminalNotices(beforeRemoval.terminalNotices)
   get().removeWorkspaceSpaceWorktrees?.(
     hostId ? [{ id: worktreeId, executionHostId: hostId }] : [worktreeId]
   )

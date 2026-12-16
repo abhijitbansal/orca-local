@@ -1,4 +1,5 @@
-import { GLOBAL_FLAGS, type CommandSpec } from '../args'
+import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import type { CommandSpec } from '../discovery/command-spec'
 
 // Status is a flag because a subcommand would collide with searching for the word "status".
 export const SEARCH_COMMAND_SPECS: CommandSpec[] = [
@@ -26,7 +27,7 @@ export const SEARCH_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'Searches the Orca host on this machine. There is no all-computers search.',
       'Quote a multi-word query, or pass it as --query "<text>"; unquoted words are read as command names.',
-      '--scope conversation searches user and assistant turns only; --scope all (the default) also searches commands and tool output.',
+      '--scope conversation and --scope all (the default) search user and assistant turns; tool output is excluded.',
       '--fresh waits up to five seconds for the host to reconcile its index before searching, then searches anyway.',
       '--agent and --path may be repeated. --path is a literal execution-host path and is not expanded or resolved against the current directory.',
       '--since takes an ISO 8601 timestamp with an offset, for example 2026-08-01T00:00:00Z.',

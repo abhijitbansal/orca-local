@@ -1,0 +1,114 @@
+// Pre-telemetry users with unresolved consent get this notice; new users receive install-time disclosure. Got it/close opt in, Turn off opts out (telemetry-plan.md §First-launch experience).
+
+import { useState } from 'react'
+import { X } from 'lucide-react'
+
+import { Button } from '../../ui/button'
+import {
+  acknowledgeBanner,
+  setOptIn as telemetrySetOptIn
+} from '../../../diagnostics/telemetry/telemetry'
+import { useMountedRef } from '@/hooks/useMountedRef'
+import { useTranslate } from '@/i18n/use-translate'
+
+type FirstLaunchBannerProps = {
+  onResolve: () => void
+  fetchSettings: () => Promise<void>
+}
+
+export function FirstLaunchBanner({
+  onResolve,
+  fetchSettings
+}: FirstLaunchBannerProps): React.JSX.Element {
+  const t = useTranslate()
+  // Prevent duplicate opt-outs being retagged as settings-origin on a second click.
+  const [inFlight, setInFlight] = useState(false)
+  const mountedRef = useMountedRef()
+
+  const handleAcknowledge = async (): Promise<void> => {
+    if (inFlight) {
+      return
+    }
+    setInFlight(true)
+    // acknowledgeBanner doesn't broadcast settings:changed, so refetch or the store keeps optedIn: null.
+    try {
+      await acknowledgeBanner()
+      await fetchSettings()
+      if (mountedRef.current) {
+        onResolve()
+      }
+    } finally {
+      // A failed settings refresh must not leave all actions disabled.
+      if (mountedRef.current) {
+        setInFlight(false)
+      }
+    }
+  }
+
+  const handleTurnOff = async (): Promise<void> => {
+    if (inFlight) {
+      return
+    }
+    setInFlight(true)
+    // Route through telemetrySetOptIn(false) so main derives `via` and fires telemetry_opted_out before disabling the SDK.
+    try {
+      await telemetrySetOptIn(false)
+      await fetchSettings()
+      if (mountedRef.current) {
+        onResolve()
+      }
+    } finally {
+      if (mountedRef.current) {
+        setInFlight(false)
+      }
+    }
+  }
+
+  return (
+    // Keep the fixed notice clear of macOS traffic lights; its dismiss button anchors to this container.
+    <div
+      className="fixed left-1/2 top-2 z-40 flex w-[min(44.625rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-4 rounded-lg border border-border bg-card/95 py-3 pl-4 pr-3 shadow-lg backdrop-blur"
+      role="region"
+      aria-label={t('auto.components.FirstLaunchBanner.fcbee32f08', 'Telemetry notice')}
+      aria-live="polite"
+    >
+      {/* Let text shrink without wrapping the action column. */}
+      <div className="flex-1 space-y-0.5 pr-1 text-sm">
+        <p className="font-medium leading-snug">
+          {t('auto.components.FirstLaunchBanner.3f77c016b4', 'Orca keeps a local usage record')}
+        </p>
+        <p className="text-xs leading-snug text-muted-foreground">
+          {t(
+            'auto.components.FirstLaunchBanner.75a70df50b',
+            'Anonymous counts of which features you use are written to a file on this machine and never uploaded. Change anytime in Settings -> Privacy & Telemetry.'
+          )}
+        </p>
+      </div>
+      {/* Keep explicit opt-out visually distinct from the default acknowledgement. */}
+      <div className="flex shrink-0 items-center gap-2 self-center pr-6">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleTurnOff}
+          disabled={inFlight}
+          className="border-border/60 text-muted-foreground"
+        >
+          {t('auto.components.FirstLaunchBanner.fc5cc29955', 'Opt out')}
+        </Button>
+        <Button size="sm" onClick={handleAcknowledge} disabled={inFlight}>
+          {t('auto.components.FirstLaunchBanner.94cc673726', 'Got it')}
+        </Button>
+      </div>
+      {/* Dismiss persists opt-in; it does more than hide the notice. */}
+      <button
+        type="button"
+        aria-label={t('auto.components.FirstLaunchBanner.b9e1b966c7', 'Dismiss notice')}
+        onClick={handleAcknowledge}
+        disabled={inFlight}
+        className="absolute right-1.5 top-1.5 rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <X className="size-3.5" />
+      </button>
+    </div>
+  )
+}

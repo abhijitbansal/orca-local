@@ -198,7 +198,7 @@ jobs:
       - name: Summarize E2E failures
         if: always()
         continue-on-error: true
-        run: node config/scripts/ci-e2e-failure-summary.mjs ci-shards/results.json
+        run: node config/scripts/ci/e2e-failures/ci-e2e-failure-summary.mjs ci-shards/results.json
 
       - name: Upload E2E shard assignment
         if: always()

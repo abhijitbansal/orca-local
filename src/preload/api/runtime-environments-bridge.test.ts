@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runtimeEnvironmentsApi } from './runtime-environments-bridge'
+import { runtimeEnvironmentsApi } from './runtime/runtime-environments-bridge'
 
 describe('runtimeEnvironments preload stub', () => {
   it('lists no paired servers and reports no status', async () => {

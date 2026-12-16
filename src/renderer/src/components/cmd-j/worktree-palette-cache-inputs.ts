@@ -1,4 +1,7 @@
-import type { IssueCacheEntry, PRCacheEntry } from '@/lib/worktree-palette-document'
+import type {
+  IssueCacheEntry,
+  PRCacheEntry
+} from '@/lib/workspace/search/worktrees/worktree-palette-document'
 
 export type WorktreePaletteCacheInputs = {
   prCache: Record<string, PRCacheEntry> | null

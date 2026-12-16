@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import type { GitBranchCompareSummary } from '../../../../../../shared/git-diff-compare-types'
-import { isStageableStatusEntry } from '../commit/discard-all-sequence'
-import { resolveDropdownItems } from '../../source-control-dropdown-items'
-import { resolveCommitAreaPrimaryAction } from '../../source-control-primary-action'
-import type { SourceControlEntryGroups } from '../listing/section-order'
+import type { GitBranchCompareSummary } from '../../../../../../shared/git/diff/git-diff-compare-types'
+import { isStageableStatusEntry } from '../../../../../../shared/source-control/listing/source-control-discard-all-sequence'
+import { resolveDropdownItems } from '../panel/source-control-dropdown-items'
+import { resolveCommitAreaPrimaryAction } from '../review/source-control-primary-action'
+import type { SourceControlEntryGroups } from '../../../../../../shared/source-control/listing/source-control-section-order'
 
 type PrimaryInput = Parameters<typeof resolveCommitAreaPrimaryAction>[0]
 type DropdownInput = Parameters<typeof resolveDropdownItems>[0]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findMissingMacReleaseEnv } from './verify-macos-release-env.mjs'
+import { findMissingMacReleaseEnv } from './desktop-distribution/macos/verify-macos-release-env.mjs'
 
 const P12_SIGNING = { CSC_LINK: '/certs/developer-id.p12', CSC_KEY_PASSWORD: 'pw' }
 const APPLE_ID_NOTARY = {

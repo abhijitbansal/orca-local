@@ -1,14 +1,11 @@
-import type { WorktreeSlice } from '../../worktree-helpers'
-import { ipcOrRuntimeTargetForHostId } from '@/runtime/runtime-client-target'
-import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
+import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
-import { displayNameUpdatePinsLabel } from '../../../../../../shared/worktree/display-name-provenance'
-import { parseWorkspaceKey } from '../../../../../../shared/workspace-scope'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-inputs-switch'
-import { applyWorktreeUpdates, getRepoIdFromWorktreeId } from '../../worktree-helpers'
+import { displayNameUpdatePinsLabel } from '../../../../../../shared/worktree/metadata/display-name-provenance'
+import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import {
-  applyDetectedWorktreeUpdates,
   findKnownWorktreeById,
   getFolderWorkspaceMetaUpdates
 } from '../listing/detected-worktree-meta'
@@ -18,8 +15,11 @@ import {
 } from './hosted-review-link-mutation'
 import { getHostedReviewPushTargetLookup } from './hosted-review-push-target'
 import { persistWorktreeMeta } from './worktree-meta-persist'
-import { withPendingSidebarRowWrites } from '@/lib/sidebar-pending-layer'
+import { buildWorktreeMetaStateUpdate } from './worktree-meta-state-update'
+import { withPendingSidebarRowWrites } from '@/components/sidebar/sidebar-feed/sidebar-pending-layer'
 import { isRuntimeSelectorNotFoundError } from '../listing/runtime-worktree-rpc-errors'
+import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
+import type { WorktreeSlice } from '../worktree-slice-contract'
 
 export function createUpdateWorktreeMeta(
   set: WorktreeSliceSet,
@@ -43,8 +43,7 @@ export function createUpdateWorktreeMeta(
         return { ok: true }
       }
       try {
-        // Why: a rejected folder update reconciles the optimistic write away, so
-        // reporting ok would show the dialog a save that silently undid itself.
+        // Rejected folder updates revert optimistic state; report failure or the dialog closes on an undone save.
         const updated = await get().updateFolderWorkspace(
           workspaceScope.folderWorkspaceId,
           folderUpdates
@@ -103,8 +102,11 @@ export function createUpdateWorktreeMeta(
         ? { ...renameCleared, lastActivityAt: Date.now() }
         : renameCleared
 
+    // A failed save must leave the error visible even when the recovery fetch also fails.
+    const deferUpdate =
+      updates.firstAgentMessageRenameError === null && updates.displayName === undefined
     let didApply = false
-    set((s) => {
+    const buildUpdate = (s: ReturnType<WorktreeSliceGet>) => {
       if (
         shouldApplyUpdate &&
         !shouldApplyUpdate(findKnownWorktreeById(s, worktreeId, executionHostId))
@@ -112,38 +114,20 @@ export function createUpdateWorktreeMeta(
         return s
       }
       didApply = true
-      const nextWorktrees = applyWorktreeUpdates(
-        s.worktreesByRepo,
+      return buildWorktreeMetaStateUpdate(s, {
         worktreeId,
-        enriched,
+        updates: enriched,
         executionHostId
-      )
-      const nextDetectedWorktrees = applyDetectedWorktreeUpdates(
-        s.detectedWorktreesByRepo,
-        worktreeId,
-        enriched,
-        executionHostId
-      )
-      if (
-        nextWorktrees === s.worktreesByRepo &&
-        nextDetectedWorktrees === s.detectedWorktreesByRepo
-      ) {
-        return s
-      }
-      return {
-        ...(nextWorktrees !== s.worktreesByRepo
-          ? { worktreesByRepo: nextWorktrees, sortEpoch: s.sortEpoch + 1 }
-          : {}),
-        ...(nextDetectedWorktrees !== s.detectedWorktreesByRepo
-          ? { detectedWorktreesByRepo: nextDetectedWorktrees }
-          : {})
-      }
-    })
-    if (shouldApplyUpdate && !didApply) {
+      })
+    }
+    if (!deferUpdate) {
+      set(buildUpdate)
+    }
+    if (!deferUpdate && shouldApplyUpdate && !didApply) {
       return { ok: true }
     }
     if (hasHostedReviewLinkUpdates(enriched)) {
-      bumpHostedReviewLinkMutationGeneration(worktreeId)
+      bumpHostedReviewLinkMutationGeneration(worktreeId, worktreeForUpdate)
     }
 
     try {
@@ -160,6 +144,9 @@ export function createUpdateWorktreeMeta(
         executionHostId ?? existingWorktree?.hostId,
         worktreeForUpdate?.identity?.key
       )
+      if (deferUpdate) {
+        set(buildUpdate)
+      }
     } catch (err) {
       if (isRuntimeSelectorNotFoundError(err)) {
         void get().fetchWorktrees(getRepoIdFromWorktreeId(worktreeId))
@@ -173,8 +160,7 @@ export function createUpdateWorktreeMeta(
       }
       console.error('Failed to update worktree meta:', err)
       void get().fetchWorktrees(getRepoIdFromWorktreeId(worktreeId))
-      // Why: the refetch above reverts the optimistic write, so a caller that
-      // closes its surface on this path shows the user a save that undid itself.
+      // Refetch reverted the optimistic write; report failure so callers do not close on an undone save.
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
     return { ok: true }

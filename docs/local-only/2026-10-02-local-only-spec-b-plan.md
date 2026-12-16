@@ -36,7 +36,6 @@ B0.1 → B1.1 → B1.2 → B1.3 → B1.4 → B2.1 → B3.1 → B4.2 → B4.1 →
 
 ---
 
-
 ---
 
 ## Planner group: b0-b1-b2
@@ -48,6 +47,7 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
 ### Task B0.1: Forbid ssh2/tweetnacl imports and the pinned-download hosts (TDD)
 
 **Files:**
+
 - Modify: `config/scripts/check-local-only.mjs:7-21` (FORBIDDEN_HOSTS), `:22-28` (FORBIDDEN_MODULES), `:46` (MODULE_SPECIFIER), `:67-93` (scanSource), `:95-108` (scanPackage), `:152-159` (scanLocalOnly allowlist filter)
 - Modify: `config/local-only-allowlist.txt` (append one block after line 27)
 - Modify: `docs/reference/local-only-architecture.md:136-137` (guard rule list)
@@ -56,6 +56,7 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
 **Interfaces:** Consumes `scanLocalOnly({ rootDir, allowlist })`, `readAllowlist(rootDir)`. Produces the same exports with three new behaviours: `forbidden-host` for `nodejs.org/dist` and `storage.googleapis.com`; `forbidden-import`/`forbidden-dependency` for `ssh2`, `ssh2/*`, `ssh2-*`, `tweetnacl` with type-only imports exempt; allowlist rows may carry a third `:match` segment.
 
 - [ ] **Step 1: Write the RED tests.** Append to the `scanLocalOnly` describe in `config/scripts/check-local-only.test.mjs`:
+
   ```js
   it('flags the pinned Node and skill-package download hosts', () => {
     const v = scanLocalOnly({
@@ -130,9 +131,11 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
     ).toEqual(['tweetnacl'])
   })
   ```
+
   Run `pnpm test config/scripts/check-local-only.test.mjs`. Expected: the six new tests fail (hosts and modules unknown, type-only import flagged, three-segment row ignored); the existing tests pass.
 
 - [ ] **Step 2: Extend the host and module lists.** In `check-local-only.mjs` replace lines 7-28 with:
+
   ```js
   export const FORBIDDEN_HOSTS = [
     'onorca.dev',
@@ -165,12 +168,15 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
   ]
   export function isForbiddenModule(name) {
     return FORBIDDEN_MODULES.some((m) =>
-      m.endsWith('/') || m.endsWith('-') ? name.startsWith(m) : name === m || name.startsWith(`${m}/`)
+      m.endsWith('/') || m.endsWith('-')
+        ? name.startsWith(m)
+        : name === m || name.startsWith(`${m}/`)
     )
   }
   ```
 
 - [ ] **Step 3: Exempt type-only imports.** Below the `MODULE_SPECIFIER` constant (line 46) add:
+
   ```js
   // `import type … from 'x'` is erased by TypeScript and loads nothing at runtime. The specifier
   // clause is matched exactly (`* as x`, an identifier, or one brace block) so a multi-line type
@@ -187,7 +193,9 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
     return keys
   }
   ```
+
   In `scanSource`, read the file once (`const source = readFileSync(file, 'utf8')`, `const typeOnly = typeOnlyImportKeys(source)`), iterate `source.split('\n')` (the per-line callback keeps its `text` variable), and replace the forbidden-import block (lines 76-83) with:
+
   ```js
   for (const [, specifier] of text.matchAll(MODULE_SPECIFIER)) {
     if (typeOnly.has(`${line}:${specifier}`)) {
@@ -200,15 +208,18 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
   ```
 
 - [ ] **Step 4: Package and allowlist matching.** In `scanPackage` replace the `.filter(...)` predicate (lines 102-104) with `.filter((name) => isForbiddenModule(name))`. In `scanLocalOnly` replace the final filter (line 158) with:
+
   ```js
   ].filter(
     (v) =>
       !allowlist.has(`${v.file}:${v.rule}`) && !allowlist.has(`${v.file}:${v.rule}:${v.match}`)
   )
   ```
+
   Run `pnpm test config/scripts/check-local-only.test.mjs`. Expected: the six new tests pass; the `repository` test now FAILS listing exactly these violations (verify the list matches before step 5; if it differs, the sweep below moved — fix the rows, never the rule): `src/relay/skill-install-handler.ts:116,132`, `src/main/runtime/runtime-skill-install-commands.ts:89,171`, `src/main/skills/skill-ssh-package-transfer.ts:33`, `src/shared/node-runtime-pin.ts:173` (forbidden-host); `src/shared/e2ee-crypto.ts:4`, `src/main/ssh/ssh-agent-identity-filter.ts:11`, `src/main/ssh/ssh-auth-resolution.ts:2`, `src/main/ssh/ssh-connection.ts:3`, `src/main/ssh/ssh-host-key-verifier.ts:81` (forbidden-import); `package.json` ssh2 and tweetnacl (forbidden-dependency). `ssh-connection.ts:41` is the closing line of an `import type {` block (`sed -n 33,41p src/main/ssh/ssh-connection.ts`), so the new rule leaves it unflagged; that is the carve-out working, not a miss. Note `node-runtime-pin.ts:174` (`unofficial-builds.nodejs.org/download/release`) is not matched by `nodejs.org/dist`; B4 deletes the file.
 
 - [ ] **Step 5: Add the temporary Spec B rows.** Append to `config/local-only-allowlist.txt`:
+
   ```
   # ---- Spec B: temporary rows for code that later Spec B units delete. Remove each row with its file; B0.2 strips this block. ----
   # B4 skill-transfer rails and the pinned Node download (storage.googleapis.com, nodejs.org/dist).
@@ -227,9 +238,10 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
   package.json:forbidden-dependency:ssh2
   # ---- end Spec B ----
   ```
+
   Run `pnpm test config/scripts/check-local-only.test.mjs` and `pnpm run check:local-only`. Expected: all tests pass; `check-local-only: clean`.
 
-- [ ] **Step 6: Document the rules.** In `docs/reference/local-only-architecture.md` line 136 append `nodejs.org/dist`, `storage.googleapis.com` to the forbidden-host list; line 137 append `ssh2` (and `ssh2/*`, `ssh2-*`), `tweetnacl` and the sentence `Type-only imports (`import type … from 'ssh2'`) are exempt, which is what keeps `@types/ssh2` for the managed hook installers.`; after line 140 add `- Allowlist rows are `path:rule` or `path:rule:match`; the three-segment form exempts one dependency name.`
+- [ ] **Step 6: Document the rules.** In `docs/reference/local-only-architecture.md` line 136 append `nodejs.org/dist`, `storage.googleapis.com` to the forbidden-host list; line 137 append `ssh2` (and `ssh2/*`, `ssh2-*`), `tweetnacl` and the sentence `Type-only imports (`import type … from 'ssh2'`) are exempt, which is what keeps `@types/ssh2` for the managed hook installers.`; after line 140 add `- Allowlist rows are `path:rule`or`path:rule:match`; the three-segment form exempts one dependency name.`
 
 - [ ] **Step 7: Verify and commit.** Run `pnpm tc`, `pnpm test config/scripts/check-local-only.test.mjs`, `pnpm run check:code-quality:changed`, `pnpm run check:local-only`. Expected: all green. Commit:
   ```
@@ -244,6 +256,7 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
 ### Task B0.2: Strip the Spec B allowlist rows and fail on stale rows (TDD; lands after B6)
 
 **Files:**
+
 - Modify: `config/scripts/check-local-only.mjs` (new export `findStaleAllowlistRows`, `main`)
 - Modify: `config/local-only-allowlist.txt` (delete the Spec B block from B0.1; delete line 23 `src/relay/port-scan-handler.ts:wildcard-bind`; delete lines 24-25 `# Remote-runtime pairing fixtures…` and `src/shared/mobile-relay-pairing-fixtures.ts:forbidden-host`)
 - Modify: `docs/reference/local-only-architecture.md:121` (delete the pairing-fixtures bullet)
@@ -252,6 +265,7 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
 **Interfaces:** Consumes the allowlist file. Produces `findStaleAllowlistRows({ rootDir, allowlist }) → string[]` and a `main()` that exits 1 when a row names a missing file.
 
 - [ ] **Step 1: RED test.** Add to the test file:
+
   ```js
   describe('findStaleAllowlistRows', () => {
     it('reports rows whose file no longer exists', () => {
@@ -269,14 +283,17 @@ Decision: **B0 lands in two tasks.** B0.1 lands first (before B1) and adds the r
     })
   })
   ```
+
   and to the `repository` describe: `it('has no stale allowlist rows', () => { const rootDir = path.resolve(import.meta.dirname, '../..'); expect(findStaleAllowlistRows({ rootDir, allowlist: readAllowlist(rootDir) })).toEqual([]) })`. Import `findStaleAllowlistRows`. Run; expected: fails (export missing).
 
 - [ ] **Step 2: Implement.** Add `existsSync` to the `node:fs` import and:
+
   ```js
   export function findStaleAllowlistRows({ rootDir, allowlist }) {
     return [...allowlist].filter((row) => !existsSync(path.join(rootDir, row.split(':')[0])))
   }
   ```
+
   In `main`, before the violation loop: `for (const row of findStaleAllowlistRows({ rootDir, allowlist })) { console.error(`${row} [stale-allowlist-row] file does not exist`) }` and include the stale count in the non-zero exit condition.
 
 - [ ] **Step 3: Strip rows.** Delete the whole `# ---- Spec B` … `# ---- end Spec B ----` block and the two pre-existing Spec B rows named above (confirm with `ls src/relay/port-scan-handler.ts src/shared/mobile-relay-pairing-fixtures.ts` that both are gone; if either still exists, the owning unit has not landed — stop). Run `pnpm run check:local-only`. Expected: `check-local-only: clean`, no stale rows.
@@ -296,6 +313,7 @@ Decisions: `experimentalEphemeralVms` (settings types, defaults, telemetry schem
 ### Task B1.1: Remove the ephemeral VM renderer and preload surfaces
 
 **Files:**
+
 - Delete: `src/renderer/src/components/settings/{CloudVmSetupGuide.tsx,CloudVmSetupGuide.test.tsx,ephemeral-vms-search.ts,EphemeralVmCleanupStopDialog.tsx,EphemeralVmRecipeRow.tsx,EphemeralVmRuntimeRow.tsx,EphemeralVmRuntimesSection.tsx,EphemeralVmRuntimesSection.test.tsx,EphemeralVmsExperimentalSetting.tsx,EphemeralVmsPane.tsx,EphemeralVmsPane.test.tsx,PluginVmRecipeConsentPreview.tsx}`; `src/renderer/src/hooks/useEphemeralVmRecipeOptions.ts` (+`.test.tsx`); `src/renderer/src/lib/{ephemeral-vm-failed-create-cleanup,ephemeral-vm-runtime-cleanup,ephemeral-vm-workspace-target,ephemeral-vm-worktree-creation,provisioned-root-create-options}.ts` and their tests (`ephemeral-vm-workspace-target.integration.test.ts` included); `src/renderer/src/store/slices/repos-ephemeral-vm-cleanup-retention.test.ts`; `src/renderer/src/store/slices/worktrees/teardown/orphaned-runtime-ssh-project-purge.ts` (loses both importers in this task); `src/preload/api/ephemeral-vm-api.ts`, `src/preload/api/ephemeral-vm-bridge.ts`.
 - Modify (line deletes unless noted): `src/preload/index.ts:49,138`; `src/preload/api-types.ts:28,106`; `src/preload/api/plugin-host-api.ts:57-66`; `src/preload/api/worktree-api.ts:27,64`; `src/preload/api/worktrees-bridge.ts:31`; `src/renderer/src/components/settings/ExperimentalPane.tsx:13,269`; `experimental-search.ts:7,183,225-227`; `RuntimeEnvironmentsPane.tsx:7-8,235-238` (the `cloud-vm` wrapper div and its two children; also remove the `cloud-vm` entry from the workflow tab list in that file — `rg -n "'cloud-vm'" src/renderer/src/components/settings`); `PluginConsentDialog.tsx:7,56,225`; `PluginMarketplacePreviewDialog.tsx:76-88`; `src/renderer/src/hooks/composer-state/runtime-target-selection.ts:20,28,206-227,277-283` (`selectedRecipeRepoId`/`selectedRecipeRepoConnectionId` have no consumer outside this file and `runtime-target-model.ts` — confirmed with `rg -n selectedRecipeRepo src/renderer`); `runtime-target-model.ts:6,47-53`; `composer-card-props.ts:23-25,80,102,150-155`; `composer-card-contract.ts:12-14,63`; `composer-submit-orchestration.ts:195-196,208`; `quick-creation-execution.ts:8-9,21,56-57,69,163-197,218,282-283,295` plus two rewrites (`:205-207` → `executionHostId: workspaceRunContext?.hostId ?? selectedRepoExecutionHostId ?? undefined`; `:219-221` → `indeterminateProgress: getActiveRuntimeTarget(selectedRepoSettings).kind !== 'local'`); `quick-creation-request.ts:13,60`; `composer-target-input-contracts.ts:9`; `composer-target-state.ts:42`; `composer-target-store.ts:19,43,164`; `target-store-model.ts:27`; `src/renderer/src/hooks/useComposerState.ts:34`; `src/renderer/src/components/NewWorkspaceComposerModal.tsx:40,144`; `src/renderer/src/components/NewWorkspaceComposerCard.tsx:32,84,131,307`; `new-workspace/new-workspace-composer-card-props.ts:24,28,49-52` (drop the `OrcaHooks` import if now unused); `new-workspace/run-target-options.ts:1,9,12,19,21-50,68,71,88-93,107-109` (keep `buildRunTargetRows` returning `{ rows }` only; drop `recipes` and `matchedRecipes`); `new-workspace/RunTargetCombobox.tsx:20-23 (keep RUN_TARGET_ADD_HOST_KEY and buildRunTargetRows),26 (drop RecipesSubmenuRow),32-34,213-216` plus the `RecipesSubmenuRow` render and recipe state inside the component (read the file; delete the `selectedRecipe`, `recipesOpen` state and the `kind === 'recipes'` row branch); `new-workspace/RunTargetSubmenus.tsx:2 (Cloud icon),7-12,17-~120` (delete `RecipesSubmenuRow` whole; keep `AddHostSubmenuRow`); `new-workspace/NewWorkspaceComposerProjectSection.tsx:9,30-32,40,68-70,75,154-156,162-170`; `src/renderer/src/lib/pending-worktree-creation.ts:23 (→ `'preparing' | 'fetching' | 'creating'`),45-62,140,173-175`; `src/renderer/src/store/slices/worktree-helpers.ts:231,234-236` (drop `provisioningLog` and the `cleanupVm` option; line 236 becomes `removePendingWorktreeCreation: (creationId: string) => void`); `src/renderer/src/lib/worktree-creation-completion.ts:21` (drop the `, { cleanupVm: false }` argument — `rg -n cleanupVm src` must return nothing afterwards; do not widen the type to keep a caller compiling); `src/renderer/src/lib/worktree-creation-flow.ts:117,142-146` (→ `phase: 'fetching',`); `worktree-creation-flow-startup.ts:46-50` (delete `getInitialWorktreeCreationPhase`; at `worktree-creation-flow.ts:113` write `phase: 'fetching',`); `worktree-creation-flow-execute.ts:5-10,59,61-62 (→ `const backendStartup = structuredLaunch ? undefined : resolveBackendDraftStartup(preparedRequest)`),109,121-123,130,142-149`; `src/renderer/src/components/worktree-creation/WorktreeCreationPanel.tsx:45-47,103-~125 (the `isVmCreation ? <VmProvisioningStatus …/> :` branch; keep the non-VM branch),171-end (`VmProvisioningStatus`)`; `src/renderer/src/store/repos/repo-removal.ts:17,20,64-75`; `store/slices/worktrees/teardown/host-qualified-worktree-removal.ts:26-27,229-232`; `teardown/removed-worktree-renderer-teardown.ts:6,13,62-73`; `store/slices/worktrees/create/pending-worktree-creation.ts:4,63-81` (and the now-unused `options` parameter); `create/worktree-create-payload.ts:19-23`; `create/create-worktree.ts:47,51-55 (→ `target.kind === 'local' ? …` directly),184-186`; `src/renderer/src/hooks/composer-state/composer-store-actions.ts:59-63`; `src/renderer/src/components/sidebar/sleep-worktree-flow.ts:191-193`; `src/renderer/src/lib/sidebar-worktree-activation.ts:29-48` (then drop unused `toast`/`translate` imports); `src/renderer/src/lib/orca-hook-trust.ts:3` (→ `'setup' | 'archive' | 'issueCommand'`); `src/renderer/src/components/sidebar/OrcaYamlTrustDialog.tsx:21,28,61-62` (ternary ends `: 'setup'`); `src/renderer/src/lib/ensure-hooks-confirmed.ts:49-~62 (getVmRecipeTrustContent),299-300`; `src/shared/agent-feature-install-commands.ts:8,111-117`; `src/renderer/src/lib/agent-feature-install-commands.ts:8-10`; `src/shared/feature-interaction-catalog.ts:31,100`; `src/shared/feature-interaction-categories.ts:50`; `tests/e2e/worktree-lineage.spec.ts:256`.
 - Test (prune the VM cases / mocks): `src/renderer/src/store/slices/worktrees-slice-test-harness.ts:71,107-111,225`; `repos-runtime-routing-fixture.ts:59-60,91-92,124-127`; `NewWorkspaceComposerCard.test.tsx`; `ExperimentalPane.test.tsx:18,191,199`; `SettingsSidebar.test.tsx:87`; `hooks/useSettingsNavigationMetadata.test.ts:181-183`; `PluginConsentDialog.test.tsx`; `PluginMarketplaceBrowser.test.tsx`; `sidebar/{active-worktree-focus-after-delete,sidebar-filter-state,sleep-worktree-activation-race,sleep-worktree-flow}.test.ts`; `terminal-pane/pty-transport-spawn-errors.test.ts`; `workspace-cleanup/workspace-cleanup-scanned-host-confirmation-removal.test.tsx`; `hooks/composer-state/quick-creation-request.test.ts`; `lib/{ensure-hooks-confirmed,sidebar-worktree-activation,worktree-creation-flow-dedupe,worktree-creation-flow-ready-toast,worktree-creation-flow-stranded-surface,worktree-creation-flow}.test.ts`; `store/slices/{workspace-cleanup-wrong-host-removal-guard,workspace-cleanup-wrong-host-removal,worktrees-create-base-status,worktrees-pending-creation-state,worktrees-remote-runtime-removal,worktrees-removal-state-cleanup,worktrees-workspace-selection-state}.test.ts`; `src/shared/agent-feature-install-commands.test.ts:122`; `src/shared/feature-interactions.test.ts:60`.
@@ -318,8 +336,9 @@ Decisions: `experimentalEphemeralVms` (settings types, defaults, telemetry schem
 ### Task B1.2: Remove ephemeral VM runtimes, VM recipes, the plugin recipe registry and `orca vm`
 
 **Files:**
+
 - Delete: `src/main/ephemeral-vm-{failed-start-cleanup,provisioned-root-source,recipe-runner,resume-integrity,runtime-attachment,runtime-cleanup-control,runtime-provisioning-persistence,runtime-service,runtime-ssh-cleanup,runtime-ssh}.ts` and `ephemeral-vm-{recipe-runner,resume-integrity,runtime-service,runtime-ssh-cleanup}.test.ts`; `src/main/provisioned-root-ssh-adoption.ts` (+`.test.ts`); `src/main/ipc/{ephemeral-vm,ephemeral-vm-runtime-handlers,ephemeral-vm-recipe-context}.ts` and `src/main/ipc/{ephemeral-vm,ephemeral-vm-provision-cancel,ephemeral-vm-provisioned-root-ref,ephemeral-vm-runtime-handler-cleanup}.test.ts`; `src/main/plugins/{plugin-approved-vm-recipes,plugin-vm-recipe-registry}.ts` (+`plugin-vm-recipe-registry.test.ts`); `src/shared/ephemeral-vm-*.ts` (all 22 files: `recipe-checkout-mode`, `recipe-destroy-result`, `recipe-diagnostics`, `recipe-doctor`, `recipe-lifecycle-payload`, `recipe-process`, `recipe-repo-url`, `recipe-runner`, `recipes`, `runtime-feature-store`, `runtime-rollback-projection`, `runtime-store`, `runtimes`, plus every `ephemeral-vm-*.test.ts`); `src/shared/plugins/plugin-vm-recipe-artifact.ts` (+`.test.ts`); `src/cli/handlers/vm.ts`; `src/cli/specs/vm.ts`; `src/cli/index-vm-recipe-doctor.test.ts`; `config/scripts/ephemeral-vm-runtime-store-cross-version.test.ts`; `config/scripts/run-ephemeral-vm-runtime-store-rollback-repro.mjs`; `tests/e2e/ephemeral-vm-cleanup-retry.spec.ts`; `tests/e2e/ephemeral-vm-provisioned-root.spec.ts`; `resources/plugins/launch/stablyai.orca-multipass-recipes/` (directory, 2 files).
-- Modify: `src/main/ipc/register-core-handlers/register-core-handlers.ts:19,202`; `src/main/ipc/worktrees/create/register-worktree-create-handlers.ts:6,28,122-~166` (the whole `ipcMain.handle('worktrees:adoptProvisionedRoot', …)` call; drop `app` from the electron import if unused); `src/main/ipc/worktrees.ts:39`; `src/shared/worktree/create-types.ts:157-162`; `src/shared/orca-yaml-hook-types.ts:14-15,33-49` (keep `:31` and `:76`); `src/shared/orca-yaml.ts:5-6,101-194,235-237,249-250,264-265` plus the `ORCA_VM_RECIPE_ID_PATTERN`/`ORCA_VM_RECIPE_ID_RULE` constants if no other reference remains; `src/main/plugins/plugin-content-pack-registry.ts:8,15,26,48-49 (drop the `|| plugin.manifest.contributes.vmRecipes.length > 0` clause),74,76 (→ `await languagePacks`),100`; `src/main/plugins/plugin-list-projection.ts:10,68-73,117,188-193`; `src/main/plugins/plugin-artifact-validation.ts:5,54-59,165-192` (delete `validatePluginInstallContent` and its callers — `rg -n validatePluginInstallContent src`); `src/cli/index.ts:40`; `src/cli/handler-group-manifest.ts:202-206`; `src/cli/specs/index.ts:16,35`; `src/cli/root-help-text-primary.ts:38-40`; `resources/plugins/launch/orca-marketplace.json:15-24` (the multipass entry; fix the trailing comma of the previous entry); `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt:166-167`; `config/reliability-gates.jsonc` gates `ephemeral-vm-recipe.output-tail-parity` (object at lines 256-341) and `ephemeral-vm-runtime.rollback-readable-sidecar` (2370-2585) — delete both objects whole and fix the separating commas; `config/scripts/pr-e2e-source-routing.mjs:59-66`; `config/scripts/pr-e2e-gate-contract.test.mjs:45-47,402-409`; `config/scripts/windows-cmd-shim-spawn-boundary.test.mjs:42`; `.github/workflows/pr.yml:218-237`; `.github/workflows/e2e.yml:309-313` (keep only the `grep -l 'ORCA_E2E_SSH_DOCKER'` clause; B6 removes the rest).
+- Modify: `src/main/ipc/register-core-handlers/register-core-handlers.ts:19,202`; `src/main/ipc/worktrees/create/register-worktree-create-handlers.ts:6,28,122-~166` (the whole `ipcMain.handle('worktrees:adoptProvisionedRoot', …)` call; drop `app` from the electron import if unused); `src/main/ipc/worktrees.ts:39`; `src/shared/worktree/create-types.ts:157-162`; `src/shared/orca-yaml-hook-types.ts:14-15,33-49` (keep `:31` and `:76`); `src/shared/orca-yaml.ts:5-6,101-194,235-237,249-250,264-265` plus the `ORCA_VM_RECIPE_ID_PATTERN`/`ORCA_VM_RECIPE_ID_RULE` constants if no other reference remains; `src/main/plugins/plugin-content-pack-registry.ts:8,15,26,48-49 (drop the `|| plugin.manifest.contributes.vmRecipes.length > 0`clause),74,76 (→`await languagePacks`),100`; `src/main/plugins/plugin-list-projection.ts:10,68-73,117,188-193`; `src/main/plugins/plugin-artifact-validation.ts:5,54-59,165-192` (delete `validatePluginInstallContent` and its callers — `rg -n validatePluginInstallContent src`); `src/cli/index.ts:40`; `src/cli/handler-group-manifest.ts:202-206`; `src/cli/specs/index.ts:16,35`; `src/cli/root-help-text-primary.ts:38-40`; `resources/plugins/launch/orca-marketplace.json:15-24` (the multipass entry; fix the trailing comma of the previous entry); `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt:166-167`; `config/reliability-gates.jsonc` gates `ephemeral-vm-recipe.output-tail-parity` (object at lines 256-341) and `ephemeral-vm-runtime.rollback-readable-sidecar` (2370-2585) — delete both objects whole and fix the separating commas; `config/scripts/pr-e2e-source-routing.mjs:59-66`; `config/scripts/pr-e2e-gate-contract.test.mjs:45-47,402-409`; `config/scripts/windows-cmd-shim-spawn-boundary.test.mjs:42`; `.github/workflows/pr.yml:218-237`; `.github/workflows/e2e.yml:309-313` (keep only the `grep -l 'ORCA_E2E_SSH_DOCKER'` clause; B6 removes the rest).
 - Test: `src/main/ipc/register-core-handlers/register-core-handlers.test.ts:29,88,283-285,387`; `src/main/ipc/worktrees-create-metadata-persistence.test.ts:21`; `src/main/hooks-orca-yaml-parsing.test.ts:181-~235` (both recipe tests); `src/main/refused-tree-kill-root-termination.test.ts:30` (+ the case using `killRecipeProcess`); `src/main/plugins/{plugin-content-pack-registry,plugin-content-safety,plugin-discovery,plugin-kill-list-content-revocation,plugin-launch-content,plugin-list-projection}.test.ts` (`plugin-launch-content.test.ts:68-70,75` → expected set `['language', 'command-keybinding']`); `src/shared/plugins/{plugin-consent-fingerprint,plugin-content-pack-contributions,plugin-language-pack-artifact}.test.ts`; `src/cli/handler-group-manifest.test.ts` (any `vm` row); `src/shared/constants.test.ts` (check for VM keys).
 
 **Interfaces:** Consumes nothing new. Produces `OrcaHooks` without `environmentRecipes`/`environmentRecipeDiagnostics`, no `worktrees:adoptProvisionedRoot` channel, no `vm` CLI group, `PluginContentPackRegistry` with language packs and commands only.
@@ -339,6 +358,7 @@ Decisions: `experimentalEphemeralVms` (settings types, defaults, telemetry schem
 ### Task B1.3: Drop the `orca serve` VM-recipe rail (`--recipe-json`, `--serve-recipe-json`, `--serve-project-root`)
 
 **Files:**
+
 - Delete: `src/shared/serve-option-validation.ts`, `src/shared/serve-option-validation.test.ts`
 - Modify: `src/cli/specs/serve.ts:7-12`; `src/cli/handlers/core.ts:6,84-102`; `src/cli/runtime/launch.ts:4,10-13,22,80-100,105,112-116,134-136,150-233`; `src/cli/root-help-text-secondary.ts:39`; `src/main/startup/serve-options.ts:1-4,8-9,22-81,89-93,97-107`; `src/main/startup/serve-mode-argv.ts:13,16,24-25,138-141`; `src/main/startup/main-process-serve.ts:1-2,12-22,37-39`; `src/main/server/serve-readiness.ts:40-42,68-77`
 - Test: `src/cli/index-serve-command.test.ts:62-66,69-92`; `src/cli/runtime/launch.test.ts` (the `RECIPE_JSON`/`SSH_RECIPE_JSON` constants, `startRecipeJsonServer`, and the four recipe tests at the end of the file); `src/main/server/serve-readiness.test.ts:94-112`; `src/main/startup/serve-options.test.ts`; `src/main/startup/serve-mode-argv.test.ts:29-40,56,61-67,95-110,130-158,161-167,186-187,195-207`; `src/main/startup/serve-mode-argv-cli-redirect-order.test.ts:23,36`
@@ -442,6 +462,7 @@ Decisions: `experimentalEphemeralVms` (settings types, defaults, telemetry schem
 ### Task B1.4: Remove the per-workspace-env skill guide and regenerate catalogs, manifests and i18n
 
 **Files:**
+
 - Delete: `skill-guides/orca-per-workspace-env.md`; `skill-guides/orca-per-workspace-env/` (directory, `references/*.md`); `skill-stubs/orca-per-workspace-env.md`; `skills/orca-per-workspace-env/` (directory); `config/scripts/skill-recipe-shell.test.mjs`
 - Modify: `config/scripts/generate-bundled-skill-guides.mjs:20,31,45`; `config/scripts/generate-bundled-skill-guides.test.mjs:38-44,52-57` (and the three per-workspace-env `it` blocks starting at ~:100, ~:118, ~:160); `config/scripts/skill-critical-guidance.test.mjs:23-29`; `config/scripts/locale-ko-key-overrides.json:2237-2242`; `src/renderer/src/i18n/ko-ui-semantic-mistranslations.test.ts:11-12`; `config/scripts/ci-shard-timings.json` (prune the 35 keys matching `ephemeral-vm|EphemeralVm|vm-recipe|VmRecipe|provisioned-root|CloudVmSetupGuide|index-vm-recipe-doctor|useEphemeralVmRecipeOptions|repos-ephemeral-vm|serve-option-validation`)
 - Generated (never hand-edited): `src/cli/bundled-skill-guides.ts`; `resources/skills/current-manifest.json` (and `snapshot-registry.json`/`release-mapping.json` only if the generator rewrites them); `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json`; `src/renderer/src/i18n/en-runtime-required.json`
@@ -469,6 +490,7 @@ Decision: the handoff had one producer, the auto-updater removed in Spec A. Remo
 ### Task B2.1: Remove the serve-update handoff and keep a plain foreground supervisor (TDD)
 
 **Files:**
+
 - Delete: `src/main/serve-update-handoff.ts`, `src/main/serve-update-handoff.test.ts`, `src/main/serve-update-handoff.app-environment.test.ts`, `src/shared/serve-update-handoff.ts`, `src/cli/runtime/serve-update-supervisor.ts`
 - Create: `src/cli/runtime/serve-foreground-supervisor.ts`
 - Modify: `src/cli/runtime/launch.ts` (imports `:6-9,14,16-20` and the `serveOrcaApp` body from B1.3); `src/cli/runtime/mac-app-update-bundle.ts:1-2,5,17-85` (keep `getMacAppBundlePath`); `src/main/startup/main-process-serve.ts:3,42`; `src/main/startup/main-process-preflight.ts:20,292-298` (line 291 is the live `installDevParentSignalQuit(shouldCoupleToDevParent)` call and stays); `src/main/startup/browser-process-user-agent-ordering.test.ts:81`; `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt:35` (row becomes `src/cli/runtime/serve-foreground-supervisor.ts`; the ratchet counts type-only `node:child_process` imports); `config/reliability-gates.jsonc` gate `runtime.headless-desktop-promotion-continuity`: `:3556` (surface `"update install handoff"`, fix the preceding comma), `:3572` (command), `:3580` (testFile), `:3597-3606` (launch.test.ts assertions), `:3607-3614` (the `serve-update-handoff.test.ts` ref object), `:3616-3618` (signal-test assertion), `:3692-3701` (the 2026-07-21 evidenceRun, whose command no longer matches any gate command — `check-reliability-gates.mjs:200` rejects it), and the handoff clauses in `coverageNotes`/`invariant`/`oracle` (`:3559,3563,3564`); `config/scripts/ci-shard-timings.json:3595-3596`
@@ -617,6 +639,7 @@ Decision: the handoff had one producer, the auto-updater removed in Spec A. Remo
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
   ```
+
 ---
 
 ## Planner group: b3-b4
@@ -630,8 +653,10 @@ Keep-inert decisions (executors must not "clean up"): `SkillInstallDestinationSc
 Line numbers below were verified on `57f87b013d`; B0–B2 may shift them, so match on the quoted text.
 
 ### Task B3.1: Delete the standalone orcad runtime, its build pipeline, packaging template, CI and docs (safe before B6)
+
 **Files:**
 Delete:
+
 - `src/main/orcad/**` EXCEPT the 7-file quartet KEEP list (deleted in B3.2 because `src/relay/{relay-runtime-self-test,pty-handler,node-pty-binding-survey,node-pty-unavailable-diagnosis}.ts` import them and `node-pty-prebuilt-slot.ts:26` imports `node-runtime-pin`): `native-host-abi.ts`, `native-host-abi.test.ts`, `node-pty-loader-diagnosis.ts`, `node-pty-precondition.ts`, `node-pty-precondition.test.ts`, `node-pty-prebuilt-slot.ts`, `node-pty-prebuilt-slot.test.ts`. Everything else under `src/main/orcad/` goes, including `__fixtures__/fake-orcad-electron-sidecar.cjs`, `orcad-node-slot-fixture.ts`, `orcad-health.ts`, `orcad-entry.ts`, `orcad-session-search.ts`.
 - `src/shared/orcad-agent-browser-name.ts` (importers: deleted config scripts and `src/main/orcad/orcad-agent-browser-binary.ts`).
 - `config/scripts/`: `build-orcad.mjs`, `build-orcad-node.mjs`, `build-orcad-template.mjs`, `build-orcad-template.test.mjs`, `build-orcad-prebuilds.mjs`, `build-orcad-prebuilds.test.mjs`, `merge-orcad-prebuilds.mjs`, `merge-orcad-prebuilds.test.mjs`, `orcad-artifact-version.mjs`, `orcad-artifact-version.test.mjs`, `orcad-entry-build.mjs`, `orcad-operations-restart-safety.test.mjs`, `orcad-prebuild-slot-contents.mjs`, `orcad-prebuild-slot-contents.test.mjs`, `orcad-prebuild-smoke-child.cjs`, `orcad-prebuild-smoke.mjs`, `orcad-template-release-workflow.test.mjs`, `orcad-template-test-fixture.mjs`, `orcad-watcher-package.mjs`, `orcad-watcher-package.test.mjs`, `orcad-windows-process-tree.mjs`, `orcad-windows-process-tree.test.mjs`, `packaged-orcad-template.cjs`, `packaged-orcad-template.test.mjs`, `verify-packaged-orcad-template.cjs`, `verify-packaged-orcad-template.test.mjs`, `node-server-change-scope.mjs`, `node-server-change-scope.test.mjs`, `node-server-qualification.mjs`, `node-server-qualification.test.mjs`, `node-server-test-paths.mjs`, `run-node-server-tests.mjs`, `profile-state-worker-smoke.mjs`, `profile-state-worker-smoke.test.mjs`. KEEP for B3.2: `check-node-runtime-pin.*`, `update-node-runtime-pin.*`, `node-dist-archive-name.mjs`, `pinned-node-downloads.mjs`, `server-build-target.mjs`.
@@ -639,15 +664,16 @@ Delete:
 - `.github/workflows/node-server-tests.yml`
 - `docs/reference/orcad-operations.md`
 - `src/main/persistence/profile-state/profile-state-cross-runtime.integration.test.ts` (Bun-vs-pinned-Node orcad gate; imports the deleted slot fixture).
-Modify: `src/main/server/serve-readiness.ts:2,28-35,90,102-113`; `src/main/server/serve-readiness.test.ts:7,25-44,122-157`; `src/main/daemon/pty-subprocess-io-failure-native.test.ts:4,13`; `src/main/startup/headless-pty-hydration-ordering.test.ts:40-114`; `src/main/ai-vault-search/session-search-host-registration.test.ts:159-185`; `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts:58-62`; `tests/e2e/fixtures/daemon-generation-profile-store.ts:1-14`; `config/electron-builder.config.cjs:27-33,104-105,182-185,312,400-404,502`; `package.json:34,46-48,296`; `pnpm-lock.yaml` (via `pnpm install`); `.github/workflows/pr.yml:45,663-700,1110,1146-1147,1186`; `.github/workflows/release-cut.yml:1152-1164,1203,1207-1209,1438-1443,1594-1598,1779-1784,2265`; `.github/workflows/release-mac-build.yml:18,151-157,197`; `config/scripts/release-cut-token-permissions.test.mjs:18-23,30-51`; `config/scripts/ci-cache-warmup-workflow.test.mjs:4,69`; `config/scripts/pr-code-change-scope.mjs:28,110-115,391-392`; `config/scripts/pr-code-change-scope.test.mjs:25,264-282`; `config/scripts/pr-workflow-parallelism.test.mjs:512,523-526`; `config/scripts/check-runtime-electron-ratchet.mjs:37-41,120`; `config/runtime-electron-baseline.txt:4`; `config/scripts/check-runtime-launcher-protocol-ratchet.mjs:13-14,19-23`; `docs/reference/linux-glibc-compatibility.md:93-136`; `config/scripts/ci-shard-timings.json` (prune).
-Test: `src/main/server/serve-readiness.test.ts`, `src/main/daemon/pty-subprocess-io-failure-native.test.ts`, `src/main/startup/headless-pty-hydration-ordering.test.ts`, `src/main/ai-vault-search/session-search-host-registration.test.ts`, `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts`, `config/scripts/{pr-code-change-scope,pr-workflow-parallelism,release-cut-token-permissions,ci-cache-warmup-workflow,check-runtime-electron-ratchet,check-runtime-launcher-protocol-ratchet,electron-builder-config,skill-sharing-release-workflow}.test.mjs`.
-**Interfaces:** Consumes: Spec A tree (no orcad consumer outside `src/main/ssh`, `src/relay`, `serve-readiness.ts`, four tests and one e2e fixture — verified by `rg`). Produces: `ServeReadiness` without the `health` field; `pnpm build:*` with no orcad template extraResource/beforePack/afterPack hooks; `pr.yml` without the `orcad_browser` job; no `test:node-server`/`build:orcad*` scripts; the quartet and `src/main/ssh/orcad-*` left in place for B3.2.
+  Modify: `src/main/server/serve-readiness.ts:2,28-35,90,102-113`; `src/main/server/serve-readiness.test.ts:7,25-44,122-157`; `src/main/daemon/pty-subprocess-io-failure-native.test.ts:4,13`; `src/main/startup/headless-pty-hydration-ordering.test.ts:40-114`; `src/main/ai-vault-search/session-search-host-registration.test.ts:159-185`; `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts:58-62`; `tests/e2e/fixtures/daemon-generation-profile-store.ts:1-14`; `config/electron-builder.config.cjs:27-33,104-105,182-185,312,400-404,502`; `package.json:34,46-48,296`; `pnpm-lock.yaml` (via `pnpm install`); `.github/workflows/pr.yml:45,663-700,1110,1146-1147,1186`; `.github/workflows/release-cut.yml:1152-1164,1203,1207-1209,1438-1443,1594-1598,1779-1784,2265`; `.github/workflows/release-mac-build.yml:18,151-157,197`; `config/scripts/release-cut-token-permissions.test.mjs:18-23,30-51`; `config/scripts/ci-cache-warmup-workflow.test.mjs:4,69`; `config/scripts/pr-code-change-scope.mjs:28,110-115,391-392`; `config/scripts/pr-code-change-scope.test.mjs:25,264-282`; `config/scripts/pr-workflow-parallelism.test.mjs:512,523-526`; `config/scripts/check-runtime-electron-ratchet.mjs:37-41,120`; `config/runtime-electron-baseline.txt:4`; `config/scripts/check-runtime-launcher-protocol-ratchet.mjs:13-14,19-23`; `docs/reference/linux-glibc-compatibility.md:93-136`; `config/scripts/ci-shard-timings.json` (prune).
+  Test: `src/main/server/serve-readiness.test.ts`, `src/main/daemon/pty-subprocess-io-failure-native.test.ts`, `src/main/startup/headless-pty-hydration-ordering.test.ts`, `src/main/ai-vault-search/session-search-host-registration.test.ts`, `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts`, `config/scripts/{pr-code-change-scope,pr-workflow-parallelism,release-cut-token-permissions,ci-cache-warmup-workflow,check-runtime-electron-ratchet,check-runtime-launcher-protocol-ratchet,electron-builder-config,skill-sharing-release-workflow}.test.mjs`.
+  **Interfaces:** Consumes: Spec A tree (no orcad consumer outside `src/main/ssh`, `src/relay`, `serve-readiness.ts`, four tests and one e2e fixture — verified by `rg`). Produces: `ServeReadiness` without the `health` field; `pnpm build:*` with no orcad template extraResource/beforePack/afterPack hooks; `pr.yml` without the `orcad_browser` job; no `test:node-server`/`build:orcad*` scripts; the quartet and `src/main/ssh/orcad-*` left in place for B3.2.
 - [ ] **Step 1: Delete the orcad runtime tree except the quartet.** Run `cd /Users/abhijitbansal/projects/orca-local && ls src/main/orcad | grep -v -E '^(native-host-abi|node-pty-loader-diagnosis|node-pty-precondition|node-pty-prebuilt-slot)(\.test)?\.ts$' | sed 's#^#src/main/orcad/#' | xargs git rm -r -q` then `git rm src/shared/orcad-agent-browser-name.ts`. Expected: `ls src/main/orcad` lists exactly the 7 KEEP files.
 - [ ] **Step 2: Delete the build/CI scripts, workflow, doc and cross-runtime test.** `git rm config/scripts/build-orcad* config/scripts/merge-orcad-prebuilds* config/scripts/orcad-* config/scripts/packaged-orcad-template.* config/scripts/verify-packaged-orcad-template.* config/scripts/node-server-* config/scripts/run-node-server-tests.mjs config/scripts/profile-state-worker-smoke.* config/scripts/ssh-hostile-hosts-workflow.test.mjs .github/workflows/node-server-tests.yml docs/reference/orcad-operations.md src/main/persistence/profile-state/profile-state-cross-runtime.integration.test.ts`. Expected: `ls config/scripts | grep -iE 'orcad|node-server'` prints nothing.
 - [ ] **Step 3: Drop `health` from serve readiness (the Electron host never populated it).** In `src/main/server/serve-readiness.ts` delete line 2 (`import type { OrcadHealth } from '../orcad/orcad-health'`), lines 28-35 (the `/** Build identity ... */` comment and `health?: OrcadHealth`), line 90 (`...(readiness.health ? { health: readiness.health } : {})` — also remove the now-trailing comma on the `pairing: readiness.pairing` line above it), and lines 102-113 (the whole `if (readiness.health) { ... }` block in `renderHumanReadiness`). In `serve-readiness.test.ts` delete line 7, lines 25-44 (`const health: OrcadHealth = {...}` and its blank line) and lines 122-157 (the tests `carries build identity, Node ABI and the daemon self-test in the JSON contract` and `says out loud when the daemon self-test failed`, plus the blank line between). Keep `omits the health block entirely when a host does not report one` unchanged (it still passes). Expected: `pnpm test src/main/server/serve-readiness.test.ts` green.
 - [ ] **Step 4: Inline the node-pty loader in the local daemon test.** In `src/main/daemon/pty-subprocess-io-failure-native.test.ts` delete line 4 (`import { loadNodePtyForTests } from '../orcad/orcad-node-slot-fixture'`) and change line 13 from `    nodePty = await loadNodePtyForTests()` to `    nodePty = await import('node-pty')`. Expected: `pnpm test src/main/daemon/pty-subprocess-io-failure-native.test.ts` green on macOS (the gate `pnpm test src/main/daemon/pty-subprocess-io-failure-native.test.ts` in `config/reliability-gates.jsonc:2060` keeps working; no gate edit).
-- [ ] **Step 5: Trim tests that read orcad sources.** `src/main/startup/headless-pty-hydration-ordering.test.ts`: delete lines 40-114 (the blank line after the second test's `})` through the end of `captures spool-replayed identity after the orcad runtime is ready`), leaving the final `})` at the old line 115. `src/main/ai-vault-search/session-search-host-registration.test.ts`: delete lines 159-185 (`it('orcad resolves no roots while disabled and discovers late roots when enabled', ...)` through its `})` and the following blank line). `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts`: replace lines 58-60 with `/** \`worktree ps\` reads structured rows only from the agent-status store, so an entry point that\n *  constructs a runtime without these lists no agents at all. */` and change line 62 to `  it.each([['startup/main-process-runtime-service.ts']])(`. Expected: all three files green under `pnpm test`.
+- [ ] **Step 5: Trim tests that read orcad sources.** `src/main/startup/headless-pty-hydration-ordering.test.ts`: delete lines 40-114 (the blank line after the second test's `})` through the end of `captures spool-replayed identity after the orcad runtime is ready`), leaving the final `})` at the old line 115. `src/main/ai-vault-search/session-search-host-registration.test.ts`: delete lines 159-185 (`it('orcad resolves no roots while disabled and discovers late roots when enabled', ...)` through its `})` and the following blank line). `src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts`: replace lines 58-60 with `/** \`worktree ps\` reads structured rows only from the agent-status store, so an entry point that\n * constructs a runtime without these lists no agents at all. */`and change line 62 to` it.each([['startup/main-process-runtime-service.ts']])(`. Expected: all three files green under `pnpm test`.
 - [ ] **Step 6: Replace the e2e fixture's orcad host adapters.** Overwrite the top of `tests/e2e/fixtures/daemon-generation-profile-store.ts` so the file reads:
+
 ```ts
 import path from 'node:path'
 import process from 'node:process'
@@ -689,96 +715,112 @@ export function createDaemonGenerationProfileStore(directory: string): Store {
   }).store
 }
 ```
+
 Expected: `rg -n "orcad" tests/e2e` prints nothing; `pnpm exec tsc -p tests/e2e/tsconfig.json --noEmit` reports no new errors beyond the Spec A baseline of 166 (compare against `notes/local-only/after/`).
+
 - [ ] **Step 7: Unwire the orcad template from electron-builder.** In `config/electron-builder.config.cjs` delete lines 27-33 (`const { assertOrcadTemplateBuilt, ..., orcadTemplateMacSignIgnore } = require('./scripts/packaged-orcad-template.cjs')`), lines 104-105 (`orcadTemplateExtraResource,` / `orcadTemplateNodeModulesExtraResource,` in `commonExtraResources`), lines 182-185 (`'!out/orcad{,/**/*}'`, the `// Never in app.asar` comment, `'!out/orcad-*{,/**/*}'`, `'!out/.orcad-*{,/**/*}'`), line 312 (`assertOrcadTemplateBuilt()`), lines 400-404 (`await finalizePackagedOrcadTemplate(resourcesDir, { ... })`), and change line 502 to `    signIgnore: [...bundledRipgrepMacSignIgnore],`. Expected: `pnpm test config/scripts/electron-builder-config.test.mjs` green; `node -e "require('./config/electron-builder.config.cjs')"` exits 0.
 - [ ] **Step 8: Remove scripts and the `tar` devDependency.** In `package.json` delete line 34 (`"test:node-server": ...`), lines 46-48 (`build:orcad`, `build:orcad-template`, `build:orcad-prebuilds`) and line 296 (`"tar": "7.5.22",` — its only importer was `config/scripts/orcad-watcher-package.mjs`; confirm with `rg -n "from 'tar'|require\('tar'\)" src config tests` printing nothing). Run `pnpm install` so `pnpm-lock.yaml` drops the `tar` subtree. Expected: `git diff --stat pnpm-lock.yaml` shows only removals.
 - [ ] **Step 9: Remove the `orcad_browser` CI job and the template release plumbing.** `.github/workflows/pr.yml`: delete line 45 (`orcad_browser: ${{ ... }}` output), lines 663-700 (the `# Why a separate job: the test needs a real Chrome` comment through the `orcad_browser` job's last step and trailing blank line), line 1110 (`- orcad_browser` in `verify.needs`), lines 1146-1147 (`ORCAD_BROWSER` / `ORCAD_BROWSER_SHOULD_RUN` env), line 1186 (`check_job orcad_browser ...`). `.github/workflows/release-cut.yml`: delete lines 1152-1164 (the `# Design D2` comment and the `orcad-template:` job through `build_template: true` plus blank), line 1203 (`- orcad-template` in `build.needs`), lines 1207-1209 (`env:` / `# beforePack and afterPack fail ...` / `ORCA_REQUIRE_ORCAD_TEMPLATE: '1'`), lines 1438-1443 (`# After the app build ...` comment and the `Download the orcad deployment template` step), lines 1594-1598 (the PowerShell `# The orcad template's Linux/macOS addons ...` comment, `if ($relative -match '^resources[\\/]orcad-template...')`, `$skipped.Add(...)`, `return`, `}`), lines 1779-1784 (`# Why: SignPath rewrote the template's ...` comment and the `Reseal the orcad template over its signed binaries` step), line 2265 (`- orcad-template` in `build-mac.needs`). `.github/workflows/release-mac-build.yml`: delete line 18 (`# actions: read downloads the orcad template ...` — keep `actions: read`, the relay-addons download still needs it until B6), lines 151-157 (`# Design D2 ...` comment and the `Download the orcad deployment template from the release run` step), line 197 (`ORCA_REQUIRE_ORCAD_TEMPLATE: '1'`). Expected: `pnpm test config/scripts/pr-workflow-parallelism.test.mjs config/scripts/release-cut-token-permissions.test.mjs config/scripts/skill-sharing-release-workflow.test.mjs` green after Step 10.
 - [ ] **Step 10: Update the workflow-contract tests.** `config/scripts/release-cut-token-permissions.test.mjs`: delete lines 18-23 (the six `.github/workflows/node-server-tests.yml#...` rows) and lines 30-51 (`[`${RELEASE_WORKFLOW}#orcad-template`]` and the six `orcad-template -> node-server-tests.yml#...` rows). `config/scripts/ci-cache-warmup-workflow.test.mjs`: delete line 4 (`import { NODE_SERVER_RUNNERS } from './node-server-qualification.mjs'`) and change line 69 to `    ['windows-2022', 'windows-11-arm']` (the literal `windows-*` subset of the deleted `NODE_SERVER_RUNNERS`). `config/scripts/pr-code-change-scope.mjs`: delete line 28 (`'orcad_browser',`), lines 110-115 (`const ORCAD_BROWSER_PREFIXES = [...]` and its blank line), lines 391-392 (`case 'orcad_browser':` and its `return`). `config/scripts/pr-code-change-scope.test.mjs`: delete line 25 (`'orcad_browser',`) and lines 264-282 (`it('runs orcad browser when Chrome launch, session, or tab modules change', ...)` through its closing `})` and blank line). `config/scripts/pr-workflow-parallelism.test.mjs`: delete line 512 (`'orcad_browser',`) and lines 523-526 (the two `// Why assert this one too` comment lines and the two `ORCAD_BROWSER` expects). Expected: `pnpm test config/scripts/pr-code-change-scope.test.mjs config/scripts/pr-workflow-parallelism.test.mjs config/scripts/release-cut-token-permissions.test.mjs config/scripts/ci-cache-warmup-workflow.test.mjs` green.
-- [ ] **Step 11: Trim the runtime ratchets.** `config/scripts/check-runtime-electron-ratchet.mjs`: delete lines 38-41 (the `// Why orcad too:` comment and `path.join(ROOT, 'src', 'main', 'orcad', 'main.ts')`) and drop the trailing comma on line 37 so `ENTRY_POINTS` ends with `runtime-rpc.ts')`; change line 120 to `    '# (\`orca serve\` and the CLI runtime). Any entry means the runtime got less portable;',` and change `config/runtime-electron-baseline.txt` line 4 to the identical text `# (\`orca serve\` and the CLI runtime). Any entry means the runtime got less portable;`. `config/scripts/check-runtime-launcher-protocol-ratchet.mjs`: delete lines 13-14 (`// orcad handoff to its bundled runtime...` and `'src/main/orcad/orcad-bundled-runtime.ts',`) and lines 19-23 (`// orcad slot layout...`, `'src/shared/orcad-artifacts.ts',`, `'config/scripts/build-orcad.mjs',`, `'config/scripts/build-orcad-node.mjs',`, `'config/scripts/build-orcad-template.mjs',`). Leave lines 15-18 and 24-25 for B3.2. Expected: `pnpm run check:runtime-electron-ratchet` prints `ok — 0 entries, unchanged.`; `node config/scripts/check-runtime-electron-ratchet.mjs --write` leaves `git diff config/runtime-electron-baseline.txt` showing only the line-4 wording change; `pnpm test config/scripts/check-runtime-electron-ratchet.test.mjs config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs` green.
+- [ ] **Step 11: Trim the runtime ratchets.** `config/scripts/check-runtime-electron-ratchet.mjs`: delete lines 38-41 (the `// Why orcad too:` comment and `path.join(ROOT, 'src', 'main', 'orcad', 'main.ts')`) and drop the trailing comma on line 37 so `ENTRY_POINTS` ends with `runtime-rpc.ts')`; change line 120 to `    '# (\`orca serve\` and the CLI runtime). Any entry means the runtime got less portable;',`and change`config/runtime-electron-baseline.txt`line 4 to the identical text`# (\`orca serve\` and the CLI runtime). Any entry means the runtime got less portable;`. `config/scripts/check-runtime-launcher-protocol-ratchet.mjs`: delete lines 13-14 (`// orcad handoff to its bundled runtime...`and`'src/main/orcad/orcad-bundled-runtime.ts',`) and lines 19-23 (`// orcad slot layout...`, `'src/shared/orcad-artifacts.ts',`, `'config/scripts/build-orcad.mjs',`, `'config/scripts/build-orcad-node.mjs',`, `'config/scripts/build-orcad-template.mjs',`). Leave lines 15-18 and 24-25 for B3.2. Expected: `pnpm run check:runtime-electron-ratchet`prints`ok — 0 entries, unchanged.`; `node config/scripts/check-runtime-electron-ratchet.mjs --write`leaves`git diff config/runtime-electron-baseline.txt`showing only the line-4 wording change;`pnpm test config/scripts/check-runtime-electron-ratchet.test.mjs config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs` green.
 - [ ] **Step 12: Prune the glibc doc and stale shard timings.** In `docs/reference/linux-glibc-compatibility.md` delete lines 93-136 (paragraphs **3.** `Check before loading, on hosts that ship without a compiler (orcad)`, **4.** `Ship the binary, built from patched sources.` and the `linux-x64-glibc217` compat-slot paragraph, which link to deleted files and `node-server-tests.yml`); keep the blank line before `## Adding or upgrading a native dependency`. Then run `node -e "const fs=require('fs');const p='config/scripts/ci-shard-timings.json';const t=JSON.parse(fs.readFileSync(p,'utf8'));for(const k of Object.keys(t.unit.timings))if(!fs.existsSync(k))delete t.unit.timings[k];fs.writeFileSync(p,JSON.stringify(t,null,2)+'\n')"`. Expected: `rg -n "orcad|node-server" config/scripts/ci-shard-timings.json` prints nothing; `rg -n "build-orcad|node-server-tests" docs/reference/linux-glibc-compatibility.md` prints nothing.
 - [ ] **Step 13: Sweep for stragglers.** Run `rg -n "orcad/|orcad-|build:orcad|test:node-server|node-server-" src tests config .github skills skill-guides docs/site package.json -g '!src/main/ssh/**' -g '!src/relay/**' -g '!src/main/orcad/**' -g '!config/scripts/check-runtime-launcher-protocol-ratchet.*' -g '!config/scripts/ci-shard-timings.json' -g '!config/scripts/*node-runtime-pin*' -g '!config/scripts/pinned-node-downloads.mjs' -g '!config/scripts/server-build-target.mjs' -g '!src/main/ai-vault/opencode-wsl-runtime-preparation*' -g '!.github/workflows/ssh-*.yml' -g '!.github/workflows/release-cut.yml'`. Expected: only comment/prose mentions remain (`src/main/observability/logs-directory.ts:11`, `src/main/runtime/runtime-session-search-settings.ts:7`, `orca-runtime-state-fields.ts:114`, `mobile-session-terminal-retirement.ts:118`, `orca-chromium-process-pids.ts`, `worker-thread-entry-path.ts:30`, `bundled-ripgrep-path.ts:33`, `port-scan-command-client.test.ts`, `verify-linux-glibc-floor*.`, `config/relay-assets/node-pty-*.cjs`, `docs/reference/{agent-status-store,agent-session-search-contract,ci-demand-rollout,ci-runner-efficiency,local-only-architecture}.md` — hand the doc wording to B8). Any import hit is a missed edit.
 - [ ] **Step 14: Verify.** `pnpm tc`; `pnpm test src/main/server/serve-readiness.test.ts src/main/daemon/pty-subprocess-io-failure-native.test.ts src/main/startup/headless-pty-hydration-ordering.test.ts src/main/ai-vault-search/session-search-host-registration.test.ts src/main/runtime/orca-runtime-structured-status-sink-wiring.test.ts config/scripts/pr-code-change-scope.test.mjs config/scripts/pr-workflow-parallelism.test.mjs config/scripts/release-cut-token-permissions.test.mjs config/scripts/ci-cache-warmup-workflow.test.mjs config/scripts/check-runtime-electron-ratchet.test.mjs config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs config/scripts/electron-builder-config.test.mjs config/scripts/skill-sharing-release-workflow.test.mjs`; `pnpm run check:reliability-gates`; `pnpm run check:runtime-electron-ratchet`; `pnpm run check:code-quality:changed`; `pnpm run check:local-only`. Expected: all green; no new failing test files against `notes/local-only/after/`.
 - [ ] **Step 15: Commit.** `git add -A && git commit -m "refactor(local-only): remove the orcad standalone runtime, its build pipeline and CI" -m "Deletes src/main/orcad (except the four node-pty files the SSH relay still imports), the orcad build/template/node-server scripts, node-server-tests.yml, the orcad_browser PR job, the release template plumbing, docs/reference/orcad-operations.md and the tar devDependency. ServeReadiness loses its never-populated health field." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`.
 
 ### Task B4.2: Remove the WSL OpenCode vault reader and its nodejs.org Node download into WSL (safe before B6)
+
 **Files:**
 Delete: `src/main/ai-vault/opencode-wsl-runtime-preparation.ts`, `src/main/ai-vault/opencode-wsl-runtime-preparation.test.ts`.
 Modify: `src/main/ai-vault/cached-session-list.ts:11,70`; `src/main/ai-vault/cached-session-list-wsl-probe.test.ts:18-20` plus one new assertion; `config/scripts/ci-shard-timings.json` (prune).
 Test: `src/main/ai-vault/cached-session-list-wsl-probe.test.ts` (TDD), `src/main/ai-vault/cached-session-list.test.ts` if present, `src/main/ai-vault-search/session-search-scan-roots.test.ts` if present.
 **Interfaces:** Consumes: `localAiVaultScanRoots()` in `cached-session-list.ts` (the only caller of `prepareOpenCodeWslReaders`; verified by `rg`). Produces: `localAiVaultScanRoots()` returns no `wslOpenCodeReaders` key; the downstream `session-scanner-opencode-wsl-*` chain stays in place and sees no readers (AI Vault on Windows loses OpenCode sessions stored inside WSL, per the design decision). Removes the only importer of `src/main/ssh/relay-bundle-paths.ts`, `ssh-remote-platform.ts`, `orcad-deployment-target.ts`, `orcad-remote-node-runtime.ts` and `pinned-runtime-materializer.ts` outside `src/main/ssh`/`src/main/orcad`.
+
 - [ ] **Step 1 (RED): Assert the listing no longer prepares WSL OpenCode readers.** In `src/main/ai-vault/cached-session-list-wsl-probe.test.ts`, inside the test `spawns no wsl.exe for native-only codex homes when no distro is installed` (lines 56-69), append after the existing `expect(scanAiVaultSessionsInWorker).toHaveBeenCalledWith(...)`:
+
 ```ts
-    expect(scanAiVaultSessionsInWorker).toHaveBeenCalledWith(
-      expect.not.objectContaining({ wslOpenCodeReaders: expect.anything() }),
-      expect.anything()
-    )
+expect(scanAiVaultSessionsInWorker).toHaveBeenCalledWith(
+  expect.not.objectContaining({ wslOpenCodeReaders: expect.anything() }),
+  expect.anything()
+)
 ```
+
 Run `pnpm test src/main/ai-vault/cached-session-list-wsl-probe.test.ts`. Expected: that test FAILS (the mocked `prepareOpenCodeWslReaders` returns `[]`, so `wslOpenCodeReaders: []` is present).
+
 - [ ] **Step 2: Delete the reader preparation.** `git rm src/main/ai-vault/opencode-wsl-runtime-preparation.ts src/main/ai-vault/opencode-wsl-runtime-preparation.test.ts`. In `src/main/ai-vault/cached-session-list.ts` delete line 11 (`import { prepareOpenCodeWslReaders } from './opencode-wsl-runtime-preparation'`) and line 70 (`    wslOpenCodeReaders: await prepareOpenCodeWslReaders(wslHomeDirs),`). In `cached-session-list-wsl-probe.test.ts` delete lines 18-20 (the `vi.mock('./opencode-wsl-runtime-preparation', ...)` block). Expected: `pnpm test src/main/ai-vault/cached-session-list-wsl-probe.test.ts` GREEN including the Step 1 assertion; `pnpm tc` green (the return type's `Pick<AiVaultScanOptions, 'executionHostId' | 'wslOpenCodeReaders'>` member is optional).
 - [ ] **Step 3: Confirm nothing else referenced the file and prune timings.** `rg -n "opencode-wsl-runtime-preparation|prepareOpenCodeWslReaders" src tests config docs` must print nothing except `config/scripts/ci-shard-timings.json`; then run the same shard-timings prune one-liner as B3.1 Step 12. `rg -n "nodejs\.org|orcad-artifacts" src/main/ai-vault` must print nothing.
 - [ ] **Step 4: Verify.** `pnpm tc`; `pnpm test src/main/ai-vault src/main/ai-vault-search/session-search-scan-roots.test.ts`; `pnpm run check:code-quality:changed`; `pnpm run check:local-only`. Expected: all green.
 - [ ] **Step 5: Commit.** `git add -A && git commit -m "refactor(local-only): drop the WSL OpenCode vault reader and its pinned Node download" -m "AI Vault on Windows no longer downloads the pinned Node from nodejs.org into a WSL distro to read OpenCode's SQLite history; OpenCode sessions stored inside WSL are no longer listed. The downstream wslOpenCodeReaders consumers stay in place and receive no readers." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`.
 
 ### Task B4.1: Remove the skill-transfer RPC family and transfer rails (can land before B6)
+
 **Files:**
 Delete: `src/main/skills/skill-package-download.ts`, `skill-package-download.test.ts`, `skill-package-download-availability.ts`, `skill-install-request-service.ts`, `skill-install-request-service.test.ts`, `skill-bundle-install-request-service.ts`, `skill-ssh-package-transfer.ts`, `skill-ssh-relay-client.ts`, `skill-ssh-relay-destination.ts`, `skill-ssh-relay-service.ts`, `skill-ssh-relay-service.test.ts`, `skill-bundle-ssh-relay-service.ts`, `skill-bundle-ssh-relay-service.test.ts`, `skill-transfer-rpc-retry.ts`, `skill-remote-error-category-parity.test.ts`, `skill-windows-workspace.integration.test.ts` (imports the request service), `skill-upload-archive-hash.ts`, `skill-upload-operation-lifecycle.ts`, `skill-upload-process-restart-child.test.ts`, `skill-upload-process-restart.integration.test.ts`, `skill-upload-retained-paths.ts`, `skill-upload-session-admission-regression.test.ts`, `skill-upload-session-record.ts`, `skill-upload-session-service-options.ts`, `skill-upload-session-service.ts`, `skill-upload-session-service.test.ts`, `skill-upload-staging-ownership.ts`; `src/shared/skill-upload-session-contract.ts`, `src/shared/skill-ssh-relay-contract.ts`; `src/relay/skill-install-handler.ts`, `src/relay/skill-install-handler.test.ts`, `src/relay/skill-upload-multi-relay.integration.test.ts`; `src/main/runtime/runtime-skill-install-commands.test.ts` (all three cases are SSH routing).
 Modify: `src/main/runtime/rpc/methods/skills.ts:11-35,97-136,151-170`; `src/shared/rpc-contract/skills-params.ts:1,4-10`; `src/main/runtime/runtime-skill-install-commands.ts` (whole file shrinks to the base class below); `src/main/runtime/runtime-skill-install-authority.ts:9,13-14,21,24-92`; `src/main/runtime/runtime-skill-install-queries.ts:7-12,19-20,24,27-28,31,35-45,55-65,75-85,94-135,187-189,205-216`; `src/main/runtime/runtime-skill-command-contract.ts:2-14,26-36,44-45,50-56,98`; `src/main/runtime/runtime-skill-types.ts:16-19`; `src/main/runtime/orca-runtime-state-fields.ts:178`; `src/main/startup/main-process-quit.ts:211,246`; `src/main/ipc/skill-install-management-ipc-handlers.ts:201-204`; `src/shared/relay-work-drain-contract.ts:1,11-12`; `src/relay/relay-work-admission.test.ts:4,62`; `src/relay/relay-daemon.ts:16,153` and `src/relay/relay-runtime-services.ts:24,34,79,105,134-138` (only while those B6 files still exist); `src/main/skills/skill-operation-observability.test.ts:20,265-283,297`; `src/main/runtime/rpc/methods/skills.test.ts:51-58,130-251`; `src/main/runtime/runtime-skill-install-queries.test.ts:3-4,7-12,21-106` plus one new test; `src/main/runtime/runtime-skill-install-authority.test.ts:17`; `src/main/ipc/skill-install-management-ipc-handlers.test.ts` (one new test); `config/scripts/win32-test-lane-registration.test.mjs:116-117`; `config/scripts/skill-sharing-release-workflow.test.mjs:65`; `package.json:35`; `config/reliability-gates.jsonc` (gate `skill-upload.cross-process-staging-ownership`, lines 18029-18166); `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerate); `config/local-only-allowlist.txt` (B0's Spec B rows); `config/scripts/ci-shard-timings.json` (prune).
 Test: `src/main/runtime/runtime-skill-install-queries.test.ts`, `src/main/ipc/skill-install-management-ipc-handlers.test.ts` (TDD), `src/main/runtime/rpc/methods/skills.test.ts`, `src/main/runtime/runtime-skill-install-authority.test.ts`, `src/main/skills/skill-operation-observability.test.ts`, `src/main/skills/skill-install-destinations.test.ts`, `src/relay/relay-work-admission.test.ts`, `config/scripts/{skill-sharing-release-workflow,win32-test-lane-registration}.test.mjs`.
 **Interfaces:** Consumes: `resolveSkillInstallDestination` (`skill-install-destinations.ts:73-74`) already throws `skill-install-ssh-dispatch-required` for an `ssh` executionTarget — that is the fail-closed seam B4.1 relies on. Produces: RPC methods `skills.install`, `skills.installBundle`, `skills.cancelInstall`, `skills.getInstallProgress`, `skills.beginUpload`, `skills.uploadChunk`, `skills.commitUpload`, `skills.cancelUpload` gone (no renderer/preload/CLI caller — verified by `rg`); `skills.discover/previewDelete/delete/previewInstall/removeInstall/listManagedInstalls` unchanged; `RuntimeSkillCommandSurface` loses the install/progress/cancel/upload members and `skillInstallDestinationUsesSsh`; `listManagedSkillInstalls()` takes no argument; the only remaining `https://storage.googleapis.com` strings are in tests.
+
 - [ ] **Step 1 (RED): IPC listing fails closed for an `ssh:` environment id.** Append to `describe('skill install management IPC', ...)` in `src/main/ipc/skill-install-management-ipc-handlers.test.ts` (add `import { SKILL_INSTALL_UPDATE_REQUIRED_MESSAGE } from '../../shared/skill-install-capability'` next to the existing import):
-```ts
-  it('fails closed for an ssh environment id instead of listing a remote host', async () => {
-    supportsManagementMock.mockResolvedValue(false)
-    const listManagedSkillInstalls = vi.fn(async () => [])
-    registerSkillInstallManagementIpcHandlers({ listManagedSkillInstalls } as never)
-    const handler = handlers.get('skills:listManagedInstalls')
-    expect(handler).toBeDefined()
 
-    await expect(handler!(null, 'ssh:host-1')).resolves.toEqual({
-      status: 'unsupported',
-      message: SKILL_INSTALL_UPDATE_REQUIRED_MESSAGE
-    })
-    expect(listManagedSkillInstalls).not.toHaveBeenCalled()
+```ts
+it('fails closed for an ssh environment id instead of listing a remote host', async () => {
+  supportsManagementMock.mockResolvedValue(false)
+  const listManagedSkillInstalls = vi.fn(async () => [])
+  registerSkillInstallManagementIpcHandlers({ listManagedSkillInstalls } as never)
+  const handler = handlers.get('skills:listManagedInstalls')
+  expect(handler).toBeDefined()
+
+  await expect(handler!(null, 'ssh:host-1')).resolves.toEqual({
+    status: 'unsupported',
+    message: SKILL_INSTALL_UPDATE_REQUIRED_MESSAGE
   })
+  expect(listManagedSkillInstalls).not.toHaveBeenCalled()
+})
 ```
+
 Run `pnpm test src/main/ipc/skill-install-management-ipc-handlers.test.ts`. Expected: FAILS (today the `ssh:` branch calls `runtime.listManagedSkillInstalls('host-1')` and returns `status: 'ok'`).
-- [ ] **Step 2 (RED): preview on an SSH destination rejects instead of dispatching.** In `src/main/runtime/runtime-skill-install-queries.test.ts` add, after the `uses the account-managed Claude config directory` test:
-```ts
-  it('rejects an SSH destination with skill-install-ssh-dispatch-required instead of dispatching', async () => {
-    const host: RuntimeSkillCommandHost = {
-      getRuntimeId: () => 'runtime-1',
-      getUserDataPath: () => '/tmp/orca-runtime-skill-test',
-      isPackaged: () => true,
-      getSettings: () => ({}),
-      listRepos: () => [],
-      listFolderWorkspaces: () => [],
-      listResolvedWorktrees: async () => [],
-      showManagedWorktree: async () => {
-        throw new Error('unused')
-      },
-      getSshProvider: () => ({ requestHostRpc: vi.fn() }) as never,
-      skillTransactionRecovery: Promise.resolve()
-    }
 
-    await expect(
-      new RuntimeSkillInstallQueries(host).previewSharedSkillInstallRequest({
-        package: {
-          packageId: 'package-1',
-          versionId: 'version-1',
-          packageDigest: 'a'.repeat(64),
-          archiveSha256: 'b'.repeat(64),
-          compressedBytes: 100
-        },
-        name: 'example',
-        destination: { scope: 'global', executionTarget: { kind: 'ssh', connectionId: 'ssh-1' } }
-      })
-    ).rejects.toThrow('skill-install-ssh-dispatch-required')
-  })
+- [ ] **Step 2 (RED): preview on an SSH destination rejects instead of dispatching.** In `src/main/runtime/runtime-skill-install-queries.test.ts` add, after the `uses the account-managed Claude config directory` test:
+
+```ts
+it('rejects an SSH destination with skill-install-ssh-dispatch-required instead of dispatching', async () => {
+  const host: RuntimeSkillCommandHost = {
+    getRuntimeId: () => 'runtime-1',
+    getUserDataPath: () => '/tmp/orca-runtime-skill-test',
+    isPackaged: () => true,
+    getSettings: () => ({}),
+    listRepos: () => [],
+    listFolderWorkspaces: () => [],
+    listResolvedWorktrees: async () => [],
+    showManagedWorktree: async () => {
+      throw new Error('unused')
+    },
+    getSshProvider: () => ({ requestHostRpc: vi.fn() }) as never,
+    skillTransactionRecovery: Promise.resolve()
+  }
+
+  await expect(
+    new RuntimeSkillInstallQueries(host).previewSharedSkillInstallRequest({
+      package: {
+        packageId: 'package-1',
+        versionId: 'version-1',
+        packageDigest: 'a'.repeat(64),
+        archiveSha256: 'b'.repeat(64),
+        compressedBytes: 100
+      },
+      name: 'example',
+      destination: { scope: 'global', executionTarget: { kind: 'ssh', connectionId: 'ssh-1' } }
+    })
+  ).rejects.toThrow('skill-install-ssh-dispatch-required')
+})
 ```
+
 Run it. Expected: FAILS (today `sshTarget()` finds the provider and routes to `previewSkillInstallOnSshHost`). After Step 6 remove the `getSshProvider:` line from this new test (the host type loses it).
+
 - [ ] **Step 3: Delete the rail files.** `git rm src/main/skills/skill-package-download.ts src/main/skills/skill-package-download.test.ts src/main/skills/skill-package-download-availability.ts src/main/skills/skill-install-request-service.ts src/main/skills/skill-install-request-service.test.ts src/main/skills/skill-bundle-install-request-service.ts src/main/skills/skill-ssh-package-transfer.ts src/main/skills/skill-ssh-relay-client.ts src/main/skills/skill-ssh-relay-destination.ts src/main/skills/skill-ssh-relay-service.ts src/main/skills/skill-ssh-relay-service.test.ts src/main/skills/skill-bundle-ssh-relay-service.ts src/main/skills/skill-bundle-ssh-relay-service.test.ts src/main/skills/skill-transfer-rpc-retry.ts src/main/skills/skill-remote-error-category-parity.test.ts src/main/skills/skill-windows-workspace.integration.test.ts src/main/skills/skill-upload-*.ts src/shared/skill-upload-session-contract.ts src/shared/skill-ssh-relay-contract.ts src/relay/skill-install-handler.ts src/relay/skill-install-handler.test.ts src/relay/skill-upload-multi-relay.integration.test.ts src/main/runtime/runtime-skill-install-commands.test.ts`. Expected: `ls src/main/skills | grep -E 'upload|ssh-relay|ssh-package|package-download|install-request|transfer-rpc|remote-error|windows-workspace'` prints nothing.
 - [ ] **Step 4: Remove the RPC methods and their params.** In `src/main/runtime/rpc/methods/skills.ts` replace lines 11-15 with `import {\n  SkillInstallPreviewRequestSchema,\n  SkillRemoveRequestSchema\n} from '../../../../shared/skill-install-contract'`; delete lines 16-24 (the `skill-bundle-install-contract` and `skill-upload-session-contract` imports), line 29 (`SKILL_INSTALL_RESULT_V2_CAPABILITY`), and replace lines 31-35 with `import { SkillsDiscoverParams } from '../../../../shared/rpc-contract/skills-params'`; delete lines 97-136 (the four `defineMethod` blocks `skills.install`, `skills.installBundle`, `skills.cancelInstall`, `skills.getInstallProgress`); delete lines 152-170 (`skills.beginUpload`, `skills.uploadChunk`, `skills.commitUpload`, `skills.cancelUpload`) and change the `skills.listManagedInstalls` closer on line 151 from `  }),` to `  })` so the array ends `  })\n]`. In `src/shared/rpc-contract/skills-params.ts` delete lines 4-10 (`SkillsGetInstallProgressParams`, `SkillsCancelInstallParams`) and line 1 (`import { z } from 'zod'`, now unused). Then run `pnpm run generate:rpc-params-catalog`. Expected: `rg -n "skills\." src/shared/rpc-contract/rpc-params-catalog.generated.ts` lists exactly `skills.delete`, `skills.discover`, `skills.listManagedInstalls`, `skills.previewDelete`, `skills.previewInstall`, `skills.removeInstall`; `pnpm run verify:rpc-params-catalog` passes.
 - [ ] **Step 5: Shrink the runtime skill command classes.** Overwrite `src/main/runtime/runtime-skill-install-commands.ts` with:
+
 ```ts
 import type { RuntimeSkillCommandHost } from './runtime-skill-command-surface'
 import {
@@ -804,7 +846,9 @@ export class RuntimeSkillInstallCommands {
   }
 }
 ```
+
 In `runtime-skill-install-authority.ts` delete line 9 (`parseExecutionHostId,`), lines 13-14 (`IPtyProvider` and `SkillSshWorkspaceAuthority` imports), change line 21 to `import type { SkillProviderRootOverrides } from './runtime-skill-types'`, and delete lines 24-92 (`export async function resolveSkillSshTarget(...)` through its closing `}` and blank line). In `runtime-skill-install-queries.ts` delete lines 7-12 (`skill-ssh-relay-service` and `skill-bundle-ssh-relay-service` imports), 19-20 (`execution-host` and `worktree/id` imports), the `SkillInstallRequest,` entry on line 24 and lines 27-28 (`SkillUploadBeginRequest`, `SkillUploadChunkRequest`), line 31 (`normalizeSshRelaySkillDestination`), lines 35-45, 55-65, 75-85 (each `const target = await this.sshTarget(...)` / `if (target) { return ...OnSshHost(...) }` block), change line 94 to `  async listManagedSkillInstalls(): Promise<ManagedSkillInstall[]> {` and delete lines 95-135 (the `if (connectionId) { ... }` branch), delete lines 187-189 (`skillInstallDestinationUsesSsh`) and lines 205-216 (the four upload methods). Expected: `pnpm tc` reports only the contract mismatches fixed in Step 6.
+
 - [ ] **Step 6: Trim the surface contract, host wiring and quit path.** In `runtime-skill-command-contract.ts` replace lines 2-8 with `import type {\n  SkillBundleInstallPreview,\n  SkillBundleInstallPreviewRequest\n} from '../../shared/skill-bundle-install-contract'`; delete lines 9-14 (`skill-upload-session-contract` types, `IPtyProvider`, `SkillUploadSessionService`); delete lines 26-36 (`installSharedSkillRequest`, `installSharedSkillBundleRequest`, `getSharedSkillInstallProgress`, `cancelSharedSkillInstall`); change line 44 to `  listManagedSkillInstalls(): Promise<ManagedSkillInstall[]>`; delete line 45 (`skillInstallDestinationUsesSsh`), lines 50-56 (`beginSkillUpload` … `disposeSkillUploadSessions`), and line 98 (`getSshProvider(connectionId: string): IPtyProvider | undefined`). In `runtime-skill-types.ts` delete lines 16-19 (the `skill-upload-session-contract` re-export). In `orca-runtime-state-fields.ts` delete line 178 (`getSshProvider: (connectionId) => this.getSshProviderFn?.(connectionId),`). In `src/main/startup/main-process-quit.ts` delete line 211 (`const skillUploadShutdown = ...`) and line 246 (`{ name: 'skill-uploads', promise: skillUploadShutdown },`). In `src/main/ipc/skill-install-management-ipc-handlers.ts` delete lines 201-204 (`if (environmentId.startsWith('ssh:')) { ... }`) — an `ssh:` id now reaches `supportsSkillRuntimeManagement`, which returns false, so the handler answers `unsupported` and never lists locally (fail closed; B5 reworks the remote-runtime remainder). In `runtime-skill-install-authority.test.ts` delete line 17 (`getSshProvider: ...`). Expected: Steps 1 and 2 tests GREEN; `pnpm tc` green.
 - [ ] **Step 7: Cut the relay-side references.** `src/shared/relay-work-drain-contract.ts`: delete line 1 (`import { SKILL_SSH_RELAY_CANCEL_UPLOAD_METHOD } ...`) and line 12 (`  SKILL_SSH_RELAY_CANCEL_UPLOAD_METHOD`), and drop the trailing comma on line 11 so the set ends `'pty.cancelDelivery'\n])`. `src/relay/relay-work-admission.test.ts`: delete line 4 and line 62 (`SKILL_SSH_RELAY_CANCEL_UPLOAD_METHOD`), dropping the trailing comma on line 61 if it is now the last array element. Only while `src/relay/relay-daemon.ts` still exists (B6 deletes it): delete `relay-daemon.ts:16` (`import { SKILL_RELAY_CAPABILITIES } from './skill-install-handler'`) and `:153` (`    capabilities: SKILL_RELAY_CAPABILITIES,` — `relay.status` has no typed consumer in `src/main/ssh` or `src/shared`, verified by `rg`), and in `relay-runtime-services.ts` delete line 24 (import), line 34 (`readonly skillInstallHandler: SkillInstallHandler`), line 79 (`this.skillInstallHandler = new SkillInstallHandler(dispatcher)`), line 105 (`      this.skillInstallHandler,`) and lines 134-138 (`await this.skillInstallHandler.dispose().catch(...)` block). Expected: `pnpm tc` green (the relay tsconfig is part of `pnpm tc`); `pnpm test src/relay/relay-work-admission.test.ts` green.
 - [ ] **Step 8: Trim the remaining tests and lane/CI lists.** `src/main/skills/skill-operation-observability.test.ts`: delete line 20 (`import { downloadSkillPackageGrant } from './skill-package-download'`), lines 265-283 (`const fetcher: typeof fetch = ...` through `await downloaded.cleanup()`) and line 297 (`expect(serialized).toContain('skill.download')`). `src/main/runtime/rpc/methods/skills.test.ts`: delete lines 51-58 (`function installMethod() {...}` and blank) and lines 130-251 (`describe('skills.install RPC', ...)` through its `})` and blank). `src/main/runtime/runtime-skill-install-queries.test.ts`: delete lines 3-4 (`toSshExecutionHostId`, `SkillSshRelayService` imports), lines 7-12 (`mocks` hoist and `vi.mock('../skills/skill-ssh-relay-service', ...)`), lines 17-19 (the `beforeEach` resetting that mock) and lines 21-106 (the three SSH inventory tests). `config/scripts/win32-test-lane-registration.test.mjs`: delete lines 116-117 (`// Same flag; installs into a real Windows workspace.` and `'src/main/skills/skill-windows-workspace.integration.test.ts',`). `package.json` line 35: remove the token ` src/relay/skill-install-handler.test.ts` from `test:skill-sharing:release`. `config/scripts/skill-sharing-release-workflow.test.mjs`: delete line 65 (`expect(command).toContain('src/relay/skill-install-handler.test.ts')`). Expected: `pnpm test src/main/skills/skill-operation-observability.test.ts src/main/runtime/rpc/methods/skills.test.ts src/main/runtime/runtime-skill-install-queries.test.ts config/scripts/win32-test-lane-registration.test.mjs config/scripts/skill-sharing-release-workflow.test.mjs` green.
@@ -813,12 +857,14 @@ In `runtime-skill-install-authority.ts` delete line 9 (`parseExecutionHostId,`),
 - [ ] **Step 11: Commit.** `git add -A && git commit -m "refactor(local-only): remove the skill-transfer RPC family and transfer rails" -m "Deletes skills.install/installBundle/cancelInstall/getInstallProgress and the staged-upload RPC methods, the download-grant fetcher, the SSH relay transfer services, the upload session service and the relay skill-install handler. Local and WSL skill preview, removal, discovery and delete are unchanged; an SSH destination now fails closed with skill-install-ssh-dispatch-required." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`.
 
 ### Task B3.2: Remove the orcad deploy side, the pinned-runtime download rail and the Node runtime pin (joint B3/B4.3; lands in the same commit as B6's SSH-core deletion)
+
 **Precondition (hard):** this task cannot be a standalone typecheck-green commit on either side of B6. `src/main/ssh/orcad-*.ts` import `ssh-connection`, `ssh-connection-utils`, `ssh-relay-deploy-helpers`, `ssh-relay-install-transfers`, `ssh-relay-versioned-install`, `remote-install-model`, `ssh-remote-platform` (SSH core, deleted by B6), while B6's `ssh-relay-pinned-node*.ts`, `ssh-relay-opencode-*.ts`, `ssh-relay-host-node-addons.ts`, `ssh-relay-runtime-{ladder,resolution,step-plan,self-test}.ts`, `remote-node-runtime-store-*.ts`, `remote-install-model.ts`, `relay-version-dir-liveness.ts`, `ssh-remote-runtime-telemetry.ts`, `ssh-hostile-host-*.ts`, `ssh-windows-host-cells.ts` and `src/relay/{relay-runtime-self-test,pty-handler,node-pty-binding-survey,node-pty-unavailable-diagnosis}.ts` import these files; `node-pty-precondition.ts:28` imports B6's `build-toolchain-diagnosis`. B6's executor applies this task inside its SSH deletion commit (or as the immediately following commit if B6 is itself split into multiple non-green steps, with `pnpm tc` run at the end of both).
 **Files:**
 Delete: `src/main/ssh/orcad-*.ts` (all 38: `orcad-activation-gate(.test)`, `orcad-activation-record(.test)`, `orcad-activation-record-store`, `orcad-artifact-materializer(.test)`, `orcad-cache-path`, `orcad-deployment-target(.test)`, `orcad-local-build-hash`, `orcad-remote-deploy(.test)`, `orcad-remote-deploy-stop`, `orcad-remote-gc(.test)`, `orcad-remote-host-support`, `orcad-remote-install`, `orcad-remote-install-termination.test`, `orcad-remote-launch(.test)`, `orcad-remote-node-runtime(.test)`, `orcad-remote-node-runtime-promotion-lock.test`, `orcad-remote-node-runtime-report`, `orcad-remote-node-runtime-windows(.test)`, `orcad-remote-preflight`, `orcad-remote-process-control`, `orcad-remote-rollback(.test)`, `orcad-remote-runtime(.test)`, `orcad-remote-shell-commands.integration.test`, `orcad-state-snapshot(.test)`, `orcad-update-plan(.test)`); `src/main/ssh/pinned-runtime-materializer.ts`, `pinned-runtime-materializer.test.ts`, `pinned-runtime-materializer-node.test.ts`, `runtime-archive-download.ts`; `src/shared/orcad-artifacts.ts`, `orcad-artifacts.test.ts`, `orcad-profile-preflight.ts`, `orcad-profile-preflight.test.ts`, `orcad-node-runtime-identity.ts`, `node-runtime-pin.ts`, `zip-extractor-command.ts`; the orcad quartet `src/main/orcad/{native-host-abi,native-host-abi.test,node-pty-loader-diagnosis,node-pty-precondition,node-pty-precondition.test,node-pty-prebuilt-slot,node-pty-prebuilt-slot.test}.ts` (then `rmdir src/main/orcad`); `src/main/network/http-client.ts`, `src/main/host/electron-http-client.ts` (no user remains after the download rail is gone — verified: only `main-process-preflight.ts` and two tests); `config/scripts/check-node-runtime-pin.mjs`, `check-node-runtime-pin.test.mjs`, `update-node-runtime-pin.mjs`, `update-node-runtime-pin.test.mjs`, `node-dist-archive-name.mjs`, `pinned-node-downloads.mjs`, `server-build-target.mjs`.
 Modify: `src/main/startup/main-process-preflight.ts:58-59,276-282`; `src/main/startup/host-port-bootstrap-wiring.test.ts:33`; `src/main/startup/browser-process-user-agent-ordering.test.ts:135-136`; `src/main/global-fetch-call-site-audit.test.ts:18-22`; `package.json:17,45`; `.github/workflows/pr.yml:248-249`; `config/scripts/check-runtime-launcher-protocol-ratchet.mjs:15-18,24-25`; `config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs:18`; `config/electron-builder.config.cjs:186-188`; `config/local-only-allowlist.txt` (B0's `nodejs.org` row for `src/shared/node-runtime-pin.ts`); `config/scripts/ci-shard-timings.json` (prune).
 Test: `src/main/startup/host-port-bootstrap-wiring.test.ts`, `src/main/startup/browser-process-user-agent-ordering.test.ts`, `src/main/global-fetch-call-site-audit.test.ts`, `config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs`, `src/main/agent-hooks` WSL relay tests (survivor regression: `pnpm test src/main/agent-hooks/wsl-hook-relay`), `src/relay/wsl-*.test.ts`.
 **Interfaces:** Consumes: B6's deletion of SSH core, `ssh-relay-*`, `remote-*`, `src/relay` SSH files and `build-toolchain-diagnosis.ts`; B4.2 (the WSL OpenCode importer is already gone); B3.1 (build scripts gone). Produces: no `nodejs.org`/`unofficial-builds.nodejs.org` string in `src/`; no generic outbound-HTTP port (`MainHttpClient`); `check:node-runtime-pin` gone from `pnpm lint`; the 8 WSL survivors in `src/main/ssh` (`relay-protocol`, `ssh-channel-multiplexer`, `ssh-multiplexer-transport-writer`, `ssh-multiplexer-writer-lane-scheduler`, `ssh-connection-generation`, `ssh-target-identity`, `ssh-target-id-migration`, `removed-ssh-target-tombstone-retention`) untouched (none imports an orcad or pinned-runtime file — verified by `rg`).
+
 - [ ] **Step 1: Delete the files.** `git rm src/main/ssh/orcad-*.ts src/main/ssh/pinned-runtime-materializer*.ts src/main/ssh/runtime-archive-download.ts src/shared/orcad-artifacts.ts src/shared/orcad-artifacts.test.ts src/shared/orcad-profile-preflight.ts src/shared/orcad-profile-preflight.test.ts src/shared/orcad-node-runtime-identity.ts src/shared/node-runtime-pin.ts src/shared/zip-extractor-command.ts src/main/orcad/native-host-abi.ts src/main/orcad/native-host-abi.test.ts src/main/orcad/node-pty-loader-diagnosis.ts src/main/orcad/node-pty-precondition.ts src/main/orcad/node-pty-precondition.test.ts src/main/orcad/node-pty-prebuilt-slot.ts src/main/orcad/node-pty-prebuilt-slot.test.ts src/main/network/http-client.ts src/main/host/electron-http-client.ts config/scripts/check-node-runtime-pin.mjs config/scripts/check-node-runtime-pin.test.mjs config/scripts/update-node-runtime-pin.mjs config/scripts/update-node-runtime-pin.test.mjs config/scripts/node-dist-archive-name.mjs config/scripts/pinned-node-downloads.mjs config/scripts/server-build-target.mjs`. Expected: `test -d src/main/orcad && echo STILL-THERE` prints nothing (git removes the empty dir); `rg -ln "orcad-|node-runtime-pin|pinned-runtime-materializer|runtime-archive-download|zip-extractor-command|network/http-client|electron-http-client" src config tests --glob '!config/scripts/ci-shard-timings.json'` lists only the files edited in Steps 2-4.
 - [ ] **Step 2: Unwire the HTTP port from preflight.** In `src/main/startup/main-process-preflight.ts` delete lines 58-59 (`import { electronHttpClient } from '../host/electron-http-client'`, `import { setMainHttpClient } from '../network/http-client'`), the three `// Why here: integrations use Chromium's network stack ...` comment lines (279-281) and line 282 (`setMainHttpClient(electronHttpClient)`). In `host-port-bootstrap-wiring.test.ts` delete line 33 (`'setMainHttpClient(electronHttpClient)',`). In `browser-process-user-agent-ordering.test.ts` delete lines 135-136 (`vi.mock('../host/electron-http-client')`, `vi.mock('../network/http-client')`). In `src/main/global-fetch-call-site-audit.test.ts` delete lines 18-22 (the four `// Main HTTP port:` comment lines and `['main/network/http-client.ts', 2],`). Expected: `pnpm test src/main/startup/host-port-bootstrap-wiring.test.ts src/main/startup/browser-process-user-agent-ordering.test.ts src/main/global-fetch-call-site-audit.test.ts` green.
 - [ ] **Step 3: Drop the node-runtime-pin gate from lint and CI.** `package.json`: on line 17 remove ` && pnpm run check:node-runtime-pin` from the `lint` script and delete line 45 (`"check:node-runtime-pin": ...`). `.github/workflows/pr.yml`: delete lines 248-249 (`- name: Check Node runtime pin` / `run: pnpm run check:node-runtime-pin`). `config/scripts/check-runtime-launcher-protocol-ratchet.mjs`: delete lines 15-18 (`'src/shared/node-runtime-pin.ts'`, `'src/main/ssh/pinned-runtime-materializer.ts'`, `'src/main/ssh/runtime-archive-download.ts'`, `'src/main/ssh/orcad-remote-node-runtime.ts'`) and lines 24-25 (`// Remote slot runtime selection.`, `'src/main/ssh/orcad-remote-runtime.ts'`), leaving the five `src/main/daemon/*` paths; in its test change line 18 to `const LAUNCHER = 'src/main/daemon/daemon-launched-child.ts'`. `config/electron-builder.config.cjs`: delete lines 186-188 (`// Why: the pinned Node a local orcad build references ...`, `'!out/runtimes{,/**/*}'`, `'!out/node-runtime-cache{,/**/*}'`). Expected: `pnpm test config/scripts/check-runtime-launcher-protocol-ratchet.test.mjs config/scripts/electron-builder-config.test.mjs` green; `rg -n "node-runtime-pin" package.json .github config` prints nothing.
@@ -827,6 +873,7 @@ Test: `src/main/startup/host-port-bootstrap-wiring.test.ts`, `src/main/startup/b
 - [ ] **Step 6: Commit (joint with B6).** Append to B6's commit, or commit immediately after it with `git add -A && git commit -m "refactor(local-only): remove orcad deploy, pinned Node downloads and the node runtime pin" -m "Deletes the src/main/ssh orcad-* deploy side, the nodejs.org pinned-runtime materializer and archive download, src/shared/node-runtime-pin.ts, the node-pty precondition files the SSH relay used, the MainHttpClient port and the check:node-runtime-pin lint gate. Lands with the SSH-core deletion because both sides import each other." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`.
 
 ### B4.3 (pinned runtime downloads) — folded into Task B3.2
+
 `runtime-archive-download.ts`, `pinned-runtime-materializer.ts`, `node-runtime-pin.ts`, `zip-extractor-command.ts`, the HTTP port pair and `check:node-runtime-pin` are deleted in Task B3.2 Steps 1-4; they cannot be deleted separately because `pinned-runtime-materializer.ts:8-9` imports `orcad-cache-path`/`orcad-artifacts` and `orcad-artifact-materializer.ts`/`orcad-remote-deploy.ts` import `pinned-runtime-materializer`.
 ---
 
@@ -840,10 +887,10 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 
 ### B5 conventions (apply to every B5 task)
 
-- **Cut-line.** B5 removes every path that can *reach* a paired remote runtime: the CLI dial, the renderer Servers UI and server-update flow, the main-process environment IPC/transport/upload rails, the paired-runtime browser client host, the federation transport, the shared WebSocket/E2EE client stack, the pairing codec and the on-disk environment store. The long tail that merely *consumes* an environment id (renderer web-session mirror `web-runtime-*`/`web-session-*`, the remote PTY transport `remote-runtime-pty-transport*`, the client-hosted browser panes `stream-remote/`, `client-hosted-*`, and the runtime-side browser host leases/screencast `src/main/runtime/browser-host-*`, `runtime-browser-client-*`, `runtime-browser-screencast-*`) stays in place **inert**: each is keyed on a `runtime:` host id or `activeRuntimeEnvironmentId`, which after B5.5 can never be non-null (verified: `isWebRuntimeSessionActive` at `src/renderer/src/runtime/web-runtime-session-environment.ts:5-10`, the PTY transport switch at `pty-connection/pty-input-recovery.ts:158`, `useWebSessionTabsSync` at `web-session-tabs-sync/use-web-session-tabs-sync.ts:44-77`). Narrowing that tail is a documented follow-up, not B5.
+- **Cut-line.** B5 removes every path that can _reach_ a paired remote runtime: the CLI dial, the renderer Servers UI and server-update flow, the main-process environment IPC/transport/upload rails, the paired-runtime browser client host, the federation transport, the shared WebSocket/E2EE client stack, the pairing codec and the on-disk environment store. The long tail that merely _consumes_ an environment id (renderer web-session mirror `web-runtime-*`/`web-session-*`, the remote PTY transport `remote-runtime-pty-transport*`, the client-hosted browser panes `stream-remote/`, `client-hosted-*`, and the runtime-side browser host leases/screencast `src/main/runtime/browser-host-*`, `runtime-browser-client-*`, `runtime-browser-screencast-*`) stays in place **inert**: each is keyed on a `runtime:` host id or `activeRuntimeEnvironmentId`, which after B5.5 can never be non-null (verified: `isWebRuntimeSessionActive` at `src/renderer/src/runtime/web-runtime-session-environment.ts:5-10`, the PTY transport switch at `pty-connection/pty-input-recovery.ts:158`, `useWebSessionTabsSync` at `web-session-tabs-sync/use-web-session-tabs-sync.ts:44-77`). Narrowing that tail is a documented follow-up, not B5.
 - **Stub seam.** `src/preload/api/runtime-environments-bridge.ts` becomes a fail-closed stub (B5.5 step 6) so ~50 kept renderer call sites of `window.api.runtimeEnvironments.*` keep compiling: `list`/`getStatusSnapshots` resolve `[]`, `onStatusChanged` returns a no-op unsubscribe, every other method throws `unsupported_in_local_build`. Same pattern as B6's provider-getter stubs.
 - **Fail-closed error.** Main-process orchestration uses the existing `OrchestrationError('server_required', …)` (`src/main/runtime/rpc/errors.ts:119` already lists the code). The CLI uses `RuntimeClientError('invalid_argument', …)`. Never fall back to local.
-- **KEEP list (do not delete in B5; owned elsewhere or consumed locally):** `src/shared/browser-network-tunnel-*.ts` and `src/main/runtime/rpc/methods/browser-network-tunnel.ts` (WSL relay `src/relay/wsl-browser-network-relay.ts` imports `browser-network-tunnel-stream-framing.ts`; B6 owns the rest); `src/shared/browser-client-host-protocol.ts`, `browser-client-host-placement.ts`, `client-hosted-browser-rows.ts`, `client-hosted-browser-page-record.ts`, `client-hosted-browser-close-intent.ts` (persisted `workspace-session-schema.ts`, local browser commands, `ipc/runtime.ts`); `src/shared/remote-runtime-memory-limits.ts`, `remote-rpc-content-budget.ts`, `remote-runtime-client-error.ts`, `remote-runtime-client-error-classification.ts`, `remote-runtime-pty-id.ts`, `remote-execution-host-pty-id.ts` (local consumers: `agent-session-history-page-bounds.ts`, `git-diff-methods.ts`, `terminal-parked-watcher-registry.ts`, `terminal-execution-host.ts`); `src/shared/runtime-host-status.ts`, `runtime-environments.ts` (types + `redactRuntimeEnvironment`/`isUserManagedRuntimeEnvironment`; pairing helpers deleted in B5.6), `mobile-pairing-custom-address.ts` + `network/manual-address.ts` + `network/pairing-url.ts` + `mobile-pairing-protocol-limits.ts` (B7 hydration strip owns them); renderer `runtime-environment-revision.ts` (66 importers), `runtime-protocol-compat.ts`, `runtime-environment-ssh*.ts`, `runtime-host-connection-state.ts` (B6 SSH); `src/main/browser/browser-host-lease-reconnect-delay.ts` (imported by S6 `browser-network-route-reconnect-retry.ts`, B6); `src/main/browser/browser-client-host-id.ts`, `browser-client-page-renderer-runtime.ts`, `browser-client-page-automation-runtime.ts`, `browser-client-page-command-failure.ts`, `browser-client-download-routing.ts`, `browser-client-download-relay.ts`, `browser-client-route-cookie-import.ts`, `browser-client-network-route-registry.ts` and the `browser-client-page-*`/`browser-client-upload-*` command executors they pull in (local browser-manager plumbing, inert without a lease); `src/main/runtime/orchestration/db/federation/**`, `orchestration/federation-*.ts`, `runtime-orchestration-federation.ts`, `orchestration/environment-transport.ts` (DB hydration tolerance; mixin fails closed with `server_required`); `src/shared/cli-runtime-pairing-boundary.test.ts` + `__fixtures__/cli-runtime-pairing-allowlist.txt` (name match only: it ratchets CLI↔node *runtime* pairing, unrelated); `src/shared/native-chat-tool-pairing.ts` (unrelated name match).
+- **KEEP list (do not delete in B5; owned elsewhere or consumed locally):** `src/shared/browser-network-tunnel-*.ts` and `src/main/runtime/rpc/methods/browser-network-tunnel.ts` (WSL relay `src/relay/wsl-browser-network-relay.ts` imports `browser-network-tunnel-stream-framing.ts`; B6 owns the rest); `src/shared/browser-client-host-protocol.ts`, `browser-client-host-placement.ts`, `client-hosted-browser-rows.ts`, `client-hosted-browser-page-record.ts`, `client-hosted-browser-close-intent.ts` (persisted `workspace-session-schema.ts`, local browser commands, `ipc/runtime.ts`); `src/shared/remote-runtime-memory-limits.ts`, `remote-rpc-content-budget.ts`, `remote-runtime-client-error.ts`, `remote-runtime-client-error-classification.ts`, `remote-runtime-pty-id.ts`, `remote-execution-host-pty-id.ts` (local consumers: `agent-session-history-page-bounds.ts`, `git-diff-methods.ts`, `terminal-parked-watcher-registry.ts`, `terminal-execution-host.ts`); `src/shared/runtime-host-status.ts`, `runtime-environments.ts` (types + `redactRuntimeEnvironment`/`isUserManagedRuntimeEnvironment`; pairing helpers deleted in B5.6), `mobile-pairing-custom-address.ts` + `network/manual-address.ts` + `network/pairing-url.ts` + `mobile-pairing-protocol-limits.ts` (B7 hydration strip owns them); renderer `runtime-environment-revision.ts` (66 importers), `runtime-protocol-compat.ts`, `runtime-environment-ssh*.ts`, `runtime-host-connection-state.ts` (B6 SSH); `src/main/browser/browser-host-lease-reconnect-delay.ts` (imported by S6 `browser-network-route-reconnect-retry.ts`, B6); `src/main/browser/browser-client-host-id.ts`, `browser-client-page-renderer-runtime.ts`, `browser-client-page-automation-runtime.ts`, `browser-client-page-command-failure.ts`, `browser-client-download-routing.ts`, `browser-client-download-relay.ts`, `browser-client-route-cookie-import.ts`, `browser-client-network-route-registry.ts` and the `browser-client-page-*`/`browser-client-upload-*` command executors they pull in (local browser-manager plumbing, inert without a lease); `src/main/runtime/orchestration/db/federation/**`, `orchestration/federation-*.ts`, `runtime-orchestration-federation.ts`, `orchestration/environment-transport.ts` (DB hydration tolerance; mixin fails closed with `server_required`); `src/shared/cli-runtime-pairing-boundary.test.ts` + `__fixtures__/cli-runtime-pairing-allowlist.txt` (name match only: it ratchets CLI↔node _runtime_ pairing, unrelated); `src/shared/native-chat-tool-pairing.ts` (unrelated name match).
 - **Ordering inside B5:** B5.1 → B5.2 → B5.3 → B5.4 → B5.5 → B5.6. Consumers go before providers so every commit is `pnpm tc`-green.
 - **Per task:** `pnpm tc`, the listed `pnpm test` paths, `pnpm run check:code-quality:changed`, `pnpm run check:local-only` (violation count never rises), and for renderer string removals `pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage`. After every delete batch run the importer sweep `rg -n "from '[^']*/(<basename-without-ext>)'" src tests config --glob '!tests/e2e/.cross-version-checkouts/**'` for each deleted basename and `rg -ln "vi\.mock\('[^']*<basename>'" src tests` to catch mock blocks; both must print nothing before `pnpm tc`.
 - **Commit trailer (verbatim, both lines):**
@@ -858,11 +905,13 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.1: CLI remote dial, `orca environment`, `--environment`/`--pairing-code`, `--host runtime:`
 
 **Files:**
+
 - Delete: `src/cli/runtime/websocket-transport.ts`, `src/cli/runtime/websocket-transport.test.ts`, `src/cli/runtime/websocket-transport-error.test.ts`, `src/cli/runtime/runtime-remote-pairing.ts`, `src/cli/runtime/remote-runtime-compat-gate.ts`, `src/cli/runtime/environments.ts`, `src/cli/runtime/environments.test.ts`, `src/cli/index-environment-commands.test.ts`, `src/cli/remote-selection-flag-rejection.ts`, `config/scripts/cli-runtime-client-deferral-equivalence.mjs`, `config/scripts/cli-runtime-client-deferral-benchmark.mjs`.
 - Modify: `src/cli/runtime/client.ts:11,23-24,29,45,50-51,54,66-67,73,76-77,80-82,139-163,207-243,261-263,275-277`; `src/cli/index.ts:13-16,30-44,47,118-181`; `src/cli/execution-host-flag.ts:8-15,18-26,38-45,48-110,123,138-147,150-207`; `src/cli/host-selector-alternatives.ts:10,12-15,48-76,78-100,160,186,193`; `src/cli/omitted-host-scope-selectors.ts:7-12,52-54,65-74,87-90`; `src/cli/handlers/environment.ts` (keep `host name` + `host list`); `src/cli/specs/environment.ts:22-23,26,28,32-60`; `src/cli/handler-group-manifest.ts:195-198`; `src/shared/cli-argument-boundary.ts:1-2`; `src/cli/root-help-text-primary.ts:33-36`; `src/cli/root-help-text-secondary.ts:48-51,107-108`; `src/cli/format.ts:79,95,129-130`; `src/cli/workspace-format.ts:1,108-130`; `src/cli/runtime/status.ts:62-64`; `src/cli/index-test-harness.ts:10-17,27,32-51,86-100`; `src/cli/handlers/{agent-hooks.ts:4,221-226, account.ts:10,283-288, profile-state.ts:3,63-68}` (and their call sites); `src/cli/handlers/{terminal.ts:151-156,159, file.ts:42-47, automations.ts:89-91, search.ts:29, repo.ts:15, emulator.ts:245, project.ts:117,141,167,191, skill-sharing.ts:12}`; `src/cli/selectors.ts:59,92-99,191-193,299-301`; `src/cli/specs/search.ts:29-30,47`; `src/cli/specs/account.ts:28`; `src/cli/runtime/orchestration-recovery-command.ts:82`; `src/main/startup/serve-mode-argv.ts:29-30`; `src/main/startup/cli-command-names.ts:24`; `src/main/runtime/claude-agent-teams-service.ts:59-61`; `src/cli/serve-electron-flag-parity.test.ts:12-13`; `skill-guides/orca-cli.md:196,206`; `docs/site/content/docs/cli/reference.mdx` (any `orca environment` / `--environment` / `--pairing-code` rows); `tests/e2e/helpers/completed-worker-retirement-fixture.ts:166-167`; `.github/workflows/computer-e2e.yml:125`; `config/scripts/ci-shard-timings.json` (keys for the deleted test files).
 - Test: `src/cli/execution-host-flag.test.ts` (RED test added), `src/cli/index.test.ts`, `src/cli/index-local-command-routing-flags.test.ts`, `src/cli/runtime-client-deferral.test.ts`, `src/cli/index-serve-command.test.ts`, `src/cli/index-omitted-host-scope-selectors.test.ts`, `src/cli/host-selector-alternatives.test.ts`, `src/cli/handlers/{profile-state,search,skill-sharing,terminal,agent-hooks,emulator,account,file,file-absolute-paths,orchestration-gate-cli}.test.ts`, `src/cli/serve-electron-flag-parity.test.ts`, `config/scripts/generate-bundled-skill-guides.test.mjs`.
 
 **Interfaces:**
+
 - Consumes: `src/shared/execution-host.ts` `parseExecutionHostId` (unchanged; `runtime` member stays inert), `RuntimeClientError` (`src/cli/runtime/types.ts`).
 - Produces: `RuntimeClient(userDataPath?, requestTimeoutMs?, cliExecutable?, originalArgs?)` — four parameters, no `isRemote` getter, local unix-socket/named-pipe only; `parseHostFlag` throws `invalid_argument` on `runtime:` ids; `CLI_GLOBAL_VALUE_FLAGS = []`; `host list` returns local + SSH rows only.
 
@@ -920,7 +969,7 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 - [ ] **Step 7: `handlers/environment.ts`, `specs/environment.ts`, manifest, flags, help.** In `src/cli/handlers/environment.ts` delete the imports at 3-4 (`formatEnvironment`, `formatEnvironmentList`), 13 (`rejectRemoteSelectionFlags`), 14 (`redactRuntimeEnvironment`), 16-23 (`../runtime/environments`); delete the handlers `'environment add'` (48-63), `'environment list'` (105-113), `'environment show'` (114-122), `'environment rm'` (123-132); in `'host list'` delete lines 68-72 (`rejectLocalPairingStoreRetargeting(...)`), 82-90 (the `environments` rows) and line 101 (`...environments`); delete `rejectLocalPairingStoreRetargeting` (151-166). In `src/cli/specs/environment.ts` delete the four `environment *` specs (32-60) and in the `host list` notes delete lines 22-23, 26 and 28 (replace 22 with `'Answers "what can I target and what do I pass" in one place: this machine and the SSH targets registered on it.'`). In `src/cli/handler-group-manifest.ts` delete lines 195-198. In `src/shared/cli-argument-boundary.ts` change line 1 to `export const CLI_GLOBAL_VALUE_FLAGS: readonly string[] = []`. Delete `src/cli/root-help-text-primary.ts:33-36` and `src/cli/root-help-text-secondary.ts:48-51,107-108`. In `src/cli/format.ts` delete `'environment'` from the union at 79, the `environment: 'orca server'` row at 95 and lines 129-130; in `src/cli/workspace-format.ts` delete line 1 and `formatEnvironmentList`/`formatEnvironment` (108-130). In `src/cli/runtime/status.ts` delete lines 62-64 (`remoteUpdateSupport` spread). In `src/main/startup/serve-mode-argv.ts` delete lines 29-30; in `src/main/startup/cli-command-names.ts` delete line 24 (`'environment',`). In `src/main/runtime/claude-agent-teams-service.ts` delete lines 59-61 (`ORCA_ENVIRONMENT` passthrough). In `src/cli/runtime/orchestration-recovery-command.ts:82` delete `'--pairing-code', ` from the array. In `src/cli/serve-electron-flag-parity.test.ts` change line 13 to `const UNTRANSLATED_GLOBAL_FLAGS = new Set(['help'])` and delete comment line 12.
 - [ ] **Step 8: `rejectRemoteSelectionFlags` and `isRemote` consumers.** Delete the import and the wrapper function + its call sites in `handlers/agent-hooks.ts` (4, 221-226 and every `rejectRemoteHookSelection(flags)` call), `handlers/account.ts` (10, 283-288 and every `rejectAccountRemoteSelectionFlags(ctx, …)` call), `handlers/profile-state.ts` (3, 63-68 and every `rejectProfileStateRemoteSelection(flags)` call). Then: `terminal.ts` delete 151-156 and change 159 to `const useRendererBackedInteractiveTerminal = shouldUseRendererBackedInteractiveTerminal(command)`; `file.ts` delete 42-47; `automations.ts` delete 89-91; `search.ts:29` → `'runtime'`; `repo.ts:15` → `resolveRepoPathArgument(repoPath, cwd, false, 'Remote repo add')`; `emulator.ts:245` → `false,`; `project.ts:117` → `const pathIsOffClient = getSshTargetIdForExecutionHost(hostId) !== null`, `:141`, `:167`, `:191` → `false`; `skill-sharing.ts:12` → `if (!process.env.ORCA_CLI_CWD) {`; `selectors.ts` delete `client.isRemote ||` at 59, delete `assertLocalCwdWorktreeSelector` (92-99) and every call to it, delete 191-193 and 299-301. Expected after the step: `rg -n 'isRemote' src/cli --glob '!*.test.*'` prints nothing.
 - [ ] **Step 9: Test harness and CLI tests.** `src/cli/index-test-harness.ts`: delete `addEnvironmentFromPairingCodeMock`/`listEnvironmentsMock` from `WorktreeAwarenessMocks` (14-15), the `isRemote` field (27), the constructor parameters and body (32-51 → `constructor() { mocks.runtimeClientConstructorMock() }`), and `pairRuntimeEnvironment` (86-100). Then fix every test the harness change breaks: `rg -n 'runtimeClientConstructorMock\)\.toHaveBeenCalledWith|pairRuntimeEnvironment|listEnvironmentsMock|addEnvironmentFromPairingCodeMock|ORCA_ENVIRONMENT|ORCA_PAIRING_CODE|pairing-code|--environment' src/cli --glob '*.test.*'` — delete each `it(...)` that exercises a pairing code, an environment selector, `--host runtime:`, or `host list` paired-server rows (`index-local-command-routing-flags.test.ts` ~20 hits, `runtime-client-deferral.test.ts` 9, `execution-host-flag.test.ts` 9 besides the new RED case, `index.test.ts` 3, `handlers/{profile-state,search,emulator,file,skill-sharing,terminal,account,agent-hooks,orchestration-gate-cli,file-absolute-paths}.test.ts`, `index-serve-command.test.ts`, `index-omitted-host-scope-selectors.test.ts` 2, `host-selector-alternatives.test.ts` 3); rewrite `toHaveBeenCalledWith(null, null)` style assertions to `toHaveBeenCalled()`. In `tests/e2e/helpers/completed-worker-retirement-fixture.ts` delete lines 166-167. In `.github/workflows/computer-e2e.yml` delete line 125 (`src/shared/remote-runtime-client.test.ts` is deleted in B5.6; removing the row now keeps the workflow valid either way).
-- [ ] **Step 10: Guides, docs, shard timings.** `skill-guides/orca-cli.md:196`: change to ``` `ORCA search` runs a full-text search over the agent sessions indexed on this Orca host. ``` and delete line 206 (`ORCA search "blank restore" --environment <environmentId> --json`). `docs/site/content/docs/cli/reference.mdx`: delete any `environment add|list|show|rm` rows and `--environment`/`--pairing-code` flag rows (`rg -n 'environment|pairing' docs/site/content/docs/cli/reference.mdx` → only the `orca serve` sentence at line 76 remains). Run `pnpm run generate:bundled-skill-guides` then `pnpm run verify:bundled-skill-guides`. Prune the deleted test keys from `config/scripts/ci-shard-timings.json`: `node -e 'const fs=require("fs");const f="config/scripts/ci-shard-timings.json";const j=JSON.parse(fs.readFileSync(f,"utf8"));for(const s of Object.keys(j)){const t=j[s]?.timings??j[s];if(!t||typeof t!=="object")continue;for(const k of Object.keys(t)){if(!fs.existsSync(k))delete t[k]}}fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")'` (adapt the inner key path to the file's shape, which `sed -n 1,12p` shows; the script must only remove keys whose file no longer exists).
+- [ ] **Step 10: Guides, docs, shard timings.** `skill-guides/orca-cli.md:196`: change to `` `ORCA search` runs a full-text search over the agent sessions indexed on this Orca host. `` and delete line 206 (`ORCA search "blank restore" --environment <environmentId> --json`). `docs/site/content/docs/cli/reference.mdx`: delete any `environment add|list|show|rm` rows and `--environment`/`--pairing-code` flag rows (`rg -n 'environment|pairing' docs/site/content/docs/cli/reference.mdx` → only the `orca serve` sentence at line 76 remains). Run `pnpm run generate:bundled-skill-guides` then `pnpm run verify:bundled-skill-guides`. Prune the deleted test keys from `config/scripts/ci-shard-timings.json`: `node -e 'const fs=require("fs");const f="config/scripts/ci-shard-timings.json";const j=JSON.parse(fs.readFileSync(f,"utf8"));for(const s of Object.keys(j)){const t=j[s]?.timings??j[s];if(!t||typeof t!=="object")continue;for(const k of Object.keys(t)){if(!fs.existsSync(k))delete t[k]}}fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")'` (adapt the inner key path to the file's shape, which `sed -n 1,12p` shows; the script must only remove keys whose file no longer exists).
 - [ ] **Step 11: Verify.** `pnpm test src/cli/execution-host-flag.test.ts` → the Step 1 case passes. Then `pnpm tc`; `pnpm test src/cli config/scripts/generate-bundled-skill-guides.test.mjs config/scripts/ci-shard-assignment.test.mjs`; `pnpm run check:code-quality:changed`; `pnpm run check:local-only`; `rg -n 'ORCA_PAIRING_CODE|ORCA_REMOTE_PAIRING|ORCA_ENVIRONMENT\b' src tests config skill-guides docs --glob '!tests/e2e/.cross-version-checkouts/**'` → no hits.
 - [ ] **Step 12: Commit.**
   ```
@@ -940,11 +989,13 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.2: Renderer Servers settings pane, Add Remote Host server form, status-bar rows, server-update UI and the RPC environment branch
 
 **Files:**
+
 - Delete: `src/renderer/src/components/settings/{RuntimeEnvironmentsPane.tsx,RuntimeEnvironmentsPane.test.ts,RuntimeHostAccessForm.tsx,RuntimeHostAccessForm.test.tsx,runtime-environment-dialogs.tsx,runtime-environment-host-details.ts,runtime-environment-selection.ts,runtime-environments-search.ts,runtime-active-server-section.tsx,runtime-server-row.tsx,runtime-server-row-unverifiable-host.test.tsx,runtime-server-workflow-sections.tsx,runtime-servers-connect-section.tsx,use-runtime-environment-catalog.ts,use-runtime-environment-connection-actions.ts,use-runtime-environment-mutation-actions.ts,SessionHistoryServerRow.tsx,SessionHistoryComputerRow.test.tsx,machine-name-search.ts,RemoteServerUpdateStatus.tsx,RemoteServerUpdateDialog.tsx,RemoteServerUpdateDialog.test.tsx,BrowserClientHostedRemoteSetting.tsx,BrowserClientHostedRemoteSetting.test.tsx,browser-client-hosted-remote-copy.ts}`; `src/renderer/src/components/sidebar/AddRemoteHostServerFormPanel.tsx`; `src/renderer/src/components/status-bar/{RuntimeHostStatusRow.tsx,RuntimeHostStatusRow.test.tsx,remote-host-connection-status.ts,remote-host-connection-status.test.ts,runtime-environment-explicit-connect.ts}`; `src/renderer/src/lib/remote-pairing-copy.ts`; `src/renderer/src/runtime/{remote-server-install-failure-probe.ts,remote-server-install-failure-probe.test.ts,remote-server-parity.test.ts,remote-server-restart-wait.ts,remote-server-restart-wait.test.ts,remote-server-update-batch.ts,remote-server-update-coordinator.ts,remote-server-update-coordinator.test.ts,remote-server-update-errors.ts,remote-server-updater-polling.ts,runtime-rpc-environment-call.ts,runtime-status-probe-diagnostics.ts,use-remote-runtime-recovery-triggers.ts,use-remote-runtime-recovery-triggers.test.ts}`; `src/renderer/src/store/slices/{remote-server-updates.ts,remote-server-updates.integration.test.ts}`; `src/shared/host-display-resolution.ts`, `host-display-resolution.test.ts`, `host-platform-label.ts` (only consumer was `runtime-server-row.tsx`); `tests/tools/omp-remote-sidebar-rendered/` (whole directory); `tests/e2e/remote-agent-completion-authority.unit.test.ts` (imports `clearRuntimeCompatibilityCacheForTests`, which goes with the compatibility cache).
 - Modify: `src/renderer/src/components/settings/settings-remote-security-section-renderers.tsx:3,9-40`; `settings-page-renderer.tsx:38,130`; `src/renderer/src/hooks/settings-navigation-remote-sections.ts:48-61` (+ the `Server` icon import and `runtimeEnvironmentsSearchEntry` parameter); `src/renderer/src/hooks/useSettingsNavigationMetadata.ts:7-10,61-63`; `src/renderer/src/lib/settings-navigation-types.ts:43` (`'servers'`); `src/renderer/src/components/settings/SessionHistorySettingsPane.tsx:20,35,53,224-…`; `src/renderer/src/components/sidebar/AddRemoteHostDialog.tsx:8,10-12,15,23,56-57,63-67,95-96,240-300,354-368` (+ the `'server'` mode); `AddRemoteHostFields.tsx:9-11,142-270` (`RemoteServerFields` and its imports); `AddRepoHostSelectorSlot.tsx:23`; `src/renderer/src/components/status-bar/SshStatusSegment.tsx:19-20,27,29-33,43-60,75,100-115,129-160,263-290,300-310`; `src/renderer/src/app-shell/AppRootSurfaces.tsx:54-56,333`; `src/renderer/src/app-shell/use-app-shell-services.ts:20,43`; `src/renderer/src/store/types.ts:41,82`; `src/renderer/src/store/index.ts:43,112`; `src/renderer/src/store/slices/store-test-helpers.ts` (remote-server-updates rows); `src/renderer/src/runtime/runtime-rpc-client.ts:5-9,23-37,60-76,83-95,98-…` (environment branch and compatibility cache); `src/renderer/src/runtime/runtime-client-target.ts:6-11,14-25`; `src/renderer/src/store/slices/runtime-status-refresh.ts` (import of `runtime-status-probe-diagnostics`); `src/renderer/src/components/settings/ProviderHostScopeControl.tsx:23`, `src/renderer/src/components/automations/automation-host-recovery.ts:24-30`, `src/renderer/src/components/sidebar/HostSectionHeaderMenu.tsx:57-63,138`, `src/renderer/src/components/sidebar/HostRemoveDialog.tsx:88-96` (callers of `pane: 'servers'` / the compatibility cache); `src/renderer/src/store/slices/settings.ts:49,159-171,240-282` (`setActiveRuntimeEnvironmentPreference` action), `src/renderer/src/components/settings/use-settings-store-model.ts:36-38,120,133,189-190`, `src/renderer/src/hooks/composer-state/{composer-store-actions.ts:93,target-store-model.ts:56,composer-target-store.ts:74,91,193}`; `src/preload/api/settings-bridge.ts:17-18`, `src/preload/api/settings-api.ts:13-15`; `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json` + `en-runtime-required.json` (pruned keys); `config/reliability-gates.jsonc` (verify with `pnpm run check:reliability-gates`); `config/scripts/ci-shard-timings.json`.
 - Test: `src/renderer/src/runtime/runtime-rpc-client.test.ts` (RED test added), `src/renderer/src/runtime/runtime-client-target.test.ts` (create if absent), `src/renderer/src/components/settings/SessionHistorySettingsPane.test.tsx`, `src/renderer/src/components/sidebar/AddRemoteHostFields.test.tsx`, `src/renderer/src/components/sidebar/AddRemoteHostDialog.config-picker.test.tsx`, `src/renderer/src/components/status-bar/*.test.tsx`, `src/renderer/src/store/slices/settings.test.ts`, `src/renderer/src/store/slices/runtime-status*.test.ts`, `src/renderer/src/hooks/useSettingsNavigationMetadata*.test.ts*`, `src/renderer/src/i18n`.
 
 **Interfaces:**
+
 - Consumes: `window.api.runtime.call` (local path, unchanged); store fields `runtimeEnvironments: []`, `runtimeStatusByEnvironmentId` (kept, always empty); `GlobalSettings.activeRuntimeEnvironmentId` (kept, read-only, always null).
 - Produces: `callRuntimeRpc(target, …)` where `target.kind === 'environment'` throws `RuntimeRpcCallError` with code `unsupported_in_local_build` before any I/O; `getActiveRuntimeTarget()` always returns `{ kind: 'local' }`; `runtimeTargetForExecutionHostId('runtime:…')` returns `null`; no `settings.setActiveRuntimeEnvironmentPreference` store action or preload method; no `'servers'` settings pane.
 
@@ -959,7 +1010,9 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
     expect(call).not.toHaveBeenCalled()
   })
   it('getActiveRuntimeTarget ignores a persisted activeRuntimeEnvironmentId', () => {
-    expect(getActiveRuntimeTarget({ activeRuntimeEnvironmentId: 'env-1' })).toEqual({ kind: 'local' })
+    expect(getActiveRuntimeTarget({ activeRuntimeEnvironmentId: 'env-1' })).toEqual({
+      kind: 'local'
+    })
   })
   ```
   Run `pnpm test src/renderer/src/runtime/runtime-rpc-client.test.ts`. Expected: both FAIL.
@@ -1030,12 +1083,14 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.3: Paired-runtime browser client host (main) and the Local Network connection probe
 
 **Files:**
+
 - Delete: `src/main/browser/paired-runtime-browser-*.ts` (11 source files + their `*.test.ts`), `src/main/browser/{browser-host-admission-recovery,browser-host-client-identity,browser-host-command-result-settler,browser-host-command-result-submission,browser-host-lease-inventory-refresh,browser-host-lease-reconnect-attempts,browser-host-lease-request-sender}.ts` (+ tests), `src/main/browser/{browser-client-file-channel-transport,browser-client-host-placement-preparation,browser-client-page-metadata-transport,browser-client-host-environment-routes,browser-client-host-command-dispatcher,browser-client-host-command-join,browser-client-host-command-page,browser-client-host-command-result-cache,browser-client-host-command-state,browser-client-host-attach-request,browser-client-host-authority-replacement,browser-client-host-authority-replacement-wait,browser-client-host-command-authority}.ts` (+ tests), `src/main/ipc/runtime-environment-browser-client-host-handler.ts` (+ test), `src/main/browser/browser-manager-client-hosted-downloads.test.ts`, `src/main/ipc/browser-client-page-metadata-ipc.test.ts`, `src/main/ipc/local-network-connection-test.ts`, `src/main/ipc/local-network-connection-test.test.ts`, `src/renderer/src/components/settings/{LocalNetworkConnectionTest.tsx,LocalNetworkConnectionTest.test.tsx,local-network-connection-history.ts}`.
 - KEEP (inert, see conventions): `browser-host-lease-reconnect-delay.ts`, `browser-client-host-id.ts`, `browser-client-page-renderer-runtime.ts`, `browser-client-page-automation-runtime.ts`, `browser-client-page-command-failure.ts`, `browser-client-download-routing.ts`, `browser-client-download-relay.ts`, `browser-client-route-cookie-import.ts`, `browser-client-network-route-*.ts`, every `browser-client-page-*`/`browser-client-upload-*` file not listed above, and everything under `src/main/runtime/browser-host-*`, `runtime-browser-client-*`, `runtime-browser-screencast-*`, `rpc/methods/browser-client-host.ts`, `rpc/methods/browser-client-file-channel.ts`, `rpc/methods/browser-screencast.ts`.
 - Modify: `src/main/startup/main-process-quit.ts:15,210,242`; `src/main/browser/browser-session-startup.ts:5,24-26`; `src/main/ipc/browser-session-profile-ipc.ts:5,133,135,137-157,184-195`; `src/main/ipc/browser-guest-view-ipc.ts:3-8,142-168,183-188`; `src/main/ipc/runtime-environments.ts:25-26,70-…,95-…` (the `retirePairedRuntimeBrowserClientHostEnvironment` call and `registerRuntimeEnvironmentBrowserClientHostHandler({...})` block); `src/main/ipc/developer-permissions.ts:5,247-251`; `src/preload/api/developer-permissions-bridge.ts:9-10`; `src/preload/api/os-permission-api.ts:11,46-49`; `src/renderer/src/components/settings/DeveloperPermissionsPane.tsx:23,379`; `src/shared/developer-permissions-types.ts:35-50` (`LocalNetworkConnectionTest*` types); `src/main/startup/main-process-ready-identity-write.test.ts`, `src/main/ipc/browser-session-profile-ipc.test.ts`, `src/main/browser/browser-session-startup.test.ts`, `src/main/browser/browser-route-partition-storage-retirement.test.ts`, `src/main/browser/browser-route-partition-stability.test.ts` (delete the cases/mocks that reference deleted modules); `config/reliability-gates.jsonc` (gates `browser-session.remote-terminal-link-ownership` at ~4002 and `browser-session.remote-html-preview-ownership` at ~4102 keep only test files that still exist); `config/scripts/ci-shard-timings.json`.
 - Test: `src/main/ipc/browser-guest-view-ipc.test.ts` (new RED test), `src/main/ipc/browser-session-profile-ipc.test.ts`, `src/main/browser/browser-session-startup.test.ts`, `src/main/startup/main-process-quit*.test.ts`, `src/main/startup/main-process-ready-identity-write.test.ts`, `src/main/ipc/developer-permissions.test.ts`, `src/renderer/src/components/settings/DeveloperPermissionsPane*.test.tsx`.
 
 **Interfaces:**
+
 - Consumes: `src/main/ipc/runtime-environments.ts` (still present until B5.5; only its two browser-client-host lines change here).
 - Produces: no `browser:publishClientPageMetadata`, `browser:session:importFromBrowserForClientHost`, `browser:session:detectBrowsersForClientHost`, `browser:session:clientRouteImportSources` or `developerPermissions:testLocalNetworkConnection` IPC handlers; `shutdownPairedRuntimeBrowserClientHosts` and `configurePairedRuntimeBrowserClientHostsForOrcaProfile` no longer exist; main never opens a browser-host lease.
 
@@ -1077,12 +1132,14 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.4: Orchestration federation — transport cut and the coordinator RPC family
 
 **Files:**
+
 - Delete: `src/main/runtime/rpc/methods/orchestration/federation/` (whole directory, 42 files incl. tests and `*.test-support.ts`), `src/main/runtime/rpc/methods/orchestration/messaging/{ask-remote,send-remote,send-control-mail}.ts`, `src/main/runtime/rpc/methods/orchestration/worker/worker-legacy-federated-read.ts`, `src/shared/rpc-contract/orchestration-federation-{control,relay,start}-params.ts`, `src/main/runtime/orchestration/orchestration-peer-capability-cache.ts` + `.test.ts`, `src/cli/handlers/orchestration-federated-legacy-settlement.test.ts`, `src/main/runtime/rpc/methods/orchestration/messaging/check-worker-federated-attachment.test.ts`.
 - KEEP (inert): `src/main/runtime/runtime-orchestration-federation.ts`, `src/main/runtime/orchestration/environment-transport.ts`, `src/main/runtime/orchestration/federation-*.ts`, `src/main/runtime/orchestration/db/federation/**`, the orchestration DB schema/migrations, `db/orchestration-db-methods.ts` federated rows.
 - Modify: `src/main/startup/main-process-runtime-service.ts:20-24,48-69,142`; `src/main/runtime/rpc/methods/orchestration.ts:3,16`; `src/main/runtime/rpc/methods/orchestration/worker/workers.ts:3,57-68`; `worker/worker-control.ts:10,18-19,39-47,84-96`; `worker/worker-release.ts:3,5,20-34`; `worker/worker-stop.ts:7,22-80`; `worker/worker-list-method.ts:8-11,208-217,305`; `worker/worker-start-validation.ts:5,89-134`; `worker/worker-observation.ts:296-356` (`exposeFederatedWorkerObservation`, `resolvePinnedFederatedServer`, `callFederatedWorkerShow` once no survivor imports them); `messaging/ask-methods.ts:6-7,50-61`; `messaging/send-methods.ts:24,28,177-183,197-210`; `messaging/routing.ts:126-131` (`rejectFederatedExplicitTarget`, delete when unused); `src/main/runtime/orchestration/worker-terminal-release-reconciliation.ts:2-3` and its remote-attachment branch; `src/shared/protocol-version.ts:46-62,356-358,361-363`; `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated); tests `worker/workers-recovery.test.ts`, `worker/worker-list-pagination.test.ts`, `worker/worker-stop-capability.test.ts`, `messaging/recipient-routing.test.ts`, `messaging/send-group.test.ts`, `messaging/worker-report-authority.test.ts`, `messaging/send-dispatch-authority.test.ts`, `runs/migration-behavior.test.ts`, `src/main/runtime/rpc/methods/orchestration-worker-start-mode-selection.test.ts`, `src/main/runtime/orchestration/db/schema/federated-home-run-migration.test.ts`, `src/main/ipc/register-core-handlers/register-core-handlers.test.ts:6,65,130-136,364,462,558-584`; `config/reliability-gates.jsonc`; `config/scripts/ci-shard-timings.json`.
 - Test: `src/main/startup/main-process-runtime-service-transport.test.ts` (new RED), `src/main/runtime/rpc/methods/orchestration-worker-start-mode-selection.test.ts` (contract pin), `src/main/runtime/rpc/methods/orchestration/**`, `src/main/runtime/orchestration/**`, `src/cli/handlers/orchestration*.test.ts`.
 
 **Interfaces:**
+
 - Consumes: `OrchestrationError` (`src/main/runtime/orchestration/orchestration-error.ts`), `RuntimeOrchestrationFederation` constructed with `transport === null` (already throws `server_required`).
 - Produces: `OrcaRuntimeService` options no longer receive `orchestrationEnvironmentTransport` from startup (the field stays optional in `orca-runtime-state-fields.ts`; nothing passes it); `orchestration.workerStart` with `on`, and every `orchestration.worker*`/`send`/`ask` call that resolves a persisted federated dispatch row, throws `OrchestrationError('server_required', 'Connected-server orchestration is unavailable in this build.')`; no `orchestration.federation*` RPC methods.
 
@@ -1095,7 +1152,9 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
   describe('main-process runtime composition in the local-only build', () => {
     it('never wires an orchestration environment transport', () => {
       const source = readFileSync(join(__dirname, 'main-process-runtime-service.ts'), 'utf8')
-      expect(source).not.toMatch(/runtime-environment-transport-routing|runtime-environment-store|orchestrationEnvironmentTransport/)
+      expect(source).not.toMatch(
+        /runtime-environment-transport-routing|runtime-environment-store|orchestrationEnvironmentTransport/
+      )
     })
   })
   ```
@@ -1174,18 +1233,22 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.5: Main-process environment IPC, transport routing, upload rails, preload bridge stub, active-server setter, capability scaffolding
 
 **Files:**
+
 - Delete: `src/main/ipc/runtime-environment-*.ts` and `src/main/ipc/runtime-environments*.ts` (every file listed by `ls src/main/ipc | rg '^runtime-environment'`, 49 files incl. tests and `runtime-environments-ipc-test-harness.ts`), `src/main/ipc/runtime-upload-file-stream.ts` + `.test.ts`, `src/main/ipc/runtime-upload-temp-sweep.ts` + `.test.ts`, `src/main/ipc/runtime-upload-slice-boundaries.test.ts`, `src/main/ipc/filesystem-mutations-runtime-upload.test.ts`, `src/main/ipc/filesystem-runtime-upload-staging.ts` (only if `rg -n filesystem-runtime-upload-staging src/main --glob '!*.test.*'` lists only `filesystem-mutations.ts`), `src/main/window/clipboard-runtime-image-upload.ts` (+ test), `src/main/window/clipboard-runtime-owned-ssh-paste.test.ts`, `src/main/skills/skill-runtime-capability.ts` (+ test), `src/main/ai-vault/runtime-session-scanner.ts` (+ test), `src/main/ai-vault/runtime-session-search-call.ts` (+ test), `src/main/runtime/remote-runtime-terminal-create-idempotency.ts`, `remote-runtime-terminal-create-identity.ts`, `orca-runtime-terminal-create-idempotency.test.ts`, `src/preload/runtime-environment-subscriptions.ts` + `.test.ts`, `src/main/runtime/rpc/runtime-client-capabilities.ts` + `.test.ts`, `src/main/runtime/rpc/methods/runtime-client-capabilities.ts` + `.test.ts`, `src/shared/rpc-contract/runtime-client-capabilities-params.ts`, `src/shared/pairing-local-ui-fields.ts` + `.test.ts`, `src/main/runtime/rpc/methods/client-ui-pairing-local-fields.test.ts`, `src/shared/runtime-environment-diagnostics.ts`, `src/shared/runtime-host-status-owner.ts` + `.test.ts`, `src/shared/runtime-rpc-call-queue.ts` + its three `.test.ts`, `src/shared/remote-runtime-tailscale-hint.ts` + `.test.ts`, `src/shared/remote-server-update.ts`, `src/shared/remote-runtime-shared-control-types.ts`.
 - Modify: `src/main/ipc/register-core-handlers/register-core-handlers.ts:18,85-86,201` (+ the ai-vault scanner/search-call wiring lines that use the two imports); `src/preload/api/runtime-environments-bridge.ts` (replaced by the stub); `src/preload/api/runtime-api.ts:11-17,19-34,80-130`; `src/preload/api/runtime-bridge.ts:11`; `src/preload/api-types.ts:124` (unchanged type reference, verify); `src/main/ipc/settings.ts:30,303-319`; `src/main/ipc/filesystem-mutations.ts:24-29,221-245` (the `fs:uploadExternalFileToRuntime` and staging handlers), `src/preload/api/{filesystem-api.ts,fs-bridge.ts}` (their `uploadExternalFileToRuntime`/`stageExternalFilesForRuntimeUpload` lines), `src/renderer/src/runtime/runtime-file-upload-client.ts` (the branch that calls them; it runs only for environment targets — delete the call lines and let the function throw `unsupported_in_local_build` for a non-local target), `src/shared/runtime-upload-staging-contract.ts` and `filesystem-import-result-types.ts` (types that reference it); `src/main/window/clipboard-ipc-handlers.ts:40,64-…` (the remote image upload branch); `src/main/ipc/skill-install-management-ipc-handlers.ts:16-22,64-90,105-140,178-215` (every `callRuntimeEnvironment` branch — the handler keeps its local path and throws `new Error('skill-install-remote-unsupported')` when `environmentId` is set); `src/main/browser/doc-preview-file-reader.ts:4,111-125,216` (the runtime-owner branch returns a failure outcome using the file's existing `DocPreviewFileFailureReason` vocabulary — read the union first and pick the closest existing member, never add one); `src/main/browser/browser-route-partition-storage-runtime.ts:2,40-41` (the `listEnvironments(...)` scope rows); `src/main/runtime/orca-runtime-runtime-id.ts:29,175` and `src/main/runtime/orca-runtime-terminal-create-deduplication.ts:5,33` (`deriveRemoteRuntimeTerminalCreateHandle` is only reached when a remote client pre-allocates a handle; delete the branch); `src/main/runtime/rpc/methods/index.ts:35,82`; `src/main/runtime/rpc/methods/client-ui.ts:1,62,70-71,79`; `src/main/runtime/runtime-rpc.ts:5-8`; `src/main/runtime/runtime-rpc/runtime-rpc-pairing-types.ts:18-30`; `src/main/runtime/orca-runtime-get-status.ts:14,19,84-87` (keep `MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION` and the `minCompatible*` fields at 136/148 — inert integers read by local tests); `src/shared/protocol-version.ts:45,84-91,104,148,316-341,353-355,367-370,387`; `src/shared/runtime-session-contracts.ts:2-3,89-90,123`; `src/shared/runtime-host-status.ts:1,16`; `src/shared/execution-host-registry.ts` (only if it imports a deleted symbol); `src/main/persistence/applying-settings/terminal-settings-migrations.ts:56-78`; `src/main/ipc/settings.test.ts`, `src/main/ipc/skill-install-management-ipc-handlers.test.ts`, `src/main/window/clipboard-ipc-handlers.test.ts`, `src/main/browser/doc-preview-file-reader.test.ts`, `src/main/browser/browser-route-partition-storage-runtime.test.ts`, `src/main/runtime/rpc/methods/client-ui.test.ts:3,401,441,513-573,670,732,790`, `src/main/runtime/rpc/methods/structured-agent-session-background-task-capability.test.ts`, `src/main/runtime/rpc/worktree-removal-marker-projection.test.ts`, `src/shared/worktree/github-pr-suppression.test.ts`, `src/renderer/src/hooks/ipc-events/runtime-client-ipc-bridge-ownership.test.ts`, `src/renderer/src/app-shell/workspace-view-cross-client-sync.test.tsx` (mocks/imports of deleted modules); `config/reliability-gates.jsonc` (gate `runtime.streaming-subscription-close-delivery` at ~3925 lists only `src/main/ipc/runtime-environments-subscription-teardown.test.ts` → delete the whole gate); `config/scripts/ci-shard-timings.json`.
 - Test: `src/main/persistence/loading-store/normalize-loaded-global-settings.test.ts` (RED), `src/main/runtime/rpc/methods/client-ui.test.ts` (RED), `src/preload/api/runtime-environments-bridge.test.ts` (new, RED), `src/main/ipc/settings.test.ts`, `src/main/ipc/register-core-handlers/register-core-handlers.test.ts`, `src/main/ipc/skill-install-management-ipc-handlers.test.ts`, `src/main/window/clipboard-ipc-handlers.test.ts`, `src/main/browser/doc-preview-file-reader.test.ts`, `src/main/runtime/orca-runtime-get-status*.test.ts`, `src/main/runtime/rpc/methods/index*.test.ts`.
 
 **Interfaces:**
+
 - Consumes: `PreloadApi['runtimeEnvironments']` type (shrunk), `GlobalSettings.activeRuntimeEnvironmentId` (kept in `global-settings-types.ts:503` and `default-global-settings.ts:256`).
 - Produces: preload `window.api.runtimeEnvironments` stub `{ getStatusSnapshots, onStatusChanged, list, connect, disconnect, getStatus, prepareBrowserClientHostPlacement, retryConnectionsNow, call, subscribe }`; no `runtimeEnvironments:*` IPC channels; no `settings:set-active-runtime-environment-preference`; `stripRetiredGlobalSettings` drops `activeRuntimeEnvironmentId` so load and update always resolve it to the default `null`; `ui.get`/`ui.set` return the full `PersistedUIState` (no pairing-local field stripping); no `runtime.clientCapabilities.update`; `RUNTIME_CAPABILITIES` no longer advertises `remote-runtime.shared-control.v1`, `runtime.environments.v1`, `browser.clientHost*.v1`, `terminal.paired-parking.v1`, `updater.remote-control.v1`.
 
 - [ ] **Step 1: RED — persisted `activeRuntimeEnvironmentId` hydrates to null.** Add to `src/main/persistence/loading-store/normalize-loaded-global-settings.test.ts` (it already has `normalizeLegacyProfile(overrides)` at line 11):
   ```ts
   it('drops a persisted activeRuntimeEnvironmentId so the local-only build never targets a paired server', () => {
-    const settings = normalizeLegacyProfile({ activeRuntimeEnvironmentId: 'env-from-upstream-build' })
+    const settings = normalizeLegacyProfile({
+      activeRuntimeEnvironmentId: 'env-from-upstream-build'
+    })
     expect(settings.activeRuntimeEnvironmentId).toBeNull()
   })
   ```
@@ -1237,7 +1300,10 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
         runtimeEnvironmentsApi.call({ selector: 'env-1', method: 'status.get' })
       ).rejects.toThrow(/unsupported_in_local_build/)
       await expect(
-        runtimeEnvironmentsApi.subscribe({ selector: 'env-1', method: 'files.watch' }, { onResponse: () => {} })
+        runtimeEnvironmentsApi.subscribe(
+          { selector: 'env-1', method: 'files.watch' },
+          { onResponse: () => {} }
+        )
       ).rejects.toThrow(/unsupported_in_local_build/)
     })
   })
@@ -1288,11 +1354,13 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
 ### Task B5.6: Shared remote-runtime client stack, pairing codec, environment store, E2EE, `tweetnacl`, probes, e2e and ratchets
 
 **Files:**
+
 - Delete: `src/shared/remote-runtime-*.ts` **except** the KEEP list (`remote-runtime-memory-limits.ts`, `remote-runtime-client-error.ts`, `remote-runtime-client-error-classification.ts`, `remote-runtime-pty-id.ts` and their tests) — i.e. every `remote-runtime-{abort-orphaned-socket,client,client-capabilities,client-handshake,connect-bound,outbound-admission,prepared-request-admission,request-*,shared-control-*,socket-liveness,subscription-*,transport-error-agreement}*.ts`; `src/shared/remote-pairing-address.ts`, `remote-pairing-address.test.ts`, `remote-pairing-verification.ts`, `remote-pairing-verification.test.ts`, `pairing.ts`, `pairing.test.ts`, `mobile-relay-pairing-offer.ts`, `mobile-relay-pairing-offer.test.ts`, `mobile-relay-pairing-fixtures.ts`, `runtime-environment-store.ts`, `runtime-environment-store.test.ts`, `e2ee-crypto.ts`, `tailnet-address.ts`, `tailnet-address.test.ts`, `reconnect-jitter.ts`, `reconnect-jitter.test.ts`; `config/scripts/{remote-shared-control-retirement-probe.ts,live-remote-freeze-rpc.mjs,live-remote-freeze-rpc.test.mjs,live-remote-bulk-open-freeze-metrics.mjs,live-remote-bulk-open-freeze-metrics.test.mjs,live-remote-bulk-open-freeze-repro.mjs,live-remote-realistic-freeze-repro.mjs,live-remote-status-watchdog.mjs,live-remote-status-watchdog.test.mjs,remote-agent-session-authority-repro.mjs,remote-agent-session-process-cleanup.mjs,remote-agent-session-repro-client.mjs,remote-agent-session-repro-fixture.mjs,remote-agent-session-repro-writable-shell.mjs}`; `src/renderer/src/components/terminal-pane/remote-runtime-outage-toast-flood-and-stuck-reconnect.test.ts` (imports the deleted `remote-runtime-tailscale-hint` and `runtime-rpc-call-queue`); `docs/reference/remote-wire-compatibility.md` (B8 removes the AGENTS.md section; the doc goes here because `pairing.ts` is its subject). **Not deleted:** the `tests/e2e/*remote*.unit.test.ts` oracles (`host-cold-park-remote-subscriber`, `host-guest-paint-retention-remote-viewer`, `remote-terminal-tab-retirement`, `omp-risk-remote-review`, `session-tabs-*`, `structured-session-reopened-tab-close`, `completed-worker-retirement-resume`) and `tests/e2e/helpers/*remote*` — their imports (`web-session-tabs-sync`, `browser-screencast-subscriber-test-harness`, `terminal-hidden-view-parking`, `src/cli/runtime/client` as a type) are kept-inert modules, so they still compile and pass; they are listed in the risks as follow-up cleanup.
 - Modify: `package.json:189` (`"tweetnacl": "^1.0.3",`) and `:36,166-167` (`test:repro:remote-agent-session`, `repro:live-remote-bulk-open-freeze`, `repro:live-remote-realistic-freeze`); `config/packaged-runtime-node-modules.cjs:28` (`'tweetnacl',`); `src/shared/runtime-environments.ts:2,62-108,109-…` (`createEnvironmentFromPairingOffer`, `getPreferredPairingOffer`; the `pairingRevision` zod field stays); `src/shared/execution-host-registry.ts` (only if it imports a deleted helper); `tests/e2e/onboarding.spec.ts:16,419-510` (the pairing-offer block, the `runtimeEnvironments.addFromPairingCode` call and the `state.runtimeEnvironments.find` assertions); `config/local-only-allowlist.txt:23-24`; `config/scripts/websocket-server-loopback-bind.test.ts:41` (`RECOGNIZED_CONSTRUCTION_FLOOR = 14` → the recognized count the test prints, expected `13`, after `remote-runtime-shared-control-test-server.ts` is gone); `config/max-lines-baseline.txt` (no change; `remote-runtime-pty-transport.ts` stays inert — leave its row); `config/scripts/ci-shard-timings.json`; `config/reliability-gates.jsonc` (gates listing `src/shared/remote-runtime-*.test.ts`); `docs/reference/local-only-architecture.md:114-115,131` (B8 rewrites the doc; here only delete the `remote-runtime-shared-control-test-server.ts:65` clause in the test-only listeners paragraph and the "Remote-runtime pairing fixtures" allowlist bullet so the prose stays truthful).
 - Test: `src/shared` (whole dir), `config/scripts/websocket-server-loopback-bind.test.ts`, `config/scripts/check-local-only.test.mjs`, `src/main/proxy-guarded-fetch-call-site-audit.test.ts`, `src/shared/child-process/child-process-import-boundary.test.ts`, `config/scripts/electron-builder-config.test.mjs`, `config/scripts/packaged-runtime-node-modules*.test.*`, `tests/e2e/onboarding.spec.ts` (typecheck via `pnpm tc:e2e` if present, else `npx tsc -p tests/tsconfig.json --noEmit`).
 
 **Interfaces:**
+
 - Consumes: nothing new.
 - Produces: no `ws`-based outbound client in `src/shared` (the `ws` dependency stays for the CDP proxy and emulator); `tweetnacl` gone from `dependencies` and the packaged-runtime list; `src/shared/runtime-environments.ts` exports only the zod schemas, `PublicKnownRuntimeEnvironment`, `redactRuntimeEnvironment`, `isUserManagedRuntimeEnvironment` and its other pure helpers; `config/local-only-allowlist.txt` has no Spec B rows for pairing fixtures.
 
@@ -1330,6 +1398,7 @@ The full task text (six tasks, B5.1–B5.6, with exact paths, line ranges, RED t
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
   ```
+
 ---
 
 ## Planner group: b7-b8
@@ -1348,11 +1417,13 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 ### Task B7.1: Strip module for remote-host state, TDD
 
 **Files:**
+
 - Create `src/main/persistence/loading-store/remote-execution-host-strip.ts`
 - Create `src/main/persistence/loading-store/remote-execution-host-strip.test.ts`
 - Test: the new test file only
 
 **Interfaces:**
+
 - Consumes: `getRepoExecutionHostId`, `LOCAL_EXECUTION_HOST_ID` (`src/shared/execution-host.ts`); `getRepoIdFromWorktreeId` (`src/shared/worktree/id.ts:25`); `getWorktreeIdFromHostIdentity` (`src/shared/worktree/host-qualified-identity.ts:66`); `worktreeWorkspaceKey` (`src/shared/workspace-scope.ts:7`); `PersistedState`. Imports nothing from `src/main/ssh/**` or `src/main/persistence/leasing-ssh-ptys/**`, so it is order-independent of B6.
 - Produces: `stripRemoteExecutionHostState(parsed): RemoteExecutionHostStripResult`, `isRemoteExecutionHostRow(row)`, `isRemoteHostId(value)`, `STRIPPED_REMOTE_STATE_KEYS`.
 
@@ -1373,7 +1444,14 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
   const RUNTIME_WT = 'repo-runtime::/w/runtime'
 
   function repo(overrides: Partial<Repo>): Repo {
-    return { id: 'repo-local', path: '/w/local', displayName: 'r', badgeColor: '#737373', addedAt: 1, ...overrides }
+    return {
+      id: 'repo-local',
+      path: '/w/local',
+      displayName: 'r',
+      badgeColor: '#737373',
+      addedAt: 1,
+      ...overrides
+    }
   }
 
   function legacyProfile(): PersistedState {
@@ -1386,16 +1464,64 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       repo({ id: 'repo-malformed', path: '/w/bad', executionHostId: 'ssh:' as never })
     ]
     state.projectHostSetups = [
-      { id: 'repo-local', projectId: 'p', hostId: 'local', repoId: 'repo-local', path: '/w/local', displayName: 'l', setupState: 'ready', setupMethod: 'imported-existing-folder', createdAt: 1, updatedAt: 1 },
-      { id: 'setup-ssh', projectId: 'p', hostId: 'ssh:build-host', repoId: 'repo-ssh', path: '/w/ssh', displayName: 's', setupState: 'ready', setupMethod: 'imported-existing-folder', createdAt: 1, updatedAt: 1 }
+      {
+        id: 'repo-local',
+        projectId: 'p',
+        hostId: 'local',
+        repoId: 'repo-local',
+        path: '/w/local',
+        displayName: 'l',
+        setupState: 'ready',
+        setupMethod: 'imported-existing-folder',
+        createdAt: 1,
+        updatedAt: 1
+      },
+      {
+        id: 'setup-ssh',
+        projectId: 'p',
+        hostId: 'ssh:build-host',
+        repoId: 'repo-ssh',
+        path: '/w/ssh',
+        displayName: 's',
+        setupState: 'ready',
+        setupMethod: 'imported-existing-folder',
+        createdAt: 1,
+        updatedAt: 1
+      }
     ]
     state.projectGroups = [
-      { id: 'group-local', name: 'g', createdFrom: 'manual', parentPath: '/f/local', createdAt: 1 } as never,
-      { id: 'group-ssh', name: 'g', createdFrom: 'manual', parentPath: '/f/ssh', connectionId: 'build-host', createdAt: 1 } as never
+      {
+        id: 'group-local',
+        name: 'g',
+        createdFrom: 'manual',
+        parentPath: '/f/local',
+        createdAt: 1
+      } as never,
+      {
+        id: 'group-ssh',
+        name: 'g',
+        createdFrom: 'manual',
+        parentPath: '/f/ssh',
+        connectionId: 'build-host',
+        createdAt: 1
+      } as never
     ]
     state.folderWorkspaces = [
-      { id: 'fw-local', projectGroupId: 'group-local', name: 'a', folderPath: '/f/local', createdAt: 1 } as never,
-      { id: 'fw-runtime', projectGroupId: 'group-local', name: 'b', folderPath: '/f/b', executionHostId: 'runtime:env-1', createdAt: 1 } as never
+      {
+        id: 'fw-local',
+        projectGroupId: 'group-local',
+        name: 'a',
+        folderPath: '/f/local',
+        createdAt: 1
+      } as never,
+      {
+        id: 'fw-runtime',
+        projectGroupId: 'group-local',
+        name: 'b',
+        folderPath: '/f/b',
+        executionHostId: 'runtime:env-1',
+        createdAt: 1
+      } as never
     ]
     state.worktreeMeta = {
       [LOCAL_WT]: { hostId: 'local', lastActivityAt: 1, createdAt: 1 } as never,
@@ -1404,7 +1530,9 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       'global-floating-terminal': { lastActivityAt: 1, createdAt: 1 } as never
     }
     state.worktreeLineageById = { [SSH_WT]: { parentWorktreeId: LOCAL_WT } as never }
-    state.workspaceLineageByChildKey = { [`worktree:${SSH_WT}`]: { parentWorkspaceKey: `worktree:${LOCAL_WT}` } as never }
+    state.workspaceLineageByChildKey = {
+      [`worktree:${SSH_WT}`]: { parentWorkspaceKey: `worktree:${LOCAL_WT}` } as never
+    }
     state.worktreeMetaByIdentity = {
       'wt2:local:instance-local': { hostId: 'local' } as never,
       'wt2:ssh%3Abuild-host:instance-ssh': { hostId: 'ssh:build-host' } as never,
@@ -1415,23 +1543,49 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       [`ssh:build-host|${SSH_WT}`]: ['wt2:ssh%3Abuild-host:instance-ssh'],
       [`|${SSH_WT}`]: ['wt2:local:instance-local']
     }
-    state.workspaceSessionsByHostId = { 'ssh:build-host': state.workspaceSession, 'runtime:env-1': state.workspaceSession }
-    state.retiredWorktreeNamesByNamespace = { 'local:/w': {} as never, 'ssh:user@host:22:/w': {} as never, 'ssh:?:/w': {} as never, 'runtime:env-1:/w': {} as never }
+    state.workspaceSessionsByHostId = {
+      'ssh:build-host': state.workspaceSession,
+      'runtime:env-1': state.workspaceSession
+    }
+    state.retiredWorktreeNamesByNamespace = {
+      'local:/w': {} as never,
+      'ssh:user@host:22:/w': {} as never,
+      'ssh:?:/w': {} as never,
+      'runtime:env-1:/w': {} as never
+    }
     state.retiredWorktreeNamesByRepo = { 'repo-local': {} as never, 'repo-ssh': {} as never }
     state.sparsePresetsByRepo = { 'repo-local': [], 'repo-ssh': [] }
-    state.sshTargets = [{ id: 'build-host', label: 'b', host: 'b.test', port: 22, username: 'u', source: 'manual', generation: 3 }]
+    state.sshTargets = [
+      {
+        id: 'build-host',
+        label: 'b',
+        host: 'b.test',
+        port: 22,
+        username: 'u',
+        source: 'manual',
+        generation: 3
+      }
+    ]
     state.sshTargetGenerationCounter = 3
     state.deletedSshConfigAliases = ['old']
     state.removedSshTargetTombstones = [{ id: 'gone' } as never]
-    state.sshRemotePtyLeases = [{ id: 'lease-1', targetId: 'build-host', worktreeId: SSH_WT, state: 'attached' } as never]
-    state.sshPtyConsumerRecoveries = [{ targetId: 'build-host', ownerLease: 'sealed', clientInstanceId: 'c' } as never]
+    state.sshRemotePtyLeases = [
+      { id: 'lease-1', targetId: 'build-host', worktreeId: SSH_WT, state: 'attached' } as never
+    ]
+    state.sshPtyConsumerRecoveries = [
+      { targetId: 'build-host', ownerLease: 'sealed', clientInstanceId: 'c' } as never
+    ]
     return state
   }
 
   describe('stripRemoteExecutionHostState', () => {
     it('is a no-op on a default profile', () => {
       const state = getDefaultPersistedState('/home/test')
-      expect(stripRemoteExecutionHostState(state)).toEqual({ changed: false, strippedRepoIds: [], legacyRecoveryTargetIds: [] })
+      expect(stripRemoteExecutionHostState(state)).toEqual({
+        changed: false,
+        strippedRepoIds: [],
+        legacyRecoveryTargetIds: []
+      })
       expect(state.sshTargets).toEqual([])
     })
 
@@ -1440,7 +1594,12 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       const result = stripRemoteExecutionHostState(state)
       expect(result.changed).toBe(true)
       expect(state.repos.map((r) => r.id)).toEqual(['repo-local'])
-      expect(result.strippedRepoIds.sort()).toEqual(['repo-malformed', 'repo-runtime', 'repo-ssh', 'repo-ssh-host-only'])
+      expect(result.strippedRepoIds.sort()).toEqual([
+        'repo-malformed',
+        'repo-runtime',
+        'repo-ssh',
+        'repo-ssh-host-only'
+      ])
       expect(state.projectHostSetups.map((s) => s.id)).toEqual(['repo-local'])
       expect(state.projectGroups.map((g) => g.id)).toEqual(['group-local'])
       expect(state.folderWorkspaces.map((f) => f.id)).toEqual(['fw-local'])
@@ -1455,17 +1614,23 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     })
 
     it('returns legacy recovery target ids for keychain cleanup', () => {
-      expect(stripRemoteExecutionHostState(legacyProfile()).legacyRecoveryTargetIds).toEqual(['build-host'])
+      expect(stripRemoteExecutionHostState(legacyProfile()).legacyRecoveryTargetIds).toEqual([
+        'build-host'
+      ])
     })
 
     it('removes worktree metadata owned by stripped repos or remote hosts, with lineage companions and identity rows', () => {
       const state = legacyProfile()
       stripRemoteExecutionHostState(state)
-      expect(Object.keys(state.worktreeMeta).sort()).toEqual(['global-floating-terminal', LOCAL_WT].sort())
+      expect(Object.keys(state.worktreeMeta).sort()).toEqual(
+        ['global-floating-terminal', LOCAL_WT].sort()
+      )
       expect(state.worktreeLineageById).toEqual({})
       expect(state.workspaceLineageByChildKey).toEqual({})
       expect(Object.keys(state.worktreeMetaByIdentity ?? {})).toEqual(['wt2:local:instance-local'])
-      expect(state.worktreeIdentityAliases).toEqual({ [`local|${LOCAL_WT}`]: ['wt2:local:instance-local'] })
+      expect(state.worktreeIdentityAliases).toEqual({
+        [`local|${LOCAL_WT}`]: ['wt2:local:instance-local']
+      })
     })
 
     it('empties every non-local session partition and remote retirement namespaces', () => {
@@ -1593,7 +1758,9 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     return separator > 0 && isRemoteHostId(alias.slice(0, separator))
   }
 
-  function filterRemoteRows<T extends { connectionId?: string | null; executionHostId?: string | null }>(
+  function filterRemoteRows<
+    T extends { connectionId?: string | null; executionHostId?: string | null }
+  >(
     rows: readonly T[] | undefined,
     onStripped?: (row: T) => void
   ): { rows: T[]; changed: boolean } {
@@ -1617,7 +1784,9 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
    * reattached here. Legacy profiles from an upstream build hydrate to a local-only state in one
    * load; `changed` asks for a save so the rows also leave the SQLite document set.
    */
-  export function stripRemoteExecutionHostState(parsed: PersistedState): RemoteExecutionHostStripResult {
+  export function stripRemoteExecutionHostState(
+    parsed: PersistedState
+  ): RemoteExecutionHostStripResult {
     let changed = false
     const legacyRecoveryTargetIds: string[] = []
 
@@ -1628,7 +1797,11 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       const value: unknown = Reflect.get(parsed, key)
       if (key === 'sshPtyConsumerRecoveries' && Array.isArray(value)) {
         for (const record of value) {
-          if (isRecord(record) && typeof record.targetId === 'string' && record.targetId.length > 0) {
+          if (
+            isRecord(record) &&
+            typeof record.targetId === 'string' &&
+            record.targetId.length > 0
+          ) {
             legacyRecoveryTargetIds.push(record.targetId)
           }
         }
@@ -1661,7 +1834,10 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     }
     if (Array.isArray(parsed.projectHostSetups)) {
       const setups = parsed.projectHostSetups.filter(
-        (setup) => !setup || typeof setup !== 'object' || (!isRemoteHostId(setup.hostId) && !isRemoteExecutionHostRow(setup))
+        (setup) =>
+          !setup ||
+          typeof setup !== 'object' ||
+          (!isRemoteHostId(setup.hostId) && !isRemoteExecutionHostRow(setup))
       )
       if (setups.length !== parsed.projectHostSetups.length) {
         parsed.projectHostSetups = setups
@@ -1705,7 +1881,9 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
         if (!Array.isArray(identityKeys)) {
           continue
         }
-        const kept = identityKeys.filter((key) => typeof key !== 'string' || !identityKeyHostIsRemote(key))
+        const kept = identityKeys.filter(
+          (key) => typeof key !== 'string' || !identityKeyHostIsRemote(key)
+        )
         if (kept.length !== identityKeys.length) {
           parsed.worktreeIdentityAliases[alias] = kept
           changed = true
@@ -1714,7 +1892,10 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     }
 
     // Every non-local partition is a remote host by definition; 'local' lives in workspaceSession.
-    if (isRecord(parsed.workspaceSessionsByHostId) && Object.keys(parsed.workspaceSessionsByHostId).length > 0) {
+    if (
+      isRecord(parsed.workspaceSessionsByHostId) &&
+      Object.keys(parsed.workspaceSessionsByHostId).length > 0
+    ) {
       parsed.workspaceSessionsByHostId = {}
       changed = true
     }
@@ -1728,11 +1909,17 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       }
     }
     for (const repoId of strippedRepoIds) {
-      if (isRecord(parsed.retiredWorktreeNamesByRepo) && Object.hasOwn(parsed.retiredWorktreeNamesByRepo, repoId)) {
+      if (
+        isRecord(parsed.retiredWorktreeNamesByRepo) &&
+        Object.hasOwn(parsed.retiredWorktreeNamesByRepo, repoId)
+      ) {
         delete parsed.retiredWorktreeNamesByRepo[repoId]
         changed = true
       }
-      if (isRecord(parsed.sparsePresetsByRepo) && Object.hasOwn(parsed.sparsePresetsByRepo, repoId)) {
+      if (
+        isRecord(parsed.sparsePresetsByRepo) &&
+        Object.hasOwn(parsed.sparsePresetsByRepo, repoId)
+      ) {
         delete parsed.sparsePresetsByRepo[repoId]
         changed = true
       }
@@ -1758,6 +1945,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 ### Task B7.2: Wire the strip into profile load, delete the ssh normalizer and serializer lines, prove a clean local-only load of legacy JSON and SQLite profiles
 
 **Files:**
+
 - Modify `src/main/persistence/loading-store/loaded-state-parsing.ts:5, 16-20, 28-31, 155-179` (delete lines; one 7-line insertion at 155)
 - Modify `src/main/persistence/loading-store/normalize-loaded-profile-state.ts:2, 7-10, 90-93, 98-101` (delete lines)
 - Modify `src/main/persistence/loading-store/state-serialization-secret-handling.ts:11, 109-111, 206-213` (delete lines)
@@ -1766,6 +1954,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 - Test: the files above plus `src/main/persistence/loading-store/remote-execution-host-strip.test.ts`
 
 **Interfaces:**
+
 - Consumes: `stripRemoteExecutionHostState` (B7.1); `sshPtyOwnerLeaseSecretSlot` and `ProtectedSecretPersistence.removeRetainedBlob` (`src/main/protected-secret-persistence.ts:10,45` — B6 must keep both); `isLegacyOpenCodeGoApiKey`/`isLegacyOpenCodeSessionCookie` (`leasing-ssh-ptys/secret-validation.ts:1-14` — B6 must keep the file or move those two functions); test harness `createSqliteTestStore`, `readPersistedStateJson` (`src/main/persistence-test-harness.ts`), `buildProfileStateCutoverFixture`, `openProfileStateDatabase`/`profileStateDatabaseFile` (`src/main/persistence/profile-state/profile-state-database.ts`).
 - Produces: `loadInternal()` strips before `prepareLoadedTerminalSettings`; `loadNeedsSave` set when anything was stripped; no selective `sshRemotePtyLeases` domain, no recovery-lease sealing in `buildStateToSave`.
 
@@ -1776,17 +1965,38 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
   import { dirname, join } from 'node:path'
   import { afterEach, describe, expect, it, vi } from 'vitest'
   import { buildProfileStateCutoverFixture } from '../profile-state-cutover-fixture'
-  import { openProfileStateDatabase, profileStateDatabaseFile } from '../profile-state/profile-state-database'
-  import { sshPtyOwnerLeaseSecretSlot, ProtectedSecretPersistence } from '../../protected-secret-persistence'
-  import { closeTestStores, createSqliteTestStore, readPersistedStateJson } from '../../persistence-test-harness'
+  import {
+    openProfileStateDatabase,
+    profileStateDatabaseFile
+  } from '../profile-state/profile-state-database'
+  import {
+    sshPtyOwnerLeaseSecretSlot,
+    ProtectedSecretPersistence
+  } from '../../protected-secret-persistence'
+  import {
+    closeTestStores,
+    createSqliteTestStore,
+    readPersistedStateJson
+  } from '../../persistence-test-harness'
 
   vi.mock('node:fs', async (importOriginal) => {
     const actual = await importOriginal<typeof import('node:fs')>()
     return { ...actual, existsSync: vi.fn(actual.existsSync) }
   })
   vi.mock('electron', () => ({
-    app: { getPath: () => tmpdir(), getName: () => 'orca-test', getVersion: () => '0.0.0-test', isPackaged: false, on: () => {}, whenReady: () => Promise.resolve() },
-    safeStorage: { isEncryptionAvailable: () => true, encryptString: (value: string) => Buffer.from(`enc:${value}`), decryptString: (value: Buffer) => value.toString().slice(4) },
+    app: {
+      getPath: () => tmpdir(),
+      getName: () => 'orca-test',
+      getVersion: () => '0.0.0-test',
+      isPackaged: false,
+      on: () => {},
+      whenReady: () => Promise.resolve()
+    },
+    safeStorage: {
+      isEncryptionAvailable: () => true,
+      encryptString: (value: string) => Buffer.from(`enc:${value}`),
+      decryptString: (value: Buffer) => value.toString().slice(4)
+    },
     ipcMain: { on: () => {}, handle: () => {} },
     BrowserWindow: { getAllWindows: () => [] }
   }))
@@ -1806,8 +2016,17 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       sshTargetGenerationCounter: 7,
       deletedSshConfigAliases: ['old-alias'],
       removedSshTargetTombstones: [{ id: 'gone-host' }],
-      sshRemotePtyLeases: [{ id: 'lease-1', targetId: 'build-host', worktreeId: 'repo-remote::/fixture/remote', state: 'attached' }],
-      sshPtyConsumerRecoveries: [{ targetId: 'build-host', ownerLease: 'sealed-lease', clientInstanceId: 'client-1' }]
+      sshRemotePtyLeases: [
+        {
+          id: 'lease-1',
+          targetId: 'build-host',
+          worktreeId: 'repo-remote::/fixture/remote',
+          state: 'attached'
+        }
+      ],
+      sshPtyConsumerRecoveries: [
+        { targetId: 'build-host', ownerLease: 'sealed-lease', clientInstanceId: 'client-1' }
+      ]
     })
   }
 
@@ -1819,7 +2038,10 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 
   describe('legacy profile with ssh/runtime rows', () => {
     it('hydrates to a local-only state in one load, probes no remote path, and persists the strip', () => {
-      const dataFile = join(realpathSync(mkdtempSync(join(tmpdir(), 'orca-legacy-remote-'))), 'orca-data.json')
+      const dataFile = join(
+        realpathSync(mkdtempSync(join(tmpdir(), 'orca-legacy-remote-'))),
+        'orca-data.json'
+      )
       writeFileSync(dataFile, legacyProfileJson(dirname(dataFile)), 'utf-8')
       const purge = vi.spyOn(ProtectedSecretPersistence.prototype, 'removeRetainedBlob')
 
@@ -1827,13 +2049,17 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       expect(store.getRepos().map((repo) => repo.id)).toEqual(['repo-local'])
       expect(store.getProjects().map((project) => project.id)).toEqual(['repo:repo-local'])
       expect(store.getProjectHostSetups().map((setup) => setup.id)).toEqual(['repo-local'])
-      expect(store.getWorktreeMeta('repo-local::/fixture/local')).toMatchObject({ comment: 'Preserve this comment' })
+      expect(store.getWorktreeMeta('repo-local::/fixture/local')).toMatchObject({
+        comment: 'Preserve this comment'
+      })
       expect(store.getWorktreeMeta('repo-remote::/fixture/remote')).toBeUndefined()
       expect(store.getWorkspaceSession().activeTabId).toBe('tab-local')
       expect(store.getWorkspaceSession('ssh:build-host').activeTabId).toBeNull()
       expect(store.getWorkspaceSessionHostIds()).toEqual(['local'])
       expect(purge).toHaveBeenCalledWith(sshPtyOwnerLeaseSecretSlot('build-host'))
-      expect(vi.mocked(existsSync).mock.calls.map(([path]) => String(path))).not.toContain('/fixture/remote')
+      expect(vi.mocked(existsSync).mock.calls.map(([path]) => String(path))).not.toContain(
+        '/fixture/remote'
+      )
 
       store.flush()
       const onDisk = JSON.parse(readPersistedStateJson(dataFile))
@@ -1848,9 +2074,14 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
       expect(onDisk).not.toHaveProperty(['worktreeMeta', 'repo-remote::/fixture/remote'])
       expect(onDisk).toHaveProperty('futureTopLevelExtension')
 
-      const opened = openProfileStateDatabase(profileStateDatabaseFile(dirname(dataFile)), 'persistence-test')
+      const opened = openProfileStateDatabase(
+        profileStateDatabaseFile(dirname(dataFile)),
+        'persistence-test'
+      )
       try {
-        const domains = opened.db.prepare('SELECT domain, payload FROM profile_state_documents').all() as { domain: string; payload: string }[]
+        const domains = opened.db
+          .prepare('SELECT domain, payload FROM profile_state_documents')
+          .all() as { domain: string; payload: string }[]
         const byDomain = new Map(domains.map((row) => [row.domain, row.payload]))
         expect(byDomain.has('removedSshTargetTombstones')).toBe(false)
         expect(byDomain.get('sshTargets')).toBe('[]')
@@ -1872,13 +2103,13 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
   Verify before running: `rg -n "readSerializedState|writeSerializedState" src/main/persistence-test-harness.ts:30-52` shows the harness seeds the SQLite authority from the JSON file when no database exists, so the first `openStore` is a SQLite load of legacy domain rows (`loadParsedFromAuthority` path). If `profile_state_documents` stores the payload column under a different name, adjust the `SELECT` after reading `src/main/persistence/profile-state/profile-state-database-schema.ts`. Run `pnpm test src/main/persistence/loading-store/legacy-remote-profile-load.test.ts` — expected: fails (`repo-remote` still present, `ssh:build-host` session still `tab-remote`).
 - [ ] **Step 2: Wire the strip in `loaded-state-parsing.ts`.** Delete lines 155-179 (the `parsed.sshPtyConsumerRecoveries = …` block) and insert at that position:
   ```ts
-        const strip = stripRemoteExecutionHostState(parsed)
-        for (const targetId of strip.legacyRecoveryTargetIds) {
-          this.runtime.protectedSecrets.removeRetainedBlob(sshPtyOwnerLeaseSecretSlot(targetId))
-        }
-        if (strip.changed) {
-          this.runtime.loadNeedsSave = true
-        }
+  const strip = stripRemoteExecutionHostState(parsed)
+  for (const targetId of strip.legacyRecoveryTargetIds) {
+    this.runtime.protectedSecrets.removeRetainedBlob(sshPtyOwnerLeaseSecretSlot(targetId))
+  }
+  if (strip.changed) {
+    this.runtime.loadNeedsSave = true
+  }
   ```
   Import edits in the same file: delete line 5 (`import type { SshPtyConsumerRecovery } …`); in lines 16-20 delete only the `isLegacySshPtyOwnerLease` member (keep `isLegacyOpenCodeGoApiKey`, `isLegacyOpenCodeSessionCookie` from `../leasing-ssh-ptys/secret-validation`); delete lines 28-31 (`ENCRYPTED_SSH_PTY_OWNER_LEASE_MAX_LENGTH, normalizeSshPtyConsumerRecovery` import); add `import { stripRemoteExecutionHostState } from './remote-execution-host-strip'` next to the `./normalize-loaded-profile-state` import. Keep lines 12-15 (`PROTECTED_SECRET_SLOT`, `sshPtyOwnerLeaseSecretSlot`). Leave lines 234-251 (`migrateAutomationOwners`) untouched: after the strip `result.sshTargets` is `[]` and `sshTargetGenerationCounter` is `0`, so the call is inert.
 - [ ] **Step 3: Delete the ssh normalizer lines in `normalize-loaded-profile-state.ts`.** Delete line 2 (`SshRemotePtyLease` type import), lines 7-10 (`normalizeSshRemotePtyLease, normalizeSshTarget` import), lines 90-93 (`sshTargets:` and `deletedSshConfigAliases:` entries) and lines 98-101 (`sshRemotePtyLeases:` and `sshPtyConsumerRecoveries:` entries). The `...defaults` spread at line 43 supplies `[]`/`[]`/`[]`/`[]` because B7.2 Step 2 removed the keys from `parsed`.
@@ -1889,15 +2120,15 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
   - `profile-state-sqlite-authority.test.ts`: delete lines 438-475 (the `ssh:build-host` rebind block); the preceding `toHaveBeenCalledTimes(1)` and the `reloaded` assertions stay.
   - `state-write-round-trip.test.ts`: line 80 title → `'reloads settings, secrets and the local session; a remote partition is dropped at load'`; replace lines 118-122 with:
     ```ts
-        // Remote partitions are stripped at load (local-only fork); the slot reads back as the default.
-        expect(reloaded.getWorkspaceSession(HOST_ID).activeTabId).toBeNull()
-        expect(reloaded.getWorkspaceSessionHostIds()).toEqual(['local'])
+    // Remote partitions are stripped at load (local-only fork); the slot reads back as the default.
+    expect(reloaded.getWorkspaceSession(HOST_ID).activeTabId).toBeNull()
+    expect(reloaded.getWorkspaceSessionHostIds()).toEqual(['local'])
     ```
   - `profile-state-checkpoints.test.ts`: delete line 66 (`store.getWorkspaceSession('ssh:build-host').activeTabId = …`) and line 72 (the `workspaceSessionsByHostId:` entry of `EXPECTED_CHECKPOINT`).
   - `worktree-meta-alias-projection.test.ts`: in the `Fixture` type (lines 110-116) add `/** Identity keys on an ssh host: stripped at load, never written back. */ strippedAtLoad: string[]`; in `buildFixture` declare `const strippedAtLoad: string[] = []` and change line 167 to `strippedAtLoad.push(link(contested, REMOTE, remoteClaim))` and line 171 to `strippedAtLoad.push(link(voided, REMOTE, meta(TWIN_ROWS + 2, random, { hostId: REMOTE as never })))`; return `strippedAtLoad` alongside `omittable`/`irreducible`. After the `onDisk.worktreeMetaByIdentity` assertion (line ~245) add `expect(Object.keys(onDisk.worktreeMetaByIdentity ?? {})).not.toEqual(expect.arrayContaining(fixture.strippedAtLoad))` and `expect(before.remote).toEqual({})`. Lines 254, 301 and 357-359 keep comparing `{}` to `{}`; leave them.
 - [ ] **Step 6: Run the touched tests and gates.**
-  `pnpm test src/main/persistence/loading-store/legacy-remote-profile-load.test.ts src/main/persistence/loading-store/remote-execution-host-strip.test.ts src/main/persistence/profile-state-cutover-fixture.test.ts src/main/persistence/profile-state-cutover-soak.test.ts src/main/persistence/loading-store/profile-state-sqlite-authority.test.ts src/main/persistence/loading-store/state-write-round-trip.test.ts src/main/persistence/loading-store/profile-state-checkpoints.test.ts src/main/persistence/loading-store/worktree-meta-alias-projection.test.ts src/main/persistence/tracking-repos/worktree-metadata-normalization.test.ts src/main/persistence/loading-store/persisted-state-redundancy.test.ts` — expected: all green. If the `node:fs` partial mock destabilizes the harness, drop the `existsSync` assertion and keep the rest; the unit test in B7.1 already proves the hostless legacy meta of a stripped repo is gone before `gcStaleWorktreeMeta` can probe it.
-  Then `pnpm tc` (clean), `pnpm run check:code-quality:changed` (clean), `pnpm run check:local-only` (clean), and `pnpm test src/main/persistence` compared against `notes/local-only/after/failing-files.txt` — expected: no new failing file beyond the files B6 owns (`ssh-lease-async-durability`, `profile-state-direct-flush` SSH `it`s, `profile-state-maintenance-final-failure:45`, `profile-state-startup-secrets:171`, `src/main/persistence-ssh-remote-pty-leases.test.ts`).
+      `pnpm test src/main/persistence/loading-store/legacy-remote-profile-load.test.ts src/main/persistence/loading-store/remote-execution-host-strip.test.ts src/main/persistence/profile-state-cutover-fixture.test.ts src/main/persistence/profile-state-cutover-soak.test.ts src/main/persistence/loading-store/profile-state-sqlite-authority.test.ts src/main/persistence/loading-store/state-write-round-trip.test.ts src/main/persistence/loading-store/profile-state-checkpoints.test.ts src/main/persistence/loading-store/worktree-meta-alias-projection.test.ts src/main/persistence/tracking-repos/worktree-metadata-normalization.test.ts src/main/persistence/loading-store/persisted-state-redundancy.test.ts` — expected: all green. If the `node:fs` partial mock destabilizes the harness, drop the `existsSync` assertion and keep the rest; the unit test in B7.1 already proves the hostless legacy meta of a stripped repo is gone before `gcStaleWorktreeMeta` can probe it.
+      Then `pnpm tc` (clean), `pnpm run check:code-quality:changed` (clean), `pnpm run check:local-only` (clean), and `pnpm test src/main/persistence` compared against `notes/local-only/after/failing-files.txt` — expected: no new failing file beyond the files B6 owns (`ssh-lease-async-durability`, `profile-state-direct-flush` SSH `it`s, `profile-state-maintenance-final-failure:45`, `profile-state-startup-secrets:171`, `src/main/persistence-ssh-remote-pty-leases.test.ts`).
 - [ ] **Step 7: Commit.**
   ```
   git add src/main/persistence
@@ -1917,12 +2148,14 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 ### Task B8.1: AGENTS.md, README and the six translations
 
 **Files:**
+
 - Modify `AGENTS.md:3, 83, 95-97, 111-113, 117, 123`
 - Modify `README.md:66-79, 205`
 - Modify `docs/readme/README.es.md:66-79, 200`, `docs/readme/README.fr.md:66-79, 202`, `docs/readme/README.ja.md:66-79, 200`, `docs/readme/README.ko.md:66-79, 202`, `docs/readme/README.pt.md:66-79, 202`, `docs/readme/README.zh-CN.md:66-79, 200`
 - Test: `config/scripts/check-readme-local-links.test.mjs` (existing), `pnpm run check:readme-local-links`
 
 **Interfaces:**
+
 - Consumes: nothing. Produces: AGENTS.md without the SSH Use Case and Remote Wire Compatibility sections; READMEs without the SSH feature tile or the SSH privacy exception. `resources/onboarding/feature-wall/tile-06.*` is NOT deleted (`src/shared/feature-wall-tiles.ts:104-110` still references it; that is the renderer unit's call).
 
 - [ ] **Step 1: AGENTS.md line 3** — delete the final sentence `SSH remotes and remote runtimes stay until Spec B.` and append in its place: `SSH remotes, remote runtimes, orcad and ephemeral VMs are removed; WSL stays. A legacy \`ssh:\`/\`runtime:\` host id reaching a seam fails closed with a typed "unsupported in this build" error and never falls back to local.`
@@ -1951,6 +2184,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 ### Task B8.2: Remove the SSH, orcad and remote-wire reference docs and the docs-site SSH/remote/VM pages
 
 **Files:**
+
 - Delete `docs/reference/ssh-execution-boundary.md`, `docs/reference/ssh-host-key-verification.md`, `docs/reference/ssh-reconnect-source-recovery.md`, `docs/reference/orcad-operations.md`, `docs/reference/remote-wire-compatibility.md`
 - Delete `docs/site/content/docs/ssh.mdx`, `docs/site/content/docs/ways-to-run.mdx`, `docs/site/content/docs/recipes/remote-worktrees.mdx`, `docs/site/public/docs/ways-to-run-local-sidebar.png`, `docs/site/public/docs/ways-to-run-per-workspace-env.png`
 - Delete `config/scripts/orcad-operations-restart-safety.test.mjs` only if B3 left it (it reads `docs/reference/orcad-operations.md` by path at line 5)
@@ -1960,6 +2194,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 - Test: `docs/site/tests/docs-package.test.mjs`
 
 **Interfaces:**
+
 - Consumes: nothing. Produces: a docs tree with 47 `.mdx` pages, no `/docs/ssh`, `/docs/ways-to-run` or `/docs/recipes/remote-worktrees` routes, and a `.gitignore` allowlist that names only files that exist. Code comments in surviving shared files that cite `docs/reference/ssh-execution-boundary.md` or `remote-wire-compatibility.md` (~35 sites, e.g. `src/shared/terminal-unavailable-cause.ts:10,18`, `src/main/worktree-removal-safety.ts:147`, `src/shared/runtime-host-contact.ts:12`) are left as they are: shared files get line deletions only, and the architecture doc (B8.3) records that the cited pages are gone.
 
 - [ ] **Step 1: Guard the orcad test.** `test ! -e config/scripts/orcad-operations-restart-safety.test.mjs || git rm config/scripts/orcad-operations-restart-safety.test.mjs` (B3 should already have removed it; this is the only reader of the doc by path string: `rg -n "orcad-operations.md" src config .github skills skill-guides docs/site` must return nothing after this step).
@@ -1995,12 +2230,14 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 ### Task B8.3: Architecture and upstream-sync docs, allowlist Spec B rows
 
 **Files:**
+
 - Modify `docs/reference/local-only-architecture.md` (sections: header lines 10-11, Invariants 15-21, Remaining listeners 41-85, Remaining egress exceptions 87-104, Allowlist entries 121, Guard rules 131-140, Removed subsystems 150-164, Known residuals 166-177)
 - Modify `docs/reference/local-only-upstream-sync.md` (table lines 55, 67, add rows after 82; Classifying step 5 at line 99)
 - Modify `config/local-only-allowlist.txt:20-24`
 - Test: `pnpm run check:local-only`
 
 **Interfaces:**
+
 - Consumes: the final tree after B0-B7 (re-derive listener sites with the documented `rg`). Produces: the contract the Z unit verifies against.
 
 - [ ] **Step 1: Re-derive the listener inventory.** Run `rg -n "\.listen\(|createServer\(|new WebSocketServer\(" src -g '!*.test.*'` and `rg -n "\.listen\(" src/relay -g '!*.test.*'`. Expected production sites: `src/main/runtime/rpc/unix-socket-transport.ts`, `src/main/daemon/daemon-server-lifecycle.ts`, `src/main/agent-hooks/server/server-lifecycle.ts`, `src/main/browser/cdp-ws-proxy.ts`, `src/main/localhost-worktree-label-proxy.ts`, and inside the WSL distro `src/relay/agent-hook-server.ts` (in the WSL keep set). `src/main/browser/remote-browser-socks-server.ts`, `src/main/ssh/ssh2-port-forward-provider.ts`, `src/main/ssh/system-ssh-*forward-process.ts` and `src/relay/relay-socket-ownership.ts` must be gone; if any remains, stop and report to the orchestrator (it is a B6 gap), do not document it as kept.
@@ -2020,7 +2257,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     ```
     - **I4, no remote execution.** No code path can create an `ssh:` or `runtime:` execution host, open an SSH connection, deploy a relay or orcad to another machine, or dial a remote Orca runtime. `ExecutionHostKind`/`ExecutionHostId` keep their `ssh` and `runtime` members as inert values nothing can construct. A legacy value reaching a seam fails closed with a typed "unsupported in this build" error; it never falls back to local. Persisted rows that name such a host are dropped at profile load (`src/main/persistence/loading-store/remote-execution-host-strip.ts`).
     ```
-  - Lines 41-60: rewrite the production table to the five local rows plus one row `Agent-hook HTTP server inside a WSL distro | src/relay/agent-hook-server.ts:<line> | 127.0.0.1 of the distro, reached over the WSL hook relay (same machine)`, using the line numbers from Step 1; delete the "Listeners that run on the remote host of an SSH target" paragraph and table (lines 54-60). Lines 62-71: delete `src/main/ssh/ssh-hostile-host-local-sshd.ts`, `src/main/orcad/__fixtures__/fake-orcad-electron-sidecar.cjs` and `src/shared/remote-runtime-shared-control-test-server.ts:65 …` from the test-only list and re-count the `new WebSocketServer(` sites from Step 1. Line 74: replace `so \`orca serve\` and \`orcad\` accept` with `so \`orca serve\` accepts`.
+  - Lines 41-60: rewrite the production table to the five local rows plus one row `Agent-hook HTTP server inside a WSL distro | src/relay/agent-hook-server.ts:<line> | 127.0.0.1 of the distro, reached over the WSL hook relay (same machine)`, using the line numbers from Step 1; delete the "Listeners that run on the remote host of an SSH target" paragraph and table (lines 54-60). Lines 62-71: delete `src/main/ssh/ssh-hostile-host-local-sshd.ts`, `src/main/orcad/__fixtures__/fake-orcad-electron-sidecar.cjs` and `src/shared/remote-runtime-shared-control-test-server.ts:65 …` from the test-only list and re-count the `new WebSocketServer(` sites from Step 1. Line 74: replace `so \`orca serve\` and \`orcad\` accept`with`so \`orca serve\` accepts`.
   - Line 89: `Outside I1's five exceptions` → `Outside I1's four exceptions`. Delete line 104 (`- **SSH (Spec B).** …`).
   - Line 121: delete `- **Remote-runtime pairing fixtures**, removed with remote runtimes in Spec B.`
   - Lines 136-137 (guard rules): append `nodejs.org/dist`, `storage.googleapis.com` to the `forbidden-host` list and `ssh2`, `ssh2-*` (runtime imports; `import type` from `ssh2` stays for the hook installers' `SFTPWrapper` abstraction), `tweetnacl` to `forbidden-import` and `forbidden-dependency`, matching what B0 implemented (read `config/scripts/check-local-only.mjs` `FORBIDDEN_HOSTS`/`FORBIDDEN_MODULES` and copy the exact names).
@@ -2050,7 +2287,7 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
     ```
 - [ ] **Step 3: `local-only-upstream-sync.md` edits.**
   - Line 55 (`package.json` row, "What we removed"): append `; Spec B: dependencies \`ssh2\`, \`tweetnacl\`, scripts \`check:node-runtime-pin\`, \`build:orcad*\`, the \`ssh\`/\`vm\`/\`environment\` e2e scripts; \`@types/ssh2\` stays`.
-  - Line 67 (`src/main/persistence.ts, src/main/persistence/**` row, "What we removed"): append `; Spec B: the ssh normalizer lines in \`loading-store/loaded-state-parsing.ts\`, \`normalize-loaded-profile-state.ts\` and \`state-serialization-secret-handling.ts\`, replaced by \`remote-execution-host-strip.ts\`; \`leasing-ssh-ptys/*\` except \`secret-validation.ts\`; \`loading-store/ssh-*\`` and in "On conflict": append ` Keep the strip call; drop any new ssh normalizer or lease operation upstream adds.`
+  - Line 67 (`src/main/persistence.ts, src/main/persistence/**` row, "What we removed"): append `; Spec B: the ssh normalizer lines in \`loading-store/loaded-state-parsing.ts\`, \`normalize-loaded-profile-state.ts\` and \`state-serialization-secret-handling.ts\`, replaced by \`remote-execution-host-strip.ts\`; \`leasing-ssh-ptys/_\` except \`secret-validation.ts\`; \`loading-store/ssh-_\``and in "On conflict": append` Keep the strip call; drop any new ssh normalizer or lease operation upstream adds.`
   - After line 82 add rows:
     ```
     | `src/main/ssh/**`, `src/relay/**` | Spec B: everything except the WSL relay closure (see architecture doc "WSL relay survivors"). | `git rm` upstream's new SSH files. For a new file in a kept directory, ask whether the WSL bundles import it (`pnpm tc` and `config/scripts/build-relay.mjs`); keep only if they do. |
@@ -2090,19 +2327,21 @@ Planner notes (verified against code on `local-only/spec-b` at 57f87b013d; inven
 Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel-*.ts` (8), `src/main/pty/{overlay-mirror,shell-startup-env}.ts`, `src/main/{wsl,wsl-*,pwsh,git-bash}.ts`, `src/main/startup/{hydrate-shell-path,login-shell-environment,windows-shell-path-ownership}.ts` and 357 `src/shared` files, among them `relay-frame-buffer.ts`, `relay-frame-decoder.ts`, `relay-frame-decoder-contract.ts`, `relay-work-drain-contract.ts` (all kept), `skill-ssh-relay-contract.ts` (reached through `relay-work-drain-contract.ts:1`; B4 owns it — see ordering) and `telemetry-ssh-runtime-event-schemas.ts` (reached through `telemetry-event-registry.ts:99`; cut in B6.2). The only `src/main` non-test importers of `src/relay` are the four `import type { PluginSources } from '../../relay/plugin-overlay'` sites in `src/main/agent-hooks/{opencode-plugin-settings,wsl-hook-relay-deps,wsl-guest-plugin-install,wsl-hook-relay-guest-install}.ts`; `plugin-overlay.ts` is kept, so they are untouched.
 
 **src/main/ssh — 15 non-test files stay; the other 197 non-test files, and every test not listed, are deleted.**
+
 - WSL import closure (what `src/main/agent-hooks/wsl-hook-relay-{launch,link,manager,sentinel,state,guest-install}.ts`, `wsl-hook-fs-adapter.ts` and `wsl-guest-plugin-install.ts` reach; 4 files): `relay-protocol.ts`, `ssh-channel-multiplexer.ts`, `ssh-multiplexer-transport-writer.ts`, `ssh-multiplexer-writer-lane-scheduler.ts`.
 - B7 seams named by the design (4 files, not in the WSL closure): `ssh-connection-generation.ts` (callers `ipc/filesystem-mutations.ts:11`, `ipc/filesystem/filesystem-write-handlers.ts:4`, `runtime/runtime-file-commands-mobile-file-list-limit.ts:11`, `runtime/orca-runtime-files-test-harness.ts:3`, `persistence/loading-store/ssh-profile-operations.ts:33`), `ssh-target-identity.ts` (`worktree-retirement-namespace.ts:8`), `ssh-target-id-migration.ts` (`persistence/leasing-ssh-ptys/ssh-target-reassignment.ts:8`), `removed-ssh-target-tombstone-retention.ts` (`persistence/leasing-ssh-ptys/ssh-target-state.ts:10`).
 - Inert pure modules kept so their callers stay untouched (6): `ssh-provider-authority.ts` (imports only `ssh-connection-generation` and `shared/ssh-types`; 6 callers), `ssh-remote-platform.ts` (imports only `relay-protocol`; AI-vault scanner ×9 and the kept git chain), `ssh-git-response-stream-reader.ts` (kept git chain), `ssh-file-stream-read-cap.ts` (`runtime/orchestration/worker-transcript-remote-read.ts:9`), `ssh-file-stream-inactivity-deadline.ts` (imports `../system-power-lifecycle`), `ssh-filesystem-stream-reader.ts` (`FileReadCapExceededError` used by `browser/doc-preview-file-reader.ts:5` and `runtime/runtime-file-commands-mobile-file-list-limit.ts:4`).
 - Stub rewritten in B6.2: `ssh-target-registry.ts`.
 - Tests kept (16): `relay-protocol.test.ts ssh-channel-multiplexer-backpressure.test.ts ssh-channel-multiplexer-saturation-wedge.test.ts ssh-channel-multiplexer-settlement.test.ts ssh-channel-multiplexer.test.ts ssh-multiplexer-transport-writer.test.ts ssh-multiplexer-writer-retention.test.ts ssh-connection-generation.test.ts ssh-target-id-migration.test.ts removed-ssh-target-tombstone-retention.test.ts ssh-provider-authority.test.ts ssh-remote-platform.test.ts ssh-git-response-stream-reader.test.ts ssh-git-stream-idle-timer.test.ts ssh-request-outcome-verdict.test.ts ssh-file-stream-inactivity-deadline.test.ts`.
 
-**src/main/providers/ssh-* — 13 of 46 non-test files stay.** Stubs rewritten in B6.2: `ssh-git-dispatch.ts`, `ssh-filesystem-dispatch.ts`. Inert git-provider class chain kept because 14 survivors import the `SshGitProvider` type and its public surface (~60 members beyond `IGitProvider`: `exec`, `execNonInteractive`, `clone`, `isGitRepoAsync`, `getConnectionId`, `getHostPlatform`, `markRemoteOrcaCreated`, …) cannot be re-declared as a type stub: `ssh-git-provider.ts ssh-git-worktree-provider.ts ssh-git-review-head-provider.ts ssh-git-remote-sync-provider.ts ssh-git-working-tree-provider.ts ssh-git-noninteractive-provider.ts ssh-git-read-provider.ts ssh-git-relay-errors.ts` plus `ssh-git-provider-test-harness.ts` and their tests (`ssh-git-provider-*.test.ts`, `ssh-git-worktree-list-dedupe.test.ts`, `ssh-worktree-catalog-authority.test.ts`; none imports a deleted module). Pure helpers kept: `ssh-pty-errors.ts` (callers `ipc/pty/ipc/spawn-execute.ts`, `ipc/pty/runtime/spawn-execute.ts`, `ipc/pty/provider/liveness.ts`), `ssh-pty-id.ts` (re-export of `shared/ssh-pty-id`; 8 callers including `ipc/pty/provider/registry.ts`).
+_*src/main/providers/ssh-* — 13 of 46 non-test files stay._* Stubs rewritten in B6.2: `ssh-git-dispatch.ts`, `ssh-filesystem-dispatch.ts`. Inert git-provider class chain kept because 14 survivors import the `SshGitProvider` type and its public surface (~60 members beyond `IGitProvider`: `exec`, `execNonInteractive`, `clone`, `isGitRepoAsync`, `getConnectionId`, `getHostPlatform`, `markRemoteOrcaCreated`, …) cannot be re-declared as a type stub: `ssh-git-provider.ts ssh-git-worktree-provider.ts ssh-git-review-head-provider.ts ssh-git-remote-sync-provider.ts ssh-git-working-tree-provider.ts ssh-git-noninteractive-provider.ts ssh-git-read-provider.ts ssh-git-relay-errors.ts` plus `ssh-git-provider-test-harness.ts` and their tests (`ssh-git-provider-*.test.ts`, `ssh-git-worktree-list-dedupe.test.ts`, `ssh-worktree-catalog-authority.test.ts`; none imports a deleted module). Pure helpers kept: `ssh-pty-errors.ts` (callers `ipc/pty/ipc/spawn-execute.ts`, `ipc/pty/runtime/spawn-execute.ts`, `ipc/pty/provider/liveness.ts`), `ssh-pty-id.ts` (re-export of `shared/ssh-pty-id`; 8 callers including `ipc/pty/provider/registry.ts`).
 
 **Seam principle for every other file:** delete the connection, transport, deploy and handler layer; keep four stub registries; leave every `if (connectionId)` caller untouched. A surviving file is edited only when its import target is deleted, and then only by deleting import lines and whole SSH arms (two arms are replaced by a fail-closed throw, listed explicitly in B6.2). Files that import only stubs or kept modules stay byte-identical: `ipc/worktree-remote.ts`, `ipc/repos/remote-{home-path,repo-clone,repo-creation,repo-registration}.ts`, `ipc/filesystem-watcher-remote-*.ts` (8), the 30 `ipc/ssh-pty-*.ts` output-model files, `ipc/pty/delivery/ssh-intake.ts`, `ipc/ssh-pty-output-intake-registry.ts`, `ipc/pty/pane/ssh-pane-lease-claim.ts`, `ipc/pty/runtime/undelivered-ssh-kill.ts`, `ipc/ssh-worktree-create-root-registration.ts`, `ipc/worktrees/listing/ssh-worktree-fallback.ts`, `ipc/workspace-cleanup-disconnected-ssh.ts`, `ipc/preflight-remote-windows-terminal-capabilities.ts`, `ipc/remote-filesystem-owner.ts`, `ipc/remote-watcher-event-batch.ts`, `ai-vault/ssh-session-list.ts`, `ai-vault/remote-session-*.ts`, `automations/external-manager-{relay,discovery}.ts`, `window/clipboard-remote-file-{copy,staging}.ts`, `workspace-space-remote-scan.ts`, `remote-worktree-history-cleanup.ts`, `runtime/{public-ssh-state,orca-runtime-notify-ssh-state-changed,orca-runtime-has-live-or-persisted-serve-or-ssh-owned-pty-binding,runtime-file-commands-ssh-file-watcher-rearm,ssh-file-explorer-chunk-read,runtime-remote-fetch-controller}.ts` (`runtime-remote-fetch-controller.ts` is git-remote fetching, not SSH — the inventory misfiled it), `worktree-{create,removal}-execution-host-route.ts`, `worktree-removal-test-ssh-host-home.ts`, `providers/execution-host-provider-dispatch.ts`, `ipc/pty/provider/registry.ts`, `ipc/pty.ts`, `startup/main-process-runtime-service.ts`, `window/attach-main-window-services.ts`, `ipc/ai-vault*.ts`, `ipc/repos/nested-repo-*.ts`, `preflight/agent-detection.ts`, `runtime/rpc/methods/client-events.ts`, `runtime/orca-runtime-*.ts`, `ipc/worktrees-test-harness.ts`, `ipc/worktrees-test-module-mocks.ts`.
 
 ### Task B6.1: Cut the SSH relay daemon from src/relay; build only the two WSL bundles
 
 **Files:**
+
 - Delete: every file under `src/relay/` not in the 75-file KEEP list (339 files), including `relay.ts`, `relay-daemon.ts`, `ai-vault-service-entry.ts`, `pty-handler*.ts`, `fs-*.ts`, `git-*.ts`, `port-scan-handler.ts`, `skill-install-handler.ts`, `relay-runtime-*.ts`, `node-pty-*.ts`, `hermes-*.ts`, `external-automation*.ts`, `pty-shell-overlay-wrappers.ts`, `plugin-host-call-handler.ts`, `*.integration.test.ts`, `integration.test.ts`; `config/relay-assets/` (3 patch files); `config/scripts/relay-windows-process-tree-staging.mjs`, `config/scripts/relay-windows-process-tree-staging.test.mjs`, `config/scripts/relay-windows-process-tree-workflow-contract.test.mjs`, `config/scripts/build-windows-process-tree-relay-addon.mjs`, `config/scripts/relay-asset-line-ending-pin.test.mjs`, `config/scripts/relay-frame-buffer-benchmark.mjs`, `config/scripts/relay-json-payload-benchmark.ts`, `config/scripts/relay-replay-buffer-benchmark.mjs`, `config/scripts/relay-watcher-fault-harness.mjs`, `config/scripts/pty-source-ack-boundary-benchmark.mjs`, `config/scripts/hermes-run-correlation-benchmark.mjs`, `config/scripts/benchmark-sentinel-retention.mjs`, `config/scripts/ssh-localhost-e2e-routing.test.mjs` (its line 48 asserts `existsSync` for `src/relay/relay-agent-hook-runtime.ts`); `.github/workflows/relay-windows-process-tree.yml`; `src/main/__fixtures__/shell-wrapper-snapshots/relay-bash-rcfile.txt`, `src/main/__fixtures__/shell-wrapper-snapshots/relay-zsh-zshenv.txt`; `src/shared/relay-retry-after-header.ts`, `src/shared/relay-version-marker.ts`, `src/shared/relay-version-marker.test.ts` (zero importers); `tests/tools/omp-relay-close-lifecycle.test.mjs`, `tests/tools/omp-relay-close-lifecycle.md` (import `src/relay/pty-handler-test-harness.ts`); the 12 `src/main/ssh` tests that import deleted relay modules: `ssh-connection-file-transfer.test.ts ssh-relay-gc-claim-termination.test.ts ssh-relay-install-lock-termination.test.ts ssh-relay-repair-lock-termination.test.ts ssh-relay-session-agent-hooks.integration.test.ts ssh-relay-session.test.ts ssh-relay-versioned-install-termination.test.ts ssh-relay-versioned-install.test.ts ssh-remote-cli-host-passthrough.test.ts ssh-remote-cli-launcher.test.ts ssh-remote-commands.test.ts ssh-system-fallback.test.ts`; and the relay-only tests outside: `src/main/ai-vault/remote-session-large-transcripts.test.ts` (imports `relay/ai-vault-service-filesystem`), `src/main/git/status-branch-line-total-relay-parity.test.ts` (relay git parity), `src/main/ipc/worktrees-ssh-fork-push-target-remote.test.ts` (`relay/git-exec-validator`), `src/main/providers/terminal-path-existence-batch.integration.test.ts` (`relay/fs-path-existence`).
 - Modify: `config/scripts/build-relay.mjs` (replace whole file, step 3); `config/scripts/relay-artifact-manifest.test.mjs` (rewrite, step 4); `config/tsconfig.relay.json:8` (delete the `"exclude": ["../src/relay/integration.test.ts"],` row; keep `include`); `config/knip.json:24` (delete `"src/relay/relay.ts",`); `config/local-only-allowlist.txt:22` (delete the row `src/relay/port-scan-handler.ts:wildcard-bind`; keep the comment at 20 and the `local-workspace-port-address.ts` row); `config/max-lines-baseline.txt:10` (`inline src/relay/pty-handler.ts` — via `--prune`); `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt:152-161,163-165` (13 `src/relay/*` rows; keep 162 `src/relay/preflight-handler.ts`, which is in KEEP and still imports child_process); `src/shared/child-process/__fixtures__/windows-console-visibility-allowlist.txt:50-57` (8 `relay/*` rows); `src/main/shell-wrapper-generated-file-snapshot.test.ts:20` (import of `ensureOverlayRestoreWrappers`), `:139-141` (`it('relay overlay wrappers', …)`), `:159` (the `['relay', …]` row); `src/main/zsh-scoped-histfile.live-shell.test.ts` and `src/main/zsh-wrapper-version-mismatch.live-shell.test.ts` (delete the `../relay/pty-shell-overlay-wrappers` import and the overlay case in each; both are in `UNIT_EXCLUDE` but still typecheck); `src/main/ai-vault-search/session-search-scope-entry-points.test.ts` (delete the `../../relay/ai-vault-handler` import and the SSH-leg cases), `src/main/git/status-conflict-overlap.bench.test.ts` (delete the three `../../relay/git-*` imports and the relay half of the bench), `src/main/ipc/worktree-push-target-cleanup.test.ts` and `src/main/ipc/worktree-push-target-reconciliation.test.ts` (delete the `../../relay/git-exec-validator` import and the SSH cases that build a fake SSH executor), `src/main/plugins/plugin-host-conformance.test.ts` (delete the `../../relay/plugin-host-call-handler` import and its relay case), `src/main/runtime/runtime-file-path-existence.test.ts` (delete the `../../relay/fs-path-existence` and `fs-path-metadata-requests` imports and the SSH cases), `src/main/runtime/tui-idle-name-only-real-pty.integration.test.ts` (delete the `../../relay/pty-shell-utils` import and its relay case); `config/vitest.performance.config.ts:9` (delete the `src/relay/fs-path-metadata-symlink-concurrency.test.ts` row); `.github/workflows/performance-contracts.yml:19` (same path row); `config/scripts/pr-code-change-scope.mjs:51` (`'src/relay/git-'`), `:157-158` (`'config/scripts/build-relay'`, `'src/relay/'`), `:293` (`'src/relay/windows-port-scan.win32.test.ts'`); `.github/workflows/pr.yml:1002` (`src/relay/windows-port-scan.win32.test.ts`); `.github/workflows/release-cut.yml:1190-1205` (the `relay-windows-process-tree` job), `:1405-1412` (its artifact download step), `:1436` (`ORCA_REQUIRE_RELAY_NATIVE_ADDONS: x64,arm64`), `:2268` (`needs` row); `.github/workflows/dev-channel-win-build.yml:247-248,256`; `.github/workflows/node-server-tests.yml:153-160,366-367` and `config/scripts/orcad-windows-process-tree.mjs`, `config/scripts/node-server-change-scope.mjs` (B3 deletes all three; if any still exists it imports the staging script deleted here — delete it in this task); `config/reliability-gates.jsonc` (scripted prune, step 6).
 - Test: `config/scripts/relay-artifact-manifest.test.mjs` (rewritten), the 35 kept `src/relay/*.test.ts`, `src/main/agent-hooks/*.test.ts`, `src/main/shell-wrapper-generated-file-snapshot.test.ts`, `src/shared/child-process/*.test.ts`, `config/scripts/websocket-server-loopback-bind.test.ts` (no `new WebSocketServer(` lives under `src/relay`, so the recognized count is unchanged), `config/scripts/electron-builder-config.test.mjs:165-184` (unchanged: it asserts `out/relay/**` stays out of app.asar and `relayExtraResource` ships `out/relay`; the ignore glob `!out/relay{,/**/*}` still matches the three non-WSL paths at lines 172-174).
@@ -2182,6 +2421,7 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
 ### Task B6.2: Stub the four SSH registries, then remove the SSH connection, provider, handler, forwarding and browser-tunnel layers
 
 **Files:**
+
 - Create: `src/shared/local-only-unsupported-error.ts`, `src/shared/local-only-unsupported-error.test.ts`, `src/main/ssh/ssh-target-registry.test.ts`.
 - Modify (full rewrite of SSH-only files, allowed by the seam rule): `src/main/providers/ssh-git-dispatch.ts`, `src/main/providers/ssh-filesystem-dispatch.ts`, `src/main/ssh/ssh-target-registry.ts`, `src/main/ipc/ssh.ts`; test rewrites `src/main/providers/ssh-git-dispatch.test.ts`, `src/main/providers/ssh-filesystem-dispatch.test.ts`, `src/main/ipc/ssh.test.ts`.
 - Delete (src/main/ssh): the 197 non-test files not in the 15-file KEEP list — `ssh-connection*.ts`, `ssh-config-*.ts`, `ssh-host-key-*.ts`, `ssh-known-hosts*.ts`, `ssh-keyboard-interactive*.ts`, `ssh-private-key-authentication.ts`, `ssh-agent-identity-filter*.ts`, `ssh-reconnect-*.ts`, `ssh-port-forward*.ts`, `ssh2-port-forward-provider.ts`, `ssh-port-scanner*.ts`, `ssh-proxy-command*.ts`, `system-ssh-*.ts`, `sftp-*.ts`, `ssh-hostile-host-*.ts`, `ssh-windows-host-cells.ts`, `ssh-remote-*.ts` except `ssh-remote-platform.ts`, `ssh-relay-*.ts`, `relay-*.ts` except `relay-protocol.ts`, `remote-install-*.ts`, `remote-node-runtime-store-*.ts`, `orcad-*.ts` (if B3 left any), `pinned-runtime-materializer.ts`, `runtime-archive-download.ts`, `build-toolchain-diagnosis.ts`, `ssh-plain-ssh-*.ts`, `ssh-pty-*.ts`, `ssh-owner-*.ts`, `ssh-orphan-relay-pty-sweep.ts`, `ssh-pending-pty-kill-replay.ts`, `ssh-transport-*.ts`, `ssh-upload-session-lifetime.ts`, `ssh-security-key-identity.ts`, `ssh-session-*.ts`, `ssh-login-shell-command.ts`, `ssh-g-config-resolution.ts`, `ssh-exec-stdin-file-transfer.ts`, `ssh-file-transfer-abort.ts`, `ssh-forward-channel-lifetime.ts`, `ssh-channel-open.ts`, `ssh-control-socket.ts`, `ssh-target-readoption.ts`, `vscode-ssh-authority.ts`, `__tests__/ssh-connection-test-client.ts` — and every `src/main/ssh/*.test.ts` / `*.docker.test.ts` / `*.integration.test.ts` not in the 16-test KEEP list (including `ssh-orphan-sweep-pane-state-verdicts.test.ts`, `ssh-remote-runtime-telemetry.test.ts`, `ssh-config-loader-regression.test.ts`).
@@ -2205,7 +2445,11 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
     ```ts
     if (args.target.type === 'ssh') {
       // Why: SSH targets are unsupported in this build; a precheck that cannot run must fail, never run locally (I4).
-      return failedPrecheckResult(args.precheck, Date.now(), 'SSH targets are unsupported in this build.')
+      return failedPrecheckResult(
+        args.precheck,
+        Date.now(),
+        'SSH targets are unsupported in this build.'
+      )
     }
     ```
     In `precheck-runner.test.ts` delete the `../ipc/ssh` mock and the SSH execution cases; add one case asserting an `{ type: 'ssh', … }` target yields a failed result carrying that message.
@@ -2499,6 +2743,7 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
 ### Task B6.3: Prune the SSH test long tail against the Spec A baseline
 
 **Files:**
+
 - Delete / Modify: test files only under `src/main/**`, `src/shared/**`, `src/relay/**` (kept set), chosen by the diff below; no production code.
 - Test: the full `pnpm test` run compared with `notes/local-only/after/` (13 known failing files).
 
@@ -2518,6 +2763,7 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
 ### Task B6.4: Drop the ssh2 runtime dependency and its packaging entries
 
 **Files:**
+
 - Modify: `package.json:187` (delete `"ssh2": "^1.17.0",`; keep `:232 "@types/ssh2"`), `pnpm-workspace.yaml:47` (`cpu-features: true`) and `:53` (`ssh2: false`) under `allowBuilds`, `pnpm-lock.yaml` (regenerated), `config/packaged-runtime-node-modules.cjs:27` (`'ssh2',`), `config/scripts/check-runtime-electron-ratchet.mjs:53` (`'cpu-features'` in `EXTERNAL`) and `:57` (the comment naming ssh2's cpu-features). `config/scripts/check-local-only.mjs` is B0's: do not duplicate its `ssh2` rule here.
 - Test: new `config/scripts/packaged-runtime-package-roots.test.mjs`, `config/scripts/check-local-only.test.mjs`, `config/scripts/check-runtime-electron-ratchet.test.mjs`, `src/shared/child-process/child-process-import-boundary.test.ts`.
 
@@ -2553,6 +2799,7 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
   ```
+
 ---
 
 ## Planner group: b6-ui
@@ -2560,10 +2807,11 @@ Outside `src/relay` the closure reaches `src/main/browser/browser-network-tunnel
 ## Unit B6-2 — SSH in preload, renderer, CLI, tests, CI (B6 part 2)
 
 Conventions for every task below (same as Spec A):
+
 - Line numbers were read at `57f87b013d` (branch `local-only/spec-b`). B0–B5 and b6-main shift them. Before every edit, re-anchor on the quoted identifier with `rg -n '<identifier>' <file>`; delete bottom-up inside a file. Never reflow surrounding code.
 - `DEL` = whole file (`git rm -q`). `LINES` = delete only the quoted lines in a shared file.
 - **Renderer deletion rule (write it on the task, apply it literally):** a renderer file goes iff it (a) calls `window.api.ssh` / `window.api.remoteWorkspace`, (b) renders SSH-only UI, or (c) is imported only by files in (a)/(b). A pure function over the inert `shared/ssh-types` that still has a non-SSH importer stays in place, untouched (the "stub seam" of the renderer). The 41 kept files are listed in B6-2.3 step 9; do not move or rename them.
-- **Keep every `connectionId?: string` optional parameter** in the git/fs/pty/worktree/repos preload bridges and the `{ kind: 'ssh'; connectionId }` member of `DocPreviewGrantOwner` (`src/preload/api/doc-preview-api.ts:4`). They are inert types (design: unions are not narrowed). Only the methods whose `connectionId: string` is *required* go (B6-2.4).
+- **Keep every `connectionId?: string` optional parameter** in the git/fs/pty/worktree/repos preload bridges and the `{ kind: 'ssh'; connectionId }` member of `DocPreviewGrantOwner` (`src/preload/api/doc-preview-api.ts:4`). They are inert types (design: unions are not narrowed). Only the methods whose `connectionId: string` is _required_ go (B6-2.4).
 - Ternaries of the shape `sshTargetId ? <ssh call> : <local/runtime call>` collapse to the non-SSH arm; delete the SSH arm and the condition, never rewrite the surviving arm.
 - Reliability gates are pruned **in the same commit** as each test-file delete with the gitignored helper written in B6-2.1 step 1: `node notes/local-only/prune-reliability-gates.mjs && pnpm format && pnpm run check:reliability-gates`. If the checker still names a gate (red/green evidence lost on a `soak`/`blocking` gate), delete that whole gate object by hand.
 - Test files: a test goes iff its subject module is deleted or it mocks/asserts `window.api.ssh` / `window.api.remoteWorkspace`; a test of a kept (inert) module stays while it passes.
@@ -2580,6 +2828,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.1: Renderer — SSH session/reconnect machinery and remote-workspace sync
 
 **Files:**
+
 - Delete (renderer, `src/renderer/src/`): `startup/active-workspace-ssh-targets.ts`, `startup/active-workspace-ssh-targets.test.ts`, `startup/ssh-startup-reconnect.ts`, `startup/ssh-startup-reconnect.test.ts`, `startup/startup-ssh-connection-restore.ts`, `startup/startup-ssh-connection-restore.test.ts`, `hooks/ipc-events/direct-ssh-bridge-runtime.ts`, `hooks/ipc-events/direct-ssh-initial-state-hydration.ts`, `hooks/ipc-events/direct-ssh-state-ipc-bridge.ts`, `hooks/ipc-events/direct-ssh-connect-reply-routing.test.ts`, `hooks/ipc-events/direct-ssh-hydration-fanout.test.ts`, `hooks/ipc-events/direct-ssh-hydration-target-metadata.test.ts`, `hooks/ipc-events/remote-workspace-ipc-bridge.ts`, `hooks/direct-ssh-host-hydration.ts`, `hooks/direct-ssh-host-hydration-scope.ts`, `hooks/direct-ssh-host-hydration-telemetry.ts`, `hooks/direct-ssh-host-hydration.test.ts`, `hooks/direct-ssh-host-catalog-noop.test.ts`, `hooks/direct-ssh-reconnect-coordinator.ts`, `hooks/direct-ssh-reconnect-coordinator-outcomes.ts`, `hooks/direct-ssh-reconnect-coordinator-stabilization.ts`, `hooks/direct-ssh-reconnect-coordinator-telemetry.ts`, `hooks/direct-ssh-reconnect-coordinator-types.ts`, `hooks/direct-ssh-reconnect-coordinator.test.ts`, `hooks/direct-ssh-reconnect-preparation.ts`, `hooks/direct-ssh-reconnect-preparation-metrics.ts`, `hooks/direct-ssh-reconnect-rollout.ts`, `hooks/direct-ssh-reconnect-rollout.test.ts`, `hooks/direct-ssh-reconnect-tokens.ts`, `hooks/direct-ssh-reconnect-tokens.test.ts`, `hooks/direct-ssh-runtime-wake-isolation.test.tsx`, `hooks/direct-ssh-state-routing.ts`, `hooks/direct-ssh-state-routing.test.ts`, `hooks/direct-ssh-worktree-refresh-scheduler.ts`, `hooks/direct-ssh-worktree-refresh-scheduler-cancellation.ts`, `hooks/direct-ssh-worktree-refresh-scheduler-metrics.ts`, `hooks/direct-ssh-worktree-refresh-scheduler-types.ts`, `hooks/direct-ssh-worktree-refresh-scheduler.test.ts`, `hooks/direct-ssh-worktree-refresh-target-queue.ts`, `hooks/ipc-events-ssh-authority-test-fixtures.ts`, `hooks/useIpcEvents-agent-status-ssh-authority.test.ts`, `hooks/useIpcEvents-ssh-disconnect-cleanup.test.ts`, `hooks/remote-workspace-deferred-placement-retry.ts`, `hooks/remote-workspace-deferred-placement-retry.test.ts`, `hooks/remote-workspace-push-status.ts`, `hooks/remote-workspace-session-merge.ts`, `hooks/remote-workspace-session-merge-close-tombstones.test.ts`, `hooks/remote-workspace-session-merge-closed-terminal-tombstone.test.ts`, `hooks/remote-workspace-session-merge-local-survival.test.ts`, `hooks/remote-workspace-session-merge-parked-scrollback.test.ts`, `hooks/remote-workspace-session-readiness.ts`, `hooks/remote-workspace-snapshot-apply.ts`, `hooks/remote-workspace-snapshot-apply-deferred-session-write.test.ts`, `hooks/remote-workspace-snapshot-arrival-coordinator.ts`, `hooks/remote-workspace-snapshot-arrival-coordinator.test.ts`, `hooks/remote-workspace-snapshot-duplicate-tab-repair.test.ts`, `hooks/remote-workspace-snapshot-fresh-client-tab-seeding.test.ts`, `hooks/remote-workspace-snapshot-local-tab-survival.test.ts`, `hooks/remote-workspace-snapshot-placement.ts`, `hooks/remote-workspace-snapshot-unplaced-tab-adoption.test.ts`, `hooks/remote-workspace-target-sync.ts`, `hooks/remote-workspace-target-sync-types.ts`, `hooks/remote-workspace-target-sync.test.ts`, `hooks/__tests__/remote-workspace-target-sync-test-harness.ts`, `app-shell/remote-workspace-unplaced-upload-suppression.test.tsx`, `lib/direct-ssh-reconnect-product-telemetry.ts`, `lib/direct-ssh-reconnect-product-telemetry-types.ts`, `lib/direct-ssh-reconnect-product-telemetry.test.ts`, `lib/resume-sleeping-agent-session-direct-ssh-hydration-gap.test.ts`, `lib/ssh-failed-target-sleeping-agent-resume.test.ts`, `store/slices/agent-status-ssh-connection-clear.test.ts`, `src/shared/direct-ssh-reconnect-telemetry-schema.test.ts`. **Not deleted** (their subject module stays and runs on local paths — keep them as long as they pass; a failing `it` that mocks `api.ssh` is trimmed under the test-tail policy): `store/slices/{ssh,ssh-target-cleanup,readopted-ssh-worktree-rows,superseded-ssh-repo-rows,direct-ssh-terminal-recovery,direct-ssh-terminal-retry,direct-ssh-terminal-workspace-scope,direct-ssh-pane-detach-ledger,repos-ssh-host-reconciliation,repos-nested-ssh-projection,runtime-environment-ssh}.test.ts`, `lib/{direct-ssh-target-scope,new-workspace-ssh-gate,ssh-mutation-expectation,ssh-background-startup-delivery,workspace-session-ssh-partition-ownership,workspace-session-ssh-partition-round-trip}.test.ts`, `runtime/runtime-environment-ssh-state.test.ts`, `store/terminals/restored-relay-session-identity.test.ts`, `hooks/ssh-reconnect-pane-retry.test.ts`.
 - Modify: `src/renderer/src/app-shell/use-app-startup-hydration.ts:21-22,240-264`, `src/renderer/src/hooks/ipc-events/app-lifetime-ipc-bridge.ts:14-15,51,58,126-127,146-147`, `src/renderer/src/app-shell/use-app-session-persistence.ts:3-6,42-43,48-100,126-127,133-190`, `src/renderer/src/lib/workspace-terminal-host-authority.ts:5` (type import only if `RemoteWorkspaceSyncStatus` stays exported from the inert `store/slices/ssh.ts` — it does; leave the line), `config/reliability-gates.jsonc` (via helper).
 - Test: `pnpm test src/renderer/src/app-shell src/renderer/src/hooks src/renderer/src/store src/renderer/src/lib/workspace-session src/renderer/src/lib/workspace-terminal-host-authority.test.ts`.
@@ -2657,6 +2906,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.2: Renderer — SSH surfaces in settings, status bar, ports, browser pane, terminal overlay
 
 **Files:**
+
 - Delete (`src/renderer/src/components/`): `settings/SshPane.tsx`, `settings/SshTargetCard.tsx`, `settings/SshTargetCard.test.tsx`, `settings/SshTargetForm.tsx`, `settings/SshTargetForm.test.tsx`, `settings/SshHostAdvancedFields.tsx`, `settings/SshPassphraseDialog.tsx`, `settings/SshDestructiveActionDialog.tsx`, `settings/SshTargetDestructiveActions.tsx`, `settings/BrowserSshWorkspaceRoutingSetting.tsx`, `settings/BrowserSshWorkspaceRoutingSetting.test.tsx`, `settings/browser-ssh-workspace-routing-copy.ts`, `settings/ssh-search.ts`, `settings/ssh-session-termination.ts`, `settings/ssh-target-action-state.ts`, `settings/ssh-target-action-state.test.ts`, `settings/ssh-target-draft.ts`, `settings/ssh-target-draft.test.ts`, `settings/ssh-target-remove.ts`, `settings/ssh-target-remove.test.ts`, `settings/ssh-target-save-payload.ts`, `settings/ssh-target-save-payload.test.ts`, `settings/use-ssh-add-target-intent.ts`, `status-bar/SshStatusSegment.tsx`, `status-bar/SshStatusSegment.test.ts`, `status-bar/SshTargetStatusRow.tsx`, `status-bar/ssh-status-segment-copy.ts`, `status-bar/ssh-status-segment-copy.test.ts`, `right-sidebar/ssh-ports-panel.tsx`, `right-sidebar/ssh-detected-port-row.tsx`, `right-sidebar/ssh-forwarded-port-row.tsx`, `right-sidebar/ssh-port-forward-dialog.tsx`, `browser-pane/assemble-chrome/ssh-routed-browser-page-gate.tsx`, `browser-pane/assemble-chrome/ssh-routed-browser-page-gate.test.tsx`, `browser-pane/use-ssh-workspace-browser-route.host-connection.test.tsx` (keep `browser-pane/use-ssh-workspace-browser-route.ts`: `browser-page-viewport-overlays.tsx:12,74` imports its pure hook), `terminal-pane/TerminalSshReconnectOverlay.tsx`, `terminal-pane/TerminalSshReconnectOverlay.test.tsx`, `terminal-pane/ssh-reconnect-model-paint-gate.test.ts`, `terminal-pane/direct-ssh-hidden-output-restore-unavailable-banner.test.ts`, `terminal-pane/pty-connection-deferred-ssh-passphrase.test.ts`, `terminal-pane/pty-connection-direct-ssh-reattach-retry.test.ts`, `terminal-pane/pty-connection-direct-ssh-spawn-retry.test.ts`, `terminal-pane/pty-connection-parked-ssh-snapshot.test.ts`, `terminal-pane/pty-connection-ssh-reattach-early-input.test.ts`, `terminal-pane/pty-connection-ssh-startup-draft-delivery.test.ts`, `terminal-pane/scan22-ssh-new-tab-disposed-spawn-kill.repro.test.ts`, `terminal-pane/terminal-link-remote-runtime-ssh-open.test.ts`, `terminal-pane/pty-connection/reattach-payload-ssh-reconnect-model-paint.test.ts`, `terminal-pane/pty-connection/ssh-session-gone-verdict.test.ts`, `tab-bar/TabBar.windows-shell-ssh-host.test.ts`, `src/renderer/src/ssh/ssh-connect-in-flight.ts`, `ssh/ssh-connect-in-flight.test.ts`, `ssh/ssh-connect-ui-timeout.ts`, `ssh/ssh-connect-ui-timeout.test.ts`, `ssh/ssh-connect-verb.ts`, `ssh/ssh-connect-verb.test.ts` (keep `ssh/ssh-connection-recoverability.ts` and its test: pure classifier imported by `lib/worktree-host-connection-phase.ts:10`, `components/automations/external-automation-source-availability.ts:6`, `components/status-bar/remote-host-connection-status.ts:5`, `lib/new-workspace-ssh-gate.ts:1`; likewise keep `terminal-pane/ssh-reattach-model-restore.test.ts` and `terminal-pane/pty-connection/direct-ssh-reattach-recovery.test.ts`, whose subjects stay).
 - Modify: `settings/settings-remote-security-section-renderers.tsx:4,42-59`, `settings/settings-page-renderer.tsx:39,131`, `src/renderer/src/hooks/settings-navigation-remote-sections.ts:8,16,33-47`, `settings/use-settings-store-model.ts:119,187-188`, `settings/use-settings-page-effects.ts:41,208-209,234`, `settings/BrowserPane.tsx:18,115,282,297-299`, `settings/browser-search.ts:14-17,270-~292`, `settings/appearance-status-bar-search.ts:174-~195`, `settings/AppearanceWindowSidebarSection.tsx:46-47`, `status-bar/StatusBarSurface.tsx:43-45,88,283`, `status-bar/use-status-bar-controller.ts:157,275`, `status-bar/StatusBarVisibilityMenu.tsx:158-166`, `status-bar/status-bar-copy-localization.test.tsx` (delete the `SshStatusSegment` describe/its, lines 12,19,22-29,54-60,145-185 — re-anchor), `src/shared/status-bar-defaults.ts:14`, `src/shared/feature-wall-tiles.ts:6,38,103-114`, `config/scripts/check-feature-wall-assets.mjs:14`, `resources/onboarding/feature-wall/tile-06.{gif,poster.jpg,recorded-at.json}` (delete), `right-sidebar/PortsPanel.tsx:4,17-19`, `browser-pane/assemble-chrome/browser-workspace-pane.tsx:24,162-166,214`, `browser-pane/assemble-chrome/browser-workspace-pane.retention-props.test.tsx` (the `SshRoutedBrowserPageGate` mock/assertions), `terminal-pane/TerminalPaneRuntimePortals.tsx:3,80-118`, `terminal-pane/TerminalPaneSurface.tsx:23,200`, `src/renderer/src/app-shell/AppRootSurfaces.tsx:49-53,123,279-285`, `src/renderer/src/components/sidebar/use-add-repo-hosted-controller.ts:61-70` (`handleOpenSshSettings` and its return entry; then its consumer via `rg -n handleOpenSshSettings`), `src/renderer/src/components/sidebar/AddRepoDialogStepContent.tsx:66,136,205` (`onOpenSshSettings` prop plumbing — delete together with B6-2.3's RemoteStep removal if that lands first), `config/reliability-gates.jsonc`.
 - Test: `pnpm test src/renderer/src/components/settings src/renderer/src/components/status-bar src/renderer/src/components/right-sidebar src/renderer/src/components/browser-pane src/renderer/src/components/terminal-pane src/renderer/src/app-shell src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts`.
@@ -2706,6 +2956,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.3: Renderer — sidebar host and add-project SSH flows, remote file browser, composer/automation connects, terminal deferred-attach SSH branch
 
 **Files:**
+
 - Delete (`src/renderer/src/components/sidebar/`): `AddRemoteHostDialog.tsx`, `AddRemoteHostDialog.config-picker.test.tsx`, `AddRemoteHostFields.tsx`, `AddRemoteHostFields.test.tsx`, `AddRemoteHostSshConfigPicker.tsx`, `AddRemoteHostSshFormPanel.tsx`, `AddRemoteHostServerFormPanel.tsx` (only if B5 left it; it is runtime-only), `add-remote-host-ssh-actions.ts`, `add-remote-host-ssh-actions.test.ts`, `AddRepoHostSelector.tsx`, `AddRepoHostSelector.test.tsx`, `AddRepoHostSelectorSlot.tsx`, `AddRepoRemoteStep.tsx`, `SshTargetRow.tsx`, `RemoteFileBrowser.tsx`, `RemoteFileBrowser.paste.test.tsx`, `RemoteFileBrowserBreadcrumbs.tsx`, `RemoteFileBrowserEntryList.tsx`, `remote-file-browser-helpers.ts`, `remote-file-browser-helpers.test.ts`, `remote-file-browser-path-preview-resolver.ts`, `use-remote-file-browser-listing.ts`, `use-remote-file-browser-path-preview.ts`, `use-remote-file-browser-filter-key-commands.ts`, `use-add-repo-remote-nested-scan.ts`, `HostRemoveDialog.tsx` (its `HostRemovalTarget` is `ssh | runtime | null`, `host-rename-remove.ts:40-43`; nothing local is removable through it), `ssh-host-remove-resolution.ts`, `ssh-host-remove-resolution.test.ts`, `ssh-host-remove-workspaces.ts`, `ssh-target-duplicate.ts`, `ssh-target-duplicate.test.ts`, `ForgetSshWorkspaceDialog.tsx`, `ssh-workspace-forget-resolution.test.ts` (keep `ssh-workspace-forget-resolution.ts`: pure, imported by `delete-worktree-flow.ts:10`), `WorktreeCardSshHostControl.tsx`, `WorktreeCardSshHostControl.test.tsx`, `WorktreeCard.ssh-reconnect-prompt.test.tsx`; plus `src/renderer/src/components/automations/use-automation-desktop-ssh-registrations.ts` (only importer is the `connectSshTarget` consumer removed below — keep it if `rg -n useAutomationDesktopSshRegistrations src/renderer` still shows a non-test importer after step 5), `src/renderer/src/components/terminal-pane/pty-connection/ssh-session-connect.ts`, `src/renderer/src/components/terminal-pane/ssh-pane-connect-gate.ts` and `ssh-pane-connect-gate.test.ts` (its only importer is the deleted block).
 - Modify: `sidebar/AddRepoDialog.tsx` (the `AddRepoHostSelectorSlot` import and `<AddRepoHostSelectorSlot hostSelection={…} />` element, via `rg -n AddRepoHostSelectorSlot`), `sidebar/index.tsx:31,255`, `sidebar/delete-worktree-flow.ts:79-93` (keep `resolveSshWorkspaceForget`, remove only the `openModal('forget-ssh-workspace', …)` branch — see step 2), `sidebar/HostSectionHeaderMenu.tsx:27,38,64-65,76,78-84,89,92,98-110,237-248,263-270,285-295` and `host-header-menu-items.ts:14-15,31-39,48-49,61-63`, `sidebar/worktree-card-header.tsx:14,106-115` (and the `sshTargetLabel`/`sshStatus`/`sshTargetRemoved`/`sshOwnerEnvironmentId` props they fed, via `rg -n`), `sidebar/AddRepoSteps.tsx:6,43,55,78-93,109,119-121,130,185-192,193,250`, `sidebar/use-add-repo-host-selection.ts:10,28,35-36,79-80,116-152,175,182`, `sidebar/AddRepoDialogStepContent.tsx:3,10,17,30,32,34,51,66,87,100,102,104,136,156,195,197,205,222,224,264`, `sidebar/CreateProjectLocationField.tsx:6,11,19,40-50,70,81,113`, `sidebar/AddRepoCloneStep.tsx:7,17,33,41,53,67-77`, `sidebar/useAddRepoCloneFlow.ts:135-141`, `sidebar/useCreateRepo.ts:106-112`, `sidebar/AddProjectFromFolderDialog.tsx:76-90`, `sidebar/NonGitFolderDialog.tsx:57-74`, `src/renderer/src/store/projects/project-host-setup-actions.ts:243-252`, `sidebar/add-repo-browse-authority.ts:6,17-18`, `components/NewWorkspaceComposerCard.tsx:17-18,234-241,313`, `components/automations/use-automation-host-catalog.ts:45,93,146,244-246`, `src/renderer/src/hooks/automation-dispatch-workspace.ts:112-145`, `src/renderer/src/hooks/composer-state/host-runtime-effects.ts:186-232` (the two `window.api.ssh.connect` callbacks), `components/terminal-pane/pty-connection/deferred-session-attach.ts:2-3,5,13,22-298`, `components/terminal-pane/terminal-remote-file-download-open.ts:17-19`, `components/right-sidebar/file-explorer-row-file-transfer.ts:20-31`, `src/renderer/src/runtime/runtime-file-read-client.ts:118-120`, `config/reliability-gates.jsonc`.
 - Test: `pnpm test src/renderer/src/components/sidebar src/renderer/src/components/automations src/renderer/src/components/terminal-pane src/renderer/src/components/right-sidebar src/renderer/src/hooks src/renderer/src/store/projects src/renderer/src/runtime src/renderer/src/components/NewWorkspaceComposerCard.test.tsx`.
@@ -2739,6 +2990,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.4: Preload — delete the `ssh` and `remoteWorkspace` bridges and the SSH-only transfer methods
 
 **Files:**
+
 - Delete: `src/preload/api/ssh-api.ts`, `src/preload/api/ssh-bridge.ts`, `src/preload/ssh-authority-forwarding.test.ts`, `src/preload/api/remote-workspace-bridge.ts`, `src/shared/remote-workspace-types.ts`, `src/shared/remote-workspace-session-projection.ts`, `src/shared/remote-workspace-session-projection.test.ts` (b6-main deletes `src/main/ipc/remote-workspace*.ts`, the only main importers of `shared/remote-workspace-types`; if those still exist when this task runs, keep the two shared files and note it in the commit body).
 - Modify: `src/preload/index.ts:72,161` (+ the `remoteWorkspaceApi` import and `remoteWorkspace:` key, `rg -n remoteWorkspace src/preload/index.ts`), `src/preload/api-types.ts:50,129` (+ `remoteWorkspace` lines), `src/preload/api/workspace-session-api.ts:9-13,45-59` (the `remoteWorkspace` namespace type), `src/preload/api/fs-bridge.ts:53-61`, `src/preload/api/filesystem-api.ts:56-63`, `src/preload/api/repos-bridge.ts:18,45,47`, `src/preload/api/repository-api.ts:81-96` (`cloneRemote`, `createRemote`, `addRemote`), `src/preload/api/worktree-api.ts:85` (comment line only), `src/renderer/src/hooks/ipc-events-test-harness.ts:240`, `src/renderer/src/hooks/ipc-events-agent-status-window-test-fixtures.ts:21,140`, `src/renderer/src/lib/workspace-session-host-split.ts:34-35` (comment), `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (only via `pnpm run generate:rpc-params-catalog`, no hand edit), `config/reliability-gates.jsonc`.
 - Test (new, TDD): `src/preload/local-only-preload-surface.test.ts`; run `pnpm test src/preload src/renderer/src/hooks/ipc-events src/renderer/src/lib/workspace-session-host-split.test.ts`.
@@ -2845,6 +3097,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.5: Localization — prune the orphaned SSH catalog keys
 
 **Files:**
+
 - Modify: `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json`, `src/renderer/src/i18n/en-runtime-required.json` (via `pnpm run sync:localization-runtime-catalog`), `config/localization-coverage-allowlist.json` (only rows whose file no longer exists; none today).
 - Test: `pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage && pnpm test src/renderer/src/i18n`.
 
@@ -2880,6 +3133,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.6: CLI — refuse `--host ssh:`, drop SSH target selectors, `host list` and SSH automation destinations
 
 **Files:**
+
 - Delete: `src/cli/host-selector-alternatives.ts`, `src/cli/host-selector-alternatives.test.ts`, `src/cli/index-omitted-host-scope-selectors.test.ts` (rewrite not worth it: its only SSH case is the runtime round trip; local/omitted-host cases are covered by `index-terminal-list-host-scope.test.ts`) — keep `src/cli/omitted-host-scope-selectors.ts`.
 - Modify: `src/cli/execution-host-flag.ts:1-14,18-26,38-45,126-148,174-207`, `src/cli/execution-host-flag.test.ts` (new cases + delete the ssh/`resolveHostFlagTarget` cases at 70, 192, 254), `src/cli/omitted-host-scope-selectors.ts:7-12,39-41,55-58,61,76-91`, `src/cli/worktree-project-target.ts:3,76`, `src/cli/handlers/project.ts:13,27-28,64,71,100,115-117,157`, `src/cli/index.ts:17,34-37,55-58,126-127,140-142`, `src/cli/automation-destination.ts:5-10,19,42-59,69-76`, `src/cli/format.ts:78-120` (`HostListEntry`, `formatHostList`, `formatHostConnection`), `src/cli/automation-format.ts:33-35,41-43`, `src/cli/automation-owner-conflict-recovery.ts:5,23-24`, `src/cli/handler-group-manifest.ts:194`, `src/cli/handlers/environment.ts:64-104` and `src/cli/specs/environment.ts:17-32` (`host list`; whole files are B5's — delete only `host list` if B5 left them), `src/cli/specs/project.ts:39,55`, `src/cli/specs/core.ts:259`, `src/cli/specs/search.ts:30`, `src/cli/specs/introspection.ts:11`, `src/cli/handlers/introspection.ts:7`, `src/cli/runtime/orchestration-compatibility-envelope.ts:10`, `src/cli/handlers/automations.ts:129`, `src/cli/handlers/account.ts:258` (comment-only sites: delete the SSH clause of each sentence), `config/reliability-gates.jsonc`.
 - Test: `pnpm test src/cli`.
@@ -2903,24 +3157,27 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
   `pnpm test src/cli/execution-host-flag.test.ts` → the two new cases FAIL (the current code returns the parsed host).
 - [ ] **Step 2 (GREEN): `execution-host-flag.ts`.** Replace lines 38-45 of `parseHostFlag` with (the existing `Invalid --host value` throw stays for unparsable input — `execution-host-flag.test.ts:55` asserts it — only its message tail changes):
   ```ts
-    const parsed = parseExecutionHostId(raw)
-    if (!parsed) {
-      throw new RuntimeClientError('invalid_argument', `Invalid --host value: ${raw}. Expected local.`)
-    }
-    if (parsed.kind !== 'local') {
-      // Why: ssh: and runtime: ids still parse (the unions are inert) but nothing can host them in
-      // this build, so a legacy selector fails closed here rather than filtering to nothing.
-      throw new RuntimeClientError(
-        'invalid_argument',
-        `Unsupported --host value: ${raw}. This build runs on this machine only; use --host local.`
-      )
-    }
-    return parsed
+  const parsed = parseExecutionHostId(raw)
+  if (!parsed) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Invalid --host value: ${raw}. Expected local.`
+    )
+  }
+  if (parsed.kind !== 'local') {
+    // Why: ssh: and runtime: ids still parse (the unions are inert) but nothing can host them in
+    // this build, so a legacy selector fails closed here rather than filtering to nothing.
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Unsupported --host value: ${raw}. This build runs on this machine only; use --host local.`
+    )
+  }
+  return parsed
   ```
   (If B5 already added a `runtime` rejection in this function, fold the `ssh` case into that same `kind !== 'local'` check instead of adding a third throw.) Delete `resolveHostFlagTarget` (lines 126-148, comment through closing brace), the `toSshExecutionHostId` import (5), the `host-selector-alternatives` import block (8-14), and the `listSshTargets` member of `HostFlagRoutingSelection` (19-21) if B5 left the type; delete `assertEnvironmentSelectorResolvable` (174-207) if B5 left it. Run the test → GREEN.
 - [ ] **Step 3: Callers.** `worktree-project-target.ts`: line 3 → `import { hostFilterMatchesHostId, parseHostFlag } from './execution-host-flag'`; line 76 → `const host = parseHostFlag(flags)`. `handlers/project.ts`: delete line 28 (`resolveHostFlagTarget`), change line 64 and 100 to `parseHostFlag(flags)` (drop the `await`), delete line 13 (`getSshTargetIdForExecutionHost` import) and change line 117 to `const pathIsOffClient = client.isRemote` (B5 may already have reduced `client.isRemote`; if it did, delete the whole `pathIsOffClient` guard and its consumer), delete the SSH sentences in the comments at 71, 115-116, 157. `index.ts`: delete line 17 (`import { listSshTargets } from './host-selector-alternatives'`), lines 126-127 (`listSshTargetsForSuggestion`), the `listSshTargets: listSshTargetsForSuggestion,` property and its comment (140-142) if the `resolveHostFlagEnvironmentId` call survived B5, line 37 (`commandPath.join(' ') === 'host list' ||` with its three comment lines 34-36), and the comment lines 55-58 (`// Why: the SSH relay bridge executes this CLI …` through `… resolve against the caller's directory.`) — keep `resolveInvocationCwd` and `ORCA_CLI_CWD` (WSL uses them).
 - [ ] **Step 4: Omitted host selectors.** `omitted-host-scope-selectors.ts`: delete lines 7-12 (the `host-selector-alternatives` import), the `sshTargets` round trip (55-58) and its use (61 → `selector: resolveSelector(host, environments)` or, after B5, `resolveSelector(host)`), the `sshTargets` parameter (79) and the `if (host?.kind === 'ssh') { … }` arm (84-86) of `resolveSelector`; delete the `environments` arm (87-90) only if B5 has not. Replace the doc sentence at 39 (`… and \`docs/reference/ssh-execution-boundary.md\` requires a listing to name its gaps.`) by deleting the clause after the comma, and delete `and SSH-target registry` from line 41.
-- [ ] **Step 5: `host list` and formatters.** If B5 left `handlers/environment.ts`: delete the `'host list'` handler (64-104, comment through the closing `},`) and the `['host', 'list']` spec in `specs/environment.ts` (17-32); otherwise skip. `handler-group-manifest.ts`: delete line 194 (`'host list',`). `format.ts`: delete `HostListEntry` (78-88), `formatHostList` (89-104), `formatHostConnection` (115-~125); keep `formatHostName`. `automation-destination.ts`: delete `sshTargetGeneration` (42-59), the `SshTargetSummary` import (19), lines 73-76 (`const generation = …` through the `: { selector: { kind: 'ssh', … } }`), and the `const connectionId = repo.connectionId?.trim(); if (!connectionId) {` guard (69-70) so the function ends `return { selector: { kind: 'self' } }` after resolving the repo; delete the doc paragraph lines 5-10 that describe SSH registrations. `automation-format.ts`: delete the two `if (selector.kind === 'ssh') { return \`ssh:…\` }` blocks (33-35, 41-43). `automation-owner-conflict-recovery.ts`: delete the two SSH next-step strings (23-24) and the comment at 5 — keep the `automation_target_removed` entry with its remaining copy.
+- [ ] **Step 5: `host list` and formatters.** If B5 left `handlers/environment.ts`: delete the `'host list'` handler (64-104, comment through the closing `},`) and the `['host', 'list']` spec in `specs/environment.ts` (17-32); otherwise skip. `handler-group-manifest.ts`: delete line 194 (`'host list',`). `format.ts`: delete `HostListEntry` (78-88), `formatHostList` (89-104), `formatHostConnection` (115-~125); keep `formatHostName`. `automation-destination.ts`: delete `sshTargetGeneration` (42-59), the `SshTargetSummary` import (19), lines 73-76 (`const generation = …` through the `: { selector: { kind: 'ssh', … } }`), and the `const connectionId = repo.connectionId?.trim(); if (!connectionId) {` guard (69-70) so the function ends `return { selector: { kind: 'self' } }` after resolving the repo; delete the doc paragraph lines 5-10 that describe SSH registrations. `automation-format.ts`: delete the two `if (selector.kind === 'ssh') { return \`ssh:…\` }`blocks (33-35, 41-43).`automation-owner-conflict-recovery.ts`: delete the two SSH next-step strings (23-24) and the comment at 5 — keep the `automation_target_removed` entry with its remaining copy.
 - [ ] **Step 6: Help text.** `specs/project.ts`: delete lines 39 and 55 (`'SSH targets are set up/cloned through the desktop UI …'`). `specs/core.ts:259`: delete the clause `terminals routed over SSH resolv…` up to its closing punctuation (re-anchor with `rg -n 'routed over SSH' src/cli/specs/core.ts`). `specs/search.ts:30`: delete `In an Orca SSH terminal, the forwarded CLI searches the controlling Orca runtime by default. `. `specs/introspection.ts:11` and `handlers/introspection.ts:7`: delete `so it is safe over SSH and in headless contexts` → keep `works without a running Orca app`. `runtime/orchestration-compatibility-envelope.ts:10`, `handlers/automations.ts:129`, `handlers/account.ts:258`: delete the SSH clause of each comment.
 - [ ] **Step 7: Delete files and typecheck.** `git rm -q src/cli/host-selector-alternatives.ts src/cli/host-selector-alternatives.test.ts src/cli/index-omitted-host-scope-selectors.test.ts`. `pnpm tc`. `pnpm run build:cli` (the CLI bundle must still build). Sweep: `rg -n "ssh\.(listTargetSummaries|listTargets|getState)|SshTargetSummary|--host ssh|host-selector-alternatives" src/cli` → no hits; `rg -n "ssh" src/cli --glob '!bundled-skill-guides.ts' --glob '!*.test.*' -i` → only `WindowsShell*` identifiers and `ORCA_CLI_CWD` remain.
 - [ ] **Step 8: Tests and gates.** `pnpm test src/cli` with the test-tail policy (expected trims: `execution-host-flag.test.ts:70,192,254`, `index-project-setup.test.ts:237-290,484`, `handlers/automation-destination-fencing.test.ts:81-130` (SSH fence cases; keep the `self` cases), `automation-format.test.ts:39`, `index.test.ts`/`index-local-command-routing-flags.test.ts` `host list` expectations, `terminal-list-host-scope-format.test.ts` / `index-terminal-list-host-scope.test.ts` ssh selector rows). `node notes/local-only/prune-reliability-gates.mjs && pnpm format && pnpm run check:reliability-gates`; `pnpm run check:code-quality:changed`; `pnpm run check:local-only`.
@@ -2939,6 +3196,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.7: e2e — SSH specs, helpers, fixtures, tools, runner scripts, routing and shard timings
 
 **Files:**
+
 - Delete: `tests/e2e/ssh-*.spec.ts` (all 36: `ssh-ai-vault-session-history`, `ssh-codex-display-artifacts-repro`, `ssh-cold-activation-restore`, `ssh-cold-hydration-gap-tab-seeding`, `ssh-config-host-import`, `ssh-config-host-picker`, `ssh-docker-bulk-open-freeze-repro`, `ssh-docker-five-pane-input-under-flood`, `ssh-docker-half-open-link`, `ssh-docker-quick-open-large-listing`, `ssh-docker-reconnect-pane-restore`, `ssh-docker-relay-perf`, `ssh-docker-relay-stall-credential`, `ssh-docker-resource-accumulation`, `ssh-docker-transport-drop-recovery`, `ssh-docker-watcher-isolation`, `ssh-egress-indicator-preview`, `ssh-external-image-preview`, `ssh-host-form-modal`, `ssh-localhost`, `ssh-lost-kill-tab-resurrection`, `ssh-pi-compatible-agent-title`, `ssh-port-forward-lifecycle`, `ssh-reconnect-tab-destruction`, `ssh-restart-tab-accumulation`, `ssh-route-error-card-preview`, `ssh-routing-optout-demo`, `ssh-stale-resume-execution-host-scope`, `ssh-startup-exec-readiness`, `ssh-terminal-parking`, `ssh-terminal-window-wake-stale-grid-repro`), `tests/e2e/ssh-codex-real-remote.ts`, `tests/e2e/ssh-codex-reconnect-replay-driver.ts`, `tests/e2e/ssh-codex-replay-reply-probe.ts`, `tests/e2e/ssh-codex-replay-reply-probe.unit.test.ts`, `tests/e2e/ssh-codex-repro-remote-fixtures.ts`, `tests/e2e/ssh-codex-terminal-observers.ts`, `tests/e2e/ssh-terminal-stale-grid-probe.ts`, `tests/e2e/ssh-config-host-picker.PLAN.md`, `tests/e2e/ssh-browser-network-execution-route.docker.unit.test.ts`, `tests/e2e/direct-ssh-snapshot-parking.unit.test.ts`, `tests/e2e/local-ssh-browser-routing.spec.ts`, `tests/e2e/pty-input-write-queue-ssh.spec.ts`, `tests/e2e/terminal-inline-images-ssh.spec.ts`, `tests/e2e/terminal-retention-budget.spec.ts` (Docker-SSH-only despite its name: `test.skip(!RUN_DOCKER_SSH …)` at line 38), `tests/e2e/helpers/docker-ssh-relay-{connection,faults,image,processes,target,terminal-tabs,worktree-activation}.ts`, `tests/e2e/helpers/ssh-config-host-picker.ts`, `tests/e2e/helpers/ssh-port-forward-lifecycle-evidence.ts`, `tests/e2e/helpers/ssh-port-forward-snapshot-barrier.ts`, `tests/e2e/helpers/ssh-port-forward-snapshot-barrier.unit.test.ts`, `tests/e2e/helpers/ssh-port-forward-transport-evidence.ts`, `tests/e2e/helpers/ssh-reconnect-failure-observation.ts`, `tests/e2e/helpers/ssh-recovery-input-observation.ts`, `tests/e2e/helpers/ssh-remote-only-browser-fixture.ts`, `tests/e2e/helpers/ssh-test-target-connection.ts`, `tests/e2e/fixtures/docker-ssh-relay/` (whole dir), `tests/tools/omp-relay-close-lifecycle.test.mjs`, `tests/tools/omp-relay-close-lifecycle.md` (imports `src/relay/pty-handler-test-harness.ts`, gone with b6-main; `tests/tools/omp-config-root-relay-shell.test.mjs` imports `relay/plugin-overlay`, a WSL survivor — keep), `config/scripts/run-ssh-docker-e2e.mjs`, `run-ssh-docker-perf-e2e.mjs`, `run-ssh-docker-watcher-isolation-e2e.mjs`, `run-ssh-docker-terminal-parking-e2e.mjs`, `run-ssh-docker-bulk-open-freeze-e2e.mjs`, `run-ssh-codex-artifacts-repro-e2e.mjs`, `run-local-ssh-browser-routing-e2e.mjs`, `run-ssh-staged-upload-reliability.mjs`, `ssh-cleanup-tab-map-benchmark.mjs`, `ssh-source-frontier-benchmark.mjs`, `ssh-watch-fanout-benchmark.mjs`, `windows-ssh-attach-console-repro.mjs`, `ssh-browser-e2e-routing.test.mjs`, `ssh-docker-ci-sharding.test.mjs`, `ssh-localhost-e2e-routing.test.mjs`.
 - Modify: `package.json` (scripts `test:e2e:ssh-docker-perf`, `test:e2e:ssh-docker-watcher-isolation`, `test:e2e:ssh-docker`, `test:e2e:local-ssh-browser`, `test:e2e:ssh-docker-terminal-parking`, `test:e2e:ssh-codex-artifacts-repro`, `test:e2e:ssh-docker-bulk-open-freeze`), `tests/e2e/global-setup.ts:18,70-89`, `tests/e2e/global-setup-cli-artifact.unit.test.ts:18,27-29`, `tests/e2e/helpers/orca-app.ts:244-252`, `tests/e2e/helpers/orca-restart.ts:99-101`, `tests/e2e/helpers/browser-pane-mount-census.ts:11,25-29`, `tests/e2e/helpers/electron-process-shutdown.ts:27` (comment), `tests/e2e/helpers/host-created-terminal-retention-oracle.ts:50,55`, `tests/e2e/helpers/terminal-inline-image-proof.ts:11` (string), `config/scripts/pr-e2e-source-routing.mjs:16-45,67-104,193-203,217-220,240-241`, `config/scripts/pr-e2e-gate-contract.test.mjs:8,12,26-28,127-131,148-155,164,170,201-264,267-284,293-336,339-400`, `config/scripts/pr-e2e-native-only-routing.test.mjs:20`, `config/scripts/ci-shard-timings.json` (via the snippet), `config/performance-audit.md:31-32`, `config/reliability-gates.jsonc`.
 - Test: `pnpm test config/scripts/pr-e2e-gate-contract.test.mjs config/scripts/pr-e2e-native-only-routing.test.mjs tests/e2e/global-setup-cli-artifact.unit.test.ts`, `pnpm run typecheck:e2e` (error count must not rise above the Spec A baseline of 166), `pnpm run check:reliability-gates`.
@@ -2975,6 +3233,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.8: CI — SSH workflows, lanes and workflow contract tests
 
 **Files:**
+
 - Delete: `.github/workflows/ssh-hostile-hosts.yml`, `.github/workflows/ssh-windows-hosts.yml`, `.github/workflows/relay-windows-process-tree.yml`, `.github/workflows/node-server-tests.yml` (orcad qualification lanes; delete if B3 has not), `config/ci/windows-ssh-provider/` (whole dir: `invoke-pinned-relay-cells.ps1`, `preview-ssh`), `config/scripts/ssh-hostile-hosts-workflow.test.mjs`, `config/scripts/ssh-windows-hosts-workflow.test.mjs`, `config/scripts/relay-windows-process-tree-workflow-contract.test.mjs`, `config/scripts/node-server-change-scope.mjs`, `config/scripts/node-server-change-scope.test.mjs`, `config/scripts/node-server-qualification.mjs`, `config/scripts/run-node-server-tests.mjs`, `config/scripts/orcad-template-release-workflow.test.mjs` (all four node-server/orcad-template scripts only if B3 has not), `.github/workflows/e2e.yml` jobs `ssh-docker-watcher-isolation` (332-444), `ssh-browser-network-route` (445-464), `ssh-localhost` (465-~530).
 - Modify: `.github/workflows/pr.yml:52,129-133,1002-1004,1072` (`ssh_source_changed` plumbing and three Windows-shard SSH test paths; the `orcad_browser` job 45,665-700,1110,1146-1147,1186 is B3's — delete it here only if B3 has not), `.github/workflows/e2e.yml:20-21,85-87,251-253,273-301,309-315` (the `ssh_source_changed` input, the relay-marker comment, the `openssh-client` apt line and its comment, the 29 `. != "tests/e2e/…ssh…"` exclusion lines in the `changed-e2e` step, the `ORCA_E2E_SSH_DOCKER` block), `.github/workflows/release-cut.yml:1188-1195,1203-1205,1404-1453` (`relay-windows-process-tree` job, its `needs` entries and the `Gate SSH relay watcher process isolation` step and the relay download; `orcad-template` 1152-1187, 1209, 1439-1443, 1594-1596, 1781-1784, 2265-2268 are B3's — delete here only if B3 has not), `.github/workflows/unit-tests.yml:12` (description text `relay integration keeps its x86 host`), `.github/dependabot.yml:3-4` (comment: drop `and to SSH remotes` and `(the SSH cache keys on the binary's hash)`), `config/scripts/release-cut-token-permissions.test.mjs:15-23,30-34` (the `e2e.yml#ssh-*`, `node-server-tests.yml#*` and `orcad-template` expectations), `package.json` (`test:node-server` script, if B3 has not), `config/reliability-gates.jsonc`.
 - Test: `pnpm test config/scripts/pr-e2e-gate-contract.test.mjs config/scripts/release-cut-token-permissions.test.mjs config/scripts/pr-workflow-parallelism.test.mjs config/scripts/pr-code-change-scope.test.mjs`, `pnpm run check:reliability-gates`.
@@ -3003,6 +3262,7 @@ Ordering inside the unit: B6-2.1 → B6-2.2 → B6-2.3 → B6-2.4 → B6-2.5 →
 ### Task B6-2.9: Sweep — renderer/preload/CLI test tail, remaining references, gates and guard
 
 **Files:**
+
 - Delete: any renderer/preload/cli test file that the policy makes empty.
 - Modify: the non-ssh-named tests that still fail under the policy (expected set: `src/renderer/src/components/sidebar/{host-rename-remove,sidebar-host-options,host-section-rows,delete-worktree-flow}.test.ts` SSH cases, `src/renderer/src/components/terminal-pane/pty-connection-*.test.ts` SSH `it`s, `src/renderer/src/hooks/useIpcEvents-*.test.ts` entries that stub `api.ssh`, `src/renderer/src/lib/{worktree-host-connection-phase,agent-status-connection-ownership}.test.ts` SSH cases, `src/cli/*.test.ts` leftovers), `config/reliability-gates.jsonc`, `config/scripts/ci-shard-timings.json`.
 - Test: `pnpm test src/renderer src/preload src/cli src/shared config/scripts tests/e2e/global-setup-cli-artifact.unit.test.ts tests/tools`, `pnpm lint`.

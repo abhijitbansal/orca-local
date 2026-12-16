@@ -1,7 +1,7 @@
-import { toSshExecutionHostId } from '../../../shared/execution-host'
-import type { SshRemotePtyLease } from '../../../shared/ssh-types'
-import { isTerminalLeafId } from '../../../shared/stable-pane-id'
-import type { WorkspaceSessionState } from '../../../shared/workspace-session-state-types'
+import { toSshExecutionHostId } from '../../../shared/execution-host/execution-host'
+import type { SshRemotePtyLease } from '../../../shared/remote-runtime/ssh/ssh-types'
+import { isTerminalLeafId } from '../../../shared/workspace-layout/stable-pane-id'
+import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import type { SshPtyLeaseOperations } from './ssh-pty-lease-operations'
 
 /**

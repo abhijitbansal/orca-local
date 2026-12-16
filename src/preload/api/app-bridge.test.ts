@@ -8,7 +8,9 @@ vi.mock('../preload-runtime-support', () => ({
   awaitBeforeUnloadCheckpoint: vi.fn(),
   startupDiagnosticsEnabled: false
 }))
-vi.mock('../renderer-restart-wiring', () => ({ prepareAndInvokeAppRestart: vi.fn() }))
+vi.mock('../renderer/restart/renderer-restart-wiring', () => ({
+  prepareAndInvokeAppRestart: vi.fn()
+}))
 
 describe('appApi.getVersion', () => {
   it('reads the app version over the app:getVersion channel', async () => {

@@ -1,8 +1,11 @@
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host'
-import type { PersistedState } from '../../../shared/persisted-state-types'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../shared/execution-host/execution-host'
+import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import { getWorktreeIdFromHostIdentity } from '../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { worktreeWorkspaceKey } from '../../../shared/workspace-scope'
+import { worktreeWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 
 // A prefix test, not a parse: an id the parser rejects must strip, never fall back to local (I4).
 const REMOTE_HOST_ID_PREFIX = /^(?:ssh|runtime):/

@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { runCoalescedProbe, type CoalescedProbes } from './coalesced-probe'
+import { runCoalescedProbe, type CoalescedProbes } from './remotes/coalesced-probe'
 
 type LocalGitConfigContext = {
   repoPath: string

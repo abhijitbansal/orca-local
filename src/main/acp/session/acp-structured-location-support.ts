@@ -1,0 +1,14 @@
+import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
+import { supportsSupervisedProviderChildLocation } from '../../provider-process/supervised-provider-child-location'
+
+export type AcpStructuredLocationSpec = {
+  hostBackend?: object
+}
+
+export function supportsAcpStructuredLocation(
+  _spec: AcpStructuredLocationSpec,
+  location: AgentSessionExecutionLocation,
+  hasWindowsProcessStartTimeProof?: () => boolean
+): boolean {
+  return supportsSupervisedProviderChildLocation(location, hasWindowsProcessStartTimeProof)
+}

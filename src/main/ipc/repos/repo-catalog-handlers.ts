@@ -1,24 +1,26 @@
-import type { BrowserWindow } from 'electron'
-import { ipcMain } from 'electron'
-import type { Store } from '../../persistence'
+import { type BrowserWindow, ipcMain } from 'electron'
+import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import type { Project, ProjectUpdateArgs } from '../../../shared/project-types'
+import type { Project, ProjectUpdateArgs } from '../../../shared/project/project-types'
 import {
   normalizeExecutionHostId,
   getRepoExecutionHostId,
   parseExecutionHostId
-} from '../../../shared/execution-host'
-import { enrichRepoGitUsernames } from '../../repo-git-username-enrichment'
-import { enrichMissingRepoGitRemoteIdentities } from '../../repo-git-remote-identity-enrichment'
-import { invalidateAuthorizedRootsCache } from '../registered-worktree-roots-cache'
+} from '../../../shared/execution-host/execution-host'
+import {
+  scheduleMissingRepoGitRemoteIdentityEnrichment,
+  scheduleRepoGitUsernameEnrichment
+} from '../../workspaces/catalog/lazy-repo-git-enrichment'
+import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { notifyReposChanged } from './repos-changed-notification'
+import { refreshProjectsWhenRetiredNoticeQueued } from './wsl-retired-notice-projects-refresh'
 import { ProjectUpdateIpcArgs, parseProjectGroupIpcArgs } from './repo-ipc-arg-schemas'
 import {
-  assertWslMoveProjectWritable,
-  assertWslMoveReposWritable,
-  isWslMoveSourceHost
-} from '../../persistence/moving-wsl-projects/wsl-move-scope-guard'
-import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktree-base-directory-watcher'
+  forgetHostRepoCatalogRepo,
+  listHostRepoCatalogSnapshots
+} from '../../host-repo-catalog-snapshot/host-repo-catalog-snapshot-recorder'
+import { trackProjectMembersUpdate } from '../../telemetry/multi-repo-project-telemetry'
+import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
 
 export function registerRepoCatalogHandlers(
   mainWindow: BrowserWindow,
@@ -28,16 +30,21 @@ export function registerRepoCatalogHandlers(
   // Why one shared reference: enrichment dedupes coalesced callers by callback identity, so a fresh
   // closure per list call would stack up (and re-broadcast) for the length of a slow sweep.
   const broadcastReposChanged = (): void => notifyReposChanged(mainWindow)
+  // Paired and mobile clients and watchers too, not only this window.
+  refreshProjectsWhenRetiredNoticeQueued(store, broadcastReposChanged)
 
   ipcMain.handle('repos:list', () => {
-    enrichMissingRepoGitRemoteIdentities(store, { onChanged: broadcastReposChanged })
-    // Why: username resolution spawns git/gh, so keep it off this sync handler (issue #7225); it re-lists when values land.
-    enrichRepoGitUsernames(store, { onChanged: broadcastReposChanged })
+    scheduleMissingRepoGitRemoteIdentityEnrichment(store, { onChanged: broadcastReposChanged })
+    // Git/gh username discovery must not block synchronous listing; completion triggers a refresh (#7225).
+    scheduleRepoGitUsernameEnrichment(store, { onChanged: broadcastReposChanged })
     return store.getRepos()
   })
 
+  // Local-only: no saved remote or WSL host environments exist, so no host snapshot is listed.
+  ipcMain.handle('repos:listHostCatalogSnapshots', () => listHostRepoCatalogSnapshots(store, []))
+
   ipcMain.handle('projects:list', () => {
-    enrichMissingRepoGitRemoteIdentities(store, { onChanged: broadcastReposChanged })
+    scheduleMissingRepoGitRemoteIdentityEnrichment(store, { onChanged: broadcastReposChanged })
     return store.getProjects()
   })
 
@@ -48,12 +55,17 @@ export function registerRepoCatalogHandlers(
       'project_update_invalid_args'
     )
     const project = store.getProjects().find((entry) => entry.id === args.projectId)
-    assertWslMoveReposWritable(store, project?.sourceRepoIds ?? [])
-    return store.updateProject(args.projectId, args.updates)
+    const finishMembersTelemetry = trackProjectMembersUpdate(project)
+    const updated = store.updateProject(args.projectId, args.updates)
+    if (updated) {
+      finishMembersTelemetry(updated)
+      notifyReposChanged(mainWindow)
+    }
+    return updated
   })
 
   ipcMain.handle('projectHostSetups:list', () => {
-    enrichMissingRepoGitRemoteIdentities(store, { onChanged: broadcastReposChanged })
+    scheduleMissingRepoGitRemoteIdentityEnrichment(store, { onChanged: broadcastReposChanged })
     return store.getProjectHostSetups()
   })
 
@@ -99,19 +111,20 @@ export function registerRepoCatalogHandlers(
       if (!hostId) {
         throw new Error(`Invalid host ID: ${args.hostId}`)
       }
-      if (isWslMoveSourceHost(hostId)) {
-        assertWslMoveProjectWritable(store, { repoId: args.repoId })
-      }
       const row = store
         .getRepos()
         .find((repo) => repo.id === args.repoId && getRepoExecutionHostId(repo) === hostId)
+      const host = parseExecutionHostId(hostId)
       // Runtime sweeps stop local/SSH sessions absent from renderer listings; paired-server rows are residue.
-      if (row && parseExecutionHostId(hostId)?.kind !== 'runtime') {
+      if (row && host?.kind !== 'runtime') {
         await runtime.removeProject(row)
         scheduleCurrentWorktreeBaseDirectoryWatcherSync()
         return
       }
       store.removeProjectForHost({ id: args.repoId, executionHostId: hostId })
+      if (host?.kind === 'runtime') {
+        forgetHostRepoCatalogRepo(store, host.environmentId, args.repoId)
+      }
       invalidateAuthorizedRootsCache()
       notifyReposChanged(mainWindow)
     }

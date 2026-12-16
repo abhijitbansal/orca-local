@@ -1,4 +1,4 @@
-import { parseGitHubIssueOrPRLink } from './github/links'
+import { parseGitHubIssueOrPRLink } from './github/repositories/links'
 import { parseLinearIssueInput } from './linear/links'
 import type { WorkspaceSourceProvider } from './new-workspace/workspace-source'
 

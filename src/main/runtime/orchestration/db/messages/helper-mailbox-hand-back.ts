@@ -1,40 +1,44 @@
+import { dropReaderlessRunQuestions } from '../questions/readerless-run-questions'
 import type { OrchestrationDb } from '../orchestration-db'
+import { noteRoutedMessagesToRunMailbox } from './run-mailbox-audience-cache'
 
 /** Mail a settling helper creator never handled, now owned by its Run's mailbox. */
 export type MailHandBack = { mailbox: string; messageIds: string[]; types: string[] }
 
-/**
- * A settled worker no longer reads its mailbox, so its helpers' unread reports and unanswered
- * questions (even ones it read) become the Run coordinator's, delivered as if they just arrived.
- */
+/** Mailbox ownership is authoritative; payload and sender fields can be absent. Unary + keeps the
+ *  planner on the mailbox index, and each candidate's question is looked up by its id, so neither the
+ *  Run's mail nor its questions are walked. */
+export const HELPER_MAIL_HAND_BACK_SQL = `SELECT id, type FROM messages
+  WHERE +run_id = ? AND to_handle = ? AND (
+    (read = 0 AND delivery_contract = 'current_delivery'
+      AND type IN ('worker_done', 'escalation', 'status'))
+    OR EXISTS (
+      SELECT 1 FROM question_threads q
+      WHERE q.message_id = messages.id AND q.run_id = messages.run_id AND q.status = 'pending'))`
+
+/** Transfer unread reports and unanswered helper questions, including read ones, to the settled creator's Run. */
 export function handHelperMailToRun(db: OrchestrationDb, dispatchId: string): void {
-  // Why: every settlement runs this, so read only the Run, not the whole dispatch row.
+  // Every settlement runs this; fetch only the needed Run id.
   const runId = db.db
     .prepare('SELECT run_id FROM dispatch_contexts WHERE id = ?')
     .get(dispatchId)?.run_id
   if (typeof runId !== 'string') {
     return
   }
-  const mailbox = `dispatch:${dispatchId}`
-  // Why: the recipient mailbox is the ownership fact; report payloads and senders are optional.
-  const rows = db.db
-    .prepare(
-      `SELECT id, type FROM messages
-       WHERE run_id = ? AND to_handle = ? AND (
-         (read = 0 AND delivery_contract = 'current_delivery'
-           AND type IN ('worker_done', 'escalation', 'status'))
-         OR id IN (
-           SELECT message_id FROM question_threads WHERE run_id = ? AND status = 'pending'))`
-    )
-    .all(runId, mailbox, runId)
+  // A Dispatch that never started a helper has no helper mail to hand back: skip the mailbox read.
   if (
-    rows.length === 0 ||
     !db.db
       .prepare(
-        'SELECT 1 FROM dispatch_contexts WHERE creator_dispatch_id = ? AND run_id = ? LIMIT 1'
+        // Unary + keeps the stat-less planner on the creator index; the Run index ties with it.
+        'SELECT 1 FROM dispatch_contexts WHERE creator_dispatch_id = ? AND +run_id = ? LIMIT 1'
       )
       .get(dispatchId, runId)
   ) {
+    return
+  }
+  const mailbox = `dispatch:${dispatchId}`
+  const rows = db.db.prepare(HELPER_MAIL_HAND_BACK_SQL).all(runId, mailbox)
+  if (rows.length === 0) {
     return
   }
   const handBack: MailHandBack = {
@@ -42,7 +46,7 @@ export function handHelperMailToRun(db: OrchestrationDb, dispatchId: string): vo
     messageIds: rows.map((row) => String(row.id)),
     types: [...new Set(rows.map((row) => String(row.type)))]
   }
-  // Why: the old mailbox's delivery stamp and pointer reservation would hide the rows from the Run.
+  // Clear old delivery and pointer stamps so the Run can see transferred rows.
   db.db
     .prepare(
       `UPDATE messages
@@ -52,9 +56,11 @@ export function handHelperMailToRun(db: OrchestrationDb, dispatchId: string): vo
     )
     .run(handBack.mailbox, JSON.stringify(handBack.messageIds))
   db.fenceUnacknowledgedMailboxDeliveries(mailbox)
+  noteRoutedMessagesToRunMailbox(db, handBack.mailbox, handBack.messageIds)
+  dropReaderlessRunQuestions(db, runId)
   db.pendingMailHandBacks.push(handBack)
   if (db.pendingMailHandBacks.length === 1) {
-    // Why: settlements are synchronous, so this runs after the outermost COMMIT or ROLLBACK.
+    // Synchronous settlement lets this microtask run after the outermost commit or rollback.
     queueMicrotask(() => {
       for (const pending of db.pendingMailHandBacks.splice(0)) {
         db.mailHandBackListener?.(pending)
@@ -63,17 +69,18 @@ export function handHelperMailToRun(db: OrchestrationDb, dispatchId: string): vo
   }
 }
 
+// Keep the transferred IDs as the outer loop even if this Run has an indexed unread inbox.
+export const COMMITTED_HAND_BACK_TYPES_SQL = `SELECT DISTINCT m.type
+  FROM json_each(?1) AS transferred CROSS JOIN messages m ON m.id = transferred.value
+  WHERE m.to_handle = ?2 AND m.read = 0 AND m.delivery_contract = 'current_delivery'
+    AND (m.type <> 'question' OR EXISTS (
+      SELECT 1 FROM question_threads q WHERE q.message_id = m.id AND q.status = 'pending'))`
+
 /** The types of handed-back rows the Run still owes attention to, read after the settlement. */
 export function committedHandBackTypes(db: OrchestrationDb, handBack: MailHandBack): string[] {
   return db.db
-    .prepare(
-      `SELECT DISTINCT type FROM messages
-       WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'
-         AND id IN (SELECT value FROM json_each(?))
-         AND (type <> 'question'
-           OR id IN (SELECT message_id FROM question_threads WHERE status = 'pending'))`
-    )
-    .all(handBack.mailbox, JSON.stringify(handBack.messageIds))
+    .prepare(COMMITTED_HAND_BACK_TYPES_SQL)
+    .all(JSON.stringify(handBack.messageIds), handBack.mailbox)
     .map((row) => String(row.type))
 }
 
@@ -85,7 +92,7 @@ export function handBackReplayTargets(db: OrchestrationDb, dispatchId: string) {
        JOIN messages AS m ON m.to_handle = 'run:' || d.run_id
        WHERE d.id = ? AND m.read = 0 AND m.delivery_contract = 'current_delivery'
          AND EXISTS (SELECT 1 FROM dispatch_contexts AS h
-           WHERE h.creator_dispatch_id = d.id AND h.run_id = d.run_id)
+           WHERE h.creator_dispatch_id = d.id AND +h.run_id = d.run_id)
          AND (m.type IN ('worker_done', 'escalation', 'status') OR (m.type = 'question'
            AND m.id IN (SELECT message_id FROM question_threads
              WHERE run_id = d.run_id AND status = 'pending')))`

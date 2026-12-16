@@ -35,23 +35,23 @@
 
 Tasks are grouped below by planner group, but they MUST run in this global order, which encodes the cross-unit dependencies the planners reported:
 
-| # | Task | Why here |
-|---|---|---|
-| 1 | Task 0 (guard) | Baseline measurement for all later tasks |
-| 2 | U12.1 (`cloud/`, cloud CI) | Independent; whole-dir delete |
-| 3–6 | U3.1 → U3.2 → U3.3 → U3.4 (updater) | Must land before U4/U6/U7 (shared quit/preflight/menu edits) and before U10.4 (`gh-rate-limit-breaker` importer) |
-| 7 | U7.1 (web client) | Makes later web-stub steps no-ops; must land before U11 (`web-index.html`) |
-| 8–11 | U6.1 → U6.2 → U6.3 → U6.4 (mobile) | Unwire pairing consumers before U7.2; must land before U5 |
-| 12–13 | U7.3 → U7.2 (serve network mode, then the WS listener) | U7.3 replaces callers before U7.2 deletes them |
-| 14–16 | U1.1 → U1.2 → U1.3 (telemetry) | U1.2 must precede U2.1 (`electron.vite.config.ts`) |
-| 17–18 | U2.1 → U2.2 (feedback/diagnostics) | Must land before U10.1 (`gh.viewer` callers) |
-| 19–20 | U4.1 → U4.2 (star nag) | Must land before U10 (`github/client` star calls) |
-| 21–24 | U9.3 → U9.1 → U9.2 → U9.4 (vendor usage) | U9.3 removes the last caller of the reset-credit method |
-| 25–28 | U8.1 → U8.2 → U8.3 → U8.4 (sharing/deep links/plugins) | U8.3 before U8.4 (`artifact-cloud-config` importers) |
-| 29–31 | U5.1 → U5.2 → U5.3 (Orca Cloud account) | After U6 and U8, which import profile-cloud modules |
-| 32–35 | U10.1 → U10.2 → U10.3 → U10.4 (provider APIs) | Consumers first, providers last |
-| 36–38 | U11.1 → U11.2 → U11.3 (renderer remote loads, CSP) | After U10 (avatar code gone) and U7.1 |
-| 39–42 | Z.1 → Z.2 → Z.3 → Z.4 | Clean guard into lint, docs, after-scans, summary |
+| #     | Task                                                   | Why here                                                                                                         |
+| ----- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| 1     | Task 0 (guard)                                         | Baseline measurement for all later tasks                                                                         |
+| 2     | U12.1 (`cloud/`, cloud CI)                             | Independent; whole-dir delete                                                                                    |
+| 3–6   | U3.1 → U3.2 → U3.3 → U3.4 (updater)                    | Must land before U4/U6/U7 (shared quit/preflight/menu edits) and before U10.4 (`gh-rate-limit-breaker` importer) |
+| 7     | U7.1 (web client)                                      | Makes later web-stub steps no-ops; must land before U11 (`web-index.html`)                                       |
+| 8–11  | U6.1 → U6.2 → U6.3 → U6.4 (mobile)                     | Unwire pairing consumers before U7.2; must land before U5                                                        |
+| 12–13 | U7.3 → U7.2 (serve network mode, then the WS listener) | U7.3 replaces callers before U7.2 deletes them                                                                   |
+| 14–16 | U1.1 → U1.2 → U1.3 (telemetry)                         | U1.2 must precede U2.1 (`electron.vite.config.ts`)                                                               |
+| 17–18 | U2.1 → U2.2 (feedback/diagnostics)                     | Must land before U10.1 (`gh.viewer` callers)                                                                     |
+| 19–20 | U4.1 → U4.2 (star nag)                                 | Must land before U10 (`github/client` star calls)                                                                |
+| 21–24 | U9.3 → U9.1 → U9.2 → U9.4 (vendor usage)               | U9.3 removes the last caller of the reset-credit method                                                          |
+| 25–28 | U8.1 → U8.2 → U8.3 → U8.4 (sharing/deep links/plugins) | U8.3 before U8.4 (`artifact-cloud-config` importers)                                                             |
+| 29–31 | U5.1 → U5.2 → U5.3 (Orca Cloud account)                | After U6 and U8, which import profile-cloud modules                                                              |
+| 32–35 | U10.1 → U10.2 → U10.3 → U10.4 (provider APIs)          | Consumers first, providers last                                                                                  |
+| 36–38 | U11.1 → U11.2 → U11.3 (renderer remote loads, CSP)     | After U10 (avatar code gone) and U7.1                                                                            |
+| 39–42 | Z.1 → Z.2 → Z.3 → Z.4                                  | Clean guard into lint, docs, after-scans, summary                                                                |
 
 ---
 
@@ -60,12 +60,14 @@ Tasks are grouped below by planner group, but they MUST run in this global order
 The guard comes first so every later task can measure progress against it. It is NOT wired into `pnpm lint` until Task Z.1, when the tree is clean.
 
 **Files:**
+
 - Create: `config/scripts/check-local-only.mjs`
 - Create: `config/scripts/check-local-only.test.mjs`
 - Create: `config/local-only-allowlist.txt`
 - Modify: `package.json` (scripts: add `"check:local-only": "node config/scripts/check-local-only.mjs"`; it does not join `lint` yet)
 
 **Interfaces:**
+
 - Consumes: none
 - Produces: `scanLocalOnly({ rootDir, allowlist }) => Violation[]`, where `Violation = { file: string, line: number, rule: 'forbidden-host'|'forbidden-import'|'forbidden-dependency'|'builder-publish'|'builder-protocols'|'wildcard-bind', match: string }`; `readAllowlist(rootDir) => Set<string>` (entries `path:rule`); `main()` prints violations and sets `process.exitCode = 1` when any remain. Every later task runs `pnpm run check:local-only` and expects the violation count to fall.
 
@@ -93,50 +95,84 @@ function fixture(files) {
 const minimalPackage = JSON.stringify({ dependencies: {}, devDependencies: {} })
 const minimalBuilder = 'module.exports = { appId: "x" }\n'
 function base(extra) {
-  return fixture({ 'package.json': minimalPackage, 'config/electron-builder.config.cjs': minimalBuilder, ...extra })
+  return fixture({
+    'package.json': minimalPackage,
+    'config/electron-builder.config.cjs': minimalBuilder,
+    ...extra
+  })
 }
-afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true })
+})
 
 describe('scanLocalOnly', () => {
   it('returns no violations for a clean tree', () => {
-    expect(scanLocalOnly({ rootDir: base({ 'src/main/a.ts': 'const x = "http://127.0.0.1:1"\n' }), allowlist: new Set() })).toEqual([])
+    expect(
+      scanLocalOnly({
+        rootDir: base({ 'src/main/a.ts': 'const x = "http://127.0.0.1:1"\n' }),
+        allowlist: new Set()
+      })
+    ).toEqual([])
   })
 
   it('flags an Orca cloud hostname in source', () => {
-    const v = scanLocalOnly({ rootDir: base({ 'src/main/a.ts': 'x\nconst u = "https://api.onorca.dev/v1"\n' }), allowlist: new Set() })
-    expect(v).toEqual([{ file: 'src/main/a.ts', line: 2, rule: 'forbidden-host', match: 'onorca.dev' }])
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/a.ts': 'x\nconst u = "https://api.onorca.dev/v1"\n' }),
+      allowlist: new Set()
+    })
+    expect(v).toEqual([
+      { file: 'src/main/a.ts', line: 2, rule: 'forbidden-host', match: 'onorca.dev' }
+    ])
   })
 
   it('ignores test files and fixtures', () => {
-    const root = base({ 'src/main/a.test.ts': 'https://us.i.posthog.com', 'src/main/__fixtures__/b.ts': 'https://onorca.dev' })
+    const root = base({
+      'src/main/a.test.ts': 'https://us.i.posthog.com',
+      'src/main/__fixtures__/b.ts': 'https://onorca.dev'
+    })
     expect(scanLocalOnly({ rootDir: root, allowlist: new Set() })).toEqual([])
   })
 
   it('flags forbidden imports and dependencies', () => {
     const root = fixture({
-      'package.json': JSON.stringify({ dependencies: { 'posthog-node': '1' }, devDependencies: {} }),
+      'package.json': JSON.stringify({
+        dependencies: { 'posthog-node': '1' },
+        devDependencies: {}
+      }),
       'config/electron-builder.config.cjs': minimalBuilder,
       'src/main/u.ts': "import { autoUpdater } from 'electron-updater'\n"
     })
-    const rules = scanLocalOnly({ rootDir: root, allowlist: new Set() }).map((v) => v.rule).sort()
+    const rules = scanLocalOnly({ rootDir: root, allowlist: new Set() })
+      .map((v) => v.rule)
+      .sort()
     expect(rules).toEqual(['forbidden-dependency', 'forbidden-import'])
   })
 
   it('flags electron-builder publish and protocols blocks', () => {
     const root = base({})
-    writeFileSync(path.join(root, 'config/electron-builder.config.cjs'), 'module.exports = {\n  publish: [],\n  protocols: [{ schemes: ["orca"] }]\n}\n')
-    const rules = scanLocalOnly({ rootDir: root, allowlist: new Set() }).map((v) => v.rule).sort()
+    writeFileSync(
+      path.join(root, 'config/electron-builder.config.cjs'),
+      'module.exports = {\n  publish: [],\n  protocols: [{ schemes: ["orca"] }]\n}\n'
+    )
+    const rules = scanLocalOnly({ rootDir: root, allowlist: new Set() })
+      .map((v) => v.rule)
+      .sort()
     expect(rules).toEqual(['builder-protocols', 'builder-publish'])
   })
 
   it('flags wildcard bind literals', () => {
-    const v = scanLocalOnly({ rootDir: base({ 'src/main/s.ts': "server.listen(0, '0.0.0.0')\n" }), allowlist: new Set() })
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/s.ts': "server.listen(0, '0.0.0.0')\n" }),
+      allowlist: new Set()
+    })
     expect(v.map((x) => x.rule)).toEqual(['wildcard-bind'])
   })
 
   it('honours path:rule allowlist entries', () => {
     const root = base({ 'src/main/a.ts': 'https://onorca.dev' })
-    expect(scanLocalOnly({ rootDir: root, allowlist: new Set(['src/main/a.ts:forbidden-host']) })).toEqual([])
+    expect(
+      scanLocalOnly({ rootDir: root, allowlist: new Set(['src/main/a.ts:forbidden-host']) })
+    ).toEqual([])
   })
 })
 ```
@@ -170,11 +206,25 @@ export const FORBIDDEN_HOSTS = [
   'console.anthropic.com',
   'chatgpt.com/backend-api'
 ]
-export const FORBIDDEN_MODULES = ['posthog-node', 'posthog-js', 'electron-updater', '@octokit/', '@sentry/']
+export const FORBIDDEN_MODULES = [
+  'posthog-node',
+  'posthog-js',
+  'electron-updater',
+  '@octokit/',
+  '@sentry/'
+]
 const SCANNED_ROOTS = ['src']
 const SCANNED_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/
 const SKIPPED_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
-const SKIPPED_DIRS = new Set(['node_modules', 'out', 'dist', 'build', '__fixtures__', '__mocks__', '.git'])
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'out',
+  'dist',
+  'build',
+  '__fixtures__',
+  '__mocks__',
+  '.git'
+])
 const WILDCARD_BIND = /['"](?:0\.0\.0\.0|::)['"]/
 
 function collect(dir, found) {
@@ -196,34 +246,62 @@ function collect(dir, found) {
 function scanSource(rootDir, file) {
   const rel = path.relative(rootDir, file).split(path.sep).join('/')
   const violations = []
-  readFileSync(file, 'utf8').split('\n').forEach((text, index) => {
-    const line = index + 1
-    for (const host of FORBIDDEN_HOSTS) {
-      if (text.includes(host)) violations.push({ file: rel, line, rule: 'forbidden-host', match: host })
-    }
-    const specifier = /(?:from\s*|import\(\s*|require\(\s*)['"]([^'"]+)['"]/.exec(text)?.[1]
-    const module = specifier && FORBIDDEN_MODULES.find((m) => specifier === m || specifier.startsWith(m.endsWith('/') ? m : `${m}/`))
-    if (module) violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
-    if (WILDCARD_BIND.test(text)) violations.push({ file: rel, line, rule: 'wildcard-bind', match: WILDCARD_BIND.exec(text)[0] })
-  })
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .forEach((text, index) => {
+      const line = index + 1
+      for (const host of FORBIDDEN_HOSTS) {
+        if (text.includes(host))
+          violations.push({ file: rel, line, rule: 'forbidden-host', match: host })
+      }
+      const specifier = /(?:from\s*|import\(\s*|require\(\s*)['"]([^'"]+)['"]/.exec(text)?.[1]
+      const module =
+        specifier &&
+        FORBIDDEN_MODULES.find(
+          (m) => specifier === m || specifier.startsWith(m.endsWith('/') ? m : `${m}/`)
+        )
+      if (module) violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
+      if (WILDCARD_BIND.test(text))
+        violations.push({
+          file: rel,
+          line,
+          rule: 'wildcard-bind',
+          match: WILDCARD_BIND.exec(text)[0]
+        })
+    })
   return violations
 }
 
 function scanPackage(rootDir) {
   const pkg = JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8'))
-  const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies })
+  const names = Object.keys({
+    ...pkg.dependencies,
+    ...pkg.devDependencies,
+    ...pkg.optionalDependencies
+  })
   return names
-    .filter((name) => FORBIDDEN_MODULES.some((m) => name === m || (m.endsWith('/') && name.startsWith(m))))
+    .filter((name) =>
+      FORBIDDEN_MODULES.some((m) => name === m || (m.endsWith('/') && name.startsWith(m)))
+    )
     .map((name) => ({ file: 'package.json', line: 0, rule: 'forbidden-dependency', match: name }))
 }
 
 function scanBuilder(rootDir) {
   const rel = 'config/electron-builder.config.cjs'
   const violations = []
-  readFileSync(path.join(rootDir, rel), 'utf8').split('\n').forEach((text, index) => {
-    if (/^\s*publish\s*:/.test(text)) violations.push({ file: rel, line: index + 1, rule: 'builder-publish', match: 'publish' })
-    if (/^\s*protocols\s*:/.test(text)) violations.push({ file: rel, line: index + 1, rule: 'builder-protocols', match: 'protocols' })
-  })
+  readFileSync(path.join(rootDir, rel), 'utf8')
+    .split('\n')
+    .forEach((text, index) => {
+      if (/^\s*publish\s*:/.test(text))
+        violations.push({ file: rel, line: index + 1, rule: 'builder-publish', match: 'publish' })
+      if (/^\s*protocols\s*:/.test(text))
+        violations.push({
+          file: rel,
+          line: index + 1,
+          rule: 'builder-protocols',
+          match: 'protocols'
+        })
+    })
   return violations
 }
 
@@ -234,21 +312,30 @@ export function readAllowlist(rootDir) {
   } catch {
     return new Set()
   }
-  return new Set(text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))
+  return new Set(
+    text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+  )
 }
 
 export function scanLocalOnly({ rootDir, allowlist }) {
   const sources = SCANNED_ROOTS.flatMap((root) => collect(path.join(rootDir, root), []))
-  return [...sources.flatMap((file) => scanSource(rootDir, file)), ...scanPackage(rootDir), ...scanBuilder(rootDir)].filter(
-    (v) => !allowlist.has(`${v.file}:${v.rule}`)
-  )
+  return [
+    ...sources.flatMap((file) => scanSource(rootDir, file)),
+    ...scanPackage(rootDir),
+    ...scanBuilder(rootDir)
+  ].filter((v) => !allowlist.has(`${v.file}:${v.rule}`))
 }
 
 export function main(rootDir = process.cwd()) {
   const violations = scanLocalOnly({ rootDir, allowlist: readAllowlist(rootDir) })
   for (const v of violations) console.error(`${v.file}:${v.line} [${v.rule}] ${v.match}`)
   if (violations.length > 0) {
-    console.error(`\ncheck-local-only: ${violations.length} violation(s). See docs/reference/local-only-upstream-sync.md.`)
+    console.error(
+      `\ncheck-local-only: ${violations.length} violation(s). See docs/reference/local-only-upstream-sync.md.`
+    )
     process.exitCode = 1
   } else {
     console.log('check-local-only: clean')
@@ -292,13 +379,16 @@ Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"
 ## Unit U3 — Auto-updater (hard removal)
 
 Cut boundary (decided after reading the code, see Risks for the reasoning):
+
 - Deleted in U3: the main-process updater engine and every fetcher, the updater IPC and RPC handlers, the Linux package-recovery helpers, the local-build feed, the preload `updater` API, the renderer update UI and UI-store update state, `release-channel.ts`, `dev-app-update.yml`, `Casks/`, the electron-builder `publish` block and the `electron-updater` dependency.
-- Kept for U7/Spec B (hand-off, listed in orderingDependencies): the renderer *client* for updating a remote Orca server (`src/renderer/src/runtime/remote-server-*`, `store/slices/remote-server-updates.ts`, `settings/RemoteServerUpdate*`, `GeneralRemoteServerUpdates.tsx`, `status-bar/RemoteServerUpdateStatusSegment.tsx`, `shared/remote-server-update.ts`, `lib/update-check-click-options.ts`) and the app-restart plumbing that still carries updater-named constants (`shared/updater-renderer-events.ts`, `shared/renderer-restart-preparation.ts`, `preload/renderer-restart-wiring.ts`, `preload/preload-runtime-support.ts`, `renderer/src/lib/updater-beforeunload.ts`). None of these opens a socket; the remote client talks only over Orca's own RPC to a host that no longer registers `updater.*`.
+- Kept for U7/Spec B (hand-off, listed in orderingDependencies): the renderer _client_ for updating a remote Orca server (`src/renderer/src/runtime/remote-server-*`, `store/slices/remote-server-updates.ts`, `settings/RemoteServerUpdate*`, `GeneralRemoteServerUpdates.tsx`, `status-bar/RemoteServerUpdateStatusSegment.tsx`, `shared/remote-server-update.ts`, `lib/update-check-click-options.ts`) and the app-restart plumbing that still carries updater-named constants (`shared/updater-renderer-events.ts`, `shared/renderer-restart-preparation.ts`, `preload/renderer-restart-wiring.ts`, `preload/preload-runtime-support.ts`, `renderer/src/lib/updater-beforeunload.ts`). None of these opens a socket; the remote client talks only over Orca's own RPC to a host that no longer registers `updater.*`.
 - `src/shared/update-status-types.ts` survives trimmed (its `UpdateStatus` type is still consumed by the restart relay and the remote-server client).
 
 ### Task U3.1: Delete the main-process updater engine, fetchers, IPC/RPC handlers and the menu/tray/quit entry points
+
 **Files:**
 Delete (Tier 1, `git rm`):
+
 - `src/main/updater.ts`
 - `src/main/updater/` (whole dir: updater-build-selection.ts, updater-check-failure.ts, updater-check-state.ts, updater-download-install.ts, updater-install-execution.ts, updater-install-support.ts, updater-menu-checks.ts, updater-nudge.ts, updater-package-recovery.ts, updater-release-feed.ts, updater-remote-status.ts, updater-scheduling.ts, updater-setup.ts, updater-state.ts, updater-status.ts, updater-types.ts)
 - `src/main/updater-changelog.ts`, `src/main/updater-changelog.test.ts`, `src/main/updater-events.ts`, `src/main/updater-events.test.ts`, `src/main/updater-fallback.ts`, `src/main/updater-lifecycle-diagnostics.ts`, `src/main/updater-lifecycle-diagnostics.test.ts`, `src/main/updater-linux-package-recovery-actions.test.ts`, `src/main/updater-mac-install.ts`, `src/main/updater-net-request.fixture.ts`, `src/main/updater-nudge.ts`, `src/main/updater-nudge.test.ts`, `src/main/updater-prerelease-feed.ts`, `src/main/updater-prerelease-feed.test.ts`, `src/main/updater-prerelease-feed-readiness.test.ts`, `src/main/updater-prerelease-feed-reproduction.fixture.ts`, `src/main/updater-release-api-token.ts`, `src/main/updater-release-api-token.test.ts`, `src/main/updater-release-build-cache.ts`, `src/main/updater-release-build-cache.test.ts`, `src/main/updater-release-builds.ts`, `src/main/updater-release-builds.test.ts`, `src/main/updater-test-harness.ts`, `src/main/updater-test-module-loader.ts`, `src/main/updater-test-module-loader.test.ts`, `src/main/updater-test-timer-tracking.ts`
@@ -310,7 +400,7 @@ Delete (Tier 1, `git rm`):
 - `src/main/local-builds/` (whole dir: local-build-candidate.ts, local-build-candidate.test.ts, local-build-compatibility.ts, local-build-compatibility-contract.test.ts, local-build-feed-server.ts, local-build-feed-server.test.ts, local-build-switch.ts) — the loopback local-build feed only ever fed electron-updater
 - `src/main/linux-package-update-recovery.ts`, `src/main/linux-package-update-recovery.test.ts`, `src/main/linux-package-install-diagnostic.ts`, `src/main/linux-package-install-diagnostic.test.ts`, `src/main/linux-update-package-type.ts`, `src/main/linux-update-package-type.test.ts`, `src/main/linux-package-install-command.ts`, `src/main/linux-package-install-command.test.ts`, `src/main/linux-package-downloaded-status.ts` (verified: no importer outside the updater cluster)
 - `src/main/update-install-exit-watchdog.ts`, `src/main/update-install-exit-watchdog.test.ts`
-Modify (Tier 2, line deletions only unless stated):
+  Modify (Tier 2, line deletions only unless stated):
 - `src/main/window/attach-main-window-services.ts`:27,38,42,66-68,127
 - `src/main/window/attach-main-window-services.test.ts`:23,48,117-123,297-341
 - `src/main/startup/main-window-core-services.ts`:5,129-134
@@ -331,8 +421,8 @@ Modify (Tier 2, line deletions only unless stated):
 - `src/main/observability/instrumentation.ts`:10,314-330
 - `src/main/proxy-guarded-fetch-call-site-audit.test.ts`:11
 - `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated, not hand-edited)
-Tests: `pnpm test src/main/window/attach-main-window-services.test.ts src/main/startup/main-window-core-services.test.ts src/main/startup/browser-process-user-agent-ordering.test.ts src/main/menu/register-app-menu.test.ts src/main/tray/system-tray.test.ts src/main/runtime/rpc/methods/status.test.ts src/main/runtime/mobile-rpc-allowlist.test.ts src/main/runtime/rpc/errors.test.ts src/main/proxy-guarded-fetch-call-site-audit.test.ts src/main/global-fetch-call-site-audit.test.ts src/main/crash-reporting/expected-teardown-state.test.ts`
-**Interfaces:** Consumes: none. Produces: `status.get` RPC still returns `appVersion` (now from `process.env.ORCA_APP_VERSION`); no `updater.*` RPC methods, no `updater:*` IPC channels (U3.2 relies on both being gone), `SystemTrayOptions` and `RegisterAppMenuOptions` no longer have `onCheckForUpdates`.
+  Tests: `pnpm test src/main/window/attach-main-window-services.test.ts src/main/startup/main-window-core-services.test.ts src/main/startup/browser-process-user-agent-ordering.test.ts src/main/menu/register-app-menu.test.ts src/main/tray/system-tray.test.ts src/main/runtime/rpc/methods/status.test.ts src/main/runtime/mobile-rpc-allowlist.test.ts src/main/runtime/rpc/errors.test.ts src/main/proxy-guarded-fetch-call-site-audit.test.ts src/main/global-fetch-call-site-audit.test.ts src/main/crash-reporting/expected-teardown-state.test.ts`
+  **Interfaces:** Consumes: none. Produces: `status.get` RPC still returns `appVersion` (now from `process.env.ORCA_APP_VERSION`); no `updater.*` RPC methods, no `updater:*` IPC channels (U3.2 relies on both being gone), `SystemTrayOptions` and `RegisterAppMenuOptions` no longer have `onCheckForUpdates`.
 
 - [ ] **Step 1: Delete the whole-file set.** Run from the repo root:
   ```bash
@@ -384,7 +474,7 @@ Tests: `pnpm test src/main/window/attach-main-window-services.test.ts src/main/s
 - [ ] **Step 11: `src/main/tray/system-tray.ts`** — delete lines 21-22 (`/** Run the existing user-initiated update check. */` + `onCheckForUpdates: () => void`) and lines 275-278 (the `{ label: translateMain('menu.checkForUpdates', ...), click: ... },` menu item). In `src/main/tray/system-tray.test.ts` delete line 136 (`onCheckForUpdates: vi.fn(),`), line 234 (`'Check for Updates...',`) and line 244 (`['Check for Updates...', options.onCheckForUpdates],`).
 - [ ] **Step 12: Registration files** — `src/main/ipc/register-core-handlers/register-core-handlers.ts`: delete line 67 (`import { registerUpdaterHandlers } from '../../window/attach-main-window-services'`) and line 245 (`registerUpdaterHandlers(store)`). `src/main/runtime/rpc/methods/index.ts`: delete line 45 (`import { UPDATER_METHODS } from './updater'`) and line 105 (`...UPDATER_METHODS`; fix the trailing comma on line 104 if it was the last spread). `src/main/runtime/rpc/methods/status.ts`: delete line 2 and line 12, and replace lines 16-17 with:
   ```ts
-          appVersion: process.env.ORCA_APP_VERSION ?? '0.0.0-dev'
+  appVersion: process.env.ORCA_APP_VERSION ?? '0.0.0-dev'
   ```
   (`remoteUpdateSupport` is optional in `RuntimeStatus`; the CLI `status.ts`/`client.ts` already spread it conditionally.)
 - [ ] **Step 13: `src/main/observability/instrumentation.ts`** — delete line 10 (`//   - Updater operations`) and lines 314-330 (`export type UpdaterSpanArgs` through the closing `}` of `withUpdaterSpan`). `src/main/proxy-guarded-fetch-call-site-audit.test.ts`: delete line 11 (`// Known pre-existing gap outside this repo's reach: electron-updater runs on its own partition.`).
@@ -401,8 +491,10 @@ Tests: `pnpm test src/main/window/attach-main-window-services.test.ts src/main/s
   ```
 
 ### Task U3.2: Remove the preload updater API, the renderer update UI, the UI-store update state and the localization keys; add `app.getVersion`
+
 **Files:**
 Delete:
+
 - `src/preload/api/updater-api.ts`, `src/preload/api/updater-bridge.ts`, `src/preload/updater-package-recovery.test.ts`
 - `src/renderer/src/components/UpdateCard.tsx`, `src/renderer/src/components/UpdateCard.test.ts`, `src/renderer/src/components/UpdateCard.error-card.test.tsx`
 - `src/renderer/src/components/maintenance/update-card/` (whole dir: update-card-error-model.ts, update-card-error-model.test.ts, update-card-visibility.ts, UpdateAvailableCardContent.tsx, UpdateCardStateContent.tsx, UpdateDownloadCardContent.tsx and any sibling in that dir)
@@ -412,7 +504,7 @@ Delete:
 - `src/renderer/src/hooks/ipc-events/updater-status-ipc-bridge.ts`, `src/renderer/src/hooks/ipc-events/updater-status-ipc-bridge.test.ts`, `src/renderer/src/hooks/useIpcEvents-updater-status.test.ts`
 - `src/renderer/src/web/preload-api/web-updater-api.ts`, `src/renderer/src/web/web-preload-updater-package-recovery.test.ts`
 - `src/shared/updater-windows-signature-check.ts`, `src/shared/updater-windows-signature-check.test.ts`
-Modify:
+  Modify:
 - `src/preload/index.ts`:61,160 · `src/preload/api-types.ts`:62,127
 - `src/preload/api/app-api.ts` (add 1 line after 18), `src/preload/api/app-bridge.ts` (add 1 line after 16), `src/main/ipc/app.ts` (add 1 line after 251), `src/renderer/src/web/preload-api/web-app-api.ts` (add 1 line after 20)
 - `src/renderer/src/lib/client-environment-info.ts`:42 · `src/renderer/src/lib/typing-latency/diagnostic.ts`:196-197 · `src/renderer/src/components/UnexpectedSignoutCard.tsx`:93-94
@@ -425,17 +517,22 @@ Modify:
 - `src/renderer/src/web/web-preload-api.ts`:51,122 · `src/renderer/src/web/web-preload-api-composition.test.ts`:66
 - Test harness/mocks (delete the `updater:` mock object or `setUpdateStatus` line at each): `src/renderer/src/hooks/ipc-events-test-harness.ts`:224-228 · `src/renderer/src/hooks/ipc-events-close-routing-test-harness.ts`:80,263-267 · `src/renderer/src/hooks/ipc-events-terminal-create-test-harness.ts`:50 · `src/renderer/src/hooks/ipc-events-agent-status-store-test-fixtures.ts`:139 · `src/renderer/src/hooks/ipc-events-terminal-create-scenario-types.ts`:58 · `src/renderer/src/hooks/ipc-events-harness-store-state.ts`:38 · `src/renderer/src/hooks/useIpcEvents-cli-worktree-activation.test.ts`:50,185-189,326,451-455 · `src/renderer/src/hooks/useIpcEvents-browser-tab-create.test.ts`:32,209-213 · `src/renderer/src/hooks/useIpcEvents-close-routing-browser-pages.test.ts`:48,191-195,273,417-421,497,638-642 · `src/renderer/src/hooks/useIpcEvents-rate-limit-hydration.test.ts`:57,146-150 · `src/renderer/src/hooks/useIpcEvents-ssh-disconnect-cleanup.test.ts`:35,192-196 · `src/renderer/src/hooks/useIpcEvents-lifecycle.test.ts`:250,254,505-511 · `src/renderer/src/components/sidebar/SidebarSettingsHelpMenu.test.tsx`:144-146 and the two `it` blocks that end at 292 and start at 294 · `src/renderer/src/components/settings/GeneralPane.section-lifetime.test.tsx` (keep only `it('preserves an autosave draft until external settings change or the section hides')`) · `src/renderer/src/components/unexpected-signout/unexpected-signout-card.test.tsx`:33,68
 - i18n: `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json`, `src/renderer/src/i18n/en-runtime-required.json`
-Tests (new, TDD): `src/renderer/src/lib/client-environment-info.test.ts` (new or extend if present), `src/preload/api/app-bridge.test.ts` (new)
-Tests (run): `pnpm test src/renderer/src/lib/client-environment-info.test.ts src/preload/api/app-bridge.test.ts src/renderer/src/hooks src/renderer/src/components/sidebar/SidebarSettingsHelpMenu.test.tsx src/renderer/src/components/settings/GeneralPane.section-lifetime.test.tsx src/renderer/src/components/unexpected-signout src/renderer/src/web src/renderer/src/store src/renderer/src/app-shell src/renderer/src/components/status-bar`
-**Interfaces:** Consumes: U3.1 (no `updater:*` IPC). Produces: `window.api.app.getVersion(): Promise<string>` (IPC `app:getVersion`) — the only renderer app-version source from now on; `PreloadApi` has no `updater` key; `UISlice` has no `updateStatus`/`setUpdateStatus`/`updateChangelog`/`updateUserInitiatedCycle`/`dismissedUpdateVersion`/`dismissUpdate`/`clearDismissedUpdateVersion`/`releaseChannelOverride`/`setReleaseChannelOverride`/`updateCardCollapsed`/`setUpdateCardCollapsed`/`updateReassuranceSeen`/`markUpdateReassuranceSeen`.
+  Tests (new, TDD): `src/renderer/src/lib/client-environment-info.test.ts` (new or extend if present), `src/preload/api/app-bridge.test.ts` (new)
+  Tests (run): `pnpm test src/renderer/src/lib/client-environment-info.test.ts src/preload/api/app-bridge.test.ts src/renderer/src/hooks src/renderer/src/components/sidebar/SidebarSettingsHelpMenu.test.tsx src/renderer/src/components/settings/GeneralPane.section-lifetime.test.tsx src/renderer/src/components/unexpected-signout src/renderer/src/web src/renderer/src/store src/renderer/src/app-shell src/renderer/src/components/status-bar`
+  **Interfaces:** Consumes: U3.1 (no `updater:*` IPC). Produces: `window.api.app.getVersion(): Promise<string>` (IPC `app:getVersion`) — the only renderer app-version source from now on; `PreloadApi` has no `updater` key; `UISlice` has no `updateStatus`/`setUpdateStatus`/`updateChangelog`/`updateUserInitiatedCycle`/`dismissedUpdateVersion`/`dismissUpdate`/`clearDismissedUpdateVersion`/`releaseChannelOverride`/`setReleaseChannelOverride`/`updateCardCollapsed`/`setUpdateCardCollapsed`/`updateReassuranceSeen`/`markUpdateReassuranceSeen`.
 
 - [ ] **Step 1 (RED): write the version-API tests first.** Create `src/preload/api/app-bridge.test.ts`:
   ```ts
   import { describe, expect, it, vi } from 'vitest'
 
   const invoke = vi.fn()
-  vi.mock('electron', () => ({ ipcRenderer: { invoke, on: vi.fn(), removeListener: vi.fn(), sendSync: vi.fn() } }))
-  vi.mock('../preload-runtime-support', () => ({ awaitBeforeUnloadCheckpoint: vi.fn(), startupDiagnosticsEnabled: false }))
+  vi.mock('electron', () => ({
+    ipcRenderer: { invoke, on: vi.fn(), removeListener: vi.fn(), sendSync: vi.fn() }
+  }))
+  vi.mock('../preload-runtime-support', () => ({
+    awaitBeforeUnloadCheckpoint: vi.fn(),
+    startupDiagnosticsEnabled: false
+  }))
   vi.mock('../renderer-restart-wiring', () => ({ prepareAndInvokeAppRestart: vi.fn() }))
 
   describe('appApi.getVersion', () => {
@@ -453,9 +550,14 @@ Tests (run): `pnpm test src/renderer/src/lib/client-environment-info.test.ts src
   import { resolveClientEnvironmentInfo } from './client-environment-info'
 
   describe('resolveClientEnvironmentInfo', () => {
-    afterEach(() => { vi.unstubAllGlobals() })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
     it('reads the app version from window.api.app.getVersion', async () => {
-      vi.stubGlobal('window', { ...globalThis.window, api: { app: { getVersion: vi.fn().mockResolvedValue('9.9.9') } } })
+      vi.stubGlobal('window', {
+        ...globalThis.window,
+        api: { app: { getVersion: vi.fn().mockResolvedValue('9.9.9') } }
+      })
       await expect(resolveClientEnvironmentInfo()).resolves.toMatchObject({ appVersion: '9.9.9' })
     })
   })
@@ -463,7 +565,7 @@ Tests (run): `pnpm test src/renderer/src/lib/client-environment-info.test.ts src
   Run `pnpm test src/preload/api/app-bridge.test.ts src/renderer/src/lib/client-environment-info.test.ts` — expected: both fail (`getVersion` is not a function / IPC not invoked).
 - [ ] **Step 2 (GREEN): add `app.getVersion`.** `src/main/ipc/app.ts` — after line 251 add:
   ```ts
-    ipcMain.handle('app:getVersion', (): string => app.getVersion())
+  ipcMain.handle('app:getVersion', (): string => app.getVersion())
   ```
   `src/preload/api/app-api.ts` — after line 18 add `  getVersion: () => Promise<string>`. `src/preload/api/app-bridge.ts` — after line 16 add `  getVersion: (): Promise<string> => ipcRenderer.invoke('app:getVersion'),`. `src/renderer/src/web/preload-api/web-app-api.ts` — after line 20 add `      getVersion: () => Promise.resolve('web'),`. Then switch the three renderer callers: `src/renderer/src/lib/client-environment-info.ts` line 42 → `    const version = await window.api?.app?.getVersion?.()`; `src/renderer/src/lib/typing-latency/diagnostic.ts` lines 196-197 → `  void window.api?.app` / `    ?.getVersion?.()`; `src/renderer/src/components/UnexpectedSignoutCard.tsx` lines 93-94 → `    void window.api.app` / `      .getVersion()`. Update the two test mocks: `unexpected-signout-card.test.tsx` line 33 → `      app: { getVersion: vi.fn().mockResolvedValue('1.4.197') }` and line 68 → `vi.mocked(window.api.app.getVersion).mockResolvedValue('1.4.999')`. Re-run the two new tests → green.
 - [ ] **Step 3: Delete the preload/renderer updater files.**
@@ -501,6 +603,7 @@ Tests (run): `pnpm test src/renderer/src/lib/client-environment-info.test.ts src
   ```
 
 ### Task U3.3: Delete `release-channel.ts`, trim `update-status-types.ts`, drop the release-channel persisted-UI fields
+
 **Files:**
 Delete: `src/shared/release-channel.ts`, `src/shared/release-channel.test.ts`
 Modify: `src/shared/update-status-types.ts`:1,23-25,28-30,95,97-99 · `src/shared/persisted-ui-state-types.ts`:1,137-140 · `src/shared/rpc-contract/client-ui-params.ts`:11-12,196-201 · `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated)
@@ -520,6 +623,7 @@ Tests: `pnpm test src/shared src/renderer/src/store src/main/persistence-ui-stat
   ```
 
 ### Task U3.4: Remove the electron-updater dependency, the electron-builder publish block, `dev-app-update.yml`, `Casks/`, and retire the updater reliability-gate references
+
 **Files:**
 Delete: `config/dev-app-update.yml`, `Casks/orca.rb`, `Casks/orca@rc.rb`
 Modify: `package.json`:189 · `config/electron-builder.config.cjs`:231,702-711 · `config/scripts/electron-builder-config.test.mjs`:42 · `config/reliability-gates.jsonc`:4507,4515,4530-4541,4644 · `pnpm-lock.yaml` (via pnpm)
@@ -541,6 +645,7 @@ Tests: `pnpm test config/scripts/electron-builder-config.test.mjs config/scripts
 ## Unit U11 — Renderer remote loads and CSP
 
 ### Task U11.1: Remove the Google favicon fallbacks from the agent and open-in-app catalogs
+
 **Files:**
 Modify: `src/renderer/src/lib/agent-catalog.tsx`:29,66,91,98,107,114,128,135,157,164,171,184,191,208,215,222,229,236,243,250,261,270,277,290,299,308,315,323,330,337,344,420-434 · `src/renderer/src/lib/open-in-app-catalog.tsx`:12,21,27,33,62-75
 Tests (new, TDD): `src/renderer/src/lib/agent-catalog.icon.test.tsx`, `src/renderer/src/lib/open-in-app-catalog.icon.test.tsx`
@@ -555,14 +660,16 @@ Tests (new, TDD): `src/renderer/src/lib/agent-catalog.icon.test.tsx`, `src/rende
   describe('AgentIcon', () => {
     it('never renders an image from a remote host', () => {
       const { container } = render(<AgentIcon agent="codebuddy" size={14} />)
-      const remote = [...container.querySelectorAll('img')].filter((img) => /^https?:/.test(img.getAttribute('src') ?? ''))
+      const remote = [...container.querySelectorAll('img')].filter((img) =>
+        /^https?:/.test(img.getAttribute('src') ?? '')
+      )
       expect(remote).toEqual([])
     })
   })
   ```
   (Use the exported icon component name at `agent-catalog.tsx` — the function that contains lines 380-437; adjust the import to that export.) Create `src/renderer/src/lib/open-in-app-catalog.icon.test.tsx` the same way around `OpenInApplicationIcon` with `application={{ command: 'code' }}`. Run both → fail with a `https://www.google.com/s2/favicons?...` src found.
-- [ ] **Step 2 (GREEN): `agent-catalog.tsx`.** Delete lines 420-434 (the `if (catalogEntry?.faviconDomain) { ... return <img src={\`https://www.google.com/s2/favicons?...\`} .../> }` block) so the function falls through to `AgentLetterIcon`. Delete line 29 (`faviconDomain?: string`) and every `faviconDomain: '...'` entry line listed above (31 lines; each is a standalone property line, so delete the line and fix the trailing comma of the previous property where it was the last one). Delete the now-stale comment at line 149 (`// Why: no faviconDomain — omp renders ...`).
-- [ ] **Step 3 (GREEN): `open-in-app-catalog.tsx`.** Replace lines 62-75 (`const preset = getOpenInAppPreset(application)` + the `if (preset) { return <img src={\`https://www.google.com/s2/favicons?...\`} .../> }` block) with nothing, leaving `return <AppWindow width={size} height={size} />`; delete line 12 (`faviconDomain: string`) and lines 21, 27, 33 (`faviconDomain: 'code.visualstudio.com'`, `'cursor.com'`, `'zed.dev'`). If `getOpenInAppPreset`/`preset.iconClassName`/`cn` become unused, delete those imports/helpers in the same file. Run the two tests → green.
+- [ ] **Step 2 (GREEN): `agent-catalog.tsx`.** Delete lines 420-434 (the `if (catalogEntry?.faviconDomain) { ... return <img src={\`https://www.google.com/s2/favicons?...\`} .../> }`block) so the function falls through to`AgentLetterIcon`. Delete line 29 (`faviconDomain?: string`) and every `faviconDomain: '...'` entry line listed above (31 lines; each is a standalone property line, so delete the line and fix the trailing comma of the previous property where it was the last one). Delete the now-stale comment at line 149 (`// Why: no faviconDomain — omp renders ...`).
+- [ ] **Step 3 (GREEN): `open-in-app-catalog.tsx`.** Replace lines 62-75 (`const preset = getOpenInAppPreset(application)` + the `if (preset) { return <img src={\`https://www.google.com/s2/favicons?...\`} .../> }`block) with nothing, leaving`return <AppWindow width={size} height={size} />`; delete line 12 (`faviconDomain: string`) and lines 21, 27, 33 (`faviconDomain: 'code.visualstudio.com'`, `'cursor.com'`, `'zed.dev'`). If `getOpenInAppPreset`/`preset.iconClassName`/`cn` become unused, delete those imports/helpers in the same file. Run the two tests → green.
 - [ ] **Step 4: Verify.** `pnpm tc:web`, `pnpm test src/renderer/src/lib`, `pnpm run check:code-quality:changed`, and `rg -n "google.com/s2/favicons" src` → only `src/shared/repo-icon.ts` and its tests remain (U11.2).
 - [ ] **Step 5: Commit.**
   ```
@@ -573,6 +680,7 @@ Tests (new, TDD): `src/renderer/src/lib/agent-catalog.icon.test.tsx`, `src/rende
   ```
 
 ### Task U11.2: Remove remote repo-icon sources (website favicon and GitHub owner avatar)
+
 **Files:**
 Delete: `src/renderer/src/components/settings/repository-icon-github.ts`, `src/renderer/src/components/settings/repository-icon-github.test.ts`, `src/renderer/src/components/settings/RepositoryIconPicker.github-avatar-refresh.test.tsx`, `src/main/repo-git-remote-avatar-refresh.test.ts`
 Modify: `src/shared/repo-icon.ts`:17-32,34-80,97-112 · `src/shared/repo-icon.test.ts` (favicon/github cases at 73-79,125,172-205) · `src/main/repo-icon-autodetect.ts`:5-10,11,21-49,51-101,103-118,141-152,170-174 · `src/main/repo-icon-autodetect.test.ts` (tests at 104,250,267,299,328) · `src/main/repo-git-remote-identity-enrichment.ts`:8,10,103-128,144-146,153-155 · `src/main/repo-git-remote-identity-enrichment.test.ts` (any `repoIcon` assertion) · `src/renderer/src/components/settings/RepositoryIconPicker.tsx`:16-20,30,50-52,70-79,81-116,121-127,138-170,206,208 · `src/renderer/src/components/settings/RepositoryIconTabs.tsx`:3,5,28,30,37,39,41,68-88,104-123,134-154 · `src/renderer/src/components/settings/RepositoryIconPicker*.test.*` (remaining GitHub cases) · i18n keys `auto.components.settings.RepositoryIconPicker.{39da8a10bf,7da623abcc,03ca1a4e9b,cc1286e263,acf31559a0,4d039317f4,f79972271a,d71df44587}`
@@ -582,32 +690,44 @@ Tests (run): `pnpm test src/shared/repo-icon.test.ts src/main/repo-icon-autodete
 
 - [ ] **Step 1 (RED).** In `src/shared/repo-icon.test.ts` add inside `describe('sanitizeRepoIcon')`:
   ```ts
-    it('drops remote image sources entirely', () => {
-      expect(sanitizeRepoIcon({ type: 'image', src: 'https://www.google.com/s2/favicons?domain=example.com&sz=64', source: 'favicon' })).toBeUndefined()
-      expect(sanitizeRepoIcon({ type: 'image', src: 'https://github.com/acme.png?size=64', source: 'github' })).toBeUndefined()
-    })
+  it('drops remote image sources entirely', () => {
+    expect(
+      sanitizeRepoIcon({
+        type: 'image',
+        src: 'https://www.google.com/s2/favicons?domain=example.com&sz=64',
+        source: 'favicon'
+      })
+    ).toBeUndefined()
+    expect(
+      sanitizeRepoIcon({
+        type: 'image',
+        src: 'https://github.com/acme.png?size=64',
+        source: 'github'
+      })
+    ).toBeUndefined()
+  })
   ```
   Run `pnpm test src/shared/repo-icon.test.ts` → the new case fails (both currently sanitize to an image icon).
 - [ ] **Step 2 (GREEN): `src/shared/repo-icon.ts`.** Delete lines 17-32 (`faviconUrlFromWebsite`), lines 34-80 (`GitHubAvatarSlug` type, `githubAvatarSlug`, `githubAvatarIcon`, `normalizeGitHubAvatarHost`), and replace lines 97-112 (the `let url: URL ... return url.hostname === 'www.google.com' && ...` tail of `computeIsSupportedImageSrc`) with:
   ```ts
-    // Why: favicon/github icons were remote loads; a local-only renderer never fetches them.
-    return false
+  // Why: favicon/github icons were remote loads; a local-only renderer never fetches them.
+  return false
   ```
   Then in `repo-icon.test.ts` delete the now-contradicting expectations: the `source: 'favicon'` acceptance at lines 73-79 (and the matching entry around line 125 in `rejects unsupported image urls`), the test `it('builds hosted avatar URLs only from a valid host value')` (172-185) and the whole `describe('githubAvatarSlug')` (187-206); drop `githubAvatarIcon, githubAvatarSlug` from the import on line 3. Run the file → green.
 - [ ] **Step 3: `src/main/repo-icon-autodetect.ts`.** Delete `faviconUrlFromWebsite`, `githubAvatarIcon`, `githubAvatarSlug` from the import (lines 5-10 → `import type { RepoIcon } from '../shared/repo-icon'`), delete `WEBSITE_HOSTS_TO_SKIP`, `shouldUseWebsiteFavicon`, `packageHomepageIcon`, `detectLocalPackageHomepageIcon`, `detectRemotePackageHomepageIcon` (lines 21-101) and `detectGitHubAvatarIcon` (103-118); in `detectRepoIcon` delete lines 138-152 (the homepage-icon lookup and the `if (kind === 'git') return detectGitHubAvatarIcon(...)` block) so it returns `fileIcon ?? undefined`; if `getRepoSlug` is now unused delete it from line 11 (`getRepoUpstream` stays: `detectRepoIconAndUpstream` lines 170-174 still resolves fork metadata — leave that to U10). In `repo-icon-autodetect.test.ts` delete the tests at lines 104 (`uses a package homepage favicon ...`), 250 (`falls back to the GitHub owner avatar ...`), 267 (`skips code-host package homepages ...`), 299 (`uses the resolved fork upstream for both metadata and the GitHub avatar`) and 328 (`keeps the renamed fork own owner avatar ...`), and in any surviving test replace a `repoIcon: { type: 'image', source: 'github', ... }` expectation with `repoIcon: undefined`.
 - [ ] **Step 4: `src/main/repo-git-remote-identity-enrichment.ts`.** Delete line 8 (`import { githubAvatarIcon, type RepoIcon } from '../shared/repo-icon'`), line 10 (`import { getProjectProviderIdentity } ...` — now unused), lines 103-128 (`getAutomaticGitHubIconRefresh`), lines 144-146 (`const icon = gitRemoteIdentity ? getAutomaticGitHubIconRefresh(...) : undefined`) and lines 153-155 (`if (icon) { return !!update({ ..., repoIcon: icon }) }`); narrow the `updates` type on lines 31 and 150 from `Pick<Partial<Repo>, 'gitRemoteIdentity' | 'repoIcon'>` to `Pick<Partial<Repo>, 'gitRemoteIdentity'>`. `git rm src/main/repo-git-remote-avatar-refresh.test.ts` (it only exercised the avatar refresh); in `repo-git-remote-identity-enrichment.test.ts` delete any `repoIcon` expectation.
 - [ ] **Step 5: Renderer picker.** `git rm src/renderer/src/components/settings/repository-icon-github.ts src/renderer/src/components/settings/repository-icon-github.test.ts src/renderer/src/components/settings/RepositoryIconPicker.github-avatar-refresh.test.tsx`. `RepositoryIconPicker.tsx`: delete lines 16-20 (the `repository-icon-github` import), line 30 (`loadingGitHub` state), lines 50-52 (`if (repo.repoIcon.source === 'github') return 'GitHub avatar'`), lines 70-79 (`resolveUpstreamLive`, `resolveGitHubAvatar`), lines 81-116 (`handleUseGitHubAvatar`), replace lines 118-136 (`handleResetToDefault`) with:
   ```ts
-    const handleResetToDefault = async () => {
-      setResetting(true)
-      try {
-        updateRepo(repo.id, { repoIcon: null })
-      } finally {
-        if (mountedRef.current) {
-          setResetting(false)
-        }
+  const handleResetToDefault = async () => {
+    setResetting(true)
+    try {
+      updateRepo(repo.id, { repoIcon: null })
+    } finally {
+      if (mountedRef.current) {
+        setResetting(false)
       }
     }
+  }
   ```
   delete lines 138-170 (the GitHub identity refresh effect) and the two JSX props at lines 206 and 208 (`loadingGitHub={loadingGitHub}`, `onUseGitHubAvatar={...}`); remove `getActiveRuntimeTarget`, `parseExecutionHostId`, `getRepoExecutionHostId`, `useCallback`, `useEffect`, `useRef`, `runtimeTarget`, `selectedHost`, `activeRuntimeEnvironmentId` if they become unused. `RepositoryIconTabs.tsx`: delete `Github, Link2` from line 3, line 5 (`import { faviconUrlFromWebsite } ...`), the props `loadingGitHub` (28,37) and `onUseGitHubAvatar` (30,39), line 41 (`const [website, setWebsite] = useState('')`), lines 68-88 (`handleUseWebsiteFavicon`), lines 104-123 (the `Use GitHub Avatar` button + its explanatory `<p>`), lines 134-154 (the website `<Input>` + `Favicon` button row); keep the `Upload PNG` button and the size note; drop `Input` from the imports if unused. Delete the eight orphaned `auto.components.settings.RepositoryIconPicker.*` keys listed under Files from all six locale files and `en-runtime-required.json` with the same node snippet as U3.2 step 9, then `pnpm format && pnpm run sync:localization-runtime-catalog`.
 - [ ] **Step 6: Verify.** `pnpm tc`, the Tests list, `pnpm run check:code-quality:changed`, the four `verify:localization-*` scripts, and `rg -n "github.com/\\$|\\.png\\?size=|s2/favicons" src --glob '!*.test.*'` → only `src/renderer/src/components/github/github-user-avatar.tsx` and `task-page/github/Avatars.tsx` remain (U10's GitHub panels; the CSP from U11.3 blocks those loads and both components already fall back to initials on `onError`).
@@ -620,14 +740,17 @@ Tests (run): `pnpm test src/shared/repo-icon.test.ts src/main/repo-icon-autodete
   ```
 
 ### Task U11.3: Add a strict Content-Security-Policy to `index.html` and `popout.html` (dev-server relaxation via a serve-only Vite plugin)
+
 **Files:**
 Create: `config/build-plugins/renderer-csp.ts`, `config/scripts/renderer-csp.test.ts`
 Modify: `src/renderer/index.html`:6 · `src/renderer/popout.html`:6 · `electron.vite.config.ts`:7,320
 Tests: `pnpm test config/scripts/renderer-csp.test.ts`
 **Interfaces:** Consumes: none (independent of U11.1/U11.2; `web-index.html` is untouched — U7 deletes it). Produces: both native shells carry this meta tag (one line, directives separated by `; `):
+
 ```
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:; media-src 'self' data: blob: file:; font-src 'self' data: file:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*; frame-src 'self' data: blob: file: http: https: orca-preview:; object-src 'none'; base-uri 'none'; form-action 'none'
 ```
+
 Rationale per directive (verified against the renderer): `'wasm-unsafe-eval'` for `vscode-oniguruma` (`monaco-languages/textmate-token-provider.ts:4`) and pdf.js `wasmUrl` (`pdf-js-document-options.ts:7`); `style-src 'unsafe-inline'` because Monaco injects `<style>` nodes at runtime; `worker-src 'self' blob:` for the five Monaco `?worker` imports (`monaco-setup.ts:6-10`) and `pdfjs-dist/build/pdf.worker.min.mjs?url` (`PdfViewer.tsx:18`); `img/media/font file:` for the packaged feature-wall media (`ipc/app.ts:100` returns a `file://` base) and `blob:` for `useLocalImageSrc.ts`, `pet-blob-cache.ts`, `use-emulator-frame-stream.ts`; `connect-src` loopback entries for the Mobile Emulator control socket (`use-emulator-control-stream.ts:99` connects to `ws://127.0.0.1:<port>/ws`) and MJPEG stream, plus Vite HMR in dev; `frame-src` is wide on purpose because the browser-pane `<webview>` (user-driven, exempt by the spec) and the `orca-preview:` doc-preview guest are hosted in an embedder-governed frame, while the only `<iframe>` in the renderer (`IpynbHtmlOutput.tsx:35`) is a `sandbox=""` `srcdoc` frame that inherits this policy and runs no script.
 
 - [ ] **Step 1 (RED).** Create `config/scripts/renderer-csp.test.ts`:
@@ -636,13 +759,21 @@ Rationale per directive (verified against the renderer): `'wasm-unsafe-eval'` fo
   import { describe, expect, it } from 'vitest'
   import { RENDERER_CSP, rendererCspPlugin } from '../build-plugins/renderer-csp'
 
-  const REQUIRED = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'"]
+  const REQUIRED = [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'"
+  ]
 
   describe('renderer CSP', () => {
     for (const file of ['src/renderer/index.html', 'src/renderer/popout.html']) {
       it(`${file} carries the strict policy`, () => {
         const html = readFileSync(file, 'utf8')
-        expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="${RENDERER_CSP}" />`)
+        expect(html).toContain(
+          `<meta http-equiv="Content-Security-Policy" content="${RENDERER_CSP}" />`
+        )
         for (const directive of REQUIRED) expect(RENDERER_CSP).toContain(directive)
         expect(RENDERER_CSP).not.toMatch(/script-src[^;]*'unsafe-inline'/)
       })
@@ -685,7 +816,10 @@ Rationale per directive (verified against the renderer): `'wasm-unsafe-eval'` fo
       name: 'orca-renderer-csp-dev-relaxation',
       apply: 'serve',
       transformIndexHtml(html) {
-        return html.replace("script-src 'self' 'wasm-unsafe-eval'", "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'")
+        return html.replace(
+          "script-src 'self' 'wasm-unsafe-eval'",
+          "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'"
+        )
       }
     }
   }
@@ -704,6 +838,7 @@ Rationale per directive (verified against the renderer): `'wasm-unsafe-eval'` fo
 ## Unit U12 — `cloud/` directory and cloud CI
 
 ### Task U12.1: Delete `cloud/`, the cloud workflows and action, their ignore/ownership entries, the relay-region docs, and the two unit tests that import the relay workspace
+
 **Files:**
 Delete: `cloud/` (whole tree), `.github/workflows/cloud-*.yml` (26 files: cloud-bootstrap-relay-staging-capacity, cloud-deploy-relay-asia-topology, cloud-deploy-relay-fence-broker, cloud-deploy-relay-production-capacity-job, cloud-deploy-relay-production-capacity, cloud-deploy-relay-production-director, cloud-deploy-relay-production-multi-target, cloud-deploy-relay-production-same-cap-job, cloud-deploy-relay-production-same-cap, cloud-deploy-relay-production, cloud-deploy-relay-staging-gce-candidate, cloud-deploy-relay-staging, cloud-monitor-relay-clock-skew, cloud-monitor-relay-production-job, cloud-monitor-relay-production, cloud-operate-relay-asia-admission, cloud-operate-relay-production-rehome-job, cloud-operate-relay-production-rehome, cloud-power-relay-staging, cloud-prove-relay-asia-staging, cloud-prove-relay-staging-capacity, cloud-publish-relay-production, cloud-push-deploy, cloud-recover-relay-staging-c4-image, cloud-requeue-relay-staging-c4-recovery, cloud-verify), `.github/actions/cloud-sql-rollout-lease/`, `docs/relay-region-correction/` (6 files), `tests/e2e/relay-region-correction.unit.test.ts`, `tests/e2e/relay-region-compatibility.unit.test.ts`, `tests/e2e/helpers/relay-execution-process.ts`
 Modify: `.oxlintrc.json`:215-216 · `config/oxlint-anti-slop.json`:23 · `config/oxlint-dead-classes.json`:75 · `config/oxlint-design-system.json`:53 · `config/oxlint-react-doctor.json`:28 · `package.json`:330,335 · `.github/CODEOWNERS`:7-10 · `.github/workflows/unit-tests.yml`:97-99,101-115 · `.github/scripts/check-root-directory-entries.mjs`:18 · `config/scripts/check-root-directory-entries.test.mjs`:108-(end of that `it`) · `config/scripts/check-changed-code-quality.mjs`:10 · `config/scripts/check-changed-code-quality.test.mjs`:71 · `config/scripts/pr-code-change-scope.mjs`:331-332 · `config/scripts/pr-code-change-scope.test.mjs`:91-(end of that `it`),453 · `config/scripts/pr-preflight-gates.test.mjs`:56 · `config/scripts/source-tree-walk-benchmark.mjs`:35 · `config/scripts/ci-unit-files.mjs`:33-34 · `config/reliability-gates.jsonc`:3991-4061,21186-21259,21260-21335 · `README.md`:260-261 · `config/performance-audit.md`:7
@@ -718,7 +853,7 @@ Tests: `pnpm test config/scripts/check-root-directory-entries.test.mjs config/sc
 - [ ] **Step 2: Lint/format ignore entries.** `.oxlintrc.json`: delete lines 215-216 (`"cloud/**",` and `".github/actions/cloud-sql-rollout-lease/**",`). `config/oxlint-anti-slop.json`: delete line 23 (`"cloud/**",`). In `config/oxlint-dead-classes.json` line 75, `config/oxlint-design-system.json` line 53 and `config/oxlint-react-doctor.json` line 28 remove the `"cloud/**", ` element from the `ignorePatterns` array. `package.json` lint-staged: change line 330 to `"{*.{ts,tsx,js,jsx,mjs,mts,cts},**/*.{ts,tsx,js,jsx,mjs,mts,cts}}": [` and line 335 to `"{*.{json,css},**/*.{json,css}}": [` (the `!(cloud)` extglob only existed to skip the workspace).
 - [ ] **Step 3: Ownership, root guard, CI routing.** `.github/CODEOWNERS`: delete lines 7-10 (the relay comment and the three `@Jinwoo-H` lines). `.github/scripts/check-root-directory-entries.mjs` line 18: `const REVIEWED_ROOT_ENTRIES = new Set(['cloud'])` → `const REVIEWED_ROOT_ENTRIES = new Set()`; in `config/scripts/check-root-directory-entries.test.mjs` delete the `it('allows the reviewed cloud workspace directory', ...)` block starting at line 108. `config/scripts/check-changed-code-quality.mjs` line 10: `const ROOT_CODE_QUALITY_IGNORED_PREFIXES = ['cloud/']` → `const ROOT_CODE_QUALITY_IGNORED_PREFIXES = []`; in its test delete line 71. `config/scripts/pr-code-change-scope.mjs`: delete lines 331-332 (`'cloud/',` and `'.github/workflows/cloud-',`); in `pr-code-change-scope.test.mjs` delete the `it('does not start desktop PR Checks for cloud-only diffs', ...)` block starting at line 91 and line 453 (`expect(classifyPrJobs(['cloud/apps/relay/src/index.ts']).static_analysis).toBe(false)`). `config/scripts/pr-preflight-gates.test.mjs` line 56: remove the `['cloud/package.json'], ` element. `config/scripts/source-tree-walk-benchmark.mjs` line 35: `for (const directory of ['src', 'mobile/src', 'cloud/apps'])` → `for (const directory of ['src', 'mobile/src'])` (U6 drops `mobile/src` later). `config/scripts/ci-unit-files.mjs`: delete lines 33-34 (the two `tests/e2e/relay-region-*.unit.test.ts` excludes). `.github/workflows/unit-tests.yml`: delete line 99 (`cloud/pnpm-lock.yaml`) from the `cache-dependency-path` block (leave line 98) and delete lines 101-115 (the comment, the `Install relay integration dependencies` step and the `Test relay integration contracts` step).
 - [ ] **Step 4: Reliability gates.** In `config/reliability-gates.jsonc` delete the three whole gate objects, each from its opening `    {` line through its closing `    },` line: `desktop-relay.region-correction-idle-cutover` (lines 3991-4061), `relay.control-activation-ownership` (21186-21259) and `relay.assignment-headroom-scope` (21260-21335). Delete the higher-numbered ranges first so the earlier line numbers stay valid. Run `pnpm run check:reliability-gates` → exit 0 (the checker rejects missing `testFiles`, which is why these cannot be left behind).
-- [ ] **Step 5: Docs.** `README.md`: delete lines 260-261 (`The relay that pairs the mobile app ... under [\`cloud/\`](cloud/README.md), with a separate pnpm workspace and setup guide.`) and the blank line that now doubles. `config/performance-audit.md` line 7: `Tests, generated files, \`mobile/\` and \`cloud/\` are outside this source audit.` → `Tests, generated files and \`mobile/\` are outside this source audit.`
+- [ ] **Step 5: Docs.** `README.md`: delete lines 260-261 (`The relay that pairs the mobile app ... under [\`cloud/\`](cloud/README.md), with a separate pnpm workspace and setup guide.`) and the blank line that now doubles. `config/performance-audit.md`line 7:`Tests, generated files, \`mobile/\` and \`cloud/\` are outside this source audit.`→`Tests, generated files and \`mobile/\` are outside this source audit.`
 - [ ] **Step 6: Verify.** `rg -n "\bcloud/|orca-cloud|cloud-sql-rollout-lease|relay-region-correction" --glob '!node_modules' --glob '!notes' --glob '!docs/local-only/**' .` → remaining hits are only inside `src/main/runtime/relay/**`, `src/main/runtime/push/**`, `src/shared/mobile-push-contract.ts`, `src/renderer/src/components/settings/bitbucket-*` and two `motivatingLinks` URLs in `config/reliability-gates.jsonc` (comments/links owned by U6/U10). Then run the Tests list, `pnpm run check:reliability-gates`, `pnpm run check:readme-local-links`, `pnpm tc`, `pnpm run check:code-quality:changed`.
 - [ ] **Step 7: Commit.**
   ```
@@ -744,6 +879,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U7.1: Delete the browser web client (renderer web entry, build, CI)
 
 **Files:**
+
 - Delete: `src/renderer/src/web/` (whole dir, 60+ files incl. `preload-api/`), `src/renderer/web-index.html`, `vite.web.config.ts`, `config/scripts/run-vite-web-build.mjs`, `config/scripts/project-renderer-web-client.mjs`, `config/scripts/project-renderer-web-client.test.mjs`, `config/scripts/verify-web-build.mjs`, `src/renderer/src/hooks/useAutoAckViewedAgent.away.test.ts` (tests the web-client away shim via `createNotificationsApi` at lines 8, 93, 113).
 - Modify: `electron.vite.config.ts:339-341`, `package.json` (scripts `dev:web`, `build:web`, `build:web-from-renderer`, `build:desktop`, `build:release`, `build:release:parallel`), `tests/e2e/global-setup.ts:27,35,72-85`, `config/scripts/run-electron-vite-dev.mjs:492-494,519-560`, `.github/workflows/e2e.yml:79-80`, `.github/workflows/terminal-ime-e2e.yml:97`, `.github/workflows/packaged-browser-e2e.yml:60`, `.github/workflows/pr.yml:986-989,1000`, `config/scripts/pr-workflow-parallelism.test.mjs:250-256`.
 - Tests: `pnpm test config/scripts/pr-workflow-parallelism.test.mjs src/renderer/src/hooks`, `pnpm tc`.
@@ -786,6 +922,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U6.1: Delete the `mobile/` tree, mobile CI, and the mobile web bundle build
 
 **Files:**
+
 - Delete: `mobile/` (whole tree; separate pnpm workspace, never imported by `src/`), `.github/workflows/mobile.yml`, `.github/workflows/mobile-ios-release.yml`, `.github/workflows/mobile-android-release.yml`, `.github/actions/install-mobile-dependencies/`, `config/scripts/build-mobile-web-app-bundle.mjs`, `config/scripts/build-mobile-web-app-bundle.test.mjs`, `config/scripts/verify-mobile-web-app-bundle.mjs`, `config/scripts/verify-packaged-mobile-web-bundle.cjs`, `config/scripts/verify-packaged-mobile-web-bundle.test.mjs`, `config/scripts/run-mobile-web-app-checks.mjs`, every `config/scripts/mobile-web-*` file (the 80 files listed by `ls config/scripts | grep -E '^mobile-web'`, including `mobile-web-app-frame-budget-sweep.test.ts`, `mobile-web-bundle-fixture-tree.mjs`, `mobile-web-app-bundle-dependencies.mjs`, `mobile-web-bundle-manifest.mjs`, `mobile-web-page-routes.mjs`, `mobile-web-source-line-endings.mjs`), `config/oxlint-plugins/mobile-pairing-qrcode-import.mjs`, `config/scripts/mobile-pairing-qrcode-import-plugin.test.mjs`.
 - Modify: `package.json`, `config/electron-builder.config.cjs:17-20,209,331,335`, `config/scripts/electron-builder-config.test.mjs:7,31,530-545`, `config/knip.json:42`, `.oxlintrc.json:9-12,112`, `.github/workflows/pr.yml` (38-39, 213-220, 744-818, 924-930, 991-995, 1078-1084, 1269, 1307-1308, 1348), `config/scripts/pr-code-change-scope.mjs` (29, 121-142, 422-425, 429-430, 448-451 and `needsMobileDependencies`), `config/scripts/pr-code-change-scope.test.mjs` (cases at 225-250, 315-345, 410-435, 560-575), `config/scripts/pr-workflow-parallelism.test.mjs:5,528,547-561`, the `install-mobile-dependencies` uses and `mobile/pnpm-lock.yaml` cache lines in `hourly-mac-build.yml:182,204-206`, `dev-channel-win-build.yml:208,235-237`, `adhoc-mac-build.yml:202,224-226`, `release-mac-build.yml:66,94-96`, `daily-mac-build.yml:174,198-200`, `win-update-survival-e2e.yml:89,98-101`, `win-crash-survival-e2e.yml:61,74-100,116-119`, `daemon-relocation-spike.yml:60-80`, `windows-signing-rehearsal.yml:62,84-86`, `release-cut.yml:1267-1290,1320,1371-1373`, `config/scripts/websocket-server-loopback-bind.test.ts:32`, `config/scripts/__fixtures__/websocket-server-wildcard-bind-allowlist.txt:12-14`, `config/reliability-gates.jsonc`, `README.md:35-44,233-239,260-261`, `AGENTS.md:28`, `.gitignore:180,199-202`.
 - Tests: `pnpm test config/scripts/electron-builder-config.test.mjs config/scripts/pr-code-change-scope.test.mjs config/scripts/pr-workflow-parallelism.test.mjs config/scripts/websocket-server-loopback-bind.test.ts config/scripts/check-max-lines-ratchet.test.mjs`, `pnpm run check:reliability-gates`, `pnpm run check:readme-local-links`.
@@ -827,6 +964,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U6.2: Delete the mobile web bundle RPC and runtime capability
 
 **Files:**
+
 - Delete: `src/main/runtime/rpc/methods/mobile-web-bundle.ts`, `mobile-web-bundle.test.ts`, `mobile-web-bundle.test-fixture.ts`, `mobile-web-bundle-asset-reader.ts`, `mobile-web-bundle-range-encoding.ts`, `mobile-web-bundle-range.test.ts`, `mobile-web-bundle-read-admission.ts`, `mobile-web-bundle-read-concurrency.test.ts`, `mobile-web-bundle-window-refusals.test.ts`, `src/main/runtime/bundled-mobile-web-bundle.ts`, `src/main/runtime/orca-runtime-tests/mobile-web-bundle-capability.spec.ts`, `src/shared/mobile-web-bundle/` (6 files).
 - Modify: `src/main/runtime/rpc/methods/index.ts:41,99`, `src/main/runtime/orca-runtime-get-status.ts:25-26,110-115`, `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated).
 - Tests: `pnpm test src/main/runtime/orca-runtime-get-status src/main/runtime/rpc/methods/index`, `pnpm run verify:rpc-params-catalog`.
@@ -854,6 +992,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U6.3: Delete the Orca Mobile UI, preload API, `ipc/mobile.ts`, and the runtime pairing-link generator
 
 **Files:**
+
 - Delete (renderer): every file in `src/renderer/src/components/mobile/` except `MobileBrandIcons.tsx` (the emulator pane imports it), `src/renderer/src/components/settings/MobilePane.tsx`, `MobilePane.test.tsx`, `MobilePaneAddressSearch.test.tsx`, `MobileSettingsPane.tsx`, `MobilePairingSetupSection.tsx` (+test), `MobilePairingQrSection.tsx` (+test), `MobilePairingConnectionOptions.tsx` (+test), `MobilePairingPathOption.tsx`, `MobilePairedDevicesSection.tsx`, `MobileRelayBetaNotice.tsx`, `MobileAutoRestoreFitSection.tsx`, `mobile-auto-restore-options.ts`, `mobile-network-interface-selection.ts` (+test), `mobile-pairing-device-polling.ts` (+test), `mobile-pane-search.ts` (+test), `mobile-settings-search.ts`, `use-mobile-paired-device-revocation.ts`, `RuntimePairingUrlGenerator.tsx` (+test), `RuntimePairingGeneratorForm.tsx` (+test), `RuntimePairingGeneratedUrlRows.tsx`, `RuntimeAccessGrantList.tsx`, `runtime-pairing-link-state.ts`, `src/renderer/src/components/sidebar/mobile-sidebar-onboarding-badge.ts` (+test), `src/renderer/src/hooks/unpaired-device-auth-notification.ts` (+test). (`src/shared/runtime-pairing-reach.ts` stays until U7.2: `device-registry.ts` and `runtime-rpc-pairing.ts` import it.)
 - Delete (main/preload): `src/main/ipc/mobile.ts`, `src/main/ipc/mobile.test.ts`, `src/preload/api/mobile-api.ts`, `src/preload/api/mobile-bridge.ts`.
 - Modify: `src/renderer/src/components/sidebar/SidebarNav.tsx` (2, 8, 11, 19-23, 57, 65, 69, 72, 76-78, 214-286), `SidebarNav.test.tsx` (19, 58-60, 93, 132, the `it` blocks at 266, 302, 383), `src/renderer/src/hooks/settings-navigation-capability-sections.ts` (8, 23, 201-214), `src/renderer/src/lib/settings-navigation-types.ts:49`, `src/renderer/src/components/settings/settings-setup-workflow-section-renderers.tsx` (6, 100-118), `settings-page-renderer.tsx` (20, 127), `src/renderer/src/app-shell/AppWorkspaceShell.tsx` (26, 78), `src/renderer/src/store/slices/ui/ui-slice-contract-core.ts` (118, 152, 195-196), `ui-slice-view-actions.ts` (95-104), `ui-slice-task-actions.ts:26`, `src/renderer/src/components/settings/AppearanceWindowSidebarSection.tsx` (287-312), `appearance-sidebar-search.ts` (171-189), `src/main/menu/register-app-menu.ts` (15, 265-270), `src/main/startup/main-process-i18n-menu.ts:92`, `src/renderer/src/hooks/ipc-events/settings-sidebar-ipc-bridge.ts` (4, 60-88), `src/preload/index.ts` (84, 183), `src/preload/api-types.ts` (39, 154), `src/renderer/src/components/settings/RuntimeEnvironmentsPane.tsx` (21, 62, 262-266), `runtime-server-workflow-sections.tsx` (1 `Share2`, 5, 6, 43-53, 100-169), `src/main/startup/main-process-runtime-launch.ts` (10, 97-119), `src/main/startup/main-process-state.ts:93`, `src/main/startup/main-process-runtime-launch-activation.test.ts` (31, 34), the six `src/renderer/src/i18n/locales/*.json`, `src/renderer/src/i18n/en-runtime-required.json`.
@@ -912,6 +1051,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U6.4: Unwire mobile push and the cloud relay from startup
 
 **Files:**
+
 - Delete: `src/main/startup/main-process-push-startup.ts`, `src/main/startup/main-process-relay-status.ts`, `src/main/orcad/orcad-push-startup.test.ts`, `tests/e2e/relay-region-compatibility.unit.test.ts`, `tests/e2e/relay-region-correction.unit.test.ts`, `tests/tools/relay-bench/` (whole dir), `docs/reference/relay-regional-placement.md`, `docs/relay-region-correction/` (whole dir).
 - Modify: `src/main/startup/main-process-runtime-launch.ts` (1, 3-4, 16-17, 39, 165-167, 248-283), `src/main/startup/main-process-state.ts` (16-17, 27, 89-92), `src/main/startup/main-process-quit.ts` (77-78, 111-112), `src/main/startup/main-window-core-services.ts` (18, 89, 96-100), `src/main/orca-profiles/profile-cloud-auth-config.ts` (6, 103-113), `src/main/orcad/orcad-entry.ts` (169-170, 307-313), `src/main/startup/main-process-runtime-launch-activation.test.ts` (42-46, 81), `config/scripts/ci-unit-files.mjs:33-34`, `config/reliability-gates.jsonc` (gates `desktop-relay.region-correction-idle-cutover`, `mobile-push.headless-startup-and-policy`).
 - Tests: `pnpm test src/main/startup src/main/orcad/orcad-entry.test.ts src/main/orca-profiles`, `pnpm run check:reliability-gates`.
@@ -948,6 +1088,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U7.3: Strip the network mode from `orca serve` and orcad (flags, pairing output, port/bind)
 
 **Files:**
+
 - Delete: `src/main/orcad/orcad-bind-address.ts`, `src/main/orcad/orcad-bind-address.test.ts`, `config/scripts/runtime-serve-terminal-smoke.mjs`, `config/scripts/orcad-terminal-smoke-change-scope.mjs` (+ `.test.mjs` if present), `docs/reference/headless-linux-server.md`.
 - Modify: `src/main/startup/serve-options.ts` (8-11, 99-107, 112-120), `src/shared/serve-option-validation.ts` (4-5, 11-19, 26-35, 38-41), `src/main/startup/main-process-serve.ts` (4, 21-34, 53-71, 75-76, 79-89), `src/cli/specs/serve.ts` (9, 12-15, 20-21, 23-24, 30-31), `src/cli/handlers/core.ts` (46-59, 102-104, 105-113 partially, 114-115, 118-121), `src/cli/runtime/launch.ts` (82-86, 95-104), `src/main/orcad/electron-serve-browser-process.ts` (2, 34-54, 104, 109-110, 112), `src/main/orcad/orcad-entry.ts` (18, 89-94, 294, 303-304, 314, 316-330, 334-335, 339-349), `src/main/orcad/orcad-command-arguments.ts` (12-19, 22-37), `src/main/orcad/orcad-launch-contract.test.ts` (13, 19-32), `src/main/startup/serve-options.test.ts`, `src/shared/serve-option-validation.test.ts`, `src/cli/index-serve-command.test.ts` (cases at 61-75, 76-95, 96-120, 137-155, 156-171, 172-187, 188-203), `src/cli/runtime/launch.test.ts` (serve flag cases), `src/cli/serve-electron-flag-parity.test.ts`, `src/main/orcad/electron-serve-browser-process.test.ts`, `package.json` (`smoke:serve-terminal`, `smoke:orcad-terminal`), `.github/workflows/pr.yml:294-305`, `tests/e2e/headless-serve-desktop-activation.spec.ts:138`, `README.md:221`.
 - Tests: `pnpm test src/main/startup/serve-options.test.ts src/shared/serve-option-validation.test.ts src/cli/index-serve-command.test.ts src/cli/runtime/launch.test.ts src/cli/serve-electron-flag-parity.test.ts src/main/orcad src/main/server`, `pnpm tc`, `pnpm run check:readme-local-links`.
@@ -957,23 +1098,23 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 - [ ] **Step 1: serve-options.** In `src/main/startup/serve-options.ts` delete type members lines 8-11 (`wsPort?`, `pairingAddress`, `noPairing`, `mobilePairing`), the port parse lines 99-107 (`const rawPort = …` through `}` after `wsPort = parsedPort`), and lines 112-120 (`...(wsPort !== undefined ? { wsPort } : {}),` through `mobilePairing: …`). The remaining object literal is `{ json: hasFlag(optionsArgv, ['--serve-json', '--json']), recipeJson: lastBooleanValue(optionsArgv, ['--serve-recipe-json', '--recipe-json']), projectRoot: valueAfter(…) }`. `src/shared/serve-option-validation.ts`: delete lines 4-5 (`noPairing`, `mobilePairing`), 11-19 (the three pairing checks), 27-30 and 33-34 (the pairing entries of `SERVE_SECURITY_FLAG_NAMES`, leaving `'--recipe-json'`, `'--serve-recipe-json'`), 38-41 (`'--port'`, `'--serve-port'`, `'--pairing-address'`, `'--serve-pairing-address'` in `SERVE_VALUE_FLAG_NAMES`; keep `--project-root`, `--serve-project-root`, `--pairing-code`, `--environment`).
 - [ ] **Step 2: Serve readiness output.** In `src/main/startup/main-process-serve.ts` delete line 4 (`resolveAdvertisedPairingEndpoint` import), lines 21-34 (`renderTerminalPairingQr`), lines 53-71 (`const boundEndpoint = …` through `const pairingQr = …`), and replace lines 72-94 with:
   ```ts
-    await state.serveReadinessPublisher.publish(
-      {
-        runtimeId: runtime.getRuntimeId(),
-        boundEndpoint: null,
-        advertisedEndpoint: null,
-        // Why: the WSL reconciliation barrier fails open, so 'pending' warns a WSL PTY launch may still race a repair.
-        managedWslCliReconciliation: state.managedWslCliReconciliationStatus,
-        pairing: {
-          available: false,
-          reason: 'disabled_by_operator',
-          guidance: 'This build has no network listener; connect with the orca CLI on this machine.'
-        }
-      },
-      options.recipeJson
-        ? { mode: 'recipe-json', projectRoot: options.projectRoot! }
-        : { mode: options.json ? 'json' : 'human' }
-    )
+  await state.serveReadinessPublisher.publish(
+    {
+      runtimeId: runtime.getRuntimeId(),
+      boundEndpoint: null,
+      advertisedEndpoint: null,
+      // Why: the WSL reconciliation barrier fails open, so 'pending' warns a WSL PTY launch may still race a repair.
+      managedWslCliReconciliation: state.managedWslCliReconciliationStatus,
+      pairing: {
+        available: false,
+        reason: 'disabled_by_operator',
+        guidance: 'This build has no network listener; connect with the orca CLI on this machine.'
+      }
+    },
+    options.recipeJson
+      ? { mode: 'recipe-json', projectRoot: options.projectRoot! }
+      : { mode: options.json ? 'json' : 'human' }
+  )
   ```
   `runtimeRpc` is then unused in `printServeReady`: delete `const runtimeRpc = state.runtimeRpc` and change the guard to `if (!runtime) { throw new Error('Runtime must be initialized before printing serve readiness') }`.
 - [ ] **Step 3: CLI `serve` flags.** `src/cli/specs/serve.ts`: line 9 usage → `'orca serve [--project-root <path>] [--recipe-json] [--json]'`; delete lines 12-15 (`'port'`, `'pairing-address'`, `'mobile-pairing'`, `'no-pairing'`), notes lines 20-21 and 23-24 (keep only the `--recipe-json` note), examples lines 30-31. `src/cli/handlers/core.ts`: delete `getOptionalServePort` (46-59), lines 102-103 (`noPairing`, `mobilePairing` consts), the `noPairing, mobilePairing,` arguments inside `getServeOptionValidationError({…})`, lines 114-115 (`const port = …`, `const pairingAddressValue = …`), and the `port, pairingAddress: …, noPairing, mobilePairing,` properties in the `serveOrcaApp({…})` call. `src/cli/runtime/launch.ts`: delete the `port?`, `pairingAddress?`, `noPairing?`, `mobilePairing?` members (82-85) and the four `if (args.port) … if (args.mobilePairing) {…}` pushes (95-106). Delete the CLI test cases that exercised those flags: `src/cli/index-serve-command.test.ts` blocks starting at lines 61 (edit: drop `'--port','6768','--pairing-address','100.64.1.20','--no-pairing'` from the argv and the `port/pairingAddress/noPairing/mobilePairing` keys from the expectation), 76-95, 96-120 (keep only if it tests `--recipe-json` without pairing flags; otherwise delete), 137-155, 156-171, 172-187, 188-203; `src/cli/runtime/launch.test.ts`: delete every `it` that passes `port`, `pairingAddress`, `noPairing` or `mobilePairing` to `serveOrcaApp` (find with `rg -n 'pairingAddress|mobilePairing|noPairing|port:' src/cli/runtime/launch.test.ts`); `src/cli/serve-electron-flag-parity.test.ts`: run it; it compares `SERVE_COMMAND_SPECS.allowedFlags` with `normalizeServeModeArgv` — update its expected flag list to `['project-root', 'recipe-json']` if it enumerates flags. `src/main/startup/serve-options.test.ts`: delete the `it` blocks at 91 (`accepts an equals-form value that resembles a pairing flag`), 106 (`rejects recipe JSON without runtime pairing…`, replace with a check that only `--project-root` is required), 150 (`requires a port value`), and the `--port`/`--pairing-address`/`--no-pairing`/`--mobile-pairing` tokens inside the remaining cases (lines 6-90). `src/shared/serve-option-validation.test.ts`: delete the pairing cases.
@@ -1006,6 +1147,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 ### Task U7.2: Delete the runtime WebSocket listener, pairing chain, E2EE, device registry, `runtime/relay/`, `runtime/push/`, and the E2E wide-bind path
 
 **Files:**
+
 - Delete (transport and chain): `src/main/runtime/rpc/ws-transport.ts`, `node-websocket-lifecycle.ts`, `static-web-client-handler.ts`, `mobile-socket-wiring.ts`, `e2ee-channel.ts`, `e2ee-crypto.ts` (re-export, no remaining importer), `relay-transport.ts`, `websocket-transport-limits.ts`, `unpaired-device-auth-throttle.ts`, `ws-fallback-port-store.ts`, `remote-runtime-server-heartbeat.ts`, the ten `src/main/runtime/rpc/mobile-e2ee-*.ts`, `src/main/runtime/rpc/methods/pairing.ts`, `src/main/runtime/runtime-rpc/runtime-rpc-network-exposure.ts`, `runtime-rpc-pairing.ts`, `runtime-rpc-mobile-pairing.ts`, `runtime-rpc-websocket-dispatch.ts`, `runtime-rpc-binary-routing.ts`, `runtime-rpc-mobile-method-allowlist.ts`, `src/main/runtime/device-registry.ts`, `e2ee-keypair.ts`, `host-challenge-envelope.ts`, `runtime-binary-message-router.ts`, `mobile-pairing-qr.ts`, `mobile-pairing-files.ts`, `pairing-endpoint.ts`, `pairing-network-interfaces.ts`, `windows-mobile-firewall.ts`, `windows-firewall-remote-scope.ts`, `runtime-rpc-mobile-method-allowlist-fixtures.ts`, `runtime-rpc-mobile-ws-test-harness.ts`, `paired-client-navigation-test-harness.ts`, `src/main/runtime/relay/` (56 files), `src/main/runtime/push/` (31 files).
 - Delete (shared): `src/shared/mobile-push-contract.ts` (+test), `mobile-relay-status.ts`, `mobile-relay-close-codes.ts` (+test), `mobile-relay-mint-failure.ts` (+test), `mobile-relay-phone-protocol.ts` (+test), `mobile-relay-credential-contract.ts`, `mobile-pairing-connection-mode.ts` (+test), `pairing-address-auto-selection.ts` (+test), `windows-mobile-firewall.ts`, `relay-host-close-reason.ts`, `mobile-e2ee-legacy-fixtures.ts`, `runtime-pairing-reach.ts`.
 - Delete (main tests): `src/main/runtime/rpc/{e2ee-channel,e2ee-channel-v2,e2ee-channel-text-backpressure,e2ee-integration,ws-transport,ws-transport-accept-order,ws-transport-static-web,ws-transport-transient-packet-loss,mobile-socket-wiring,mobile-auth-acl-critical-path,relay-transport,static-web-client-handler-stream,unpaired-device-auth-throttle,ws-fallback-port-store}.test.ts`, `src/main/runtime/rpc/methods/pairing.test.ts`, `src/main/runtime/{runtime-rpc-device-revocation,runtime-rpc-mobile-terminal-streaming,runtime-rpc-mobile-unknown-method-scope-refusal,runtime-rpc-pairing-mode-persistence,runtime-rpc-pairing-offer,runtime-rpc-websocket-bind-host,runtime-rpc-relay-pairing,runtime-rpc-required-ws-port,runtime-rpc-request-authorization,runtime-rpc-browser-host-admission,runtime-rpc-websocket-long-poll-caps,mobile-rpc-allowlist,mobile-pairing-userdata-path,mobile-pairing-qr,pairing-endpoint,windows-mobile-firewall,windows-firewall-remote-scope,runtime-binary-message-router,remote-browser-screencast-frame-admission}.test.ts`, `src/main/runtime/{multi-client-navigation-isolation,external-worktree-paired-client-discovery,browser-network-tunnel-paired-runtime,remote-agent-session-host-authority,remote-runtime-close-intent,remote-runtime-request-connection}.integration.test.ts`.
@@ -1049,7 +1191,11 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 
     it('rejects the removed WebSocket options at the type level', () => {
       // @ts-expect-error enableWebSocket no longer exists on OrcaRuntimeRpcServerOptions
-      const options = { runtime: new OrcaRuntimeService(), userDataPath: '/tmp/x', enableWebSocket: true }
+      const options = {
+        runtime: new OrcaRuntimeService(),
+        userDataPath: '/tmp/x',
+        enableWebSocket: true
+      }
       expect(options.enableWebSocket).toBe(true)
     })
   })
@@ -1077,11 +1223,11 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 - [ ] **Step 8: RPC core, registry, notifications.** `src/main/runtime/rpc/core.ts`: delete lines 5-10 (the `mobile-relay-credential-contract` import), 15-18 (`PairingRpcContext`), 110 (`pairing?: PairingRpcContext`). `src/main/runtime/rpc/dispatcher-stream-options.ts`: delete line 14 (`pairing?: PairingRpcContext`) and `PairingRpcContext` from its `../core` import. `src/main/runtime/rpc/rpc-streaming-dispatcher.ts`: delete lines 150 and 198 (`pairing: options?.pairing,`). `rpc/methods/index.ts`: delete line 44 (`PAIRING_METHODS` import) and line 104 (`...PAIRING_METHODS,`). `rpc/methods/notifications.ts`: delete line 5 (`NotificationRegisterPushParams,`) and the three `defineMethod({ name: 'notifications.registerPush' … })`, `'notifications.testPush'`, `'notifications.unregisterPush'` entries (lines 76-111, keeping the closing `]`). `src/shared/rpc-contract/notifications-params.ts`: delete line 2 and lines 38-57 (`NotificationPushFilterParams`, `NotificationRegisterPushParams`). `runtime-mobile-notification-controller.ts`: delete lines 3-7 (`mobile-push-contract` import), 45-50 (`MobilePushRegistrar` type + comment), 56 (`private pushRegistrar`), 69-88 (`setPushRegistrar`, `registerPushDevice`, `testPushDevice`, `unregisterPushDevice`). `runtime-service-command-surface.ts`: delete lines 39-42 and 130-133 (the four `*MobilePush*` bindings). `pnpm run generate:rpc-params-catalog`.
 - [ ] **Step 9: Startup and orcad.** `main-process-runtime-launch.ts`: delete `migrateMobilePairingDataToCanonicalUserDataPath` from the `../persistence` import (lines 5-8 become `import { getCanonicalUserDataPath } from '../persistence'`) and replace the body of `installRuntimeRpc` from the migration comment through the `webClientRoot` line (original lines 66-95) with:
   ```ts
-    const runtimeRpc = new OrcaRuntimeRpcServer({
-      runtime,
-      // Why: the CLI reads the unix socket path from the stable pre-setName() userData path.
-      userDataPath: getCanonicalUserDataPath()
-    })
+  const runtimeRpc = new OrcaRuntimeRpcServer({
+    runtime,
+    // Why: the CLI reads the unix socket path from the stable pre-setName() userData path.
+    userDataPath: getCanonicalUserDataPath()
+  })
   ```
   then delete the now-unused `serveOptions` parameter of `installRuntimeRpc` (and the `serveOptions` argument at its call site), change line 18 to `import { getServeOptions, printServeReady } from './main-process-serve'`, and delete the `import { is } from '@electron-toolkit/utils'` line if `rg -c '\bis\.' main-process-runtime-launch.ts` prints 0. `main-process-serve.ts`: delete `getBundledWebClientRoot` (lines 11-19 of the pristine file) and the `existsSync`, `join`, `app` imports it alone used (`pnpm run check:code-quality:changed` confirms). `orcad-entry.ts`: delete the `enableWebSocket: true,` line and the `// Why pinned…` comment that preceded `pinnedBindHost` if U7.3 left it. `src/main/persistence.ts`: delete line 5 (`migrateMobilePairingDataToCanonicalUserDataPath`). `src/main/persistence/loading-store/user-data-path.ts`: delete line 6 and the JSDoc + function `migrateMobilePairingDataToCanonicalUserDataPath` (lines 70-112); drop `copyFileSync`, `rmSync`, `hardenExistingSecureFile` from the imports if now unused (`pnpm run check:code-quality:changed` reports them).
 - [ ] **Step 10: Surviving tests.** `orchestration-session-caller.test.ts`: delete line 8 and the `it(...)` at 162-204. `runtime-rpc-metadata-lifecycle.test.ts`: delete line 9, the `it('flushes a lastSeen refresh…')` at 156-207, and every `enableWebSocket: false` option line (`rg -n 'enableWebSocket' src/main/runtime/*.test.ts src/main/runtime/rpc/**/*.test.ts` must print nothing afterwards; apply the same deletion in any other kept test it lists). `runtime-metadata.test.ts`: delete imports 12-13, lines 179-180 (`new DeviceRegistry(…).addDevice('phone')`, `loadOrCreateE2EEKeypair(userDataPath)`), the two `join(userDataPath, 'orca-devices.json')` / `'orca-e2ee-keypair.json'` entries (193-194), and the two `it` blocks at 203-257 and 258-268. `unreadable-secret-store-preservation.win32.test.ts`: delete the `it` blocks at 105-154 (two) and 203-236. `structured-agent-session-wire-admission.test.ts`: delete line 11 and the `it` block containing line 147. `worker-release-mobile-report.test.ts`: delete the `it('the report is reachable from a mobile-scoped device token')` block (112-123). `src/main/global-fetch-call-site-audit.test.ts`: delete lines 27-32 (`push-gateway-client`, `relay-http-client`, `relay-region-catalog-fetch`, the comment, `relay-region-preference`, `relay-region-probe`). `config/scripts/websocket-server-loopback-bind.test.ts:41`: run the test; it prints the recognized count (now ≤ 15); set `RECOGNIZED_CONSTRUCTION_FLOOR` to that printed count (lowering the floor is the only allowed direction). `config/scripts/ci-unit-files.mjs`: delete line 35 (`'tests/e2e/cross-version-wire/**'`). `tests/e2e/helpers/orca-restart.ts`: delete `reserveRestartRuntimeWsPort` (69-82), line 145, lines 178 and 218 (`runtimeWsPort ??= …`), lines 184 and 226 (`ORCA_E2E_RUNTIME_WS_PORT: String(runtimeWsPort)`), and `createServer` from its `node:net` import if unused.
@@ -1103,6 +1249,7 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
   ```
+
 ---
 
 ## Planner group: U1-U2-U4-U9
@@ -1110,10 +1257,11 @@ Every line number below is from the pristine tree at commit `2a31641ee3` (branch
 # Plan: U1, U2, U4, U9 (local-only Spec A)
 
 Conventions used in every task below:
+
 - `DEL` = delete whole file (Tier 1). `LINES` = delete only the listed lines in a shared file (Tier 2); never reflow surrounding code.
 - Line numbers are anchors taken from the pre-unit tree (`local-only/spec-a` at `2a31641ee3`). Before deleting, confirm the quoted content is on that line; when a file is edited by more than one task (`electron.vite.config.ts`, `register-core-handlers.ts`, `rate-limits-bridge.ts`, `api-types.ts`, `preload/index.ts`), delete bottom-up within the file so earlier anchors stay valid.
 - Execution order inside this plan: U1.1 → U1.2 → U1.3 → U2.1 → U2.2 → U4.1 → U4.2 → U9.3 → U9.1 → U9.2 → U9.4 (U9.3 must precede U9.1: it removes the last main-side caller of `rateLimits.consumeCodexRateLimitResetCredit`).
-- Locale catalogs: `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json`. A key removed from `en.json` must be removed from every locale (`extraInLocale` fails `verify:localization-catalog`), and orphaned `en.json` keys become *required* in `en-runtime-required.json` (a key with no literal call site is "required"), so every task that deletes renderer strings runs the catalog-prune snippet below and then `pnpm run sync:localization-runtime-catalog`.
+- Locale catalogs: `src/renderer/src/i18n/locales/{en,es,fr,ja,ko,zh}.json`. A key removed from `en.json` must be removed from every locale (`extraInLocale` fails `verify:localization-catalog`), and orphaned `en.json` keys become _required_ in `en-runtime-required.json` (a key with no literal call site is "required"), so every task that deletes renderer strings runs the catalog-prune snippet below and then `pnpm run sync:localization-runtime-catalog`.
 - Reworded copy always gets a NEW key (`auto.<path-with-dots>.<sha1(filePath:text).slice(0,10)>`; compute with `node -e "console.log(require('crypto').createHash('sha1').update(process.argv[1]).digest('hex').slice(0,10))" 'src/renderer/src/components/X.tsx:New text'`), then `pnpm run sync:localization-catalog` adds it to `en.json`. Never keep an old key with a new fallback (the catalog value wins at runtime).
 - Catalog prune snippet (run from repo root; `PATHS` are dotted subtree keys):
 
@@ -1132,6 +1280,7 @@ for (const locale of ["en","es","fr","ja","ko","zh"]) {
   fs.writeFileSync(file, JSON.stringify(catalog, null, 2) + "\n");
 }' PATHS...
 ```
+
 - Every task ends with: `pnpm tc && pnpm test <listed tests> && pnpm run check:code-quality:changed && pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage` then the commit. Commit trailer (verbatim, both lines):
 
 ```
@@ -1144,11 +1293,14 @@ Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
 ## Unit U1 — Telemetry transport becomes the local JSONL sink
 
 ### Task U1.1: Replace the PostHog transport in `client.ts` with `local-file-sink` (TDD)
+
 **Files:**
+
 - Modify: `src/main/telemetry/client-test-harness.ts` (rewrite), `src/main/telemetry/client.test.ts` (rewrite assertions), `src/main/telemetry/client-lifecycle.test.ts` (rewrite), `src/main/telemetry/client.ts` (rewrite), `src/main/observability/architecture.test.ts:70-79` (carve-out), `src/shared/telemetry-event-classification.ts:132`, `src/main/usage/agent-token-usage-reporter.test.ts:6,86-88`, `src/main/startup/main-process-observers.ts:58`, `src/main/telemetry/validator.test.ts:6`, `src/main/daemon/daemon-lifecycle-event.test.ts:56,60`, `src/main/daemon/daemon-folder-access-mismatch.test.ts:426`, `src/main/daemon/daemon-adoption-telemetry-event.test.ts:131,297`, `src/main/observability/index.ts:225`, `src/main/observability/bundle.ts:32`, `src/main/observability/bundle.test.ts:238,259`
 - Test: `src/main/telemetry/client.test.ts`, `src/main/telemetry/client-lifecycle.test.ts`, `src/main/observability/architecture.test.ts`, `src/main/usage/agent-token-usage-reporter.test.ts`, `src/main/ipc/telemetry.test.ts`, `src/shared/telemetry-common-props.test.ts`
 
 **Interfaces:**
+
 - Consumes: `createLocalFileSink`/`LocalFileSink` from `src/main/observability/local-file-sink.ts`; `getAppEnvironment`/`hasAppEnvironment` from `src/shared/app-environment`.
 - Produces (unchanged public API, every importer keeps compiling): `initTelemetry(store)`, `track(name, props): boolean`, `isTelemetryEnabled()`, `setOptIn(via, optedIn)`, `persistBannerAcknowledgeWithoutEmitting()`, `trackAppOpenedOnce()`, `shutdownTelemetry()`; test hooks `_setSinkForTests(sink | null)` (replaces `_setPostHogClientForTests` + `_enableTransportForTests`), `_setCommonPropsForTests`, `_setStoreForTests`, `_setShuttingDownForTests`, `_resetFirstAppOpenedFiredForTests`. New: `getTelemetryFilePath(): string` (`<userData>/logs/telemetry.ndjson`). Record shape on disk: `{ type: 'telemetry-event', event, distinct_id, timestamp, properties: { ...CommonProps, ...validatedProps } }`.
 
@@ -1188,27 +1340,35 @@ export function makeMockSink(): MockSink {
   return { filePath: '/tmp/telemetry.ndjson', push: vi.fn(), flush: vi.fn(), close: vi.fn() }
 }
 ```
+
 (keep `BASE_COMMON`, `makeFakeSettings`, `makeFakeStore`, the consent-env stash helpers unchanged) and in `setupTelemetryClientTest` replace `const mock = makeMockPostHog()` / `_setPostHogClientForTests(mock as unknown as PostHog)` / `_enableTransportForTests(true)` with `const mock = makeMockSink()` / `_setSinkForTests(mock as unknown as LocalFileSink)`; in `cleanupTelemetryClientTest` replace `_enableTransportForTests(false)` + `_setPostHogClientForTests(null)` with `_setSinkForTests(null)`. Change `BASE_COMMON.orca_channel` to `'local'`.
+
 - [ ] **Step 3: Rewrite `client.test.ts` assertions against `mock.push` (RED).** Every `mock.capture` becomes `mock.push`; the first test becomes:
 
 ```ts
-  it('writes a validated event record with merged common + event props to the local sink', () => {
-    track('app_opened', {})
-    expect(mock.push).toHaveBeenCalledTimes(1)
-    const record = mock.push.mock.calls[0]![0] as {
-      type: string; event: string; distinct_id: string; timestamp: string; properties: Record<string, unknown>
-    }
-    expect(record.type).toBe('telemetry-event')
-    expect(record.event).toBe('app_opened')
-    expect(record.distinct_id).toBe(BASE_COMMON.install_id)
-    expect(typeof record.timestamp).toBe('string')
-    for (const key of Object.keys(BASE_COMMON) as (keyof CommonProps)[]) {
-      expect(record.properties[key]).toBe(BASE_COMMON[key])
-    }
-    expect(record.properties.$process_person_profile).toBeUndefined()
-  })
+it('writes a validated event record with merged common + event props to the local sink', () => {
+  track('app_opened', {})
+  expect(mock.push).toHaveBeenCalledTimes(1)
+  const record = mock.push.mock.calls[0]![0] as {
+    type: string
+    event: string
+    distinct_id: string
+    timestamp: string
+    properties: Record<string, unknown>
+  }
+  expect(record.type).toBe('telemetry-event')
+  expect(record.event).toBe('app_opened')
+  expect(record.distinct_id).toBe(BASE_COMMON.install_id)
+  expect(typeof record.timestamp).toBe('string')
+  for (const key of Object.keys(BASE_COMMON) as (keyof CommonProps)[]) {
+    expect(record.properties[key]).toBe(BASE_COMMON[key])
+  }
+  expect(record.properties.$process_person_profile).toBeUndefined()
+})
 ```
+
 The drift test's allowed set drops `'$process_person_profile'` and reads `record.properties`. Keep the shutdown-gate, burst-before-consent, 30/min, 1000/session, invalid-drop and `trackAppOpenedOnce` tests (swap `capture`→`push`, `.event` → `.event` on the record). Add one new test: `it('does not write when no sink is installed', () => { _setSinkForTests(null); track('app_opened', {}); expect(mock.push).not.toHaveBeenCalled() })`. Update the header comment: "against a mock local sink".
+
 - [ ] **Step 4: Rewrite `client-lifecycle.test.ts` (RED).** `setOptIn()` block: delete the opt-out-ordering test (lines 34-54) and the `optIn`-ordering test (56-65); replace with `it('writes telemetry_opted_out to the sink when turning off', async () => { await setOptIn('settings', false); expect(mock.push.mock.calls.map(c => (c[0] as {event:string}).event)).toEqual(['telemetry_opted_out']); expect(state.settings.telemetry?.optedIn).toBe(false) })` and `it('writes telemetry_opted_in without app_opened for settings opt-in', async () => { state.settings.telemetry!.optedIn = false; await setOptIn('settings', true); expect(mock.push.mock.calls.map(c => (c[0] as {event:string}).event)).toEqual(['telemetry_opted_in']) })`. Rewrite 'drops telemetry_opted_in silently in non-official builds' as 'persists opt-in but writes nothing when no sink is installed' using `_setSinkForTests(null)` and asserting `state.settings.telemetry?.optedIn === true` and `mock.push` not called. The pending-banner test asserts order `['app_opened', 'telemetry_opted_in']` from `mock.push`. `persistBannerAcknowledgeWithoutEmitting()` test asserts `['app_opened']` and `optedIn === true`. Delete the `shouldOptOutSdkAtInit()` describe (lines 127-144). `shutdownTelemetry()` describe: `it('sets the shutdown gate and flushes + closes the sink', async () => { const mock = makeMockSink(); _setSinkForTests(mock as unknown as LocalFileSink); await shutdownTelemetry(); expect(mock.flush).toHaveBeenCalledTimes(1); expect(mock.close).toHaveBeenCalledTimes(1); expect(mock.push).not.toHaveBeenCalled() })` plus the no-sink no-op test. Imports: drop `posthog-node`, `_enableTransportForTests`, `_setPostHogClientForTests`, `shouldOptOutSdkAtInit`; add `_setSinkForTests`, `makeMockSink`, `type LocalFileSink`.
 - [ ] **Step 5: Run RED.** `pnpm test src/main/telemetry/client.test.ts src/main/telemetry/client-lifecycle.test.ts` — expected: both files fail to compile/run (`_setSinkForTests` does not exist).
 - [ ] **Step 6: Rewrite `src/main/telemetry/client.ts` (GREEN).** Replace the whole file with:
@@ -1313,7 +1473,12 @@ export function isTelemetryEnabled(): boolean {
   )
 }
 
-function writeRecord(client: LocalFileSink, common: CommonProps, name: EventName, props: object): void {
+function writeRecord(
+  client: LocalFileSink,
+  common: CommonProps,
+  name: EventName,
+  props: object
+): void {
   client.push({
     type: TELEMETRY_RECORD_TYPE,
     event: name,
@@ -1450,25 +1615,29 @@ export function _resetFirstAppOpenedFiredForTests(): void {
   appOpenedTrackedThisSession = false
 }
 ```
+
 - [ ] **Step 7: Carve the sink out of the lane-isolation test.** In `src/main/observability/architecture.test.ts` replace lines 74-77 with:
 
 ```ts
-    const violations = files.flatMap((f) => {
-      // Why: `local-file-sink` is a pure NDJSON writer that carries no consent state; it is the
-      // one observability module the telemetry lane may share (local-only fork, Spec A U1).
-      const bad = findOffendingImports(f, 'observability').filter(
-        (spec) => !spec.endsWith('observability/local-file-sink')
-      )
-      return bad.map((spec) => `${relative(REPO_ROOT, f)}: imports '${spec}'`)
-    })
+const violations = files.flatMap((f) => {
+  // Why: `local-file-sink` is a pure NDJSON writer that carries no consent state; it is the
+  // one observability module the telemetry lane may share (local-only fork, Spec A U1).
+  const bad = findOffendingImports(f, 'observability').filter(
+    (spec) => !spec.endsWith('observability/local-file-sink')
+  )
+  return bad.map((spec) => `${relative(REPO_ROOT, f)}: imports '${spec}'`)
+})
 ```
+
 - [ ] **Step 8: Fix the one external user of the removed test hook.** `src/main/usage/agent-token-usage-reporter.test.ts:6` → `import { _setShuttingDownForTests, _setSinkForTests } from '../telemetry/client'`; lines 86-88 `if (gate === 'build') { _enableTransportForTests(false) }` → `if (gate === 'build') { _setSinkForTests(null) }`. `src/main/startup/main-process-observers.ts:58` comment → `// Why: telemetry must init before any IPC handler/renderer can call track(); without an AppEnvironment it is a no-op, so it's safe early.`
 - [ ] **Step 9: Scrub the PostHog wording left in kept files (one-line edits).** `validator.test.ts:6` "instead of calling posthog.capture." → "instead of writing to the local sink."; the three daemon tests: `'posthog exploded'` → `'telemetry sink exploded'` (5 occurrences); `observability/index.ts:225` "PostHog-lane install_id" → "product-telemetry-lane install_id"; `observability/bundle.ts:32` "join-incompatible with the PostHog lane" → "join-incompatible with the product-telemetry lane"; `observability/bundle.test.ts:238,259` `'posthog-install-id'` → `'telemetry-install-id'`.
 - [ ] **Step 10: GREEN + regression.** `pnpm test src/main/telemetry src/main/observability/architecture.test.ts src/main/usage/agent-token-usage-reporter.test.ts src/main/ipc/telemetry.test.ts src/main/daemon src/main/observability/bundle.test.ts` — all pass. `pnpm tc` passes.
 - [ ] **Step 11: Commit.** `git add -A && git commit -m "feat(telemetry): write product events to a local NDJSON sink instead of PostHog" -m "Keeps the consent gate, burst caps and validator; the transport is now observability/local-file-sink under userData/logs/telemetry.ndjson. Adds the 'local' orca_channel and a narrow lane-isolation carve-out for the sink module." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U1.2: Remove `posthog-node`, the write-key define, and the release verify script
+
 **Files:**
+
 - Delete: `config/scripts/verify-telemetry-constants.mjs`, `config/scripts/telemetry-bundle-constant-patterns.mjs`, `config/scripts/telemetry-bundle-constant-patterns.test.mjs`
 - Modify: `package.json:193`, `pnpm-lock.yaml` (via pnpm), `config/packaged-runtime-node-modules.cjs:26`, `electron.vite.config.ts:55-59,291`, `src/types/build-constants.d.ts:13`, `config/scripts/ci-shard-timings.json:255`, `src/renderer/src/lib/telemetry.ts:2`, `.github/workflows/release-mac-build.yml:225-226` and `.github/workflows/release-cut.yml:2298-2299` (only if those files still exist — U3 deletes them)
 - Test: `pnpm tc`, `pnpm run build:electron-vite` smoke (main bundle must not contain `posthog`)
@@ -1485,7 +1654,9 @@ export function _resetFirstAppOpenedFiredForTests(): void {
 - [ ] **Step 8: Commit.** `git add -A && git commit -m "chore(telemetry): remove posthog-node and the write-key build define" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U1.3: Reword the consent copy for a local-only record and drop the privacy-policy link
+
 **Files:**
+
 - Modify: `src/renderer/src/lib/telemetry.ts:10-11`, `src/renderer/src/components/FirstLaunchBanner.tsx:9,76-95`, `src/renderer/src/components/settings/PrivacyPane.tsx:8,93-120`, `src/renderer/src/components/settings/privacy-search.ts:12-15,23,33-36`, locale catalogs (prune), `src/renderer/src/i18n/en-runtime-required.json` (regenerated)
 - Test: `pnpm run verify:localization-catalogs`, `pnpm run verify:localization-extraction`, `pnpm run verify:localization-coverage`, `pnpm tc:web`
 
@@ -1508,7 +1679,9 @@ export function _resetFirstAppOpenedFiredForTests(): void {
           )}
         </p>
 ```
+
 where `<HASH1>`/`<HASH2>` come from the sha1 recipe above with `filePath` = `src/renderer/src/components/FirstLaunchBanner.tsx`.
+
 - [ ] **Step 3: PrivacyPane.** Line 8 → `import { getConsentState, setOptIn as telemetrySetOptIn } from '../../lib/telemetry'`. First change the `aria-label` on lines 117-120 to the `<HASH3>` key/text below (so the later edit does not shift it), then replace lines 93-113 (from the `<Label>` through the body `<p>`'s closing `</p>` on line 113) with:
 
 ```tsx
@@ -1523,6 +1696,7 @@ where `<HASH1>`/`<HASH2>` come from the sha1 recipe above with `filePath` = `src
             )}
           </p>
 ```
+
 - [ ] **Step 4: Search entries.** `privacy-search.ts` LINES 23 (the `posthog` keyword). Replace line 12-15 description with key `<HASH5>` + `'Local product usage record, diagnostics, and telemetry controls.'`; replace lines 29-36 title/description with `<HASH6>` + `'Keep a Local Usage Record'` and `<HASH7>` + `'Orca records anonymous feature-usage events to a local file.'`.
 - [ ] **Step 5: Catalogs.** `pnpm run sync:localization-catalog` (adds the 7 new keys to `en.json`; expected `Added 7 missing localization key(s) to en.json.`). Prune the retired keys from all six locales with the snippet: `auto.components.FirstLaunchBanner.9784b4d7bc auto.components.FirstLaunchBanner.958d2cc31b auto.components.FirstLaunchBanner.d1deebb050 auto.components.settings.PrivacyPane.fe904ac984 auto.components.settings.PrivacyPane.8bfdd23a88 auto.components.settings.PrivacyPane.77410e0566 auto.components.settings.privacy.search.aa3b794c17 auto.components.settings.privacy.search.2b5a5c312f auto.components.settings.privacy.search.57b283461a auto.components.settings.privacy.search.b707cc3981`. Then `pnpm run sync:localization-runtime-catalog`.
 - [ ] **Step 6: Verify.** `pnpm tc:web && pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage && pnpm run check:code-quality:changed` — all exit 0. `rg -n "onorca.dev|posthog" src/renderer/src/lib/telemetry.ts src/renderer/src/components/FirstLaunchBanner.tsx src/renderer/src/components/settings/PrivacyPane.tsx src/renderer/src/components/settings/privacy-search.ts` prints nothing.
@@ -1533,12 +1707,15 @@ where `<HASH1>`/`<HASH2>` come from the sha1 recipe above with `filePath` = `src
 ## Unit U2 — Feedback submit, crash-report submit, diagnostic bundle upload
 
 ### Task U2.1: Delete the main-process upload lanes (feedback, crash submit, diagnostics upload/delete) and the build-time endpoint defines
+
 **Files:**
+
 - Delete: `src/main/ipc/feedback.ts`, `src/main/ipc/feedback.test.ts`, `src/main/ipc/feedback-request.ts`, `src/main/ipc/feedback-image-attachments.ts`, `src/main/ipc/feedback-image-attachments.test.ts`, `src/main/crash-reporting/crash-feedback-diagnostic-bundle.ts`, `src/main/observability/diagnostic-bundle-upload.ts`, `src/main/observability/diagnostic-upload-endpoint.ts`, `src/main/observability/diagnostic-upload-http.ts`, `src/main/observability/diagnostic-upload-http.test.ts`, `src/types/build-constants.d.ts` (the shared contracts `src/shared/feedback-submit-contract.ts`, `src/shared/feedback-image-limits.ts` + test and `shared/crash-reporting.ts:103-121` are deleted in U2.2 together with their preload/renderer importers, so `pnpm tc` stays green between the two commits)
 - Modify: `src/main/ipc/crash-reporting-submission.ts` (keep only `buildUncapturedCrashReportText`), `src/main/ipc/crash-reporting-sendable-reports.ts`, `src/main/ipc/crash-reporting.ts:19-26,52-61,108-114`, `src/main/ipc/crash-reporting.test.ts`, `src/main/ipc/crash-reporting-renderer-breadcrumbs.test.ts:41-43,57-59`, `src/main/ipc/diagnostics.ts`, `src/main/ipc/diagnostics.test.ts`, `src/main/observability/index.ts:45-51` + the `uploadDiagnosticBundle`/`deleteDiagnosticBundle` tail, `src/main/observability/bundle.test.ts:1-2,10-11,386-601`, `src/main/crash-reporting/crashpad-capture.ts:4-7`, `src/main/ipc/register-core-handlers/register-core-handlers.ts:18,163`, `src/main/ipc/register-core-handlers/register-core-handlers.test.ts:194-…`, `src/main/global-fetch-call-site-audit.test.ts:57-58`, `electron.vite.config.ts` (content-anchored, see Step 6), `config/scripts/ci-shard-timings.json:1979,2656`
 - Test: `src/main/ipc/crash-reporting.test.ts`, `src/main/ipc/crash-reporting-renderer-breadcrumbs.test.ts`, `src/main/ipc/diagnostics.test.ts`, `src/main/observability/bundle.test.ts`, `src/main/ipc/register-core-handlers/register-core-handlers.test.ts`, `src/main/global-fetch-call-site-audit.test.ts`, `src/main/crash-reporting/*.test.ts`
 
 **Interfaces:**
+
 - Consumes: U1.2 must have removed `ORCA_POSTHOG_WRITE_KEY` first (both tasks edit `electron.vite.config.ts`; U2 deletes the remaining `define` block).
 - Produces: `crashReports:*` channels keep `getLatestPending`, `getLatestReport`, `dismiss`, `recordBreadcrumb`, `copyLatestDiagnostics`, `recordRendererError` (no `submit`); `diagnostics:*` keeps `getStatus`, `collectBundle`, `openBundlePreview`, `discardBundlePreview` (no `uploadBundle`, `deleteBundle`); `feedback:submit` is gone. `CrashReportStore` API unchanged.
 
@@ -1572,6 +1749,7 @@ export function buildUncapturedCrashReportText(
   )
 }
 ```
+
 Replace `src/main/ipc/crash-reporting-sendable-reports.ts` with:
 
 ```ts
@@ -1605,7 +1783,9 @@ export async function getRequestedCrashReport(
   return args ? null : getLatestPendingReport(store)
 }
 ```
+
 In `src/main/ipc/crash-reporting.ts`: lines 19-25 import → `import { getLatestPendingReport, getLatestSendableReport, getRequestedCrashReport } from './crash-reporting-sendable-reports'`; line 26 → `import { buildUncapturedCrashReportText } from './crash-reporting-submission'`; lines 28-44 (`_resetRendererErrorReportDedupeForTests` and `_getCrashReportingStateSizesForTests`) → keep only `recentRendererErrorReportKeys.clear()` in the reset helper and make the sizes helper return `{ recentRendererErrorReportKeys: recentRendererErrorReportKeys.size }`; LINES 55-61 (the `inFlightSubmissions` / `submittedReportIds` branches inside `crashReports:dismiss`, leaving `return store.dismiss(args.reportId)`) and drop the now-pointless `async` on that handler's arrow (line 54); LINES 108-114 (`crashReports:submit` removeHandler + handle). `crashpad-capture.ts:4-7` comment → `// Upload stays off: dumps contain process memory and this build has no upload transport. We keep dumps on disk and lift the *text* signature out of them, so a CHECK failure becomes nameable without shipping raw memory anywhere.`
+
 - [ ] **Step 3: Crash tests.** `crash-reporting.test.ts`: delete `submitFeedbackMock` (lines 14, 35, 54-56, 135-137 and the `vi.mock('../observability/diagnostic-upload-endpoint'…)` block lines 70-72 plus `resolveDiagnosticOrcaChannelMock` lines 11, 28, 131-132), delete every `it(` from line 243 (`submits a pending report through feedback and marks it sent`) through the end of `bounds submitted report ids by evicting the oldest successful sends` (ends before line 613), delete the `collectDiagnosticBundleMock`/`getDiagnosticsStatusMock` hoists and `vi.mock('../observability', …)` lines 65-68 if no remaining test uses them (the copy tests do not), and in `dismisses a pending report locally without any network submission` remove the `expect(submitFeedbackMock).not.toHaveBeenCalled()` line. `crash-reporting-renderer-breadcrumbs.test.ts` LINES 41-43 and 57-59.
 - [ ] **Step 4: Diagnostics upload lane.** DEL the three `diagnostic-upload-*.ts` / `diagnostic-bundle-upload.ts` files and the http test. `observability/index.ts` LINES 45-51 (the `diagnostic-bundle-upload` import) and, anchored by symbol, the two exported functions at the end of the file `uploadDiagnosticBundle` (with its `/** Upload a collected bundle payload…` doc comment) and `deleteDiagnosticBundle`. `observability/bundle.test.ts` LINES 1-2 comment → `// Bundle collection tests.`, LINES 10-11, LINES 386-601 (`describe('validateUploadUrl'…` through end of `describe('uploadBundle and deleteBundle'…`); drop now-unused imports `createServer, type RequestListener, type Server`. `src/main/ipc/diagnostics.ts`: header comment lines 2-9 → list the four remaining channels; LINES 33-37 (`UploadBundleResult` type import and the `diagnostic-upload-endpoint` import); line 29 `uploadDiagnosticBundle,` and line 27 `deleteDiagnosticBundle,` out of the observability import; LINES 40 (`type UploadBundleIpcResult`); LINES 103-124 (`getPendingBundleForUpload`); LINES 188-205 (`isTicketId` + `confirmBundleUpload`); line 235 → `orcaChannel: 'dev',`; LINES 243-280 (`diagnostics:uploadBundle`); LINES 298-307 (`diagnostics:deleteBundle`); drop `dialog` from the electron import on line 21. `diagnostics.test.ts`: remove `deleteDiagnosticBundleMock`/`uploadDiagnosticBundleMock`/`showMessageBoxMock` hoists and mocks and the `ORCA_*` global/env lines 93-95; delete tests `rejects upload without…` (110), `uploads only the payload…` (116), `pins official builds…` (138), `returns a quiet cancellation…` (167), `rechecks the retained preview…` (182), `ignores edited preview file contents…` (201), `registers and handles bundle deletion…` (332); rewrite `requires opening the retained review file before sending` (236) as `it('marks a retained preview opened only through openBundlePreview')` asserting `openBundlePreview` resolves and a second `discardBundlePreview` then `openBundlePreview` rejects with `/expired/`; rewrite `discards retained bundle previews on request` (247) and `expires retained bundle previews…` (260) to probe with `handlers.get('diagnostics:openBundlePreview')` instead of the upload handler.
 - [ ] **Step 5: Shared types.** None in this task (see U2.2 Step 1a).
@@ -1614,7 +1794,9 @@ In `src/main/ipc/crash-reporting.ts`: lines 19-25 import → `import { getLatest
 - [ ] **Step 8: Commit.** `git add -A && git commit -m "feat(diagnostics): remove feedback, crash-report submit and diagnostic upload transports" -m "Local crash capture, copy-to-clipboard and the local diagnostic bundle preview stay." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U2.2: Remove the preload and renderer submit surfaces (feedback dialog, crash "Send", diagnostics "Send to support")
+
 **Files:**
+
 - Delete: `src/shared/feedback-submit-contract.ts`, `src/shared/feedback-image-limits.ts`, `src/shared/feedback-image-limits.test.ts`, `src/preload/api/feedback-bridge.ts`, `src/renderer/src/components/sidebar/SidebarFeedbackDialog.tsx`, `src/renderer/src/components/sidebar/SidebarFeedbackDialog.test.tsx`, `src/renderer/src/components/sidebar/SidebarFeedbackImageAttachments.tsx`, `src/renderer/src/components/sidebar/use-feedback-image-drop.ts`, `src/renderer/src/components/sidebar/use-feedback-image-drop.test.tsx`, `src/renderer/src/components/sidebar/use-sidebar-feedback-environment-prefill.ts`, `src/renderer/src/components/sidebar/use-sidebar-feedback-images.ts`, `src/renderer/src/components/sidebar/use-sidebar-feedback-images.test.tsx`, `src/renderer/src/lib/feedback-image-attachments.ts`, `src/renderer/src/lib/feedback-image-attachments.test.ts`, `src/renderer/src/components/crash-report/crash-report-submit-notice.ts`, `src/renderer/src/components/crash-report/crash-report-submit-notice.test.ts`
 - Modify: `src/shared/crash-reporting.ts:103-121`, `src/preload/api/crash-report-api.ts:10-13,25,35-37`, `src/preload/api/crash-reports-bridge.ts:5-6,26-27`, `src/preload/api/diagnostics-bridge.ts:12-15`, `src/preload/api/telemetry-api.ts:25-31,42-43`, `src/preload/api-types.ts:24,86,210`, `src/preload/index.ts:24,119`, `src/renderer/src/components/sidebar/SidebarSettingsHelpMenu.tsx`, `src/renderer/src/components/crash-report/CrashReportDialogSurface.tsx`, `src/renderer/src/components/settings/PrivacyDiagnosticsSection.tsx`, `src/renderer/src/components/settings/PrivacyDiagnosticBundleControls.tsx`, `src/renderer/src/web/preload-api/web-diagnostics-api.ts:12-17,37-38` (if present), `config/scripts/ci-shard-timings.json:7840,9174`, locale catalogs (prune)
 - Test: `pnpm test src/renderer/src/components/crash-report src/renderer/src/components/sidebar src/renderer/src/components/settings`, `pnpm tc:web`
@@ -1636,12 +1818,15 @@ In `src/main/ipc/crash-reporting.ts`: lines 19-25 import → `import { getLatest
 ## Unit U4 — Star nag
 
 ### Task U4.1: Delete the star-nag service and the Orca-repo star calls in main
+
 **Files:**
+
 - Delete: `src/main/star-nag/` (entire directory: `agent-value-moment.ts`, `app-star-source.ts`, `console-events.ts`, `direct-star-attempt.ts`, `onboarding-completed.ts`, `prompt-context.ts`, `prompt-session-telemetry.ts`, `service.ts`, `service-test-harness.ts`, `threshold-trigger.ts`, `web-handoff.ts`, and the 5 `service-*.test.ts`), `src/main/github/client/fetch/orca-star.ts`, `src/main/github/client-starred.test.ts`
 - Modify: `src/main/github/client.ts:11`, `src/main/ipc/github-account-handlers.ts:2,5,12-13,18-29`, `src/main/ipc/github-ipc-module-mocks.ts:36-37`, `src/main/ipc/github-star-telemetry.test.ts`, `src/main/startup/main-process-ready-runtime.ts` (import + lines 56-58), `src/main/startup/main-process-state.ts:18,96`, `src/main/startup/main-process-quit.ts:128`, `config/scripts/ci-shard-timings.json` (star-nag test entries)
 - Test: `src/main/ipc/github-star-telemetry.test.ts` (renamed content), `src/main/github/*.test.ts`, `src/main/startup/*.test.ts`
 
 **Interfaces:**
+
 - Consumes: none.
 - Produces: IPC channels `star-nag:*`, `gh:checkOrcaStarred`, `gh:starOrca` no longer exist (U4.2 removes their callers). Kept on purpose: `src/shared/star-nag-telemetry.ts`, the `star_nag_outcome`/`app_starred_orca` schemas in `src/shared/telemetry-*.ts`, `MAIN_OWNED_TELEMETRY_EVENTS` entries in `src/main/ipc/telemetry.ts`, `STAR_NAG_INITIAL_THRESHOLD` in `src/shared/constants.ts`, the `starNag*` fields in `src/shared/persisted-ui-state-types.ts` and `ui-state-schema-parity-checks.ts`, `src/shared/gh-star-source.ts`, and `StatsCollector.onAgentStarted` — all are inert data in hot files; removing the persisted fields would need a migration.
 
@@ -1653,7 +1838,9 @@ In `src/main/ipc/crash-reporting.ts`: lines 19-25 import → `import { getLatest
 - [ ] **Step 6: Commit.** `git add -A && git commit -m "feat(star-nag): remove the GitHub star prompt service and star IPC" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U4.2: Remove the star-nag preload bridge and renderer surfaces
+
 **Files:**
+
 - Delete: `src/preload/api/star-nag-bridge.ts`, `src/renderer/src/components/StarNagCard.tsx`, `src/renderer/src/components/StarNagCard.test.tsx`, `src/renderer/src/components/star-nag/` (4 files), `src/renderer/src/components/landing-github-star-state.ts`, `src/renderer/src/components/settings/GeneralSupportSection.tsx`, `src/renderer/src/components/settings/general-support-search.ts`, `src/renderer/src/web/preload-api/web-star-nag-api.ts` (if U7 has not removed `web/`)
 - Modify: `src/preload/api/onboarding-api.ts:13-28`, `src/preload/api-types.ts:41,95`, `src/preload/index.ts:33,128`, `src/preload/api/gh-bridge-mutations-and-projects.ts:41,156-157`, `src/preload/api/github-pull-request-api.ts:1,198-199`, `src/renderer/src/app-shell/AppRootSurfaces.tsx:11,13-14,296-298,303-306`, `src/renderer/src/components/Landing.tsx`, `src/renderer/src/components/settings/GeneralPane.tsx:6,287-291`, `src/renderer/src/components/settings/general-search.ts:7,10,270`, `src/renderer/src/components/onboarding/use-onboarding-flow-persistence.ts:121-126`, `src/renderer/src/components/onboarding/use-onboarding-flow-persistence.test.ts` (starNag expectations), `src/renderer/src/web/web-preload-api.ts:47,67`, `src/renderer/src/web/preload-api/web-github-api.ts:128-129`, `src/renderer/src/web/web-preload-api-composition.test.ts:22`, locale catalogs (prune), `config/scripts/ci-shard-timings.json`
 - Test: `pnpm test src/renderer/src/components/onboarding src/renderer/src/components/settings src/renderer/src/app-shell src/renderer/src/web src/preload`, `pnpm tc:web`
@@ -1679,13 +1866,16 @@ Order inside U9: **U9.3 → U9.1 → U9.2 → U9.4**. U9.3 only needs the old se
 Design: `RateLimitService` becomes a local state holder (same public seam, same `RateLimitState` shape, same `rateLimits:update` push) fed only by the Claude statusline hook (`ingestLiveClaudeRateLimits`, local). Every HTTP fetcher, the hidden-PTY/RPC probes that existed only to feed polling, the whole `service/` chain except `service-types.ts`, and the polling/focus triggers are deleted. Files in `src/main/rate-limits/` that stay because local code imports them: `service.ts` (rewritten), `service/service-types.ts`, `claude-usage-window.ts`, `claude-rate-limit-target.ts`, `codex-rate-limit-target.ts`, `initial-account-rate-limit-target.ts` (+test), `account-runtime-target-sync.ts` (+test), `cursor-auth.ts`, `cursor-auth-paths.ts`, `cursor-desktop-state-db.ts`, `cursor-session-token.ts` (+tests), `grok-auth.ts` (+test), `codex-probe-termination.ts` (+test). (`rate-limit-bucket-summary.ts` and `time-zone-wall-clock.ts` are referenced only by deleted files — verified with `rg -l` — so they are deleted too.)
 
 ### Task U9.1: Replace `RateLimitService` with a local state holder and delete every vendor fetcher (TDD)
+
 **Files:**
+
 - Create: `src/main/rate-limits/service-no-network.test.ts`
 - Delete (every other file under `src/main/rate-limits/`, listed): `antigravity-usage-command.ts`, `antigravity-usage-fetcher.ts`, `antigravity-usage-response.ts`, `auth-filesystem-operation.ts`, `claude-active-usage-fetch.ts`, `claude-cli-usage-fetch.ts`, `claude-fetcher-test-harness.ts`, `claude-fetcher.ts`, `claude-managed-account-credentials.ts`, `claude-managed-account-usage.ts`, `claude-managed-usage-panel.ts`, `claude-oauth-credentials.ts`, `claude-oauth-recovery.ts`, `claude-oauth-usage-error.ts`, `claude-oauth-usage-request.ts`, `claude-pty-reset-parser.ts`, `claude-pty-stop-markers.ts`, `claude-pty-usage-parser.ts`, `claude-pty.ts`, `claude-usage-error-classification.ts`, `claude-usage-fetch-options.ts`, `claude-usage-refresh-plan.ts`, `claude-usage-result.ts`, `codex-auth-presence.ts`, `codex-backend-auth.ts`, `codex-backend-usage-client.ts`, `codex-fetcher.ts`, `codex-rate-limit-fetch-options.ts`, `codex-rate-limit-fetch-result.ts`, `codex-rate-limit-window-classification.ts`, `codex-rate-limit-window-mapper.ts`, `codex-reset-credit-client.ts`, `codex-rpc-rate-limit-probe.ts`, `cursor-fetcher.ts`, `cursor-usage-mapping.ts`, `gemini-bucket-formatting.ts`, `gemini-cli-oauth-extractor.ts`, `gemini-oauth-sources.ts`, `gemini-usage-fetcher.test-fixtures.ts`, `gemini-usage-fetcher.ts`, `grok-fetcher.ts`, `hidden-pty-cleanup.ts`, `hidden-rate-limit-pty-cwd.ts`, `hidden-rate-limit-shell.ts`, `kimi-fetcher.ts`, `minimax/` (whole dir), `opencode-go-api-key-source.ts`, `opencode-go-request-session.ts`, `opencode-go-status-parsing.ts`, `opencode-go-usage-api.ts`, `opencode-go-usage-fetcher.ts`, `opencode-go-usage-source-selection.ts`, `rate-limit-bucket-summary.ts`, `rate-limit-service-test-harness.ts`, `time-zone-wall-clock.ts`, `zcode-usage-fetcher.ts`, `service/` except `service-types.ts` (delete `service-account-refresh.ts`, `service-configuration.ts`, `service-fetch-control.ts`, `service-fetch-policy.ts`, `service-fetch-queue.ts`, `service-fetch-targets.ts`, `service-full-cycle-application.ts`, `service-full-cycle-preparation.ts`, `service-inactive-accounts.ts`, `service-polling.ts`, `service-provider-cycles.ts`, `service-result-policy.ts`, `service-sibling-provider-result.ts`, `service-state.ts`), and every `*.test.ts` whose subject is deleted (`antigravity-usage-*.test.ts`, `auth-filesystem-operation*.test.ts`, `claude-fetcher-*.test.ts`, `claude-oauth-usage-error.test.ts`, `claude-pty.test.ts`, `claude-usage-error-classification.test.ts`, `claude-usage-refresh-plan.test.ts`, `codex-auth-presence.test.ts`, `codex-fetcher*.test.ts`, `codex-rate-limit-window-classification.test.ts`, `codex-rpc-rate-limit-probe.test.ts`, `cursor-fetcher.test.ts`, `cursor-usage-mapping.test.ts`, `gemini-*.test.ts`, `grok-fetcher.test.ts`, `grok-weekly-zero.test.ts`, `hidden-pty-cleanup.test.ts`, `kimi-fetcher*.test.ts`, `opencode-go-*.test.ts`, `service-*.test.ts`, `zcode-usage-fetcher.test.ts`). Also delete `src/main/ipc/rate-limits.test.ts`.
 - Modify: `src/main/rate-limits/service.ts` (rewrite), `src/main/ipc/rate-limits.ts` (rewrite), `src/main/ipc/minimax-credentials.ts:14-15,39-48,51,60,70,78,83`, `src/main/ipc/minimax-credentials.test.ts:44-…`, `src/main/startup/main-process-account-services.ts:15-17,71-73,75-79,90-104,113-133,143-181`, `src/main/startup/main-window-core-services.ts:141-142`, `src/main/startup/main-process-ready-foundation.ts:263-268`, `src/main/runtime/runtime-account-controller.ts:70-85`, `src/main/runtime/runtime-service-command-surface.ts:47-48,140-141`, `src/main/runtime/rpc/methods/accounts.ts:37,139`, `src/main/global-fetch-call-site-audit.test.ts:25-26`, `src/main/ipc/register-core-handlers/register-core-handlers.ts:153` (only the MiniMax call arguments; `registerRateLimitHandlers(rateLimits, codexAccounts)` keeps its signature), `config/scripts/ci-shard-timings.json` (deleted test entries), `src/main/wsl/__fixtures__/wsl-invocation-allowlist.txt` and `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt` (remove lines naming deleted `rate-limits/` files)
 - Test: `src/main/rate-limits/service-no-network.test.ts`, `src/main/rate-limits/*.test.ts` (kept ones), `src/main/claude-accounts`, `src/main/codex-accounts`, `src/main/startup`, `src/main/runtime/rpc/methods/accounts.test.ts`, `src/main/ipc/minimax-credentials.test.ts`, `src/main/global-fetch-call-site-audit.test.ts`, `src/main/wsl`, `src/shared/child-process`
 
 **Interfaces:**
+
 - Consumes: `ClaudeStatusLineRateLimits` (shared), `service-types.ts` normalizers, `claude-usage-window.ts`, `agentHookServer.setClaudeStatusLineListener`; U9.3 must already have removed `codex-reset-credit-coordinator.ts`.
 - Produces: `RateLimitService` with exactly: `attach(window)`, `stop()`, `getState()`, `onStateChange(listener)`, `setClaudeAuthPreparationResolver(resolver)`, `setClaudeFetchTarget(target?)`, `setCodexFetchTarget(target?)`, `refreshForClaudeAccountChange(outgoingAccountId?, target?)`, `refreshClaudeForTarget(target?)`, `refreshForCodexAccountChange(outgoingAccountId?, target?)`, `refreshCodexForTarget(target?)`, `evictInactiveClaudeCache(accountId)`, `evictInactiveCodexCache(accountId)`, `ingestLiveClaudeRateLimits(event)`. Removed: `start`, `refresh`, `refreshIfStale`, `refreshGrok`, `refreshAfterClaudeLivePtysDrained`, `setPollingInterval`, `fetchInactive*OnOpen`, `consumeCodexRateLimitResetCredit`, `invalidateMiniMaxCredentialState`, every other `set*Resolver`. IPC keeps `rateLimits:get`, `rateLimits:refreshClaudeForTarget`, `rateLimits:refreshCodexForTarget`, `rateLimits:update`; removes `rateLimits:refresh`, `refreshGrok`, `refreshMiniMax`, `setPollingInterval`, `fetchInactiveClaudeAccounts`, `fetchInactiveCodexAccounts`, `consumeCodexResetCredit` (U9.3/U9.4 remove their callers).
 
@@ -1727,10 +1917,13 @@ describe('RateLimitService (local-only)', () => {
 
   it('publishes live Claude statusline windows for the selected config dir', async () => {
     const service = new RateLimitService()
-    service.setClaudeAuthPreparationResolver(async () => ({
-      provenance: 'managed',
-      envPatch: { CLAUDE_CONFIG_DIR: '/tmp/claude-a' }
-    }) as never)
+    service.setClaudeAuthPreparationResolver(
+      async () =>
+        ({
+          provenance: 'managed',
+          envPatch: { CLAUDE_CONFIG_DIR: '/tmp/claude-a' }
+        }) as never
+    )
     const states: unknown[] = []
     service.onStateChange((state) => states.push(state))
     await service.refreshClaudeForTarget({ runtime: 'host', wslDistro: null })
@@ -1748,10 +1941,13 @@ describe('RateLimitService (local-only)', () => {
 
   it('drops statusline posts from another config dir', async () => {
     const service = new RateLimitService()
-    service.setClaudeAuthPreparationResolver(async () => ({
-      provenance: 'managed',
-      envPatch: { CLAUDE_CONFIG_DIR: '/tmp/claude-a' }
-    }) as never)
+    service.setClaudeAuthPreparationResolver(
+      async () =>
+        ({
+          provenance: 'managed',
+          envPatch: { CLAUDE_CONFIG_DIR: '/tmp/claude-a' }
+        }) as never
+    )
     await service.refreshClaudeForTarget({ runtime: 'host', wslDistro: null })
     service.ingestLiveClaudeRateLimits({
       configDir: '/tmp/claude-b',
@@ -1762,7 +1958,9 @@ describe('RateLimitService (local-only)', () => {
   })
 })
 ```
+
 Adjust the `fiveHour` literal to the real `ClaudeStatusLineWindow` field names (`rg -n "export type ClaudeStatusLineWindow" -A 6 src/shared/claude-statusline-rate-limits.ts`) and the `ClaudeRuntimeAuthPreparation` literal to its real fields (`rg -n "export type ClaudeRuntimeAuthPreparation" -A 8 src/main/claude-accounts/runtime-auth/runtime-auth-types.ts`). `pnpm test src/main/rate-limits/service-no-network.test.ts` — RED: `refreshClaudeForTarget` on the old service triggers a fetch cycle (first test fails on `netFetchMock`/spawn, or the import graph pulls `claude-fetcher`).
+
 - [ ] **Step 2: Delete the fetch pipeline (Tier 1).** `git rm` every file in the Delete list (use `git rm -r src/main/rate-limits/minimax` and `git rm src/main/rate-limits/service/service-{account-refresh,configuration,fetch-control,fetch-policy,fetch-queue,fetch-targets,full-cycle-application,full-cycle-preparation,inactive-accounts,polling,provider-cycles,result-policy,sibling-provider-result,state}.ts`). Confirm with `ls src/main/rate-limits src/main/rate-limits/service` that only the kept files remain.
 - [ ] **Step 3: Rewrite `src/main/rate-limits/service.ts` (GREEN).**
 
@@ -1810,8 +2008,14 @@ export class RateLimitService {
     cursor: null,
     zcode: null
   }
-  private claudeFetchTarget: NormalizedClaudeAccountSelectionTarget = { runtime: 'host', wslDistro: null }
-  private codexFetchTarget: NormalizedCodexAccountSelectionTarget = { runtime: 'host', wslDistro: null }
+  private claudeFetchTarget: NormalizedClaudeAccountSelectionTarget = {
+    runtime: 'host',
+    wslDistro: null
+  }
+  private codexFetchTarget: NormalizedCodexAccountSelectionTarget = {
+    runtime: 'host',
+    wslDistro: null
+  }
   private claudeAuthPreparationResolver: ClaudeAuthPreparationResolver | null = null
   private claudeAuthSnapshot: ClaudeAuthSnapshot | null = null
   // Why: a switch during the resolver await must not attribute the outgoing account's posts to the new bar.
@@ -2011,7 +2215,9 @@ export class RateLimitService {
   }
 }
 ```
+
 If `service-types.ts` does not export `ClaudeAuthPreparationResolver`/`isSameUsageWindow`/`LIVE_CLAUDE_INGEST_DEDUPE_MS`/`normalizeClaudeConfigDir` under exactly these names, use the names `rg -n "^export" src/main/rate-limits/service/service-types.ts` prints (they exist at lines 40, 94, 138, 161 today); delete from `service-types.ts` only exports whose sole consumers were deleted files if `pnpm run check:dead-classes`/knip complains (not required).
+
 - [ ] **Step 4: Rewrite `src/main/ipc/rate-limits.ts`.**
 
 ```ts
@@ -2033,7 +2239,9 @@ export function registerRateLimitHandlers(
   )
 }
 ```
+
 DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
+
 - [ ] **Step 5: Startup wiring (Tier 2 line deletes).** `main-window-core-services.ts` LINES 141-142 (`// Why: quota probes spawn CLIs…` and `rateLimits.start({ fetchImmediately: false })`); keep line 140 `rateLimits.attach(window)`. `main-process-ready-foundation.ts` LINES 263-268 (the `// Why: while a live claude defers…` comment and the `onLiveClaudePtysDrained(() => { void state.rateLimits?.refreshAfterClaudeLivePtysDrained() })` block); if `onLiveClaudePtysDrained` is then unused in the file, drop it from its import line. `main-process-account-services.ts` LINES 15-17 (kimi/minimax imports), 71-73 (`setCodexHomePathResolver`), 75-79 (kimi resolver), 90-104 (the MiniMax `if ('minimaxEndpoint' in updates …) { … }` block and its comment), 113-133 (`setOpenCodeGoConfigResolver`, `setMiniMaxConfigResolver`, `setGeminiCliOAuthEnabledResolver`, `setNetworkProxySettingsResolver`), 143-181 (`setInactiveClaudeAccountsResolver`, `setInactiveCodexAccountsResolver`); then delete the now-unused imports `normalizeCodexRuntimeSelection` (19), `normalizeClaudeRuntimeSelection` (20). Keep 74, 80-89, 106-112. `ipc/minimax-credentials.ts` LINES 14-15 (`clearMiniMaxSessionCookieJar` + `RateLimitService` imports), 39-48 (`refreshAfterMiniMaxCredentialChange`), 60, 70, 78, 83 (its four calls), and lines 63-67 (`try { await clearMiniMaxSessionCookieJar() } catch …`); change line 51 to `export function registerMiniMaxCredentialsHandlers(): void {` and `register-core-handlers.ts:153` to `registerMiniMaxCredentialsHandlers()`. In `minimax-credentials.test.ts` delete the `vi.mock('../rate-limits/minimax/minimax-request-context', …)` block (line 44) and any `rateLimits` argument/assertions (`rg -n "rateLimits|clearMiniMaxSessionCookieJar" src/main/ipc/minimax-credentials.test.ts`).
 - [ ] **Step 6: Runtime RPC refresh hooks.** `runtime-account-controller.ts` LINES 70-85 (`refreshForMobile`, `refreshForMobileSubscriber`). `runtime-service-command-surface.ts` LINES 47-48 and 140-141. `rpc/methods/accounts.ts` LINES 37 (`await runtime.refreshAccountsForMobile()`) and 139 (`void runtime.refreshAccountsForMobileSubscriber()`); if either deletion leaves an empty `try {}`/`if {}` body, delete that wrapper too. Fix `src/main/runtime/rpc/methods/accounts.test.ts` and `src/main/runtime/runtime-rpc-mobile-method-allowlist-fixtures.ts` references (`rg -n "refreshAccountsForMobile" src/main/runtime`) by deleting those mock lines/expectations.
 - [ ] **Step 7: Ratchets and fixtures.** `global-fetch-call-site-audit.test.ts` LINES 25-26 (`codex-fetcher.ts`, `zcode-usage-fetcher.ts`). Delete every `ci-shard-timings.json` line naming a deleted `src/main/rate-limits/**` or `src/main/ipc/rate-limits.test.ts` path (`rg -n "rate-limits/" config/scripts/ci-shard-timings.json`). Delete lines naming deleted files from `src/main/wsl/__fixtures__/wsl-invocation-allowlist.txt` and `src/shared/child-process/__fixtures__/child-process-import-allowlist.txt` (`rg -n "rate-limits" src/main/wsl/__fixtures__/wsl-invocation-allowlist.txt src/shared/child-process/__fixtures__/child-process-import-allowlist.txt`).
@@ -2041,7 +2249,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 - [ ] **Step 9: Commit.** `git add -A && git commit -m "feat(rate-limits): replace vendor usage polling with a local statusline-fed state holder" -m "Deletes every provider HTTP fetcher, the hidden CLI probes and the polling/focus triggers. RateLimitService keeps its seam (getState/onStateChange/target setters/evict) and is fed only by the Claude statusline hook." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U9.2: Remove the Claude OAuth token refresh (network half of `oauth-refresh.ts`)
+
 **Files:**
+
 - Modify: `src/main/claude-accounts/oauth-refresh.ts:1-2,4-10,15,30-35,77-114,116-170`, `src/main/claude-accounts/oauth-refresh.test.ts:14-35,83-127,129-end`, `src/main/claude-accounts/runtime-auth/runtime-auth-managed-credentials.ts:11,50-72`, `src/main/claude-accounts/runtime-auth/runtime-auth-sync.ts:10,244-256`, `src/main/claude-accounts/runtime-auth-service-launch-refresh.test.ts`, `src/main/claude-accounts/runtime-auth-service-test-harness.ts:38-46`
 - Test: `src/main/claude-accounts/oauth-refresh.test.ts`, `src/main/claude-accounts/runtime-auth-service-*.test.ts`
 
@@ -2052,19 +2262,23 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 - [ ] **Step 3: Callers.** `runtime-auth-managed-credentials.ts`: line 11 → `import { isOauthTokenExpiring } from '../oauth-refresh'`; delete lines 50-72 (`refreshManagedAccountTokenIfNeeded` and its doc comment) — and in `runtime-auth-sync.ts` replace lines 244-256 with:
 
 ```ts
-    // Why: this build never rotates tokens itself; a live or expiring token is handed to the CLI as-is and
-    // read back after the CLI refreshes it (the read-back path below preserves its rotation).
-    if (hasLiveClaudePtys() && isOauthTokenExpiring(credentialsJson)) {
-      this.managedRefreshDeferredByLivePtyAccountId = activeAccount.id
-    }
+// Why: this build never rotates tokens itself; a live or expiring token is handed to the CLI as-is and
+// read back after the CLI refreshes it (the read-back path below preserves its rotation).
+if (hasLiveClaudePtys() && isOauthTokenExpiring(credentialsJson)) {
+  this.managedRefreshDeferredByLivePtyAccountId = activeAccount.id
+}
 ```
+
 (keep the `hasLiveClaudePtys`/`isOauthTokenExpiring` imports; if `managedRefreshDeferredByLivePtyAccountId` has no remaining reader — `rg -n managedRefreshDeferredByLivePtyAccountId src/main/claude-accounts` — delete the field and this block entirely.)
+
 - [ ] **Step 4: Tests.** `runtime-auth-service-test-harness.ts` lines 38-46: `createOauthRefreshMock` returns only `{ isOauthTokenExpiring: vi.fn(() => false) }`; comment → "the proactive switch-in refresh no longer exists; keep the token not-expiring so live-PTY gating never trips here". `runtime-auth-service-launch-refresh.test.ts`: delete the tests `proactively refreshes and persists an expiring account on switch-in`, `refreshes the active account with an expired token when no Claude PTY is live`, `does not refresh the active account while a Claude PTY is live`; in `leaves host system-default credentials untouched before launch` delete the four `refreshClaudeOauthCredentials` lines (mock setup and `not.toHaveBeenCalled`); delete `refreshClaudeOauthCredentials` from the import on line 18. If the file has no `it(` left besides the reauth one, keep it under its current name.
 - [ ] **Step 5: Verify.** `rg -n "refreshClaudeOauthCredentials|applyRefreshedToken" src/main/claude-accounts --glob '**/*.test.ts'` must print nothing before running tests (only `oauth-refresh.test.ts` and `runtime-auth-service-launch-refresh.test.ts` referenced them; both are edited above). Then `pnpm tc:node && pnpm test src/main/claude-accounts`. `rg -n "platform.claude.com|refreshClaudeOauthCredentials|applyRefreshedToken" src` prints nothing.
 - [ ] **Step 6: Commit.** `git add -A && git commit -m "feat(claude-accounts): drop the OAuth token refresh request" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U9.3: Remove Codex rate-limit reset-credit redemption (vendor POST) end to end
+
 **Files:**
+
 - Delete: `src/main/codex-accounts/codex-reset-credit-coordinator.ts`, `src/main/codex-accounts/codex-reset-credit-ledger.ts`, `src/main/codex-accounts/codex-reset-credit-ledger.test.ts`, `src/main/codex-accounts/codex-reset-credit-scope-validation.ts`, `src/main/codex-accounts/service-reset-credit-test-fixtures.ts`, `src/main/codex-accounts/service-reset-credit-durability.test.ts`, `src/main/codex-accounts/service-reset-credit-home-ownership.test.ts`, `src/main/codex-accounts/service-reset-credit-target-routing.test.ts`, `src/renderer/src/components/status-bar/codex-switcher-projection.ts`
 - Modify: `src/main/codex-accounts/service.ts:10,22,29,36-39,90,114-121,131,246-255`, `src/main/codex-accounts/codex-account-selection.ts:31,87-92`, `src/main/codex-accounts/codex-account-service-types.ts:6-7,34-60`, `src/main/codex-accounts/service-test-harness.ts:7,44,58-62`, `src/main/codex-accounts/service-account-selection-and-removal.test.ts` (reset-credit expectations), `src/main/runtime/runtime-account-controller.ts:12-13,103-123`, `src/main/runtime/runtime-service-command-surface.ts:52,145`, `src/main/runtime/rpc/methods/accounts.ts:6,60-65`, `src/main/runtime/rpc/methods/accounts.test.ts:118-155`, `src/main/runtime/runtime-rpc/runtime-rpc-mobile-method-allowlist.ts:3`, `src/main/runtime/runtime-rpc-mobile-method-allowlist-fixtures.ts:20-…,127`, `src/main/runtime/runtime-rpc-mobile-method-allowlist.test.ts`, `src/main/runtime/orca-runtime.ts` (the `consumeCodexRateLimitResetCredit` method and the `CODEX_RESET_CREDIT_RUNTIME_CAPABILITY` entry), `src/main/runtime/orca-runtime-tests/runtime-availability.spec.ts:271,300-380`, `src/shared/rpc-contract/accounts-params.ts:43-…`, `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated), `src/preload/api/agent-usage-api.ts:54`, `src/preload/api/rate-limits-bridge.ts:14-15`, `src/renderer/src/store/slices/rate-limits.ts:13,109-117`, `src/renderer/src/components/status-bar/use-codex-switcher-controller.ts:39-40,46,64,211-253,289,294,297,303,309-310,313-315`, `src/renderer/src/components/status-bar/CodexSwitcherMenu.tsx:47,50,52,57,63-65,68-70,104-181`, `src/renderer/src/components/status-bar/codex-status-sign-in.test.tsx:157`, `src/renderer/src/web/preload-api/web-rate-limits-api.ts:11-12` (if present), locale catalogs (prune)
 - Test: `src/main/codex-accounts`, `src/main/runtime`, `src/renderer/src/components/status-bar`, `pnpm run verify:rpc-params-catalog`
@@ -2079,7 +2293,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 - [ ] **Step 6: Commit.** `git add -A && git commit -m "feat(codex-accounts): remove rate-limit reset-credit redemption" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
 
 ### Task U9.4: Trim the preload bridge and renderer actions that called removed refresh channels
+
 **Files:**
+
 - Modify: `src/preload/api/rate-limits-bridge.ts:11,18-25`, `src/preload/api/agent-usage-api.ts` (`RateLimitsApi` members `refresh`, `refreshGrok`, `refreshMiniMax`, `setPollingInterval`, `fetchInactiveClaudeAccounts`, `fetchInactiveCodexAccounts`), `src/renderer/src/store/slices/rate-limits.ts:9-10,14-15,31-47,119-133`, `src/renderer/src/components/status-bar/use-status-bar-controller.ts:18,76-88`, `src/renderer/src/components/settings/GrokAccountsSection.tsx:14,43-50`, `src/renderer/src/components/settings/CursorAccountsSection.tsx:35,77-85`, `src/renderer/src/components/stats/GrokUsagePane.tsx:13,22-28`, `src/renderer/src/components/status-bar/ClaudeSwitcherMenu.tsx:68,124-131`, `src/renderer/src/components/status-bar/use-codex-switcher-controller.ts:65,184-185,261-268`, `src/renderer/src/components/status-bar/codex-sign-in-action.ts:15-16,34-35,79-81`, `src/renderer/src/web/preload-api/web-rate-limits-api.ts:9-10,14-18` (if present), `src/renderer/src/hooks/ipc-events-*test-fixtures.ts`/`*test-harness.ts` (mock entries for removed methods), locale catalogs (prune)
 - Test: `pnpm test src/renderer/src/components/status-bar src/renderer/src/components/settings src/renderer/src/components/stats src/renderer/src/hooks src/preload`, `pnpm tc:web`
 
@@ -2091,6 +2307,7 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 - [ ] **Step 4: Web stub (if present).** `web-rate-limits-api.ts` LINES 9-10 (`refresh`), 14-18 (`setPollingInterval`, `fetchInactive*`, `refreshMiniMax`, `refreshGrok`).
 - [ ] **Step 5: Catalogs + verify.** Prune any orphaned keys the deleted refresh buttons used (list them with `rg -n "Refresh" src/renderer/src/components/settings/GrokAccountsSection.tsx src/renderer/src/components/settings/CursorAccountsSection.tsx src/renderer/src/components/stats/GrokUsagePane.tsx` before deleting), `pnpm run sync:localization-runtime-catalog`. `pnpm tc && pnpm test src/renderer/src/components/status-bar src/renderer/src/components/settings src/renderer/src/components/stats src/renderer/src/hooks src/preload && pnpm run check:code-quality:changed && pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage`. `rg -n "rateLimits:(refresh'|refreshGrok|refreshMiniMax|setPollingInterval|fetchInactive)" src` prints nothing.
 - [ ] **Step 6: Commit.** `git add -A && git commit -m "feat(ui): drop usage refresh actions that polled vendor quota APIs" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"`
+
 ---
 
 ## Planner group: U5-U8
@@ -2114,7 +2331,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U8.1: Remove `npx skills` registry installs (CLI `skills install`/`update` and the in-app SkillUpdateRunner)
+
 **Files:**
+
 - Delete: `src/main/skills/skill-update-run.ts`, `src/main/skills/skill-update-run.test.ts`, `src/renderer/src/components/skills/skill-update-run-store.ts`, `src/renderer/src/components/skills/SkillFreshnessUpdateDialog.tsx`, `src/renderer/src/components/skills/SkillFreshnessUpdateDialog.test.tsx`, `src/renderer/src/components/skills/skill-freshness-update-dialog.ts`, `src/renderer/src/components/status-bar/SkillUpdateStatusSegment.tsx`, `src/renderer/src/components/status-bar/SkillUpdateStatusSegment.test.tsx`
 - Modify: `src/main/ipc/skills.ts:1,9-17,43-65,83-100`, `src/main/ipc/skills.test.ts` (update-run cases only, if any; see step 3), `src/preload/api/skills-bridge.ts:35-39,47-51,125-129`, `src/preload/api/agent-skill-api.ts:29-33,44-47,92`, `src/shared/skill-freshness.ts:207-244`, `src/renderer/src/components/status-bar/StatusBarSurface.tsx:20,276`, `src/renderer/src/components/skills/SkillFreshnessStatusPill.tsx:12,78-100`, `src/renderer/src/components/skills/SkillFreshnessNudge.tsx:9,160-195`, `src/renderer/src/components/skills/SkillFreshnessNudge.test.tsx`, `src/renderer/src/components/skills/SkillFreshnessStatusPill.test.tsx`, `src/cli/handlers/skills.ts:1,3,8-24,62-268,286-287`, `src/cli/skills.test.ts:247-965`, `src/cli/handler-group-manifest.ts:258`, `src/cli/specs/skills.ts:67-126`, `src/cli/root-help-text-primary.ts:29-30`, `src/renderer/src/web/preload-api/web-host-capability-api.ts:161-166,206` (only if `src/renderer/src/web/` still exists, i.e. U7 has not landed)
 - Test: `pnpm test src/main/ipc/skills.test.ts src/cli/skills.test.ts src/cli/specs src/renderer/src/components/skills src/renderer/src/components/status-bar src/shared`
@@ -2184,7 +2403,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U8.2: Remove the plugin marketplace official seed and the kill-list fetch
+
 **Files:**
+
 - Delete: `tests/e2e/plugin-marketplace-content.spec.ts`
 - Modify: `src/main/plugins/plugin-kill-list-service.ts:10-11,13,17-18,21-25,30,33,51-54,68-148`, `src/main/plugins/plugin-kill-list-service.test.ts`, `src/main/plugins/plugin-marketplace-service.ts:3,44-45,59,109-113,118-132,148,154,212-234`, `src/main/plugins/plugin-marketplace-service.test.ts:9,215-324`, `src/shared/plugins/plugin-marketplace.ts:117-121`, `src/main/startup/main-process-plugins.ts:41-50,92-98,102,104-110,132-138,153`
 - Test: `pnpm test src/main/plugins src/shared/plugins src/main/ipc/plugin-marketplaces.test.ts src/main/ipc/plugins.test.ts`
@@ -2210,7 +2431,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U8.3: Remove skill cloud sharing, share-link install, deep links and the `orca://` protocol
+
 **Files:**
+
 - Delete (main): `src/main/skills/skill-cloud-service.ts`, `skill-cloud-service.test.ts`, `skill-cloud-request.ts`, `skill-cloud-request.test.ts`, `skill-cloud-auth.ts`, `skill-cloud-deadline.ts`, `skill-cloud-direct-upload.ts`, `skill-cloud-direct-upload.test.ts`, `skill-cloud-grant-installation.ts`, `skill-cloud-grant-installation.test.ts`, `skill-cloud-grant-version.ts`, `skill-cloud-install-target.ts`, `skill-cloud-install-target.test.ts`, `skill-share-preparation-service.ts`, `skill-share-preparation-service.test.ts`, `skill-remote-install-cancellation.ts`, `skill-remote-install-cancellation.test.ts`, `agent-skill-selection.ts`, `agent-skill-selection.test.ts` (all under `src/main/skills/`); `src/main/ipc/skill-cloud-ipc-handlers.ts`, `skill-cloud-ipc-handlers.test.ts`, `skill-cloud-install-ipc-schemas.ts`, `skill-cloud-install-ipc-schemas.test.ts`, `skill-share-publishing-ipc-schemas.ts`, `skill-install-progress-ipc.ts`, `skill-install-progress-ipc.test.ts`; `src/main/runtime/orca-runtime-agent-skill-share.test.ts`; `src/main/startup/skill-share-deep-link-state.ts`, `skill-share-deep-link-state.test.ts`; `src/shared/skill-share-link.ts`
 - Delete (CLI/e2e): `tests/e2e/staging-skill-sharing.spec.ts`, `tests/e2e/paired-skill-installation.spec.ts`, `tests/e2e/ssh-skill-installation.spec.ts`, `tests/e2e/helpers/remote-skill-cloud-fixture.ts`, `tests/e2e/helpers/remote-skill-cloud-fixture.unit.test.ts`
 - Delete (renderer, `src/renderer/src/components/skills/`): `SkillShareDialog.tsx`, `SkillShareDialog.test.tsx`, `SkillSharePackageSummary.tsx`, `SkillShareReleaseNotesField.tsx`, `SkillShareReviewContent.tsx`, `SkillSharedLinkRow.tsx`, `SkillSharedLinkRow.test.tsx`, `SkillSharedLinksView.tsx`, `use-owned-skill-shares.ts`, `skill-share-package-selection.ts`, `skill-share-package-selection.test.ts`, `skill-share-preview-summary.ts`, `skill-share-preview-summary.test.ts`, `skill-share-version-summary.ts`, `skill-share-link.ts`, `skill-share-link.test.ts`, `skill-bundle-name.ts`, `skill-bundle-name.test.ts`, `skill-package-digest.ts`, `skill-package-digest.test.ts`, `SkillInstallDialog.tsx`, `SkillInstallDialog.test.tsx`, `SkillInstallDialogFooter.tsx`, `SkillInstallReviewContent.tsx`, `SkillInstallRiskNotice.tsx`, `SkillInstallTargetFields.tsx`, `SkillInstallTargetFields.test.tsx`, `SkillInstallAgentPicker.tsx`, `SkillInstallAgentPicker.test.tsx`, `SkillInstallWorkspaceCombobox.tsx`, `SkillInstallWorkspaceCombobox.test.tsx`, `SkillInstallMachineSelect.tsx`, `SkillInstallManagementDialog.tsx`, `SkillInstallManagementDialog.test.tsx`, `SkillInstallManagementDialogContent.tsx`, `SkillInstallManagementStatus.tsx`, `SkillManagedInstallRow.tsx`, `SkillPackageChecklist.tsx`, `SkillBundleInstallFlow.tsx`, `SkillBundleInstallOutcome.tsx`, `SkillBundleInstallReview.tsx`, `SkillWarningPreviewLauncher.tsx`, `skill-warning-preview-gate.ts`, `skill-warning-preview-version.ts`, `skill-install-progress-state.ts`, `skill-install-progress-state.test.tsx`, `skill-install-provider-groups.ts`, `skill-install-provider-groups.test.ts`, `skill-install-workspace-choices.ts`, `skill-install-workspace-choices.test.ts`, `skill-install-result-label.ts`, `skill-install-management-copy.ts`, `skill-managed-install-groups.ts`, `skill-managed-install-labels.ts`, `skill-managed-version-selection.ts`, `skill-managed-removal-summary.ts`, `skill-package-checklist-items.ts`, `skill-package-checklist-items.test.ts`, `skill-package-install-risk.ts`, `skill-package-install-risk.test.ts`, `skill-bundle-retry-selection.ts`, `skill-bundle-retry-selection.test.ts`, `use-skill-install-detected-agents.ts`, `use-skill-install-risk.ts`, `skills-page-view.ts`
@@ -2240,9 +2463,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
   ```
   `src/main/ipc/skills.ts`: replace line 23 with `import { registerSkillInstallManagementIpcHandlers } from './skill-install-management-ipc-handlers'` and lines 72-74 with:
   ```ts
-    if (runtime) {
-      registerSkillInstallManagementIpcHandlers(runtime)
-    }
+  if (runtime) {
+    registerSkillInstallManagementIpcHandlers(runtime)
+  }
   ```
   (this keeps `skills:previewInstall`, `skills:previewBundleInstall`, `skills:removeInstall`, `skills:listManagedInstalls`, `skills:listWslDistros`, which `registerSkillCloudIpcHandlers` used to register at its line 296). `src/main/startup/main-process-runtime-service.ts`: delete line 29 (`import { SkillCloudService } …`) and line 191 (`runtime.setSkillCloudService(new SkillCloudService(app.getPath('userData')))`). `src/main/runtime/runtime-skill-types.ts`: delete lines 1-10. `src/main/runtime/runtime-skill-command-contract.ts`: delete lines 1-5 (`agent-skill-sharing-contract` and `DiscoveredSkill` imports), 21-29 (the `SkillCloud*`/`SkillCloudService` names inside the `runtime-skill-types` import; keep `ManagedSkillInstall` … `SkillRemoveRequest`), and 39-86 (`setSkillCloudService` through `deleteSkillPackage`). `src/main/runtime/runtime-skill-command-surface.ts` becomes exactly:
   ```ts
@@ -2281,11 +2504,11 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
   - `SkillsPageHeader.tsx`: line 1 becomes `import { BookOpen, MoreHorizontal, Trash2, X } from 'lucide-react'`; delete props 23, 27-29, 36, 43-45; delete the two buttons at 91-101 and the two `DropdownMenuItem`s at 117-124.
   - `SkillsPage.tsx`: line 2 → `import { Trash2 } from 'lucide-react'`; delete 13-15, 23, 31-33, 40-45 → `import { updatedSkillSelection } from './skill-share-selection'`, 52; delete 71-74, 83, 86-88, 90-91; line 84 → `const [selectionMode, setSelectionMode] = useState<'delete' | null>(null)`; delete line 120 and make lines 123-127 `setSelectedSkillIds((current) => retainedDeletableSkillSelection(current, nextResult.skills))`; delete 159-174, 190-200; lines 202-208 → `useSkillsPageKeyboardNavigation({ closeSkillsPage, exitSelection, selectionMode })`; delete 211; lines 220-231 →
     ```ts
-      const eligibleCount = eligibleDeleteSkillCount(visibleSkills)
-      const addSelected = (
-        current: ReadonlySet<string>,
-        results: readonly DiscoveredSkill[]
-      ): Set<string> => addDeletableSkillResults(current, skills, results)
+    const eligibleCount = eligibleDeleteSkillCount(visibleSkills)
+    const addSelected = (
+      current: ReadonlySet<string>,
+      results: readonly DiscoveredSkill[]
+    ): Set<string> => addDeletableSkillResults(current, skills, results)
     ```
     delete 232-235; lines 239-280 →
     ```tsx
@@ -2328,7 +2551,10 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
       <div className="divide-y divide-border">
         {!isWebClient ? (
           <SettingsSwitchRow
-            label={translate('auto.components.settings.shareSkills.showButton', 'Show Skills Button')}
+            label={translate(
+              'auto.components.settings.shareSkills.showButton',
+              'Show Skills Button'
+            )}
             description={translate(
               'auto.components.settings.shareSkills.showButtonDescription',
               'Show the Skills shortcut in the sidebar.'
@@ -2359,7 +2585,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U8.4: Remove artifact cloud sharing
+
 **Files:**
+
 - Delete: `src/main/artifacts/artifact-cloud-config.ts`, `artifact-cloud-config.test.ts`, `artifact-cloud-request.ts`, `artifact-cloud-service.ts`, `artifact-cloud-service.test.ts`, `artifact-cloud-service-races.test.ts`, `artifact-cloud-recovery.test.ts`, `artifact-publisher.ts`, `artifact-recovery-directory-fsync.test.ts`; `src/main/runtime/runtime-artifact-controller.ts`; `src/main/runtime/rpc/methods/artifacts.ts`, `artifacts.test.ts`; `src/cli/handlers/artifacts.ts`, `artifacts.test.ts`, `src/cli/artifact-format.ts`, `src/cli/specs/artifacts.ts`; `src/renderer/src/components/artifacts/` (whole directory, 18 files incl. tests); `src/renderer/src/components/settings/ArtifactsSettingsPane.tsx`, `ArtifactsSettingsPane.test.tsx`, `artifacts-settings-search.ts`; `src/renderer/src/components/editor/markdown-artifact-upload.ts`, `markdown-artifact-upload.test.ts`
 - KEEP until U5 (imported by `src/main/orca-profiles/profile-artifact-cloud-cleanup.ts`, which U5 deletes with `profile-cloud-index.ts`): `src/main/artifacts/artifact-share-record-store.ts`, `artifact-share-record-store.test.ts`, `artifact-share-record-allocation.test.ts`, `artifact-create-intent-store.ts`, `artifact-create-intent-store.test.ts` (pure local JSON stores, no egress).
 - Modify: `src/main/startup/main-process-runtime-service.ts:28,30,186-190`; `src/main/runtime/orca-runtime-has-exact-persisted-terminal-surface-identity.ts:19-29,208-244`; `src/main/runtime/orca-runtime-runtime-id.ts:10,71`; `src/main/runtime/rpc/methods/index.ts:48,59`; `src/main/global-fetch-call-site-audit.test.ts:18`; `src/cli/handler-group-manifest.ts:25-35`; `src/cli/specs/index.ts:19` (+ its use); `src/cli/index.test.ts:269-289`; `src/renderer/src/app-shell/AppWorkspaceShell.tsx:24,73,159-163`; `src/renderer/src/components/sidebar/SidebarNav.tsx:31-35,58,66,70,79-81,122-150`, `SidebarNav.test.tsx:20,92,133,271-300`; `src/renderer/src/components/editor/EditorPanel.tsx:26,326-332,375-377`, `EditorPanelHeader.tsx:20-22,56,91,318-324`, `EditorPanelHeader.test.tsx:45-47,116-140`, `EditorPanelShell.tsx:14,46,87,134`; `src/renderer/src/components/browser-pane/describe-page/browser-artifact-upload.ts:1-10,32-end`, `browser-artifact-upload.test.ts`; `src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx:2,14,63,103,195-206`, `browser-page-chrome-header.tsx:3,32,57,101`, `browser-page-pane.tsx:18,302-303,373`; `src/renderer/src/hooks/settings-navigation-workflow-sections.ts:1,46-57`, `src/renderer/src/lib/settings-navigation-types.ts:41`, `src/renderer/src/components/settings/settings-setup-workflow-section-renderers.tsx:2,141-159`, `settings-page-renderer.tsx:15,129`, `src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts:97-121`; `src/renderer/src/store/slices/ui/ui-slice-contract-core.ts:117,153,193-194`, `ui-slice-view-actions.ts:82-94`, `ui-slice-task-actions.ts:27`, `src/renderer/src/store/slices/worktree-nav-history.ts:18,22`, `src/renderer/src/lib/right-sidebar-visibility.ts:14`, `src/renderer/src/lib/titlebar-worktree-history-controls.ts:8`, `src/renderer/src/lib/worktree-nav-view-history-replay.ts:6`, `src/renderer/src/store/slices/ui-page-navigation.test.ts:664-741`; `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (regenerated)
@@ -2387,7 +2615,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U5.1: Remove Orca Cloud main-process auth, PKCE loopback callback, org members and session store
+
 **Files:**
+
 - Delete (`src/main/orca-profiles/`): `profile-cloud-auth-config.ts`, `profile-cloud-auth-config.test.ts`, `profile-cloud-auth-status.ts`, `profile-cloud-auth-status.test.ts`, `profile-cloud-callback-page.ts`, `profile-cloud-capability-refresh.ts`, `profile-cloud-client.ts`, `profile-cloud-client.test.ts`, `profile-cloud-dev-auth.ts`, `profile-cloud-dev-org-members.ts`, `profile-cloud-dev-service.ts`, `profile-cloud-dev-service.test.ts`, `profile-cloud-index.ts`, `profile-cloud-org-members-client.ts`, `profile-cloud-org-members-client.test.ts`, `profile-cloud-org-members-service.ts`, `profile-cloud-org-members-service.test.ts`, `profile-cloud-org-selection.ts`, `profile-cloud-pkce.ts`, `profile-cloud-pkce.test.ts`, `profile-cloud-refresh-replay-guard.ts`, `profile-cloud-refresh-replay-guard.test.ts`, `profile-cloud-service.ts`, `profile-cloud-service.test.ts`, `profile-cloud-service-auth-retry.test.ts`, `profile-cloud-service-connect-overlap.test.ts`, `profile-cloud-service-refresh.test.ts`, `profile-cloud-service-sign-out-connect-race.test.ts`, `profile-cloud-session-exchange.ts`, `profile-cloud-session-invalidation.ts`, `profile-cloud-session-mutation.ts`, `profile-cloud-session-mutation.test.ts`, `profile-cloud-session-refresh.ts`, `profile-cloud-session-refresh.test.ts`, `profile-cloud-session-store.ts`, `profile-cloud-session-store.test.ts`, `profile-artifact-cloud-cleanup.ts`, `profile-artifact-cloud-cleanup.test.ts`; `src/main/artifacts/` (remaining: `artifact-share-record-store.ts`, `artifact-share-record-store.test.ts`, `artifact-share-record-allocation.test.ts`, `artifact-create-intent-store.ts`, `artifact-create-intent-store.test.ts`); `src/main/ipc/orca-profile-org-members-handlers.ts`, `orca-profile-org-members-handlers.test.ts`, `orca-profile-auth-status-broadcast.ts`, `orca-profile-auth-handlers.test.ts`; `src/shared/cloud-service-url.ts`, `cloud-service-url.test.ts`
 - Modify: `src/main/ipc/orca-profiles.ts:7-8,12,17-21,29-32,43-53,58-59,104-126,165-173,193-203,274-336`; `src/main/ipc/register-core-handlers/register-core-handlers.ts:103-104,200-201`; `src/main/global-fetch-call-site-audit.test.ts:23-24`; `src/main/runtime/unreadable-secret-store-preservation.win32.test.ts:233-261`; `src/main/startup/main-process-runtime-launch-activation.test.ts:20-22`
 - Precondition (U6 and U8 done): see step 1.
@@ -2415,7 +2645,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U5.2: Remove cloud members from the preload bridge, shared types and the web stub
+
 **Files:**
+
 - Modify: `src/preload/api/orca-profiles-bridge.ts:3-8,14-19,21,46-55`; `src/preload/api/orca-profile-api.ts:1-26,30-36,44-60`; `src/shared/orca-profiles.ts:7-8,29-56,94-97,154-303`; `src/renderer/src/web/preload-api/web-orca-profiles-api.ts` (only if `src/renderer/src/web/` exists)
 - Test: `pnpm test src/preload src/shared/orca-profiles.test.ts src/main/orca-profiles/profile-index-store.test.ts`
 
@@ -2436,7 +2668,9 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
 ---
 
 ### Task U5.3: Remove the Orca Account renderer surfaces
+
 **Files:**
+
 - Delete: `src/renderer/src/components/settings/OrcaAccountSettingsPane.tsx`, `OrcaAccountSettingsPane.test.tsx`, `orca-account-settings-search.ts`; `src/renderer/src/components/UnexpectedSignoutCard.tsx`; `src/renderer/src/components/unexpected-signout/` (3 files); `src/renderer/src/store/slices/orca-profiles-auth-actions.ts`, `orca-profiles-auth-actions.test.ts`, `orca-profiles-auth-actions-connect-overlap.test.ts`; `src/renderer/src/hooks/ipc-events/orca-profile-auth-ipc-bridge.ts`, `orca-profile-auth-ipc-bridge.test.ts`; `src/renderer/src/hooks/use-orca-profile-auth-status-refresh.ts`
 - Modify: `src/renderer/src/store/slices/orca-profiles.ts:4-10,12-17,20,25,40,48-51,56,65-74,83,97`, `orca-profiles.test.ts`; `src/renderer/src/app-shell/AppRootSurfaces.tsx:63-66,292-294`; `src/renderer/src/hooks/ipc-events/app-lifetime-ipc-bridge.ts:18,97`; `src/renderer/src/hooks/useIpcEvents-lifecycle.test.ts:23,131`; `src/renderer/src/hooks/settings-navigation-capability-sections.ts:9,131-145`; `src/renderer/src/lib/settings-navigation-types.ts:45`; `src/renderer/src/components/settings/settings-setup-workflow-section-renderers.tsx:7,14-31`; `settings-page-renderer.tsx:21,123`; `src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts:41,125-135`; `src/renderer/src/components/settings/DevToolsPane.tsx:8,137-205,326`
 - Precondition (U6, U7, U8 done): see step 1.
@@ -2471,6 +2705,7 @@ DEL `src/main/ipc/rate-limits.test.ts` (all four cases test removed channels).
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"
   ```
+
 ---
 
 ## Planner group: U10
@@ -2493,6 +2728,7 @@ Full plan file (identical content, durable): `/private/tmp/claude-501/-Users-abh
 
 **Files:**
 Delete (whole directories, `git rm -r`):
+
 - `src/renderer/src/components/github-item-dialog/` (52)
 - `src/renderer/src/components/github-project/` (54)
 - `src/renderer/src/components/github/` (42)
@@ -2506,6 +2742,7 @@ Delete (whole directories, `git rm -r`):
 - `src/renderer/src/store/slices/linear/` (18)
 
 Delete (files):
+
 - `src/renderer/src/components/` (242): `GitHubItemDialog.tsx GitLabItemDialog.tsx HostedReviewUnlinkMenuItem.tsx JiraIssueWorkspace.tsx LinearIssueMarkdownDescriptionEditor.tsx LinearIssueMarkdownToolbar.tsx LinearIssueTextEditor.tsx LinearIssueWorkspace.tsx LinearItemDrawer.tsx PullRequestPage.tsx WorktreeJumpPalette.linear-url.test.tsx connect-dialog-outside-dismiss.test.tsx github-body-draft-state.test.ts github-body-draft-state.ts github-checks-tab-state.test.ts github-checks-tab-state.ts github-link-copy-state.test.ts github-link-copy-state.ts github-pr-merge-state.test.ts github-pr-merge-state.ts github-pr-reviewer-display.test.ts github-pr-reviewer-display.ts gitlab-item-dialog-parts.tsx jira-connect-dialog.tsx jira-create-adf.test.ts jira-create-adf.ts jira-issue-sorter.ts jira-issue-workspace-actions.ts jira-issue-workspace-chrome.tsx jira-issue-workspace-content.tsx jira-project-picker-filter.test.ts jira-project-picker-filter.ts jira-user-picker.tsx linear-api-key-dialog-state.test.ts linear-api-key-dialog-state.ts linear-api-key-dialog.tsx linear-custom-view-table-content.tsx linear-issue-activity.tsx linear-issue-attribute-filter-coverage-agreement.test.ts linear-issue-attribute-filter-coverage-notice.tsx linear-issue-attribute-filter-dropdowns.test.tsx linear-issue-attribute-filter-dropdowns.tsx linear-issue-attribute-filter-pills.ts linear-issue-attribute-filter-primary-team.test.ts linear-issue-attribute-filter-primary-team.ts linear-issue-attribute-filter-sections.tsx linear-issue-attribute-filter-team-ids.test.ts linear-issue-attribute-filter-team-ids.ts linear-issue-clipboard.ts linear-issue-project-selector.test.tsx linear-issue-project-selector.tsx linear-issue-sub-issues.tsx linear-issue-text-draft-state.test.ts linear-issue-text-draft-state.ts linear-issue-text-save-plan.test.ts linear-issue-text-save-plan.ts linear-issue-view-storage.test.ts linear-issue-view-storage.ts linear-issue-workspace-detail-state.test.tsx linear-issue-workspace-detail-state.ts linear-issue-workspace-header.tsx linear-issue-workspace-sidebar.tsx linear-issue-workspace-text.test.ts linear-issue-workspace-text.ts linear-item-drawer-comment-footer.tsx linear-item-drawer-edit-chips-layout.tsx linear-item-drawer-edit-controller.tsx linear-item-drawer-edit-controls.tsx linear-item-drawer-edit-properties-layout.tsx linear-item-drawer-edit-section.tsx linear-item-drawer-sheet.tsx linear-item-drawer-types.ts linear-priority-icon.tsx linear-project-overview-content.tsx linear-project-overview-metadata.tsx linear-project-presentation.test.ts linear-project-presentation.ts linear-project-search-query.test.ts linear-project-search-query.ts linear-project-table-content.tsx linear-project-view-surfaces.test.tsx linear-project-view-surfaces.tsx linear-scope-selector.test.ts linear-scope-selector.tsx linear-state-pill-style.ts pr-checks-fix-prompt.test.ts pr-checks-fix-prompt.ts provider-check-classification-parity.test.ts task-page-cache-selectors.test.ts task-page-cache-selectors.ts task-page-checks-pill.test.ts task-page-checks-pill.ts task-page-default-repo-selection.test.ts task-page-default-repo-selection.ts task-page-draft-storage.tsx task-page-empty-state.test.ts task-page-empty-state.ts task-page-github-dialog-state-authority.test.ts task-page-github-dialog-state-authority.ts task-page-github-landing-refresh-run.tsx task-page-github-list-scroll-restore.test.ts task-page-github-list-scroll-restore.ts task-page-github-quiet-refresh-run.tsx task-page-github-resume-cache.test.ts task-page-github-resume-cache.ts task-page-github-review-model.tsx task-page-github-reviewer-actions.ts task-page-github-reviewer-suggestions.test.ts task-page-github-status-actions.test.ts task-page-github-status-actions.ts task-page-github-status-state.test.ts task-page-github-status-state.ts task-page-github-task-kind.test.ts task-page-github-task-kind.ts task-page-github-work-item-authority-refresh.ts task-page-github-work-item-filter-membership.test.ts task-page-github-work-item-filter-membership.ts task-page-github-work-item-mutation-composition.ts task-page-github-work-item-mutation-keys.ts task-page-github-work-item-mutation-lifecycle.ts task-page-github-work-item-mutation-pages.ts task-page-github-work-item-mutation-patches.test.ts task-page-github-work-item-mutation-patches.ts task-page-github-work-item-mutation-registry.ts task-page-github-work-item-mutation-regressions.test.ts task-page-github-work-item-mutation-types.ts task-page-github-work-item-mutations.test.ts task-page-github-work-item-mutations.ts task-page-github-work-item-quiet-adopt.ts task-page-github-work-item-quiet-revalidate.ts task-page-github-work-item-quiet-state.ts task-page-github-work-item-registry-types.ts task-page-github-work-item-status-badge.tsx task-page-github-work-item-status.test.ts task-page-github-work-item-status.ts task-page-gitlab-task-filters.test.ts task-page-initial-selection-scaling.test.tsx task-page-jira-cache-selectors.test.ts task-page-jira-cache-selectors.ts task-page-jira-create-fields.test.ts task-page-jira-create-fields.ts task-page-jira-grouping.test.ts task-page-jira-issue-list.tsx task-page-jira-item-source-context.test.ts task-page-jira-item-source-context.ts task-page-jira-load-state.test.ts task-page-jira-load-state.ts task-page-jira-project-selection.test.ts task-page-jira-project-selection.ts task-page-jira-sort-controls.test.tsx task-page-jira-sort-controls.tsx task-page-jira-sorting.test.ts task-page-jira-status-order.ts task-page-jira-status-tone.ts task-page-linear-cache-selectors.ts task-page-linear-in-orca-issues.test.ts task-page-linear-in-orca-issues.ts task-page-linear-issue-dialog-popover-scroll.test.ts task-page-linear-issue-empty-state.test.ts task-page-linear-issue-empty-state.ts task-page-linear-issue-grouping.test.ts task-page-linear-issue-model.tsx task-page-linear-issue-request.test.ts task-page-linear-issue-request.ts task-page-linear-jira-list-model.tsx task-page-linear-team-selection.test.ts task-page-linear-team-selection.ts task-page-list-chrome-visibility.test.ts task-page-list-chrome-visibility.ts task-page-localized-options.test.ts task-page-localized-options.tsx task-page-mutation-page-allocation.test.ts task-page-new-issue-draft.test.ts task-page-new-issue-draft.ts task-page-pagination-page-numbers.test.ts task-page-pagination-page-numbers.ts task-page-pr-check-summary.test.ts task-page-pr-check-summary.ts task-page-pr-delta-summary.ts task-page-repo-source-context.test.ts task-page-repo-source-divergence.test.ts task-page-source-context.tsx task-page-string-set-equality.ts task-page-task-source-host-availability.test.ts task-page-work-item-pagination.test.ts task-page-work-item-pagination.ts task-page-work-item-signatures.ts task-project-source-combobox-model.ts task-project-source-combobox.tsx task-source-provider-availability.test.ts task-source-provider-availability.ts use-github-task-search-commit.test.ts use-github-task-search-commit.ts use-task-page-composer-actions.ts use-task-page-detail-routing.ts use-task-page-github-cache-reconciliation.ts use-task-page-github-detail.ts use-task-page-github-issue-creation.ts use-task-page-github-issue-draft.ts use-task-page-github-landing-refresh.ts use-task-page-github-list-projection.ts use-task-page-github-list-state.ts use-task-page-github-mutation-state.ts use-task-page-github-quiet-refresh-effect.ts use-task-page-github-quiet-refresh.ts use-task-page-github-search-pagination.ts use-task-page-gitlab-loading.ts use-task-page-global-effects.ts use-task-page-jira-creation-metadata.ts use-task-page-jira-creation-projects.ts use-task-page-jira-creation-state.ts use-task-page-jira-issue-creation.ts use-task-page-jira-list-effects.test.ts use-task-page-jira-list-effects.ts use-task-page-jira-list-projection.ts use-task-page-jira-list-state.ts use-task-page-linear-board.ts use-task-page-linear-collection-effects.ts use-task-page-linear-context-actions.ts use-task-page-linear-context-state.ts use-task-page-linear-creation-state.ts use-task-page-linear-custom-view-effects.ts use-task-page-linear-filter-selection.ts use-task-page-linear-in-orca-effects.ts use-task-page-linear-issue-creation.ts use-task-page-linear-list-effects.ts use-task-page-linear-list-presentation.ts use-task-page-linear-list-projection.ts use-task-page-linear-list-selection.ts use-task-page-linear-project-creation.ts use-task-page-linear-view-state.ts use-task-page-provider-metadata.ts use-task-page-provider-state.ts use-task-page-repo-selection.ts use-task-page-resume-restoration.ts use-task-page-runtime-hosts.ts use-task-page-search-actions.ts use-task-page-source-availability.ts use-task-page-source-summary.ts use-task-page-store-bindings.ts use-task-page-workspace-actions.ts use-worktree-jump-palette-task-url.ts`
 - `src/renderer/src/components/editor/` (3): `check-run-details-fix-context.ts check-run-details-fix-with-ai.test.ts check-run-details-fix-with-ai.ts`
 - `src/renderer/src/components/feature-wall/` (6): `ConnectIntegrationsList.test.tsx ConnectIntegrationsList.tsx connect-integration-step.tsx use-feature-wall-task-source-presentation.ts use-integration-connection-status.test.ts use-integration-connection-status.ts`
@@ -2536,9 +2773,11 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
 - [ ] **Step 0: Confirm the U2/U4 `api.gh` callers are gone, or remove them here.** Run `rg -n "api\.gh\." src/renderer/src --glob '!src/renderer/src/web/**'`. If it prints nothing, continue. Otherwise apply these fallback edits in this task: `src/renderer/src/components/landing-github-star-state.ts` → `git rm` (the whole file is the `checkOrcaStarred` hook); `src/renderer/src/components/Landing.tsx` → delete the `useLandingOrcaStarState` import and call, and lines 62–78 (the star click handler: the `web-fallback` `openUrl`, `setState('starred')`, `await window.api.gh.starOrca('landing')` branch) together with the star button JSX it drives; `src/renderer/src/components/settings/GeneralSupportSection.tsx` → delete the `starState` state (line 3), the `checkOrcaStarred` effect (lines 7–16), `handleStarClick` (lines 22–45) and the star button JSX, keeping the other support links; `src/renderer/src/components/sidebar/SidebarFeedbackDialog.tsx` → delete line 17 (`GitHubViewer` type import), line 74 (`viewer` state), lines 110–128 (the `window.api.gh.viewer()` effect), change `getSubmitIdentity(viewer, submitAnonymously)` at 157 to `getSubmitIdentity(null, submitAnonymously)` and delete lines 362–369 (`{viewer ? … : …}` identity row), then delete the `viewer` parameter branch in `getSubmitIdentity` (lines 47–58) so it always returns the anonymous identity; `src/renderer/src/components/crash-report/CrashReportDialogSurface.tsx` → delete line 23, line 89 (`viewer` state), lines 102–132 (`clearViewer`, `loadViewerForOpenDialog` and the effect that calls them) and change line 180 to `submitAnonymously: true`. Expected after either path: the `rg` above prints nothing.
 
 - [ ] **Step 1: Delete the whole directories and listed files.** Run from the repo root:
+
   ```bash
   git rm -r -q src/renderer/src/components/github-item-dialog src/renderer/src/components/github-project src/renderer/src/components/github src/renderer/src/components/gitlab src/renderer/src/components/gitlab-item-dialog src/renderer/src/components/pull-request-page src/renderer/src/components/task-page src/renderer/src/components/right-sidebar/checks-panel src/renderer/src/components/right-sidebar/source-control/review src/renderer/src/store/github src/renderer/src/store/slices/linear
   ```
+
   then `git rm -q` every file named in the Delete lists above (one `git rm` per directory group; the names are exact), including `src/renderer/src/app-shell/window-visibility-actions-selector.ts`, `src/renderer/src/components/cmd-j/worktree-checks-review-index.ts`, `src/renderer/src/components/cmd-j/worktree-checks-review-index.test.ts`, `src/renderer/src/components/sidebar/use-workspace-board-task-status-sync.ts`, `src/renderer/src/components/sidebar/WorkspaceKanbanDrawer.task-status-sync.test.tsx`, and the three benchmark scripts under `config/scripts/`. Expected: `git status --short | rg '^D' | wc -l` prints 978 (975 files under `src/renderer/src` + 3 benchmark scripts).
 
 - [ ] **Step 2: Store composition — delete lines only.** `src/renderer/src/store/index.ts`: delete lines 11, 12, 13, 15 (the four `import { createGitHubSlice | createHostedReviewSlice | createLinearSlice | createJiraSlice }` lines) and lines 87, 88, 89, 91 (`...createGitHubSlice(...a),` `...createHostedReviewSlice(...a),` `...createLinearSlice(...a),` `...createJiraSlice(...a),`). `src/renderer/src/store/types.ts`: delete lines 9, 10, 11, 13 (the four `import type` lines) and lines 57, 58, 59, 61 (`GitHubSlice &`, `HostedReviewSlice &`, `LinearSlice &`, `JiraSlice &`). `src/renderer/src/store/slices/store-test-helpers.ts`: delete lines 15, 16, 17, 19 and the four matching `...create*Slice(...a),` spread lines in the same file. `src/renderer/src/store/slices/editor/create-editor-slice.ts`: delete line 20 and the `...createCheckRunDetailsActions(set, get),` spread line. Expected: `pnpm tc:web` reports errors only in files named in this task's Modify list.
@@ -2546,6 +2785,7 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
 - [ ] **Step 3: Tasks view entry points.** `src/renderer/src/app-shell/AppWorkspaceShell.tsx`: delete line 19 (`const TaskPage = lazy(() => import('../components/task-page/TaskPage'))`) and line 74 (`{activeView === 'tasks' ? <TaskPage /> : null}`). `src/renderer/src/components/sidebar/SidebarNav.tsx`: delete line 13 and line 121 (`<SidebarTaskNavButton />`). `src/renderer/src/app-shell/app-command-handlers.ts`: delete lines 245–254 (the whole `['view.tasks', () => { ... }],` tuple). `src/renderer/src/hooks/ipc-events/workspace-shortcut-ipc-bridge.ts`: delete lines 71–79 (the `unsubs.push(window.api.ui.onOpenTasks(...))` block). `src/renderer/src/components/contextual-tours/contextual-tour-step-actions.ts`: delete line 12 (`openTaskPage: () => void`) and lines 51–57 (the `case 'open-tasks':` block); `ContextualTourOverlay.tsx`: delete line 55 and line 370. `src/renderer/src/store/slices/ui/ui-slice-task-actions.ts`: delete lines 4–11 (the `normalizeVisibleTaskProviders…` import, the `PER_REPO_FETCH_LIMIT` import, the `isGitRepoKind` import and the `presetToQuery` import — all four become unused), line 13 (`const LINEAR_TASK_PREFETCH_LIMIT = 36`), and lines 107–181 (from the `// Why: prefetch the work-item list…` comment through the `}` that closes `if (resolvedSource === 'linear' …)`; line 182 `},` closes `openTaskPage` and stays). Keep `openTaskPage`, `closeTaskPage`, `taskPageData`, `taskResumeState` and the `'tasks'` nav-history entries unchanged (they are typed in `ui-slice-contract-core.ts`, a hot file). `src/renderer/src/lib/worktree-nav-view-history-replay.ts` stays unchanged. Also delete the `openTasks` keybinding definition object in `src/shared/keybindings/definitions-core-1.ts` lines 173–180 (`{ id: 'view.tasks', … }`), the `| { type: 'openTasks' }` member at `src/shared/window-shortcut-policy.ts:43`, the `if (actionMatches('view.tasks', …)) { return { type: 'openTasks' } }` block at lines 250–252 and the `case 'openTasks': return 'view.tasks'` pair at lines 330–331; `src/main/window/main-window-shortcut-actions.ts:51-53` (`case 'openTasks': … return`), `src/main/browser/browser-guest-shortcut-dispatch.ts:194-195` (`} else if (action?.type === 'openTasks') { renderer.send('ui:openTasks')`), `src/preload/api/ui-command-event-api.ts:78` and `src/preload/api/ui-bridge-state-and-menu-commands.ts:107-111` (`onOpenTasks`). Expected: `rg -n "view\.tasks|onOpenTasks|ui:openTasks|'openTasks'" src` prints nothing.
 
 - [ ] **Step 4: Settings navigation and section renderers — delete lines only.** `src/renderer/src/hooks/settings-navigation-capability-sections.ts`: delete line 1 (`LinearIcon` import), lines 6–7 (`getIntegrationsPaneSearchEntries`, `getLinearAgentSkillPaneSearchEntries` imports), line 31 (`isLinearConnected` option), lines 79–95 (the `...(isLinearConnected ? [{ id: 'linear', … }] : []),` spread) and lines 190–199 (the `{ id: 'integrations', … },` object). `src/renderer/src/hooks/settings-navigation-workflow-sections.ts`: delete line 6 and line 107 (`...getGitProviderApiBudgetSearchEntries()`). `src/renderer/src/hooks/useSettingsNavigationMetadata.ts`: delete line 13 and the two lines that read `useLinearProviderConnected()` / pass `isLinearConnected`. `src/renderer/src/lib/settings-navigation-types.ts`: delete lines 17 (`'integrations',`), 21 (`'tasks',`), 46 (`'linear',`). `src/renderer/src/components/settings/settings-capability-section-renderers.tsx`: delete line 4 and lines 93–102 (the `<SettingsSection … 'linear' …>{view.isSectionMounted('linear') ? <LinearAgentSkillPane /> : null}</SettingsSection>` element). `settings-git-task-section-renderers.tsx`: delete lines 3–4, line 42 (`<GitProviderApiBudgetPane … />`) and lines 55–64 (the `'tasks'` `SettingsSection`). `settings-setup-workflow-section-renderers.tsx`: delete line 5 and lines 88–97 (the `'integrations'` `SettingsSection`). `use-settings-navigation-model.ts`: delete lines 9–12 and the three `getLinearAgentSkillNavInstallStatus` / `getAgentSkillNavInstallStatus` uses. `use-settings-store-model.ts`: delete line 21 and the two uses. `AccountsPane.tsx`: delete line 30 and lines 135–147 (the `remoteAccountScopeNotice` JSX element; replace with `const remoteAccountScopeNotice = null`). `CommitMessageAiPane.tsx`: delete line 31 and lines 323–330 (the `sections.push(<HostedReviewCreationDefaults … />)` call and its `const prDefaults` line). `RepositoryPane.tsx`: delete line 28 and lines 372–376. `RepositorySourceControlAiSection.tsx`: delete line 11 and lines 110–114. `RepositoryIconPicker.tsx`: delete lines 16–20 (import), lines 70–79 (`resolveUpstreamLive`, `resolveGitHubAvatar`), lines 81–105 (`handleUseGitHubAvatar`), lines 135–165 (the `githubIdentityRefreshedRef` effect) and replace lines 109–133 (`handleResetToDefault`) with:
+
   ```ts
   const handleResetToDefault = async () => {
     setResetting(true)
@@ -2558,6 +2798,7 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
     }
   }
   ```
+
   and delete the "Use GitHub avatar" button and the `loadingGitHub` state it drives. `src/renderer/src/components/cmd-j/palette-results.test.ts`: delete the `{ id: 'linear', … }` and `{ id: 'integrations', … }` fixture entries (lines 277–292) and the assertion at line 301. `src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts`: delete `'integrations'` from the id lists at lines 44 and 144 and delete the `linear` tests at lines 66–83. Expected: `pnpm test src/renderer/src/hooks/useSettingsNavigationMetadata.test.ts src/renderer/src/components/cmd-j/palette-results.test.ts` passes.
 
 - [ ] **Step 5: Right sidebar — drop the Checks and PR Checks tabs.** `right-sidebar-panel-content.tsx`: delete lines 8 and 12 (the two `lazy(...)` constants), line 30 (`{effectiveTab === 'checks' && <ChecksPanel />}`) and lines 38–42 (the `pr-checks` branch). `use-right-sidebar-activity-items.ts`: delete lines 86–92 (the `pr-checks` item), lines 100–106 (the `checks` item), line 35 (`const checksShortcut = useShortcutLabel('sidebar.checks.toggle')`) and `checksShortcut,` at line 119. `index.tsx`: delete line 10, line 43 (`checksStatus` selector), line 110 (`statusIndicator={item.id === 'checks' ? checksStatus : null}` → `statusIndicator={null}`) and line 166 (`checksStatus={checksStatus}`); `activity-bar-buttons.tsx:58`: delete the `checksStatus` prop and the expression. Keep `'checks' | 'pr-checks'` in the `ActiveRightSidebarTab` union (`src/renderer/src/store/slices/editor`, hot file); `src/renderer/src/store/slices/editor-right-sidebar-state.test.ts` continues to pass because the union member stays. `SourceControl.tsx`: delete line 4. `source-control-dropdown-items.ts`: delete line 8 and the `...buildHostedReviewDropdownItems(…)` spread. `source-control-primary-action.ts`: delete lines 9–12 and the two branches that call `resolveSupportedHostedReviewCopyProvider`/`localizedHostedReviewCopy` (the "Create PR"/"Create MR" primary actions); the remaining primary actions are commit/push/sync. `source-control/commit/use-commit-flows.ts`: delete line 2 and the `useSourceControlCreatePrIntentCommitMessage()` call and its returned field. `source-control/listing/use-worktree-context.ts`: delete lines 9–10 and the two cache-key computations. `source-control/listing/use-store-actions.ts`: delete lines 30, 31, 33, 37, 38, 40 (`createHostedReview`, `createStackedHostedReview`, `enqueueGitHubPRRefresh`, `fetchHostedReviewForBranch`, `fetchPRForBranch`, `getHostedReviewCreationEligibility`). `source-control/panel/commit-surface.tsx`: delete line 1 and the two `<CreateHostedReviewComposer … />` usages. `source-control/panel/header-toolbar.tsx`: delete line 13 and the `<HostedReviewHeaderLink …/>` / `<HostedReviewIcon …/>` usages. `source-control/panel/use-panel-foundation.ts`: delete line 4 and the `useSourceControlReviewContext()` call. `source-control/panel/use-panel-model.ts`: delete lines 8–11 and the four hook calls plus the fields they contribute. `source-control/panel/use-worktree-operation-state.ts`: delete lines 8–11, the `CreatePrIntentRunToken` state and the `createPrIntentCurrentTargetConflictsWithToken` check. `source-control-dropdown-items.test.ts`: delete lines 4–7 and the two tests that use them. `right-sidebar-titlebar-drag-regions.render.test.tsx`: delete the `vi.mock('./FolderWorkspacePrChecksPanel' …)` and `vi.mock('./ChecksPanel' …)` blocks (lines 163–172). Expected: `pnpm test src/renderer/src/components/right-sidebar` passes.
@@ -2565,6 +2806,7 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
 - [ ] **Step 6: App-shell GitHub refresh hooks.** `src/renderer/src/app-shell/use-window-visibility-effects.ts`: delete line 5 (import), line 9 (`const actions = useAppStore(selectWindowVisibilityActions)`) and lines 11–22 (the first `useEffect` that calls `refreshAllGitHub`/`bumpGitHubPRVisibleRefreshGeneration`/`reportVisibleGitHubPRRefreshCandidates`). `startup-actions-selector.ts`: delete line 16 (`| 'initGitHubCache'`), line 53 (`cachedStartupActions.initGitHubCache === state.initGitHubCache &&`) and line 88. `use-app-startup-hydration.ts`: delete line 360 (`void actions.initGitHubCache()`). `store/slices/agent-status-live-actions.ts:180`: delete the line `queueMicrotask(() => get().refreshGitHubForWorktreeIfStale(worktreeId))`. `store/slices/worktrees/session/set-active-worktree.ts:266`: delete `get().refreshGitHubForWorktreeIfStale(worktreeId)`. `store/slices/editor/actions/git-remote-push-pull.ts`: delete lines 66–69, 88–91, 110–113 (each `const refreshGitHubForWorktree = get().refreshGitHubForWorktree` + `if (typeof … === 'function') { refreshGitHubForWorktree(worktreeId) }` block); `git-remote-sync.ts`: delete lines 81–84 and 111–114. `store/slices/worktrees/session/worktree-unread-activity.ts`: delete line 6 and the `void refreshHostedReviewCard(fetchHostedReviewForBranch, {…})` statement at line 160 (and the `fetchHostedReviewForBranch` read it uses). `store/repos/repo-removal.ts`: delete lines 103–105 (`get().evictGitHubRepoCaches(projectId, repoPath)`, the dynamic `import('../../lib/repo-slug-index')` and the `clearRepoSlugCacheEntry(...)` call). `hooks/ipc-events/project-catalog-ipc-bridge.ts`: delete lines 94–99 (the `if (window.api.gh?.onPRRefreshEvent) { unsubs.push(window.api.gh.onPRRefreshEvent((event) => { useAppStore.getState().applyGitHubPRRefreshEvent(event) })) }` block). `hooks/composer-state/provider-runtime-sync.ts`: replace lines 235–245 (`const slugRequest = target.kind === 'environment' ? callRuntimeRpc<…>(target, 'github.repoSlug', …) : (window.api.gh.repoSlug(…) as Promise<…>)`) with `const slugRequest = Promise.resolve<GitHubRepositoryIdentity | null>(null)`; delete the now-unused `callRuntimeRpc`/`getActiveRuntimeTarget` imports if `pnpm tc:web` reports them unused. `hooks/composer-state/composer-target-store.ts`: delete lines 76, 94 and 197 (`prefetchWorkItems`). `store/slices/agent-status-batch.test.ts:199-200`: delete both `expect(...refreshGitHubForWorktreeIfStale)` lines. `hooks/ipc-events/runtime-client-ipc-bridge-ownership.test.ts:135`: delete the `linearIssueCache` comparison branch. `store/slices/settings.test.ts:439-447`: delete the three `expect(store.getState().prCache | linearIssueCache | jiraIssueCache).toEqual({...})` assertions. Expected: `pnpm test src/renderer/src/app-shell src/renderer/src/store/slices/agent-status-batch.test.ts src/renderer/src/store/slices/settings.test.ts` passes.
 
 - [ ] **Step 7: Sidebar PR status, PR grouping inputs, and dashboard/status-bar cache readers.** `components/sidebar/WorktreeList.tsx`: delete line 18 and replace lines 94–96 with `const prCache = null` and `const hostedReviewCache = null`; keep lines 134, 166 and 340–341 as they are (they now pass `null`). `rendered-sidebar-worktree-order.ts`: delete line 17 and replace lines 50–54 with `const prCache = null`. Change the type `AppState['prCache'] | null` → `Record<string, unknown> | null` and `AppState['hostedReviewCache'] | null` → `Record<string, unknown> | null` in `worktree-list/listing/use-collapsed-groups.ts:27`, `worktree-list/listing/use-section-rows.ts:34`, `worktree-list/navigation/pending-reveal-inputs.ts:43`, `worktree-list/rows/folder-row.tsx:34`, `worktree-list/viewport/viewport-props.ts:78`, and `components/cmd-j/worktree-palette-cache-inputs.ts:4-6,17` (also replace its `Pick<AppState, 'prCache' | 'issueCache' | 'hostedReviewCache'>` parameter with `_state: unknown` and return `EMPTY_WORKTREE_PALETTE_CACHE_INPUTS` unconditionally; update `worktree-palette-cache-inputs.test.ts` to assert the empty object). `components/use-worktree-jump-palette-worktrees.ts`: delete line 11 and the `buildWorktreeChecksReviewIndex({…})` call at line 231 (pass an empty `Map()` / the type the consumer expects — `pnpm tc:web` names the field). `components/sidebar/WorkspaceKanbanDrawer.tsx`: delete line 12 and the `const maybeSyncWorkspaceBoardTaskStatuses = useWorkspaceBoardTaskStatusSync({…})` hook call at line 120 together with every `maybeSyncWorkspaceBoardTaskStatuses(` call in the file (board status changes no longer push to Linear). `worktree-list/grouping/group-keys.ts`: delete lines 14–17 (imports) and replace lines 108–150 (`getPRGroupKey`) with:
+
   ```ts
   export function getPRGroupKey(
     _worktree: Worktree,
@@ -2576,28 +2818,29 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
     return 'in-progress'
   }
   ```
+
   (`PRGroupKey = 'done' | 'in-review' | 'in-progress' | 'closed'` at line 21 is unchanged; `PR_GROUP_ORDER` stays; also delete the now-unused `isGitHubPRSuppressed` import at the top of the file). `worktree-list/rows/folder-row.tsx`: delete line 18 and the `getFolderWorkspaceCardPrDisplay(...)` call (render nothing for the PR slot). `worktree-list/viewport/VirtualizedWorktreeViewport.tsx`: delete line 15 and the `useVisiblePrRefreshReporting(...)` call. `worktree-list/viewport/use-row-measurement.ts`: delete lines 52–53 and remove `prCacheLen, issueCacheLen` from the dependency array at line 99. `worktree-list-lineage-store-state.ts:120` and `worktree-list-pinned-store-state.ts:47`: delete the `prCache: {},` fixture line. `WorktreeCardMeta.tsx`: delete lines 18 and 28 and the `<WorktreeCardReviewDetailSection …/>` element and the `getReviewLabel(...)` use. `WorktreeCardMetaBadges.tsx:7` and `WorktreeCardStatusSlot.tsx:12`: delete the import and the `ReviewIcon`/`getReviewLabel` JSX they feed (the PR badge). `WorktreeMetaDialog.tsx`: delete lines 22 and 36, the `useWorktreeIssueLink(...)` call and the `<WorktreeReviewLinkField …/>` elements. `use-worktree-card-foundation.ts`: delete lines 39, 41, 42, 213, 215, 216. `use-worktree-card-controller.ts:8`, `use-worktree-card-lifecycle-effects.ts:11`, `use-worktree-card-linked-details.ts:16`, `use-worktree-card-secondary-details.ts:13`, `use-worktree-card-workspace-actions.ts:12`: delete the import and the `reviewDetails` parameter/field each one threads (`pnpm tc:web` names each site). `worktree-card-secondary-rows.tsx:8`: delete the import and the two `<LinearAgentSkillSetupPrompt …/>` elements. `components/activity/activity-thread-hover-card.tsx`: delete lines 18, 25, 29 and the review-detail section they render. `components/status-bar/use-workspace-space-manager-bindings.ts`: delete lines 36–38 and 90–92. `components/status-bar/workspace-space-decision-details.ts`: delete lines 14–15, the `hostedReviewCache`/`issueCache`/`settings` input fields (lines 53–70) and the two lookups at lines 133–162 (the decision details no longer show PR/issue titles). `components/workspace-cleanup/use-workspace-cleanup-facet-rows.ts`: delete line 102 and `hostedReviewCache` from lines 115, 126, 130. `workspace-cleanup-presentation.ts:1` (+ use), `workspace-cleanup-candidate-row.tsx:42-45` (+2 uses), `workspace-cleanup-confirm-remove.tsx:22` (+1): delete the import and the review-state icon/tone rendering. `components/dashboard/dashboard-card-context.ts`: delete lines 2, 13–17 and the three cache lookups (the card context no longer carries a PR field; `dashboard-popout/AgentKanbanCard.tsx` does not import this module, so no popout edit is needed). `useLiveDashboardSnapshot.ts`: delete lines 30–31, 84–85, 127–128. `useDashboardPopoutBridge.ts`: delete lines 58–59. `components/cmd-j/PaletteCreateWorktreeRow.tsx:7` (+2 uses), `use-worktree-jump-palette-controller.ts:14` (+1), `use-worktree-jump-palette-create-action.ts:11` (+1), `use-worktree-jump-palette-local-state.ts:9` (+1), `worktree-jump-palette-create-worktree.ts:7,25` (+2), `lib/worktree-palette-search.ts:32-35` (+2), `lib/worktree-palette-document.ts:2,98-109`: delete the task-URL/work-item lookups (the palette no longer creates worktrees from a pasted issue/PR URL; the `title` lookup in `worktree-palette-document.ts` returns `''`). `components/editor/CheckRunDetailsPanel.tsx:9` (+1): delete the "Fix with AI" hook and button. `components/automations/use-automation-source-host-availability.ts:8-11` (+2): delete the import and return `{ available: false }` from the repo-backed branch. `components/feature-wall/FeatureWallBody.tsx:18` (+3), `FeatureWallSetupChecklist.tsx:17` (+2), `FeatureWallTourSurface.tsx:25` (+1), `use-feature-wall-completion.ts:51-52` (replace with `const githubConfigured = false`), `components/setup-guide/use-setup-guide-progress.ts:24` (+1): delete the integration rows/checklist. `components/new-workspace/smart-workspace-name-field-surface.tsx:12` (+1), `smart-workspace-repo-slug.ts:3-6` (+2), `use-smart-workspace-name-field-actions.ts:5,13` (+2), `use-smart-workspace-name-field-controller.ts:16-17` (+2), `use-smart-workspace-name-field-foundation.ts:11-12` (+2), `use-smart-workspace-secondary-searches.ts:3` (+1), `use-smart-workspace-field-availability.ts:76` (replace with `const localGitlabAvailable = false`): delete the provider searches. `hooks/composer-state/composer-external-sync.ts:6` (+1), `composer-source-state.ts:9` (+1), `linked-item-lookup-effects.ts:33-36` (+2), `hooks/ipc-events/new-workspace-command.ts:1` (+1), `composer-name-source-selection.test.ts:7`: delete the GitHub lookup/selection hooks and the Linear linked-item builder call. `components/sidebar/WorkspaceKanbanDrawer.search.test.tsx:161-162`: delete the `vi.mock('./workspace-board-task-status-sync' …)` block. `store/slices/worktrees/metadata/update-worktree-meta.ts`: delete lines 8–9 and replace lines 167–240 (from `const cacheKey =` through the final `return { … }`) with:
+
   ```ts
-      if (
-        nextWorktrees === s.worktreesByRepo &&
-        nextDetectedWorktrees === s.detectedWorktreesByRepo
-      ) {
-        return s
-      }
-      return {
-        ...(nextWorktrees !== s.worktreesByRepo
-          ? { worktreesByRepo: nextWorktrees, sortEpoch: s.sortEpoch + 1 }
-          : {}),
-        ...(nextDetectedWorktrees !== s.detectedWorktreesByRepo
-          ? { detectedWorktreesByRepo: nextDetectedWorktrees }
-          : {})
-      }
+  if (nextWorktrees === s.worktreesByRepo && nextDetectedWorktrees === s.detectedWorktreesByRepo) {
+    return s
+  }
+  return {
+    ...(nextWorktrees !== s.worktreesByRepo
+      ? { worktreesByRepo: nextWorktrees, sortEpoch: s.sortEpoch + 1 }
+      : {}),
+    ...(nextDetectedWorktrees !== s.detectedWorktreesByRepo
+      ? { detectedWorktreesByRepo: nextDetectedWorktrees }
+      : {})
+  }
   ```
+
   `store/slices/worktrees-metadata-persistence.test.ts:5-6` and `store/slices/repos.test.ts:3`: delete the imports and the assertions that read `prCache`/`hostedReviewCache`/`workItemsCache` keys. Expected: `pnpm tc:web` passes.
 
 - [ ] **Step 8: Preflight-shape consumers in the renderer (status becomes `{ git: { installed } }`).** `components/landing-preflight-issues.ts`: delete line 18 (`gh: { installed: boolean; authenticated: boolean }`) and lines 55–77 (the `if (!status.gh.installed) {…} else if (!status.gh.authenticated) {…}` chain); `landing-preflight-issues.test.ts`: delete the `gh:` lines at 20, 28 and the test at 52–60 that expects `gh-auth`; `landing-preflight-runtime-boundary.test.ts:14`: delete the `gh:` line. `components/onboarding/OnboardingFlow.test.tsx:138,164,192`: delete the `gh:` lines. `store/slices/preflight.test.ts`: delete the `gh:`/`glab:` fixture lines (72–73) and the eight `expect(...preflightStatus?.glab?.installed)` assertions (134, 173, 189, 325, 363, 411, 426, 454). `store/slices/ui/ui-slice-task-actions.ts` already lost its `glab` read in Step 3. Expected: `pnpm test src/renderer/src/components/landing-preflight-issues.test.ts src/renderer/src/store/slices/preflight.test.ts` passes (the extra fields are optional on the renderer side until Task U10.2/U10.3 narrow the type — run them again after U10.3).
 
 - [ ] **Step 9: Onboarding integrations step (TDD).** Add to `src/renderer/src/components/onboarding/use-onboarding-flow.test.ts`:
+
   ```ts
   import { shouldSkipIntegrationsStep, getGitHubTaskSourceStatus } from './onboarding-flow-state'
 
@@ -2605,17 +2848,24 @@ Config: `config/reliability-gates.jsonc` (gate `cmd-j-tabs.host-qualified-candid
     // Why the gh field: the preload status type still carries it until Task U10.2 Step 4, which deletes these two `gh:` lines.
     it('always skips the integrations step', () => {
       expect(
-        shouldSkipIntegrationsStep({ git: { installed: true }, gh: { installed: false, authenticated: false } })
+        shouldSkipIntegrationsStep({
+          git: { installed: true },
+          gh: { installed: false, authenticated: false }
+        })
       ).toBe(true)
       expect(shouldSkipIntegrationsStep(null)).toBe(true)
     })
     it('reports the GitHub task source as not installed', () => {
       expect(
-        getGitHubTaskSourceStatus({ git: { installed: true }, gh: { installed: true, authenticated: true } }, false)
+        getGitHubTaskSourceStatus(
+          { git: { installed: true }, gh: { installed: true, authenticated: true } },
+          false
+        )
       ).toBe('not_installed')
     })
   })
   ```
+
   Run `pnpm test src/renderer/src/components/onboarding/use-onboarding-flow.test.ts` — expected RED (`shouldSkipIntegrationsStep` returns `false`). Then in `onboarding-flow-state.ts` replace lines 19–21 with `export function shouldSkipIntegrationsStep(_status: AppState['preflightStatus']): boolean { return true }`, replace the body of `getGitHubTaskSourceStatus` (lines 57–68) with `return 'not_installed'` (keep the signature) and the body of `getLinearTaskSourceStatus` (lines 70–78) with `return 'not_connected'`. `use-onboarding-flow.ts`: delete lines 46–47 (`linearStatus`, `linearStatusChecked` selectors) and pass `linearStatus: { connected: false }, linearStatusChecked: true` at lines 251–252. `OnboardingFlow.tsx`: delete line 10 and line 332 (`{currentStep.id === 'integrations' && <IntegrationsStep />}`); keep the `integrations` copy objects (lines 62–68, 113–117) and `StepId`/`STEPS` so persisted v4 progress still resumes. Run the test again — expected GREEN. Also run `pnpm test src/renderer/src/components/onboarding`.
 
 - [ ] **Step 10: i18n tests, gates and config references.** `src/renderer/src/i18n/settings-status-label-localization.test.ts`: delete lines 55–56 (the `LinearAgentSkillGuide.setupUnverified` entry). `technical-literal-catalog-values.test.ts:28`: delete the `['zh', 'auto.components.github.IssueSourceSelector.643d7e9496'],` row. Locale catalogs (`src/renderer/src/i18n/locales/*.json`, `en-runtime-required.json`) are NOT edited: `verify:localization-extraction` reports orphaned English keys without failing, and leaving them avoids upstream catalog conflicts. `config/reliability-gates.jsonc`: in gate `cmd-j-tabs.host-qualified-candidate-ownership` delete the `testFiles` entry, the `commands` entry and the `assertionRefs` block that name `src/renderer/src/components/cmd-j/worktree-checks-review-index.test.ts` (keep the gate). `config/scripts/check-changed-code-quality.mjs`: delete lines 58–59. `package.json`: delete the override block whose `files` are `src/renderer/src/components/use-task-page-github-issue-draft.ts` and `use-task-page-jira-creation-state.ts` (lines 355–362). Expected: `pnpm run check:reliability-gates` and `pnpm run verify:localization-catalogs && pnpm run verify:localization-extraction && pnpm run verify:localization-coverage` pass; if `verify:localization-runtime-catalog` fails, run `pnpm run sync:localization-runtime-catalog` and commit the regenerated `en-runtime-required.json`.
@@ -2649,6 +2899,7 @@ Keep: `src/preload/api/workspace-session-api.ts` (`cache.getGitHub/setGitHub` re
 - [ ] **Step 1: Delete the bridge files.** `git rm -q src/preload/gitlab.ts src/preload/api/bitbucket-bridge.ts src/preload/api/gh-bridge-mutations-and-projects.ts src/preload/api/gh-bridge-pull-requests-and-work-items.ts src/preload/api/gh-bridge.ts src/preload/api/github-account-api.ts src/preload/api/github-pull-request-api.ts src/preload/api/github-work-item-api.ts src/preload/api/gitlab-api.ts src/preload/api/gl-bridge.ts src/preload/api/hosted-review-api.ts src/preload/api/hosted-review-bridge.ts src/preload/api/jira-api.ts src/preload/api/jira-bridge.ts src/preload/api/linear-api.ts src/preload/api/linear-bridge.ts`.
 
 - [ ] **Step 2: `src/preload/index.ts` — delete lines only.** Delete lines 27–32:
+
   ```ts
   import { ghApi } from './api/gh-bridge'
   import { hostedReviewApi } from './api/hosted-review-bridge'
@@ -2657,7 +2908,9 @@ Keep: `src/preload/api/workspace-session-api.ts` (`cache.getGitHub/setGitHub` re
   import { linearApi } from './api/linear-bridge'
   import { jiraApi } from './api/jira-bridge'
   ```
+
   and lines 122–127 inside `const api = {`:
+
   ```ts
     gh: ghApi,
     hostedReview: hostedReviewApi,
@@ -2701,26 +2954,37 @@ Modify: `src/main/ipc/register-core-handlers/register-core-handlers.ts:12-17,157
 - [ ] **Step 2: Registration sites — delete lines only.** `src/main/ipc/register-core-handlers/register-core-handlers.ts`: delete lines 12–17 (`import { registerGitHubHandlers } from '../github'` … `import { registerBitbucketHandlers } from '../bitbucket'`) and lines 157–162 (`registerGitHubHandlers(store, stats)` … `registerBitbucketHandlers()`); leave line 11 and line 148 (`registerUsageProviderHandlers`, U9) untouched. `register-core-handlers.test.ts`: delete the `vi.mock('../github' …)` block at 189–190 and the five blocks at 372–389 (`../linear`, `../jira`, `../bitbucket`, `../gitlab`, `../hosted-review`). `src/main/ipc/worktrees.ts`: delete line 7 and line 91 (`registerReviewBaseHandlers(context)`). `src/main/ipc/worktrees-test-runtime-stub.ts`: delete line 14 (`resolveManagedMrBase: ReturnType<typeof vi.fn>`) and line 41. `src/main/runtime/rpc/methods/index.ts`: delete lines 26–31 (`GITHUB_METHODS`, `GITLAB_METHODS`, `HOSTED_REVIEW_METHODS`, `LINEAR_METHODS`, `LINEAR_AGENT_ACCESS_METHODS`, `JIRA_METHODS` imports) and lines 86–91 (the six spreads). `src/main/runtime/rpc/methods/worktree.ts`: delete lines 21–22 (`WorktreeResolveMrBase,` `WorktreeResolvePrBase,`) and lines 192–214 (the `worktree.resolvePrBase` and `worktree.resolveMrBase` `defineMethod` blocks). `src/shared/rpc-contract/worktree-params.ts`: delete the `WorktreeResolvePrBase` (192–204) and `WorktreeResolveMrBase` (206–215) schemas. `src/cli/handler-group-manifest.ts`: delete lines 213–245 (the `{ name: 'linear', keys: [...], load: … LINEAR_HANDLERS }` entry). `src/shared/protocol-version.ts`: delete lines 68–69 (`LINEAR_ISSUE_ATTRIBUTE_FILTER_RUNTIME_CAPABILITY`) and lines 70–72 (`JIRA_USER_FIELDS_RUNTIME_CAPABILITY`, `JIRA_USER_FIELDS_UPDATE_REQUIRED_MESSAGE`) together with the places that register those capabilities (`rg -n "LINEAR_ISSUE_ATTRIBUTE_FILTER_RUNTIME_CAPABILITY|JIRA_USER_FIELDS_RUNTIME_CAPABILITY" src` — each is a single list element to delete); `src/main/runtime/orca-runtime-tests/runtime-availability.spec.ts:50`: delete `expect(status.capabilities).toContain('linear.issue-attribute-filter.v1')`.
 
 - [ ] **Step 3: Preflight probes (TDD).** Append to `src/main/ipc/preflight-agent-detection.test.ts` inside `describe('preflight', …)`:
+
   ```ts
   it('reports only the git binary and spawns no forge CLI auth probes', async () => {
     const seen: string[] = []
     execFileAsyncMock.mockImplementation(async (command, args) => {
       seen.push([String(command), ...args.map(String)].join(' '))
-      return { environmentResolved: true, code: 0, stdout: '/usr/bin/git\n', stderr: '', timedOut: false }
+      return {
+        environmentResolved: true,
+        code: 0,
+        stdout: '/usr/bin/git\n',
+        stderr: '',
+        timedOut: false
+      }
     })
     const status = await runPreflightCheck(true)
     expect(status).toEqual({ git: { installed: true } })
     expect(seen.some((line) => /\b(gh|glab) auth status\b/.test(line))).toBe(false)
   })
   ```
+
   (`runPreflightCheck(force = false, context?)` is exported at `agent-detection.ts:291`; import it the way the file's existing tests import `detectInstalledAgents` at line 92.) Run `pnpm test src/main/ipc/preflight-agent-detection.test.ts` — expected RED (`gh`/`glab` keys present, `bitbucket`/`azureDevOps`/`gitea` mocks invoked). Then edit `src/main/preflight/agent-detection.ts`: delete lines 13–16 (the four provider imports), replace lines 50–74 with `export type PreflightStatus = { git: { installed: boolean } }`, delete `isGhAuthenticated` (256–274) and `isGlabAuthenticated` (275–290), delete the now-unused helper imports at lines 32–33 and 36 (`execCommandInWslOrThrow`, `execLocalPreflightCommandOrThrow`, `shellQuote` — their only callers were the two deleted probes), delete the `_resetKnownHostsCache()` call and its comment (inside `executePreflightCheck`), and replace lines 376–396 with:
+
   ```ts
-    const gitProbe = await detectCommandRuntime('git', context)
-    return { git: { installed: gitProbe.installed } }
+  const gitProbe = await detectCommandRuntime('git', context)
+  return { git: { installed: gitProbe.installed } }
   ```
+
   Delete the `vi.mock('../bitbucket/client' …)`, `vi.mock('../azure-devops/client' …)`, `vi.mock('../gitea/client' …)` blocks in `preflight-agent-detection.test.ts:78-87`, `preflight-agent-detection-no-subprocess.test.ts:52-56`, `preflight-agent-refresh.test.ts:78-87`, `preflight-host-cli-status.test.ts:78-87`, `preflight-remote-ssh.test.ts:76-85`, and any assertion in those files on `gh`/`glab`/`bitbucket`/`azureDevOps`/`gitea` (`rg -n "gh\b|glab|bitbucket|azureDevOps|gitea" src/main/ipc/preflight-*.test.ts`). Run the five preflight test files — expected GREEN.
 
 - [ ] **Step 4: Move `RepoSelector` out of the GitHub params file.** Create `src/shared/rpc-contract/repo-selector-params.ts`:
+
   ```ts
   import { z } from 'zod'
   import { requiredString } from './rpc-param-primitives'
@@ -2729,6 +2993,7 @@ Modify: `src/main/ipc/register-core-handlers/register-core-handlers.ts:12-17,157
     repo: requiredString('Missing repo selector')
   })
   ```
+
   `src/shared/rpc-contract/repo-params.ts:4`: change `from './github-repo-target-params'` to `from './repo-selector-params'`. `src/main/runtime/rpc/methods/repo.ts:4`: replace `import { RepoSelector } from './github-repo-target-schemas'` with `import { RepoSelector } from '../../../../shared/rpc-contract/repo-selector-params'`. (`SlugRepo` had no kept importer and goes with the deleted file.)
 
 - [ ] **Step 5: Regenerate the RPC params catalog.** Run `pnpm run generate:rpc-params-catalog`; commit the regenerated `src/shared/rpc-contract/rpc-params-catalog.generated.ts` (never hand-edit). Expected: `pnpm run verify:rpc-params-catalog` passes and the catalog has no `github.`, `gitlab.`, `hostedReview.`, `linear.`, `jira.`, `worktree.resolvePrBase` or `worktree.resolveMrBase` keys. If the generator refuses the new module, the fix is to import `RepoSelector` in `repo.ts` the way the generator's `RPC_DIR` scan expects (it bundles every params module the dispatcher imports).
@@ -2764,6 +3029,7 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
 **Interfaces:** Consumes: Task U10.3 (handlers gone, so these libraries have no callers outside the runtime mixins edited here). Produces: `readLocalGitConfigSignature(context: { repoPath: string; connectionId?: string | null; wslDistro?: string })` from `src/main/git/local-git-config-signature.ts`; `parseGitHubOwnerRepo` from `src/main/git/github-remote-identity-parsing.ts`; `PullRequestLinkedIssueMeta` still exported from `src/main/source-control/pull-request-linked-issue.ts`; no `@linear/sdk` dependency; `src/main` has no `fetch(` call site under `azure-devops|bitbucket|gitea|source-control/hosted-review-api-request`. For the Tier-3 guard author: the kept `src/shared/github/links.ts`, `src/shared/linear/links.ts`, `src/shared/jira-issue-url.ts`, `src/shared/new-workspace/{github-links,gitlab-links}.ts` and `src/main/git/hosted-remote-url.ts` contain `github.com`/`gitlab.com`/`linear.app`/`atlassian.net` literals used only to build web URLs for `shell.openExternal` (I1-allowed); the guard must match `api.github.com` and `gitlab.com/api`, not bare hosts.
 
 - [ ] **Step 1: Delete directories and files.**
+
   ```bash
   git rm -r -q src/main/azure-devops src/main/bitbucket src/main/gitea src/main/gitlab src/main/jira src/main/linear src/main/github/client src/main/github/project-view src/main/github/__fixtures__
   git mv src/main/github/local-git-config-signature.ts src/main/git/local-git-config-signature.ts
@@ -2771,9 +3037,11 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
   git mv src/main/github/github-remote-identity-parsing.test.ts src/main/git/github-remote-identity-parsing.test.ts
   git rm -r -q src/main/github
   ```
+
   then `git rm -q` the listed files under `src/main/git`, `src/main/git/command-runner`, `src/main/source-control`, `src/main/runtime`, `src/main/runtime/orca-runtime-tests`. Run `pnpm test src/main/global-fetch-call-site-audit.test.ts` — expected GREEN (entries were removed in U10.3 Step 6).
 
 - [ ] **Step 2: Fix the two moved modules.** `src/main/git/local-git-config-signature.ts`: replace line 5 (`import type { GitHubRepoContext } from './github-repository-identity'`) with
+
   ```ts
   type LocalGitConfigContext = {
     repoPath: string
@@ -2781,9 +3049,11 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
     wslDistro?: string
   }
   ```
+
   and change the parameter type at line 23 from `GitHubRepoContext` to `LocalGitConfigContext`; line 4 (`'../git/coalesced-probe'`) becomes `'./coalesced-probe'`. `src/main/git/remote-name-listing.ts:1`: `from '../github/local-git-config-signature'` → `from './local-git-config-signature'`; `remote-name-listing.test.ts:20`: `vi.mock('../github/local-git-config-signature'` → `vi.mock('./local-git-config-signature'`. `src/main/git/github-remote-identity-parsing.ts`: its two imports (`../../shared/git-remote-host-alias`, `../../shared/github/pull-request-types`) resolve unchanged from the new directory, and its test imports only `vitest` and `./github-remote-identity-parsing` (verified), so the move needs no edit; `src/main/ipc/worktree-push-target-cleanup.ts:11` and `worktree-push-target-remote-scan.test.ts:7`: `from '../github/gh-utils'` → `from '../git/github-remote-identity-parsing'`. Delete `src/main/git/admission-tier-plumbing.test.ts` line 2 and the one test that uses `hostedReviewOptionArgs`.
 
 - [ ] **Step 3: `src/main/git/runner.ts` — delete lines 41–44:**
+
   ```ts
   export { isTransientGhError } from './command-runner/gh-retry-policy'
   export { applyGhHostToArgs } from './command-runner/gh-host-args'
@@ -2794,6 +3064,7 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
 - [ ] **Step 4: Linked-issue lookup becomes type-only.** `src/main/source-control/pull-request-linked-issue.ts`: delete lines 6–7 (`import { getIssue as getGitHubIssue } from '../github/issues'`, `import { getIssue as getGitLabIssue } from '../gitlab/issues'`) and the entire `export async function loadPullRequestLinkedIssue(…)` plus any helper only it uses; keep `export type PullRequestLinkedIssueMeta`. In `src/main/ipc/filesystem/filesystem-git-pull-request-generation-handlers.ts` delete line 24, lines 86–93 and 149–157 (the `const linkedIssueDetailsPromise = loadPullRequestLinkedIssue({…})` statements and the `void linkedIssueDetailsPromise.catch(() => undefined)` lines) and at 127–131 / 193–197 delete `const linkedIssueDetails = await linkedIssueDetailsPromise` and the `...(linkedIssueDetails ? { linkedIssueDetails } : {})` spread (keep `...withLinkedIssueDraftContext(context, issueMeta?.linkedIssue)` and the `provider` spread). Same three deletions in `src/main/runtime/runtime-git-generation-commands.ts` (line 8; lines 172–185; lines 210 and 214). Delete the `vi.mock('../source-control/pull-request-linked-issue' …)` block in `src/main/ipc/filesystem-branch-compare-diff.test.ts:59-60`, `filesystem-commit-message-generation.test.ts:61-62`, `filesystem-commit-message-model-discovery.test.ts:58-59`, `filesystem-download-transfers.test.ts:62-63`, `filesystem-git-commit-dispatch.test.ts:55-56`, `filesystem-git-status-staging.test.ts:67-68`, `filesystem-list-files-handler-name-filter.test.ts:49-50`, `filesystem-markdown-document-listing.test.ts:69-70`, `filesystem.test.ts:67-68`, `src/main/runtime/orca-runtime-git.test.ts:61-62`, `src/main/runtime/runtime-git-generation-admission.test.ts:25`. Expected: `pnpm test src/main/ipc/filesystem.test.ts src/main/runtime/orca-runtime-git.test.ts` passes.
 
 - [ ] **Step 5: Worktree creation no longer consults a forge (TDD).** Add to `src/main/ipc/worktrees-local-create-flow.test.ts` inside its existing `describe` (the file already imports `handlers`, `store`, `listWorktreesMock`, `addWorktreeMock`, `getBranchConflictKindMock` from `./worktrees-test-module-mocks` / `./worktrees-test-harness`; add `getPRForBranchMock` to the same import list for the RED run):
+
   ```ts
   it('suffixes a remote branch collision without probing a forge for an existing PR', async () => {
     getBranchConflictKindMock.mockResolvedValueOnce('remote').mockResolvedValueOnce(null)
@@ -2810,24 +3081,31 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
     expect(getPRForBranchMock).not.toHaveBeenCalled()
   })
   ```
+
   Run `pnpm test src/main/ipc/worktrees-local-create-flow.test.ts` — expected RED: the second suffix attempt calls `getLocalGitHubPrForBranch`, so `getPRForBranchMock` is called once. GREEN comes from the edits below; in the same GREEN step delete the `expect(getPRForBranchMock).not.toHaveBeenCalled()` line and the `getPRForBranchMock` import, because Step 8 removes that mock export (the two remaining assertions keep the contract: one add after two local conflict probes, no PR-collision error). Then: `src/main/ipc/worktree-remote.ts`: delete line 5 (`import { getRepoHostedReviewExecutionHostId } from '../source-control/hosted-review-execution-host'`), lines 32, 51–52; delete `getLocalGitHubPrForBranch` (734–742); delete lines 839–951 (`SelectedReviewBranchInput`, `SelectedReviewBranch`, `getSelectedReviewBranch`, `isSelectedGitHubPrBranchOverride`, `isSelectedReviewBranchOverride`, `isMatchingSelectedGitHubPr`, `isAllowedPushTargetRemoteConflict`, `getSelectedReviewLookupHints`, `getSelectedHostedReviewForBranch`); replace lines 1825–1835 with:
+
   ```ts
-      if (lastBranchConflictKind) {
-        continue
-      }
+  if (lastBranchConflictKind) {
+    continue
+  }
   ```
+
   delete lines 2382–2383 (`lastExistingPR`, `lastExistingReviewNumber`) and 2413 (`lastExistingReviewNumber = null`); replace lines 2452–2510 (from `const allowedPushTargetRemoteConflict =` through the `if (suffix > 1 && !checkoutExistingBranch) { … }` block) with:
+
   ```ts
-        if (lastBranchConflictKind) {
-          continue
-        }
+  if (lastBranchConflictKind) {
+    continue
+  }
   ```
+
   and replace lines 2534–2539 (`const existingReviewNumber = …` through its `throw`) with nothing (the following `if (lastBranchConflictKind)` collision error stays). `src/main/runtime/runtime-worktree-create-git.ts`: delete lines 1, 4, 9–16 and lines 79–116 (`getLocalGitHubPrForBranch`, `getSelectedHostedReviewForBranch`); keep `resolveCreateBranchName` and `canCheckoutExistingLocalBranch`. `src/main/runtime/runtime-local-worktree-create-candidate.ts`: delete line 4, the imports of `getLocalGitHubPrForBranch`/`getSelectedHostedReviewForBranch`/`isMatchingSelectedGitHubPr`/`getSelectedReviewBranch`/`isAllowedPushTargetRemoteConflict` (lines 27–37), line 62 (`hostedReviewExecutionContext?: …`), and replace lines 139–186 (from `const allowedPushTargetRemoteConflict =` through the closing `}` of `if (!checkoutExistingBranch && !selectedReviewConflictMatched) {…}`) with:
+
   ```ts
-    if (branchConflictKind) {
-      continue
-    }
+  if (branchConflictKind) {
+    continue
+  }
   ```
+
   `src/main/runtime/runtime-local-worktree-create.ts`: delete lines 17, 29 and 101 (`hostedReviewExecutionContext`). `src/main/runtime/orca-runtime-create-managed-worktree.ts:170`: delete `hostedReviewExecutionContext: this.getHostedReviewExecutionOptions(repo),`. `src/main/runtime/orca-runtime-restore-structured-agent-session-tabs-once.ts`: delete lines 263–291 (`resolveHostedReviewTarget`, `getHostedReviewExecutionOptions`). Run the new test — expected GREEN. Then `pnpm test src/main/ipc/worktrees-local-create-flow.test.ts src/main/runtime/orca-runtime-tests/local-worktree-creation.spec.ts`.
 
 - [ ] **Step 6: Runtime mixin chain and command surfaces.** `src/main/runtime/orca-runtime-state-fields.ts`: line 2 → `import { OrcaRuntimeWithFileCommands } from './orca-runtime-file-commands'`; line 45 → `export class OrcaRuntimeWithStateFields extends OrcaRuntimeWithFileCommands {`; delete line 24 and lines 143–144 (`hostedReviews:`, `gitHubRepositoryQueries:`) and lines 148–155 (the `installRuntimeReviewCommandSurface(runtime, {…})` call). `src/main/runtime/orca-runtime.ts`: delete line 1 and line 23 (`installRuntimeLinearCommandSurface(OrcaRuntimeServiceExport.prototype)`). `src/main/runtime/orca-runtime-core.ts`: delete lines 13, 17, 339 (`RuntimeLinearCommandSurface &`) and 343 (`RuntimeReviewCommandSurface &`). `src/main/runtime/orca-runtime-file-commands.ts`: delete lines 9–17 and lines 140–202 (the `hostedReviews`, `gitHubRepositoryQueries`, `gitLabQueryCommands`, `gitLabMutationCommands`, `gitHubReviewQueries`, `gitHubReviewMutations`, `gitHubIssueComments`, `gitHubProjectCommands` fields). `src/main/runtime/runtime-repository-command-surface.ts`: delete lines 1–2, 75–76 (`& Pick<RuntimeHostedReviewCommands, …> & Pick<RuntimeGitHubRepositoryQueryCommands, …>` — end the type at `writeRepoIssueCommand: …` with `}`), 88–89, the `const reviews = …`/`const queries = …` lines (110–111) and lines 145–162 (`getRepoSlug` … `validateGitHubAccountBinding` bindings); also delete the now-unused `HostedReviewCommandName`/`GitHubRepositoryQueryCommandName` type aliases. `src/main/runtime/runtime-edge-command-controller.ts`: delete line 6, line 24 (`PublicMethods<RuntimeJiraCommands> &`), line 138 and every `this.jira` binding in the file. `src/main/runtime/orca-runtime-create-managed-remote-worktree.ts`: delete lines 12 (`GitHubPrStartPoint` from the type import — keep `GitPushTarget` only if still used), 17–18 and 185–213 (`resolveManagedPrBase`, `resolveManagedMrBase`). `src/main/runtime/orca-runtime-preserved-branch-cleanup.ts`: delete line 41 and lines 294–297; `orca-runtime-get-status.ts`: delete lines 183–184 inside `setNotifier` (`if (notifier) { this.repositoryForkBackfill.start() }`). `src/main/ipc/worktrees/removal/worktree-removal-ownership.ts`: delete line 13 and lines 97–98. `src/main/persistence/tracking-repos/repo-update-operations.ts`: delete line 9 and lines 230–236 (the `if ('ghAccount' in updates) {…}` block). `src/main/repo-icon-autodetect.ts`: delete line 11, replace the body of `detectGitHubAvatarIcon` (lines 102–118) with `return null` (keep the export — U11 removes the function with `shared/repo-icon.ts`), and replace lines 171–174 with `const upstream = null`. `config/ts-nocheck-baseline.txt`: run `pnpm run check:ts-nocheck-ratchet` and remove the stale `src/main/runtime/orca-runtime-linear-commands.ts` line it names.
@@ -2839,9 +3117,11 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
 - [ ] **Step 9: Drop the Linear SDK and config references.** `package.json:183`: delete `"@linear/sdk": "^82.1.0",`. `.oxlintrc.json:104-108`: delete the `{ "name": "@linear/sdk", … }` restricted-import entry. `config/packaged-runtime-node-modules.cjs:20`: delete `'@linear/sdk',`. `config/scripts/packaged-source-map-prune.test.mjs`: rename the fixture package in lines 14, 58, 82, 89 from `@linear/sdk` to `@parcel/watcher` (the test exercises source-map pruning of any packaged dependency). `config/tsconfig.tc.web.json:21`: delete `"../src/main/gitlab/mappers.ts",`. Run `pnpm install` and commit `pnpm-lock.yaml`. Expected: `rg -n "@linear/sdk" --glob '!pnpm-lock.yaml' --glob '!node_modules/**' .` prints nothing.
 
 - [ ] **Step 10: Orphan sweep.** Run
+
   ```bash
   for f in src/main/source-control/pull-request-template.ts src/main/git/hosted-remote-url.ts src/main/git/local-git-config-signature.ts src/main/git/github-remote-identity-parsing.ts src/main/runtime/runtime-worktree-create-git.ts src/main/runtime/runtime-repository-command-surface.ts; do printf '%s %s\n' "$(rg -l "$(basename "${f%.ts}")'" src --glob '!*.test.ts' | wc -l | tr -d ' ')" "$f"; done
   ```
+
   Every line must print a count ≥ 1; a `0` means the module lost its last importer in this task and must be `git rm`'d in the same commit. Then `rg -l "ghExecFileAsync|glabExecFileAsync|getPRForBranch|getHostedReviewForBranch|loadLinearSdk|RuntimeLinearCommands|RuntimeJiraCommands|RuntimeHostedReviewCommands" src` must print nothing.
 
 - [ ] **Step 11: Verify.** `pnpm tc` → no errors. `pnpm test src/main src/shared` → no new failing files versus `notes/local-only/before/failing-files.txt`. `pnpm run check:code-quality:changed`, `pnpm run check:max-lines-ratchet`, `pnpm run check:ts-nocheck-ratchet`, `pnpm run check:reliability-gates`, `pnpm run verify:rpc-params-catalog`, `pnpm test src/main/global-fetch-call-site-audit.test.ts` → all pass. `rg -n "fetch\(" src/main/azure-devops src/main/bitbucket src/main/gitea src/main/source-control 2>/dev/null` → prints nothing (directories gone). `git status --short | rg '^D' | wc -l` for this task → 566 files under `src/main` plus the 9 `src/cli` files already removed in U10.3 are not counted here.
@@ -2859,6 +3139,7 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD
   ```
+
 ---
 
 ## Closing tasks
@@ -2866,11 +3147,13 @@ Keep untouched: `src/main/git/hosted-remote-url.ts` (URL parsing for "open commi
 ### Task Z.1: Make the guard clean and wire it into `pnpm lint`
 
 **Files:**
+
 - Modify: `config/local-only-allowlist.txt`
 - Modify: `package.json` (the `lint` script)
 - Modify: `config/scripts/check-local-only.test.mjs` (add a repo-level assertion)
 
 **Interfaces:**
+
 - Consumes: `scanLocalOnly`, `readAllowlist` from Task 0
 - Produces: `pnpm lint` fails on any local-only regression. Upstream merges use this.
 
@@ -2929,6 +3212,7 @@ Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"
 ### Task Z.2: Architecture and upstream-sync docs, AGENTS.md, README
 
 **Files:**
+
 - Create: `docs/reference/local-only-architecture.md`
 - Create: `docs/reference/local-only-upstream-sync.md`
 - Modify: `.gitignore` (allowlist the two new reference docs, next to the existing tracked `docs/reference/*` entries)
@@ -2936,12 +3220,14 @@ Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"
 - Modify: `README.md` (state the fork is local-only; remove mobile, cloud, download/update, and provider-integration claims; `pnpm run check:readme-local-links` must pass)
 
 **Interfaces:**
+
 - Consumes: the final guard rule list (Task 0/Z.1) and the removal list (all U tasks)
 - Produces: the documents that the change summary (Z.4) links to
 
 - [ ] **Step 1: Write `docs/reference/local-only-architecture.md`**
 
 Required sections, filled from the spec and the final tree:
+
 - Invariants I1–I3, copied verbatim from the spec.
 - Remaining listeners. Re-derive this list with `rg -n "\.listen\(|createServer\(|new WebSocketServer\(" src -g '!*.test.*'` and give file:line plus bind address for each.
 - Remaining egress exceptions: git CLI, browser pane, openExternal, speech-model and scrcpy downloads, SSH (Spec B), and the allowlist entries.
@@ -2951,6 +3237,7 @@ Required sections, filled from the spec and the final tree:
 - [ ] **Step 2: Write `docs/reference/local-only-upstream-sync.md`**
 
 Required sections:
+
 - One-time setup: `git remote add upstream https://github.com/stablyai/orca.git`. This is a user action and is documented, not run.
 - The merge loop:
   1. `git fetch upstream`
@@ -2984,9 +3271,11 @@ Claude-Session: https://claude.ai/code/session_01PskLbdTqJNXxJ7KRnDoDoD"
 ### Task Z.3: After-scans and runtime acceptance check
 
 **Files:**
+
 - Create (gitignored): `notes/local-only/after/*`
 
 **Interfaces:**
+
 - Consumes: baseline in `notes/local-only/before/`
 - Produces: the inputs for Z.4
 
@@ -3022,11 +3311,13 @@ Expected: every line in `lsof.txt` is `127.0.0.1`, `[::1]`, or `localhost`. Ther
 ### Task Z.4: Change summary
 
 **Files:**
+
 - Create: `docs/local-only/2026-10-01-spec-a-change-summary.md`
 
 - [ ] **Step 1: Write the summary**
 
 Sections:
+
 1. What changed, per unit U1–U12 with commit SHAs from `git log --oneline main..HEAD`.
 2. Before/after table: tc, failing test files, gitleaks counts by rule, pnpm audit counts by severity, forbidden-host hits, forbidden-import files, listener lines, and the lsof result.
 3. Remaining network surfaces, as sanctioned by the spec.

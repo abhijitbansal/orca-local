@@ -15,7 +15,7 @@ name: Dev Channel Windows Build
 # packaging, and release-cut budgets 1h + 4h for those approval waits. That does
 # not fit an hourly cadence and it does not fit "dispatch an adhoc build and go
 # get coffee". So dev-channel Windows builds ship unsigned, which has one real
-# consequence, handled in `src/shared/release-channel.ts`:
+# consequence, handled in `src/shared/updater/release-channel.ts`:
 #
 #   electron-updater Authenticode-verifies every installer it downloads against
 #   the publisherName baked into the *installed* app's app-update.yml. Stable and
@@ -187,8 +187,8 @@ jobs:
           upper="$(printf '%s' "$CHANNEL" | tr '[:lower:]' '[:upper:]')"
           echo "ORCA_WIN_${upper}=1" >>"$GITHUB_ENV"
           echo "ORCA_${upper}_BUILD_VERSION=${VERSION}" >>"$GITHUB_ENV"
-          if [[ ! -f config/scripts/verify-dev-channel-packaging.mjs ]]; then
-            echo "::error::$TAG was built from a commit with no config/scripts/verify-dev-channel-packaging.mjs; that commit predates Windows dev builds, so it cannot produce one."
+          if [[ ! -f config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs ]]; then
+            echo "::error::$TAG was built from a commit with no config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs; that commit predates Windows dev builds, so it cannot produce one."
             exit 1
           fi
 
@@ -235,7 +235,7 @@ jobs:
       # node_modules, and a stale config should cost seconds rather than a build.
       - name: Verify dev-channel packaging identity
         shell: bash
-        run: node config/scripts/verify-dev-channel-packaging.mjs --channel="$CHANNEL" --platform=win32
+        run: node config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs --channel="$CHANNEL" --platform=win32
 
       - name: Build app
         shell: bash
@@ -279,7 +279,7 @@ jobs:
           timeout_minutes: 30
           max_attempts: 2
           retry_wait_seconds: 30
-          command: node config/scripts/ensure-native-runtime.mjs --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish always
+          command: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish always
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           ORCA_BUILD_COMMIT: ${{ inputs.ref }}

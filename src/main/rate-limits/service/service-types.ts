@@ -1,28 +1,41 @@
-import type { ProviderRateLimits } from '../../../shared/rate-limit-types'
-import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth-service'
-import type { ClaudeAccountSelectionTarget } from '../../claude-accounts/runtime-selection'
+import type {
+  ProviderRateLimits,
+  UsageReadingAccount
+} from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeAccountSelectionTarget } from '../../claude-accounts/selection/runtime-selection'
+import { claudeConfigFolderKey } from '../../../shared/agent-accounts/claude/claude-pane-account-folder'
 
 export type {
   ClaudeAccountSelectionTarget,
   NormalizedClaudeAccountSelectionTarget
-} from '../../claude-accounts/runtime-selection'
-export { normalizeClaudeAccountSelectionTarget } from '../../claude-accounts/runtime-selection'
+} from '../../claude-accounts/selection/runtime-selection'
+export { normalizeClaudeAccountSelectionTarget } from '../../claude-accounts/selection/runtime-selection'
 export type {
   CodexAccountSelectionTarget,
   NormalizedCodexAccountSelectionTarget
-} from '../../codex-accounts/runtime-selection'
-export { normalizeCodexAccountSelectionTarget } from '../../codex-accounts/runtime-selection'
+} from '../../../shared/agent-accounts/codex/codex-selection-lane'
+export { normalizeCodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
+
+export type InactiveCodexHome =
+  | { kind: 'ready'; managedHomePath: string; backendUsageOnly?: boolean }
+  | { kind: 'skip' }
 
 export type InactiveCodexAccountInfo = {
   id: string
-  resolveHome: () => { kind: 'ready'; managedHomePath: string } | { kind: 'skip' }
+  /** Absent when the saved account cannot name its runtime slot, e.g. a WSL account without a distro. */
+  readingAccount?: UsageReadingAccount
+  /** May be async: a WSL home is checked before a preview reads it. */
+  resolveHome: () => InactiveCodexHome | Promise<InactiveCodexHome>
 }
 
 export type ClaudeAuthPreparationResolver = (
   target?: ClaudeAccountSelectionTarget
 ) => Promise<ClaudeRuntimeAuthPreparation>
 
-// Why: statusline posts arrive on every turn; skip renderer pushes for identical windows so streaming sessions don't spam state updates.
+/** A reading older than this no longer decides an account switch. */
+export const STALE_THRESHOLD_MS = 30 * 60 * 1000
+// Deduplicate identical per-turn live posts to avoid renderer push floods.
 export const LIVE_CLAUDE_INGEST_DEDUPE_MS = 30 * 1000
 
 export type InternalRateLimitState = {
@@ -31,17 +44,22 @@ export type InternalRateLimitState = {
   gemini: ProviderRateLimits | null
   opencodeGo: ProviderRateLimits | null
   kimi: ProviderRateLimits | null
-  antigravity: ProviderRateLimits | null
   minimax: ProviderRateLimits | null
   grok: ProviderRateLimits | null
+  antigravity: ProviderRateLimits | null
   cursor: ProviderRateLimits | null
+  copilot: ProviderRateLimits | null
   zcode: ProviderRateLimits | null
+  muse: ProviderRateLimits | null
+  deepseek: ProviderRateLimits | null
 }
 
 export function normalizeClaudeConfigDir(dir: string | null | undefined): string | null {
-  // Why: normalize mixed Windows separators for path attribution; preserve Linux case sensitivity.
-  const trimmed = dir?.trim().replace(/\\/g, '/').replace(/\/+$/, '')
-  return trimmed || null
+  const trimmed = dir?.trim()
+  if (!trimmed) {
+    return null
+  }
+  return claudeConfigFolderKey(trimmed) || null
 }
 
 export function isSameUsageWindow(

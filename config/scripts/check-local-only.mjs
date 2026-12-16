@@ -2,7 +2,7 @@
 // Local-only fork gate: fails when cloud egress, cloud SDKs, publish/deep-link config, or wildcard binds reappear (e.g. after an upstream merge).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { isDirectInvocation } from './script-entry-detection.mjs'
+import { isDirectInvocation } from './tool-invocation/script-entry-detection.mjs'
 
 export const FORBIDDEN_HOSTS = [
   'onorca.dev',

@@ -17,8 +17,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'config/tsconfig*.json'
-      - 'config/scripts/ensure-native-runtime.mjs'
-      - 'config/scripts/rebuild-native-deps.mjs'
+      - 'config/scripts/native-build/node-addons/ensure-native-runtime.mjs'
+      - 'config/scripts/native-build/node-addons/rebuild-native-deps.mjs'
       - 'config/patches/node-pty@1.1.0.patch'
       - 'config/patches/@vscode__windows-process-tree@0.8.0.patch'
       - 'native/windows-registry/**'
@@ -57,7 +57,7 @@ jobs:
           cache-electron-package: 'true'
 
       - name: Populate shared Electron archive
-        run: node config/scripts/install-electron-package-binary.mjs
+        run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
 
       - uses: ./.github/actions/prepare-git-compatibility
 
@@ -89,9 +89,9 @@ jobs:
           node-version: '24'
           cache-electron-package: 'true'
       - name: Populate shared Electron archive
-        run: node config/scripts/install-electron-package-binary.mjs
+        run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
       - name: Verify native cache is usable
-        run: node config/scripts/ensure-native-runtime.mjs --check-only
+        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --check-only
 
   warm-windows:
     strategy:
@@ -110,7 +110,7 @@ jobs:
         with:
           native-runtime: node
       - name: Verify native cache is usable
-        run: node config/scripts/ensure-native-runtime.mjs --check-only
+        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --check-only
 
   warm-linux-package-fixtures:
     runs-on: ubuntu-latest

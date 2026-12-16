@@ -7,11 +7,11 @@ import { buildProfileStateCutoverFixture } from '../profile-state-cutover-fixtur
 import {
   openProfileStateDatabase,
   profileStateDatabaseFile
-} from '../profile-state/profile-state-database'
+} from '../profile-state/database/profile-state-database'
 import {
   sshPtyOwnerLeaseSecretSlot,
   ProtectedSecretPersistence
-} from '../../protected-secret-persistence'
+} from '../../credentials/protected-secret-persistence'
 import {
   closeTestStores,
   createSqliteTestStore,

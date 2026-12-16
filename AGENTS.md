@@ -2,26 +2,49 @@
 
 This fork runs entirely on the local machine: no cloud accounts, no mobile app, no auto-update, no telemetry upload, no network listener. Telemetry is written to a local file only. Before adding anything that opens a network connection, binds a socket, or reads a cloud service, read [`docs/reference/local-only-architecture.md`](./docs/reference/local-only-architecture.md) (invariants, remaining listeners, egress exceptions). `pnpm run check:local-only` enforces it (rules in `config/scripts/check-local-only.mjs`, exemptions in `config/local-only-allowlist.txt`) and runs in `pnpm lint`; do not widen the allowlist to make a new cloud call pass. Merging a new upstream release follows [`docs/reference/local-only-upstream-sync.md`](./docs/reference/local-only-upstream-sync.md). SSH remotes, remote runtimes, orcad and ephemeral VMs are removed; WSL stays. A legacy `ssh:`/`runtime:` host id reaching a seam fails closed with a typed "unsupported in this build" error and never falls back to local.
 
+# Never steal focus
+
+- Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
+
+# Checks
+
+- Gate: `pnpm check:changed` runs format, lint, typecheck and the tests your change affects. Run it once when done. Never `--no-verify`.
+- **While iterating**: run only what you touched: `pnpm test <file.test.ts> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --write <files>`. Transitive tests and the full suite are CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
+- **Never run raw `tsc`** (`tsc`, `npx tsc`, `node_modules/.bin/tsc`, `pnpm exec tsc`). Use `pnpm tc:node|tc:web|tc:cli` (or `node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=...` when avoiding `pnpm`), which runs `tsrs` locally and falls back to `bun`.
+
+# Repo Rules
+
+- **Tests are the exception.** Prove a change by running it (app via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows belong in the golden E2E journeys (`tests/e2e/golden-journeys`), not unit tests. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
+
+# Renderer store
+
+Use `useAppStoreKey`, `useAppStoreEntry` or `useAppStoreFields` from `@/store/use-app-store-keys` for reactive reads and `appStoreActions` for commands. See [store guidance](src/renderer/src/store/AGENTS.md) when editing a store reader or writer, including in components.
+
 # Design System
 
-All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role. When STYLEGUIDE.md is silent, follow the resolution order in its final section.
+All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
 # Electron UI Validation
 
-Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
-Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`,
-`app.focus()`, or OS activation. Use CDP screenshots of hidden renderers. Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-Rebuild modified launch-policy code before running an app; stale build wrappers are not safe.
-
-Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
+- Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
+- Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`, `app.focus()`, or OS activation. Use CDP screenshots of hidden renderers.
+- Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
+- Rebuild modified launch-policy code before running an app (stale build wrappers are not safe).
+- Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
+- Rendered UI E2E checks need an explicit, reproducible viewport and state.
+- Screenshot presentational components without Electron: `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
+- Screenshots/GIFs: dev build with seeded data, fixtures or mockups only; never real data.
 
 # Code Style
+
+## Avoid Comments
+
+- Only use when code does not describe
+- BE CONCISE. 1 LINE if possible (why not how)
 
 ## Reuse Before Reimplementing
 
 Before writing new logic at any scale — a function, component, IPC channel, state store, or whole subsystem/flow — check whether an existing implementation already does the job. Extend or generalize it instead of building a parallel version.
-
-## Avoid Comments
 
 ## Lint Rules: Do Not Disable Max Lines
 
@@ -39,36 +62,20 @@ Avoid type assertions except `as const`. Unavoidable casts need a line-specific 
 
 Every change must consider these areas:
 
-## Cross-Platform Support
+1. Cross-Platform Support (mac/linux/windows)
+   - Guard platform-specific behavior at runtime; use platform-aware shortcuts, paths, and existing process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
+2. Folder Workspaces
+   - Don't assume every workspace is a git worktree.
 
-Orca targets macOS, Linux, and Windows. All code, commands, and scripts must be compatible with macOS, Linux, and Windows. Keep all platform-dependent behavior behind runtime checks:
+# Footguns
 
-- **Keyboard shortcuts**: Never hardcode `e.metaKey`. Use a platform check (`navigator.userAgent.includes('Mac')`) to pick `metaKey` on Mac and `ctrlKey` on Linux/Windows. Electron menu accelerators should use `CmdOrCtrl`.
-- **Shortcut labels in UI**: Display `⌘` / `⇧` on Mac and `Ctrl+` / `Shift+` on other platforms.
-- **File paths**: Use `path.join` or Electron/Node path utilities — never assume `/` or `\`.
-- **Windows terminal shells**: `--shell` picks the shell a terminal _is_; `--command` is typed into whatever shell the host spawned, so a shell choice routed through `command` silently becomes a child process.
-- **Windows setup scripts**: the setup/issue-command runner is a `.cmd` batch file unless the script starts with a `#!` line — never derive that from the user's terminal-shell preference, and never launch a `.cmd` runner with a bare `cmd.exe /c` from a Git Bash pane (MSYS rewrites the `/c`).
-- **Windows child processes**: start them through `runProcess`/`spawnProcess` from `@orca/process-host` — never `child_process` directly. It pins `windowsHide`, refuses `shell: true`, and encodes `.cmd`/`.bat` arguments so neither `CommandLineToArgvW` nor `cmd.exe` mangles them. Recognised npm/pnpm `.cmd` shims are resolved to their real target so the spawn skips `cmd.exe` entirely.
-- **Ripgrep**: Orca bundles `rg` for every platform and WSL. Spawn it through `spawnBundledRipgrep` (main) or `resolveRelayRipgrepCommand` (relay), never a bare `'rg'` — Windows resolves a bare name in the spawn cwd before PATH. Don't add git/readdir fallbacks locally; the WSL relay's chain exists only for distros an upload never reached.
-- **Windows process enumeration**: read the table through `src/main/windows/windows-process-table.ts`, never by forking `powershell.exe`.
-- **Windows MSYS/Git Bash panes**: their children break away from the per-PTY job unless it is created without `JOB_OBJECT_LIMIT_BREAKAWAY_OK`, and a `conpty.node` built before that fix passes every existing gate.
-- **Windows daemon-host relocation**: the terminal daemon runs from a copy of the app runtime under `%LOCALAPPDATA%`, which is what survives an auto-update.
-- **macOS daemon launch**: packaged macOS runs the terminal daemon from a copy of the signed terminal host helper through launchd, so an update cannot sever its privacy grants. Before touching that copy, its cleanup, or the fork fallback, read [`docs/reference/macos-daemon-tcc-attribution.md`](./docs/reference/macos-daemon-tcc-attribution.md).
-- **Windows EDR signal**: don't add `-ExecutionPolicy Bypass`, `-EncodedCommand`, `cmd.exe /c` with escaped free text, per-operation interpreter spawning, or runtime `Add-Type` compilation without reviewing the EDR impact first — behavioural EDR scores each of those, and being signed does not clear them.
-- **WSL commands**: build argv with `buildWslExecArgs` (always `--exec` — under `--`, `wsl.exe` expands `$name` in every argument and silently rewrites the script), and fence anything whose stdout you parse with `buildWslCapturedLoginShellCommand`, because the interactive login shell prints the distro banner to stdout.
-- **Linux native modules**: keep the glibc floor at Ubuntu 20.04 / glibc 2.31. A module compiled from source on a newer runner can reference symbol versions absent on the floor and crash the app on startup. Packaging fails if a bundled native binary needs newer glibc.
+## Git / GitHub
 
-Support remote execution as well as local. Clients and servers update independently; preserve compatibility across mixed versions.
-
-## Mobile
-
-## Folder Workspace Use Case
-
-All changes must consider folder workspaces as well as git worktrees. Don't assume every workspace is a git worktree.
+If changing code around `git` or source control read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).
 
 ## Execution Verdicts
 
-Anything that reports on, stops, or lists work running outside the current process (PTYs, the terminal daemon, WSL distros) uses one vocabulary: `live` / `unverifiable` / `exited`, with no synonyms. Loss of contact is never evidence of process death or absence: only the process's owner can say `exited`, so anything else is `unverifiable`, and `unverifiable` never authorizes a kill, delete, respawn or release. Examples: `src/main/worktree-removal-safety.ts`, `src/renderer/src/store/terminals/terminal-disowned-pty-sources.ts`.
+Anything that reports on, stops, or lists work running outside the current process (PTYs, the terminal daemon, WSL distros) uses one vocabulary: `live` / `unverifiable` / `exited`, with no synonyms. Loss of contact is never evidence of process death or absence: only the process's owner can say `exited`, so anything else is `unverifiable`, and `unverifiable` never authorizes a kill, delete, respawn or release. Examples: `src/main/workspaces/removal/worktree-removal-safety.ts`, `src/renderer/src/store/terminals/pty/terminal-disowned-pty-sources.ts`.
 
 ## Agent Status
 
@@ -76,7 +83,7 @@ The execution host owns agent status in one store, the hook server's, and every 
 
 ## Agent Terminal Screens
 
-A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle — must be written against a captured transcript, not a remembered screen. Use `config/scripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git.
+A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle — must be written against a captured transcript, not a remembered screen. Use `config/scripts/diagnostics/terminal-transcripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git.
 
 ## Git Binary Compatibility
 

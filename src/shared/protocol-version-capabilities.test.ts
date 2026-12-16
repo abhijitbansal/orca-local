@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RUNTIME_CAPABILITIES } from './protocol-version'
+import { RUNTIME_CAPABILITIES } from './remote-runtime/protocol/protocol-version'
 
 describe('host-advertised runtime capabilities', () => {
   it('does not advertise capabilities whose RPC methods were removed', () => {

@@ -12,7 +12,7 @@ runs:
           native/windows-agent-hook/.build
           native/windows-agent-hook/target
           ~/.cargo/registry
-        key: windows-agent-hook-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/windows-agent-hook/**', 'config/scripts/build-windows-agent-hook.mjs', 'config/scripts/windows-rust-executable-build.mjs', 'resources/build/icon.ico', 'package.json') }}
+        key: windows-agent-hook-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/windows-agent-hook/**', 'config/scripts/native-build/windows/build-windows-agent-hook.mjs', 'config/scripts/native-build/windows/windows-rust-executable-build.mjs', 'resources/build/icon.ico', 'package.json') }}
 
     # Why explicit: a runner image without cargo would otherwise fail inside electron-builder's verify.
     - name: Build the Windows agent hook
@@ -23,5 +23,5 @@ runs:
           rustup toolchain install stable --profile minimal
           rustup default stable
         }
-        node config/scripts/build-windows-agent-hook.mjs
+        node config/scripts/native-build/windows/build-windows-agent-hook.mjs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

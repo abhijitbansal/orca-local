@@ -326,7 +326,7 @@ jobs:
         if: steps.window.outputs.allowed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node config/scripts/publish-complete-draft-releases.mjs
+        run: node config/scripts/release/publication/publish-complete-draft-releases.mjs
 
       - name: Compute next version
         id: version
@@ -363,7 +363,7 @@ jobs:
           # stable after older releases. On 2026-06-04, v1.4.44 existed but
           # the list returned v1.4.42 first, causing a manual RC cut to reopen
           # the already-shipped 1.4.43 series as v1.4.43-rc.0.
-          latest_stable="$(node config/scripts/latest-stable-release.mjs)"
+          latest_stable="$(node config/scripts/release/versioning/latest-stable-release.mjs)"
           latest_stable="${latest_stable#v}"
           echo "Latest stable: ${latest_stable:-<none>}"
 
@@ -398,7 +398,7 @@ jobs:
           }
 
           highest_rc_for_base() {
-            node config/scripts/release-rc-history.mjs "$1"
+            node config/scripts/release/versioning/release-rc-history.mjs "$1"
           }
 
           require_valid_version_suffix() {
@@ -730,7 +730,7 @@ jobs:
           # artifacts do not already match this ref and writes just the mapping
           # row, so the version commit stays skill-independent. Node built-ins
           # only, so this needs no install.
-          if ! node config/scripts/generate-skill-bundle-manifest.mjs --release "$VERSION"; then
+          if ! node config/scripts/skills/bundle-generation/generate-skill-bundle-manifest.mjs --release "$VERSION"; then
             echo "::error::Refusing to record release provenance for v$VERSION: the committed skill artifacts do not match this ref. Land a regeneration on main, then re-run the cut." >&2
             exit 1
           fi
@@ -816,14 +816,14 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
           git checkout "$WORKFLOW_SHA" -- \
-            config/scripts/create-draft-release.mjs \
-            config/scripts/assert-github-release-is-draft.mjs
+            config/scripts/release/publication/create-draft-release.mjs \
+            config/scripts/release/publication/assert-github-release-is-draft.mjs
 
       - name: Create draft release with bounded generated notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.cut.outputs.tag }}
-        run: node config/scripts/create-draft-release.mjs "$TAG"
+        run: node config/scripts/release/publication/create-draft-release.mjs "$TAG"
 
   terminal-rendering-golden:
     needs: cut
@@ -859,9 +859,9 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
           git checkout "$WORKFLOW_SHA" -- \
-            tests/e2e/golden-source-control-open-diff.spec.ts \
+            tests/e2e/golden-journeys/golden-source-control-open-diff.spec.ts \
             tests/e2e/golden-terminal-file-link.spec.ts \
-            tests/e2e/golden-worktree-create-switch.spec.ts
+            tests/e2e/golden-journeys/golden-worktree-create-switch.spec.ts
 
       - name: Install native build tools
         if: runner.os == 'Linux'
@@ -991,7 +991,7 @@ jobs:
           native-runtime: node
 
       - name: Install Electron package binary for tests
-        run: node config/scripts/install-electron-package-binary.mjs
+        run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
 
       - name: Run skill package, transaction, and compatibility suites
         env:
@@ -1043,7 +1043,7 @@ jobs:
           native-runtime: node
 
       - name: Install Electron package binary for tests
-        run: node config/scripts/install-electron-package-binary.mjs
+        run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
 
       - name: Run skill package, transaction, and compatibility suites
         env:
@@ -1185,20 +1185,20 @@ jobs:
           # node-gyp could detect VS 18, breaking native dependency install.
           - os: windows-2022
             platform: win
-            release_command: 'node config/scripts/ensure-native-runtime.mjs --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never'
+            release_command: 'node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never'
             eb_cache_path: |
               ~\AppData\Local\electron\Cache
               ~\AppData\Local\electron-builder\Cache
           - os: ubuntu-24.04
             platform: linux-x64
-            release_command: node config/scripts/ensure-native-runtime.mjs --runtime=electron && pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --x64 --publish always -c.publish.releaseType=draft
+            release_command: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron && pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --x64 --publish always -c.publish.releaseType=draft
             unpacked_dir: dist/linux-unpacked
             eb_cache_path: |
               ~/.cache/electron
               ~/.cache/electron-builder
           - os: ubuntu-24.04-arm
             platform: linux-arm64
-            release_command: node config/scripts/ensure-native-runtime.mjs --runtime=electron && ORCA_LINUX_ARM64_RELEASE=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --arm64 --publish always -c.publish.releaseType=draft
+            release_command: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron && ORCA_LINUX_ARM64_RELEASE=1 pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb rpm --arm64 --publish always -c.publish.releaseType=draft
             unpacked_dir: dist/linux-arm64-unpacked
             eb_cache_path: |
               ~/.cache/electron
@@ -1244,7 +1244,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
-          git checkout "$WORKFLOW_SHA" -- config/scripts/assert-github-release-is-draft.mjs
+          git checkout "$WORKFLOW_SHA" -- config/scripts/release/publication/assert-github-release-is-draft.mjs
 
       - name: Restore composite actions from the workflow ref
         if: matrix.platform == 'win' && github.run_attempt == 1
@@ -1397,8 +1397,8 @@ jobs:
         run: |
           # Why: #8212 is a native-process crash contract. Prove both the Node
           # host and the exact Electron runtime survive SIGSEGV before packaging.
-          node config/scripts/runtime-file-watcher-fault-harness.mjs
-          ELECTRON_RUN_AS_NODE=1 pnpm exec electron config/scripts/runtime-file-watcher-fault-harness.mjs
+          node config/scripts/diagnostics/runtime-watchers/runtime-file-watcher-fault-harness.mjs
+          ELECTRON_RUN_AS_NODE=1 pnpm exec electron config/scripts/diagnostics/runtime-watchers/runtime-file-watcher-fault-harness.mjs
 
       # Why: main ships minified with sourcemap:'hidden' and packaging drops
       # out/**/*.map from app.asar, so a crash trace from a released build is
@@ -1460,7 +1460,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 30
           command: >-
-            node config/scripts/run-linux-packaged-node-pty-floor-smoke.mjs
+            node config/scripts/desktop-distribution/runtime-verification/run-linux-packaged-node-pty-floor-smoke.mjs
             --app-dir ${{ matrix.unpacked_dir }}
 
       # Why: SignPath signs GitHub workflow artifacts, so Windows builds must
@@ -1477,7 +1477,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Why: the NSIS uninstaller only exists inside electron-builder's
           # uninstaller pass, which deletes it right after embedding it. The sign
-          # hook in config/scripts/windows-uninstaller-signing.cjs copies it out
+          # hook in config/scripts/desktop-distribution/windows/windows-uninstaller-signing.cjs copies it out
           # here so it can ride the inner-binaries SignPath request below.
           # Why runner.temp and never the workspace: `files` in
           # config/electron-builder.config.cjs is all-negation, so app-builder
@@ -1773,7 +1773,7 @@ jobs:
           if ($signature.Status -ne 'Valid' -or $subject -notlike '*CN=SignPath Foundation*') {
             throw "win-unpacked elevate.exe is not SignPath-signed ($($signature.Status), $subject)."
           }
-          node config/scripts/replace-cached-nsis-elevate.mjs $signed
+          node config/scripts/desktop-distribution/nsis/replace-cached-nsis-elevate.mjs $signed
           if ($LASTEXITCODE -ne 0) {
             $message = 'Cached elevate.exe swap found nothing to replace; the rebuilt installer ships an unsigned UAC elevation helper (issue #7785).'
             if ($env:GITHUB_STEP_SUMMARY) {
@@ -1917,7 +1917,7 @@ jobs:
           }
 
           Copy-Item -Path $signedInstaller.FullName -Destination 'dist/orca-windows-setup.exe' -Force
-          node config/scripts/generate-windows-blockmap.mjs 'dist/orca-windows-setup.exe' 'dist/orca-windows-setup.exe.blockmap'
+          node config/scripts/desktop-distribution/windows/generate-windows-blockmap.mjs 'dist/orca-windows-setup.exe' 'dist/orca-windows-setup.exe.blockmap'
           if ($LASTEXITCODE -ne 0) { throw "blockmap generation failed with exit code $LASTEXITCODE" }
 
           $installer = Get-Item 'dist/orca-windows-setup.exe'
@@ -2016,7 +2016,7 @@ jobs:
             # tree — 7z parses the NSIS exe directly as its embedded payload.
             # Resolve 7za via app-builder-lib; electron-builder 26.9+ dropped the
             # bundled 7zip-bin package the old hardcoded path relied on (#6487).
-            $7zaOutput = node config/scripts/resolve-7za-path.mjs
+            $7zaOutput = node config/scripts/archives/seven-zip/resolve-7za-path.mjs
             $7zaExitCode = $LASTEXITCODE
             if ($7zaExitCode -ne 0) {
               throw "The 7za resolver exited with code $7zaExitCode for the inner-binary evidence gate."
@@ -2188,7 +2188,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.cut.outputs.tag }}
-        run: node config/scripts/assert-github-release-is-draft.mjs "${{ needs.cut.outputs.tag }}"
+        run: node config/scripts/release/publication/assert-github-release-is-draft.mjs "${{ needs.cut.outputs.tag }}"
 
   build-mac:
     needs:
@@ -2213,7 +2213,7 @@ jobs:
           node-version-file: package.json
 
       - name: Run isolated macOS release build
-        run: node config/scripts/run-release-mac-build-workflow.mjs
+        run: node config/scripts/release/operations/run-release-mac-build-workflow.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_MAC_BUILD_REF: ${{ github.ref_name }}
@@ -2268,7 +2268,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.cut.outputs.tag }}
-        run: node config/scripts/verify-release-required-assets.mjs "$TAG"
+        run: node config/scripts/release/publication/verify-release-required-assets.mjs "$TAG"
 
       - name: Publish release
         # Why: derive `--prerelease` from the tag shape (not from whatever

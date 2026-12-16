@@ -2,8 +2,8 @@ import type { ChildProcess } from 'node:child_process'
 import {
   QUIT_RENDERER_ACK_TIMEOUT_MS,
   WILL_QUIT_TEARDOWN_DEADLINE_MS
-} from '../../shared/quit-teardown-deadline'
-import { serveSignalExitError } from './serve-signal-exit-diagnostic'
+} from '../../shared/app-lifecycle/shutdown/quit-teardown-deadline'
+import { serveSignalExitError } from './serve/startup/serve-signal-exit-diagnostic'
 
 export const SERVE_CHILD_FORCE_KILL_SCHEDULING_MARGIN_MS = 5_000
 export const SERVE_CHILD_FORCE_KILL_GRACE_MS =

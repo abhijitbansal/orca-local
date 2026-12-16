@@ -1,9 +1,17 @@
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { routeAppViewToMainWindow } from '@/lib/workspace/ownership/route-app-view-to-main-window'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
-import { rewindHistoryIndexPastView } from '../worktree-nav-history'
+import { rewindHistoryIndexPastView } from './workspace-navigation-history'
+import { isAutomationsHistoryEntry } from './automations-page-location'
+import { appendAutomationsPageEntry } from './automations-page-history'
 
 export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
     openActivityPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'activity' })
+        return
+      }
       set((state) => ({
         activeView: 'activity',
         previousViewBeforeActivity:
@@ -19,8 +27,43 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
     pendingAutomationRunNavigation: null,
     setPendingAutomationRunNavigation: (navigation) =>
       set({ pendingAutomationRunNavigation: navigation }),
+    automationsPageLocationRequest: null,
+    setAutomationsPageLocationRequest: (location) =>
+      set({ automationsPageLocationRequest: location }),
+    recordAutomationsPageVisit: (location) => {
+      // Why: replaying an entry must not record it again and truncate the forward stack.
+      if (get().isNavigatingHistory) {
+        set({ automationsPageNextVisitMode: 'push' })
+        return
+      }
+      set((state) => ({
+        ...appendAutomationsPageEntry(state, location, state.automationsPageNextVisitMode),
+        automationsPageNextVisitMode: 'push'
+      }))
+    },
+    automationsPageNextVisitMode: 'push',
+    setAutomationsPageNextVisitMode: (mode) => set({ automationsPageNextVisitMode: mode }),
+    automationsPageFocusTitleOnOpen: false,
+    setAutomationsPageFocusTitleOnOpen: (value) => set({ automationsPageFocusTitleOnOpen: value }),
     openAutomationsPage: () => {
-      get().recordViewVisit('automations')
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'automations' })
+        return
+      }
+      const state = get()
+      // Why: an open page already recorded its sub-page; a second sentinel would be a dead Back step.
+      if (
+        state.activeView !== 'automations' ||
+        !isAutomationsHistoryEntry(state.worktreeNavHistory[state.worktreeNavHistoryIndex])
+      ) {
+        state.recordViewVisit('automations')
+      }
+      // Why: a bot's filter request is for the visit that set it, never a later ordinary open.
+      set({
+        automationsPageNextVisitMode: 'push',
+        automationsPageFocusTitleOnOpen: true,
+        automationsPageBotFilterRequest: null
+      })
       set((state) => ({
         activeView: 'automations',
         previousViewBeforeAutomations:
@@ -29,10 +72,14 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
             : state.activeView
       }))
     },
+    automationsPageBotFilterRequest: null,
+    setAutomationsPageBotFilterRequest: (bot) => set({ automationsPageBotFilterRequest: bot }),
     closeAutomationsPage: () =>
       set((state) => ({
         activeView: state.previousViewBeforeAutomations,
-        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'automations')
+        automationsPageBotFilterRequest: null,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'automations'),
+        automationsPageNextVisitMode: 'push'
       })),
     openSpacePage: () => {
       get().recordFeatureInteraction?.('workspace-cleanup')
@@ -51,6 +98,10 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeSpace
       })),
     openSkillsPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'skills' })
+        return
+      }
       get().recordViewVisit('skills')
       set((state) => ({
         activeView: 'skills',
@@ -62,6 +113,23 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforeSkills,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'skills')
+      })),
+    botTemplateSelected: null,
+    selectBotTemplate: (templateId) => set({ botTemplateSelected: templateId }),
+    openPluginsPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'plugins' })
+        return
+      }
+      set((state) => ({
+        activeView: 'plugins',
+        previousViewBeforePlugins:
+          state.activeView === 'plugins' ? state.previousViewBeforePlugins : state.activeView
+      }))
+    },
+    closePluginsPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforePlugins
       })),
     setNewWorkspaceDraft: (draft) => set({ newWorkspaceDraft: draft }),
     clearNewWorkspaceDraft: () => set({ newWorkspaceDraft: null })

@@ -48,7 +48,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/wsl-results.json
         run: >-
           pnpm exec playwright test
-          tests/e2e/golden-tab-bar-agent-launch.spec.ts
+          tests/e2e/golden-journeys/golden-tab-bar-agent-launch.spec.ts
           tests/e2e/terminal-windows-shell-paste-ownership.spec.ts
           --config tests/playwright.config.ts
           --project=electron-headless
@@ -58,7 +58,7 @@ jobs:
           --reporter=list,json
       - name: Require all nine WSL executions
         if: always()
-        run: node config/scripts/verify-wsl-e2e-participation.mjs test-results/wsl-results.json
+        run: node config/scripts/runtime-verification/participation/verify-wsl-e2e-participation.mjs test-results/wsl-results.json
       - name: Upload WSL participation report
         uses: actions/upload-artifact@v7
         if: always()

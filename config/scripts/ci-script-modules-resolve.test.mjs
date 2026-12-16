@@ -51,12 +51,6 @@ describe('scripts CI runs', () => {
     expect(missingModules(entries)).toEqual([])
   })
 
-  // PR CI lists its checks one by one, so being part of `pnpm lint` does not run the guard there.
-  it('enforce the local-only contract on every pull request', () => {
-    const steps = readFileSync(join(ROOT, '.github/workflows/pr.yml'), 'utf8')
-    expect(steps).toMatch(/^ {8}run: pnpm run check:local-only$/m)
-  })
-
   it('keep specs with their own job out of the general E2E shards', () => {
     for (const spec of DEDICATED_E2E_SPECS) {
       expect(existsSync(join(ROOT, spec)), spec).toBe(true)

@@ -1,15 +1,15 @@
-import { paneIdentity } from './runtime-terminal-pane-identity'
+import { paneIdentity } from './terminal/identity/runtime-terminal-pane-identity'
 import type { CreateWorktreeResult } from '../../shared/worktree/create-types'
-import type { Repo } from '../../shared/repo-types'
-import { getSetupRunnerCommandPlatformForPath } from '../../shared/setup-runner-command'
-import { createSequencedSetupAgentCommands } from '../../shared/setup-agent-sequencing'
-import type { RuntimeStore } from './runtime-store-contract'
+import type { Repo } from '../../shared/repository/repo-types'
+import { getSetupRunnerCommandPlatformForPath } from '../../shared/agent-launch/startup/setup-runner-command'
+import { createSequencedSetupAgentCommands } from '../../shared/agent-launch/startup/setup-agent-sequencing'
+import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { TerminalCreateOptions } from './runtime-terminal-contracts'
-import type { WorktreeTerminalProvisioningArgs } from './runtime-worktree-terminal-provisioning'
+import type { WorktreeTerminalProvisioningArgs } from './workspaces/startup/runtime-worktree-terminal-provisioning'
 import type {
   WorktreeStartupDraftPaste,
   WorktreeStartupFollowup
-} from './runtime-worktree-agent-startup'
+} from './workspaces/startup/runtime-worktree-agent-startup'
 import {
   requestRuntimeRemoteWorktree,
   type RuntimeRemoteWorktreeCreateArgs

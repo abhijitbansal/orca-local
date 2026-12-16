@@ -1,6 +1,7 @@
 // Main owns redacted payloads and upload endpoints; validate renderer requests and enforce consent here (telemetry-error-tracking.md).
 
-import { app, ipcMain, shell } from 'electron'
+import { app, ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { arch as osArch, platform as osPlatform, release as osRelease, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,7 +10,9 @@ import {
   getDiagnosticsStatus,
   type DiagnosticsStatus
 } from '../observability'
+import { diagnosticsBundleFailure } from '../../shared/diagnostics/bundles/diagnostics-bundle-failure-copy'
 import type { CollectedBundle } from '../observability/bundle'
+import { openPathWithSystemDefault } from '../system-default-open-path'
 
 export type DiagnosticsBundlePreview = Omit<CollectedBundle, 'payload'>
 
@@ -22,6 +25,9 @@ type PendingBundle = {
   readonly previewFilePath: string
   ttlTimer: ReturnType<typeof setTimeout>
   previewOpened: boolean
+  previewOpenAttempt: number
+  previewOpenAcknowledgedAttempt: number
+  previewOpenAwaitingRetry: boolean
 }
 
 const pendingBundles = new Map<string, PendingBundle>()
@@ -50,7 +56,10 @@ function rememberBundle(bundle: CollectedBundle): void {
     previewFilePath,
     // Expire retained payloads even if no further renderer call arrives.
     ttlTimer: schedulePendingBundleExpiry(bundle.bundleSubmissionId),
-    previewOpened: false
+    previewOpened: false,
+    previewOpenAttempt: 0,
+    previewOpenAcknowledgedAttempt: 0,
+    previewOpenAwaitingRetry: false
   })
   prunePendingBundles()
 }
@@ -73,7 +82,7 @@ function toBundlePreview(bundle: CollectedBundle): DiagnosticsBundlePreview {
   }
 }
 
-function getPendingPreviewFilePath(bundleSubmissionId: unknown): string {
+function getPendingPreviewBundle(bundleSubmissionId: unknown): PendingBundle {
   if (
     typeof bundleSubmissionId !== 'string' ||
     !/^[A-Za-z0-9_-]{16,64}$/.test(bundleSubmissionId)
@@ -83,9 +92,9 @@ function getPendingPreviewFilePath(bundleSubmissionId: unknown): string {
   prunePendingBundles()
   const pending = pendingBundles.get(bundleSubmissionId)
   if (!pending) {
-    throw new Error('review file has expired; create a new one before opening')
+    throw diagnosticsBundleFailure('expiredBeforeOpening')
   }
-  return pending.previewFilePath
+  return pending
 }
 
 function discardPendingBundle(bundleSubmissionId: unknown): void {
@@ -135,25 +144,25 @@ function deletePreviewFile(filePath: string): void {
   }
 }
 
-export function registerDiagnosticsHandlers(): void {
-  ipcMain.handle('diagnostics:getStatus', (): DiagnosticsStatus => {
+export function registerDiagnosticsHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle('diagnostics:getStatus', (): DiagnosticsStatus => {
     return getDiagnosticsStatus()
   })
 
-  ipcMain.handle(
+  ipc.handle(
     'diagnostics:collectBundle',
-    (_event, lookbackMinutesIn: unknown): DiagnosticsBundlePreview => {
+    async (_event, lookbackMinutesIn: unknown): Promise<DiagnosticsBundlePreview> => {
       // Enforce consent in main; hiding renderer controls is insufficient.
       const status = getDiagnosticsStatus()
       if (!status.bundleEnabled) {
-        throw new Error('creating review files is disabled')
+        throw diagnosticsBundleFailure('creatingDisabled')
       }
       // Validate untyped IPC input before applying the default lookback.
       const lookbackMinutes =
         typeof lookbackMinutesIn === 'number' && Number.isFinite(lookbackMinutesIn)
           ? Math.max(1, Math.min(30 * 24 * 60, Math.floor(lookbackMinutesIn)))
           : undefined
-      const bundle = collectDiagnosticBundle({
+      const bundle = await collectDiagnosticBundle({
         appVersion: app.getVersion(),
         platform: osPlatform(),
         arch: osArch(),
@@ -166,19 +175,41 @@ export function registerDiagnosticsHandlers(): void {
     }
   )
 
-  ipcMain.handle('diagnostics:openBundlePreview', async (_event, bundleSubmissionId: unknown) => {
-    const previewFilePath = getPendingPreviewFilePath(bundleSubmissionId)
-    const errorMessage = await shell.openPath(previewFilePath)
-    if (errorMessage) {
-      throw new Error('could not open review file')
+  ipc.handle('diagnostics:openBundlePreview', async (_event, bundleSubmissionId: unknown) => {
+    const pending = getPendingPreviewBundle(bundleSubmissionId)
+    if (pending.previewOpenAwaitingRetry) {
+      pending.previewOpenAwaitingRetry = false
+      pending.previewOpenAcknowledgedAttempt = pending.previewOpenAttempt
+      return
     }
-    const pending = pendingBundles.get(bundleSubmissionId as string)
-    if (pending) {
-      pending.previewOpened = true
+    const attempt = ++pending.previewOpenAttempt
+    let replyPending = true
+    const pendingReference = new WeakRef(pending)
+    const pendingId = pending.bundle.bundleSubmissionId
+    const markOpened = (): void => {
+      // A detached opener must not retain or credit a discarded preview.
+      const current = pendingReference.deref()
+      if (current && pendingBundles.get(pendingId) === current) {
+        current.previewOpened = true
+        if (replyPending) {
+          current.previewOpenAcknowledgedAttempt = Math.max(
+            current.previewOpenAcknowledgedAttempt,
+            attempt
+          )
+          current.previewOpenAwaitingRetry = false
+        } else if (attempt > current.previewOpenAcknowledgedAttempt) {
+          current.previewOpenAwaitingRetry = true
+        }
+      }
+    }
+    const errorMessage = await openPathWithSystemDefault(pending.previewFilePath, markOpened)
+    replyPending = false
+    if (errorMessage) {
+      throw diagnosticsBundleFailure('previewOpenFailed')
     }
   })
 
-  ipcMain.handle('diagnostics:discardBundlePreview', (_event, bundleSubmissionId: unknown) => {
+  ipc.handle('diagnostics:discardBundlePreview', (_event, bundleSubmissionId: unknown) => {
     discardPendingBundle(bundleSubmissionId)
   })
 }

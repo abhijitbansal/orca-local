@@ -1,7 +1,7 @@
-import { isWindowsAbsolutePathLike } from '../../../shared/cross-platform-path'
-import { CLIENT_PLATFORM } from '@/lib/new-workspace'
+import { isWindowsAbsolutePathLike } from '../../../shared/file-access/cross-platform-path'
+import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import type { AppState } from '@/store'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/project-execution-runtime'
+import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 
 export function getAgentLaunchPlatformForRepo(
   repo: Pick<AppState['repos'][number], 'connectionId' | 'path'>,

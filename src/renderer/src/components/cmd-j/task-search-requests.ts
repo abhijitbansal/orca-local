@@ -1,13 +1,14 @@
-import type { ExecutionHostId } from '../../../../shared/execution-host'
-import type { TaskProvider } from '../../../../shared/task-providers'
-import type { Repo } from '../../../../shared/repo-types'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { TaskProvider } from '../../../../shared/work-items/task-providers'
+import type { Repo } from '../../../../shared/repository/repo-types'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { PaletteFilterState } from './palette-filter'
 import type { CmdJTaskSearchResult } from './task-search-results'
 
 export type CmdJTaskSearchRequest = {
   id: string
   provider: TaskProvider
+  hostId: ExecutionHostId
   hostLabel: string
   run: () => Promise<CmdJTaskSearchResult[]>
 }

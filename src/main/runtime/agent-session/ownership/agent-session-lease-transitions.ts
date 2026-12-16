@@ -1,29 +1,32 @@
-/**
- * Pure lease state transitions. Every function returns the next record or throws a typed error;
- * the store applies them inside one durable transaction so a rejected transition never lands.
- *
- * The invariant they exist to enforce: a session admits a writer only after a reservation, an
- * observed process identity, and a proved provider handle — in that order, at one fence.
- */
+import {
+  agentSessionRunPlacement,
+  deathEvidenceProvesRelayedRootExit,
+  withRelayedRunRootExited,
+  type AgentSessionRunPlacement,
+  type AgentSessionRunPlacementLaunch
+} from '../../../../shared/agent-session/lifecycle/agent-session-run-placement'
+import { acquiredAccountAcrossLease } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
+/** Pure transitions applied by the store in one durable transaction.
+ * Writer admission requires reservation, observed process identity and provider-handle proof at one fence. */
 
-import { agentSessionRefusalError } from '../../../../shared/agent-session-wire-refusals'
+import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
   adjudicateAgentSessionRestart,
   evaluateAgentSessionAcquisition,
   type AgentSessionOwnerProbe
-} from '../../../../shared/agent-session-lease-adjudication'
+} from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import {
   appendAgentSessionProviderHandleLink,
   type AgentSessionProviderHandleLink
-} from '../../../../shared/agent-session-provider-handle'
-import { agentSessionProviderHandleBelongsTo } from '../../../../shared/agent-session-provider-handle-encoding'
-import { nextAgentSessionFence } from '../../../../shared/agent-session-next-fence'
+} from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { agentSessionProviderHandleBelongsTo } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
+import type { AgentSessionDeathEvidence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-death-evidence'
 import type {
-  AgentSessionDeathEvidence,
   AgentSessionLease,
   AgentSessionProcessIdentity,
   AgentSessionRecord
-} from '../../../../shared/agent-session-record'
+} from '../../../../shared/agent-session/lifecycle/agent-session-record'
 
 export type AgentSessionReservation = {
   spawnToken: string
@@ -37,7 +40,13 @@ export function withLease(
   record: AgentSessionRecord,
   lease: AgentSessionLease
 ): AgentSessionRecord {
-  return { ...record, lease, updatedAt: lease.lastRenewedAt }
+  const acquiredAccount = acquiredAccountAcrossLease(record, lease)
+  return {
+    ...record,
+    lease,
+    ...(acquiredAccount === undefined ? {} : { acquiredAccount }),
+    updatedAt: lease.lastRenewedAt
+  }
 }
 
 export function assertFence(lease: AgentSessionLease, fence: number): void {
@@ -49,10 +58,7 @@ export function assertFence(lease: AgentSessionLease, fence: number): void {
   }
 }
 
-/**
- * Compare-and-swap reservation. Writes the intent at fence + 1 before any process exists, so the
- * loser of a concurrent swap is refused and never spawns.
- */
+/** Reserve fence + 1 before spawn; concurrent losers cannot start a process. */
 export function reserveAgentSessionOwner(args: {
   record: AgentSessionRecord
   expectedFence: number
@@ -72,13 +78,22 @@ export function reserveAgentSessionOwner(args: {
   if (decision.decision === 'retry-reservation') {
     return { record, disposition: 'retry-reservation' }
   }
+  // Preserve proven root exit from pre-fix persisted records before clearing lease.deathEvidence.
+  const placement = agentSessionRunPlacement(record)
+  const preserved =
+    record.lease.ownerProcess === null &&
+    placement?.kind === 'relayed' &&
+    placement.outcomeLost !== true &&
+    deathEvidenceProvesRelayedRootExit(record.lease.deathEvidence, placement.fence)
+      ? withRelayedRunRootExited(record, placement.fence)
+      : record
   return {
     disposition: 'reserved',
-    record: withLease(record, {
+    record: withLease(preserved, {
       ...record.lease,
       runtimeKind: 'native',
       runtimeFence: decision.nextFence,
-      // Why: a reserved owner is not yet a writer; it may only talk to the provider to prove resume.
+      // Reservations may prove provider resume, never perform writer effects.
       handoffStage: 'new-owner-proving',
       provenHandleLinkId: null,
       ownerProcess: null,
@@ -93,11 +108,12 @@ export function reserveAgentSessionOwner(args: {
   }
 }
 
-/** Step 4 of acquisition: write the observed identity back into the same lease row. */
 export type AgentSessionProcessIdentityCommit = {
   sessionId: string
   fence: number
   process: AgentSessionProcessIdentity
+  /** Absent: the run started in this app. */
+  placement?: AgentSessionRunPlacementLaunch
   now: number
 }
 
@@ -112,23 +128,26 @@ export function commitAgentSessionProcessIdentity(
     })
   }
   if (record.lease.reservedSpawnToken !== args.process.spawnToken) {
-    // Why: a child that cannot echo the reserved token is not the process Orca started.
+    // The child must echo this reservation's token to prove Orca started it.
     throw agentSessionRefusalError('agent_session_ownership_unknown', {
       reason: 'spawnIdentityMismatch'
     })
   }
-  return withLease(record, {
-    ...record.lease,
-    ownerProcess: args.process,
-    lastRenewedAt: args.now
-  })
+  const launch = args.placement ?? { kind: 'direct' as const }
+  return {
+    ...withLease(record, {
+      ...record.lease,
+      ownerProcess: args.process,
+      lastRenewedAt: args.now
+    }),
+    lastRunPlacement:
+      launch.kind === 'relayed'
+        ? relayedPlacement(launch, args)
+        : { kind: 'direct', fence: args.fence }
+  }
 }
 
-/**
- * The new runtime's process owns the session: only now does it have a writer. `link` is the
- * provider handle when the acquire already held it; one the provider answers with later is recorded
- * through `recordAgentSessionProviderHandle`, and until then the lease names no proven link.
- */
+/** Admit the proven owner; record a supplied provider link now or leave it unproven until the adapter reports one. */
 export function proveAgentSessionOwner(args: {
   record: AgentSessionRecord
   fence: number
@@ -177,12 +196,7 @@ export function proveAgentSessionOwner(args: {
   }
 }
 
-/**
- * A renewal asserts two things at once: the host is running its loop, and the child still matches
- * the recorded identity — re-proven by a PID probe, or held by this runtime with no exit seen. A
- * host that cannot re-verify the child stops renewing rather than extending a lease it can no
- * longer vouch for.
- */
+/** Renew only while the host loop can reprove child identity or still holds it without observed exit. */
 export function renewAgentSessionLease(args: {
   record: AgentSessionRecord
   fence: number
@@ -205,7 +219,7 @@ export function renewAgentSessionLease(args: {
   })
 }
 
-/** Proven eviction — the only other thing besides acquisition that may move the fence. */
+/** Only acquisition and proven eviction may move the fence. */
 export function evictAgentSessionOwner(args: {
   record: AgentSessionRecord
   expectedFence: number
@@ -220,8 +234,7 @@ export function evictAgentSessionOwner(args: {
     observedAt: args.now
   })
   if (adjudication.disposition === 'free') {
-    // Nothing outstanding to evict; clearing the latched stage IS the resolution, and no new
-    // generation was granted, so the fence and the recorded evidence both stay put.
+    // No outstanding owner: clear recovery stage without granting a generation or altering death evidence.
     return withLease(record, {
       ...record.lease,
       handoffStage: null,
@@ -232,15 +245,19 @@ export function evictAgentSessionOwner(args: {
   if (adjudication.disposition !== 'evicted') {
     throw new Error('agent_session_ownership_unknown')
   }
-  return releasedAgentSessionLease(record, adjudication.nextFence, adjudication.evidence, args.now)
+  const released = releasedAgentSessionLease(
+    record,
+    adjudication.nextFence,
+    adjudication.evidence,
+    args.now
+  )
+  return deathEvidenceProvesRelayedRootExit(adjudication.evidence, record.lease.runtimeFence)
+    ? withRelayedRunRootExited(released, record.lease.runtimeFence)
+    : released
 }
 
-/**
- * Recovery's conclusion when proof never came: a recorded owner whose identity cannot be verified,
- * or that survived the stop ladder. Its transport died with the runtime that held it, so nothing
- * can drive it, and a verdict that never arrives must not hold the conversation. Nothing proved it
- * gone, so no death evidence is written.
- */
+/** Release recovery when identity/stop remains unproven and the dead runtime's transport cannot drive the session.
+ * This grants no death evidence: nothing proved the old process gone. */
 export function releaseUnprovenAgentSessionOwner(args: {
   record: AgentSessionRecord
   expectedFence: number
@@ -271,4 +288,28 @@ function releasedAgentSessionLease(
     handoffOperationId: null,
     deathEvidence
   })
+}
+
+/** The run's agent as its exit proof needs it: a shared agent's start time, which its chat's owner
+ *  identity leaves out, so a reused pid never reads as that agent. */
+function relayedPlacement(
+  { agentStartTimeMs, ...launch }: Extract<AgentSessionRunPlacementLaunch, { kind: 'relayed' }>,
+  args: { fence: number; process: AgentSessionProcessIdentity; record: AgentSessionRecord }
+): AgentSessionRunPlacement {
+  const agent =
+    agentStartTimeMs !== undefined && args.process.processStartTimeMs === null
+      ? { ...args.process, processStartTimeMs: agentStartTimeMs }
+      : args.process
+  const previous = agentSessionRunPlacement(args.record)
+  const sameRun =
+    previous?.kind === 'relayed' &&
+    previous.daemon.instance === launch.daemon.instance &&
+    previous.relayId === launch.relayId &&
+    previous.workload === launch.workload
+  return {
+    ...launch,
+    fence: args.fence,
+    agent,
+    ...(sameRun ? { launchFence: previous.launchFence ?? previous.fence } : {})
+  }
 }

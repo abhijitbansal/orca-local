@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
 vi.mock('../browser/browser-manager', () => ({ browserManager: {} }))
 vi.mock('./browser-renderer-trust', () => ({ isTrustedBrowserRenderer: () => true }))
 
-import { registerBrowserGuestViewHandlers } from './browser-guest-view-ipc'
+import { registerBrowserGuestViewHandlers } from './browser/browser-guest-view-ipc'
 
 describe('browser guest view IPC in the local-only build', () => {
   beforeEach(() => {

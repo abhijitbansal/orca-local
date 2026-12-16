@@ -1,17 +1,14 @@
 /** SSH remotes are removed in this build, so work routed to an `ssh:<target>` host fails closed. */
 export const SSH_HOST_NOT_SERVED_MESSAGE = 'SSH remotes are not supported in this build.'
 
-/** The wording SSH review-head fetches have always used. */
+/** Reconnecting cannot help: only the host's Orca server could delete there, and it lacks this project. */
+export const SSH_WORKTREE_REMOVAL_NOT_SERVED_MESSAGE =
+  'Orca can’t delete this workspace on its SSH host because its project isn’t served by Orca’s server there. Remove it from Orca instead; files on the host are left untouched.'
+
 export const SSH_GIT_RECONNECT_MESSAGE =
   'SSH Git provider is not available. Reconnect to this target and try again.'
 
-/** The wording project registration on an SSH target has always used. */
-export function sshTargetNotConnectedMessage(connectionId: string): string {
-  return `SSH connection "${connectionId}" not found or not connected`
-}
-
-// Why no custom `name`: Electron IPC rejects with `${error}`, so the renderer keeps seeing
-// `Error: <message>`, the text these paths showed before the typed error existed.
+// Preserve Error: message through Electron IPC; a custom name would change renderer-visible errors.
 export class SshHostNotServedError extends Error {
   readonly code = 'ssh_host_not_served'
 

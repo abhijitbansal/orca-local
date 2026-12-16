@@ -1,32 +1,27 @@
-/**
- * PID-reuse-safe process identity probe for the single-writer lease.
- *
- * Pids are reused within minutes on a busy host, and reuse happens precisely in the recovery
- * case, so a bare pid match is never proof. Every element of the identity tuple is unavailable
- * somewhere — start time costs a CIM query on Windows and is missing in some containers, /proc
- * does not exist on macOS — so an unanswerable identity reports `indeterminate` and is never read
- * as alive or dead.
- */
+/** PID presence alone cannot protect a single-writer lease from reuse.
+ * Start time/token evidence varies by host; unavailable identity stays indeterminate, never alive/dead proof. */
 
 import { readFile } from 'node:fs/promises'
 import type {
   AgentSessionOwnerProbe,
   AgentSessionProcessIdentityField
-} from '../../../../shared/agent-session-lease-adjudication'
-import type { AgentSessionProcessIdentity } from '../../../../shared/agent-session-record'
+} from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
+import type { AgentSessionProcessIdentity } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { runProcess } from '@orca/process-host'
+import { psLocaleEnvironment } from '../../../../shared/process-observation/tables/ps-locale-environment'
+import { runPsInProcess } from '../../../../shared/process-observation/darwin/libproc-process-table'
 import {
   isWindowsProcessStartTimeAvailable,
   readWindowsProcessIdentityTableFresh
 } from '../../../windows/windows-process-table'
 
-/** Start times drift by scheduler granularity and clock reads; compare with a tolerance. */
+// Allow scheduler/clock granularity differences in process start times.
 export const PROCESS_START_TIME_TOLERANCE_MS = 2_000
 
 const PROCESS_START_TIME_TIMEOUT_MS = 5_000
 
 export type AgentSessionProcessProbeDeps = {
-  /** ESRCH means gone; EPERM means present but owned by another user. */
+  /** False is proof that the PID is absent. */
   isPidPresent?: (pid: number) => boolean
   readProcessStartTimeMs?: (pid: number, platform?: NodeJS.Platform) => Promise<number | null>
   /** Token the running child echoed back through the adapter handshake or provider hook. */
@@ -34,13 +29,21 @@ export type AgentSessionProcessProbeDeps = {
   platform?: NodeJS.Platform
 }
 
-function defaultIsPidPresent(pid: number): boolean {
+async function defaultIsPidPresent(pid: number, platform: NodeJS.Platform): Promise<boolean> {
   try {
     process.kill(pid, 0)
     return true
   } catch (error) {
-    // Why: only ESRCH proves absence; permission and transient host failures must fail closed.
-    return (error as NodeJS.ErrnoException)?.code !== 'ESRCH'
+    const code = (error as NodeJS.ErrnoException)?.code
+    // Windows also answers EPERM for PIDs it no longer runs (#61230); a complete table settles it.
+    if (code === 'EPERM' && platform === 'win32') {
+      const rows = isWindowsProcessStartTimeAvailable({ requireCompleteWalk: true })
+        ? await readFreshWindowsIdentities()
+        : null
+      return rows?.some((row) => row.pid === pid) ?? true
+    }
+    // Only ESRCH proves absence; permissions and transient failures remain inconclusive.
+    return code !== 'ESRCH'
   }
 }
 
@@ -50,7 +53,7 @@ async function readLinuxProcessStartTimeMs(pid: number): Promise<number | null> 
       readFile(`/proc/${pid}/stat`, 'utf-8'),
       readFile('/proc/stat', 'utf-8')
     ])
-    // Field 22 is starttime in clock ticks; the comm field can contain spaces, so cut past ") ".
+    // /proc comm may contain spaces; parse starttime (field 22) after its closing parenthesis.
     const fields = stat.slice(stat.lastIndexOf(') ') + 2).split(' ')
     const ticks = Number(fields[19])
     const bootTimeSeconds = Number(/^btime\s+(\d+)$/m.exec(systemStat)?.[1])
@@ -65,11 +68,11 @@ async function readLinuxProcessStartTimeMs(pid: number): Promise<number | null> 
 
 async function readDarwinProcessStartTimeMs(pid: number): Promise<number | null> {
   try {
-    const result = await runProcess({
-      program: 'ps',
-      args: ['-o', 'lstart=', '-p', String(pid)],
-      timeoutMs: PROCESS_START_TIME_TIMEOUT_MS
-    })
+    const args = ['-o', 'lstart=', '-p', String(pid)]
+    const env = psLocaleEnvironment()
+    const result =
+      (await runPsInProcess(args, { env, timeoutMs: PROCESS_START_TIME_TIMEOUT_MS })) ??
+      (await runProcess({ program: 'ps', args, env, timeoutMs: PROCESS_START_TIME_TIMEOUT_MS }))
     if (result.timedOut || result.code !== 0) {
       return null
     }
@@ -88,11 +91,11 @@ async function readDarwinProcessStartTimesMs(
     return observed
   }
   try {
-    const result = await runProcess({
-      program: 'ps',
-      args: ['-o', 'pid=,lstart=', '-p', pids.join(',')],
-      timeoutMs: PROCESS_START_TIME_TIMEOUT_MS
-    })
+    const args = ['-o', 'pid=,lstart=', '-p', pids.join(',')]
+    const env = psLocaleEnvironment()
+    const result =
+      (await runPsInProcess(args, { env, timeoutMs: PROCESS_START_TIME_TIMEOUT_MS })) ??
+      (await runProcess({ program: 'ps', args, env, timeoutMs: PROCESS_START_TIME_TIMEOUT_MS }))
     if (result.timedOut || result.code !== 0) {
       return observed
     }
@@ -113,22 +116,18 @@ async function readDarwinProcessStartTimesMs(
   return observed
 }
 
+/** Identity-only reads avoid per-process command-line OpenProcess calls; null when unreadable. */
+function readFreshWindowsIdentities() {
+  return readWindowsProcessIdentityTableFresh().catch(() => null)
+}
+
 async function readWindowsProcessStartTimeMs(pid: number): Promise<number | null> {
-  // A binary without the creation-time flag (one built before Orca's patch) would
-  // otherwise scan the whole table to produce `null` every time.
+  // Without creation-time capability, a full native scan would only return null.
   if (!isWindowsProcessStartTimeAvailable()) {
     return null
   }
-  try {
-    // Identity flag set: only the creation time is read, so no command line is
-    // worth an `OpenProcess` per process here.
-    const row = (await readWindowsProcessIdentityTableFresh()).find(
-      (candidate) => candidate.pid === pid
-    )
-    return row?.creationTimeMs ?? null
-  } catch {
-    return null
-  }
+  const rows = await readFreshWindowsIdentities()
+  return rows?.find((row) => row.pid === pid)?.creationTimeMs ?? null
 }
 
 async function readWindowsProcessStartTimesMs(
@@ -138,22 +137,16 @@ async function readWindowsProcessStartTimesMs(
   if (pids.length === 0 || !isWindowsProcessStartTimeAvailable()) {
     return observed
   }
-  try {
-    const table = await readWindowsProcessIdentityTableFresh()
-    const startTimesByPid = new Map(table.map((row) => [row.pid, row.creationTimeMs ?? null]))
-    for (const pid of pids) {
-      observed.set(pid, startTimesByPid.get(pid) ?? null)
-    }
-  } catch {
-    // A missing process table is unknown, never evidence that every owner exited.
+  // A missing process table is unknown, never evidence that every owner exited.
+  const table = await readFreshWindowsIdentities()
+  const startTimesByPid = new Map(table?.map((row) => [row.pid, row.creationTimeMs ?? null]))
+  for (const pid of pids) {
+    observed.set(pid, startTimesByPid.get(pid) ?? null)
   }
   return observed
 }
 
-/**
- * Process start time is the cross-platform PID-reuse guard when no provider hook can echo the
- * spawn token back to the owner probe.
- */
+/** Start time guards PID reuse when no provider hook can echo the spawn token. */
 export async function readProcessStartTimeMs(
   pid: number,
   platform: NodeJS.Platform = process.platform
@@ -224,10 +217,7 @@ export async function probeAgentSessionProcessIdentities(args: {
   )
 }
 
-/**
- * Probe one recorded owner. `observedExit` short-circuits everything: Orca watching that exact
- * process exit is the strongest evidence available.
- */
+/** Observed exit of this exact owner outranks other identity probes. */
 export async function probeAgentSessionProcessIdentity(args: {
   identity: AgentSessionProcessIdentity
   observedExit?: boolean
@@ -235,11 +225,13 @@ export async function probeAgentSessionProcessIdentity(args: {
 }): Promise<AgentSessionOwnerProbe> {
   const { identity } = args
   const deps = args.deps ?? {}
+  const platform = deps.platform ?? process.platform
   if (args.observedExit) {
     return { outcome: 'exit-observed' }
   }
-  const isPidPresent = deps.isPidPresent ?? defaultIsPidPresent
-  if (!isPidPresent(identity.pid)) {
+  const isPidPresent =
+    deps.isPidPresent?.(identity.pid) ?? (await defaultIsPidPresent(identity.pid, platform))
+  if (!isPidPresent) {
     return { outcome: 'pid-absent' }
   }
   const matchedOn: AgentSessionProcessIdentityField[] = []
@@ -252,13 +244,11 @@ export async function probeAgentSessionProcessIdentity(args: {
   }
   if (identity.processStartTimeMs !== null) {
     const readStartTime = deps.readProcessStartTimeMs ?? readProcessStartTimeMs
-    const observed = await readStartTime(identity.pid, deps.platform ?? process.platform).catch(
-      () => null
-    )
+    const observed = await readStartTime(identity.pid, platform).catch(() => null)
     if (observed !== null) {
       if (Math.abs(observed - identity.processStartTimeMs) > PROCESS_START_TIME_TOLERANCE_MS) {
         if (matchedOn.includes('spawn-token')) {
-          // Why: contradictory evidence cannot prove that a token-authenticated child is dead.
+          // Contradictions cannot prove a token-authenticated child dead.
           return { outcome: 'indeterminate', reason: 'process identity evidence contradicted' }
         }
         return { outcome: 'identity-mismatch', field: 'process-start-time' }
@@ -267,8 +257,7 @@ export async function probeAgentSessionProcessIdentity(args: {
     }
   }
   if (matchedOn.length === 0) {
-    // Why: the pid exists and nothing PID-reuse-safe could be checked. Reporting a match here is
-    // exactly the case that produces two writers on one provider session.
+    // Existing PID without reuse-safe evidence cannot authorize another writer.
     return {
       outcome: 'indeterminate',
       reason: 'pid present but neither spawn token nor start time could be verified'
@@ -277,11 +266,7 @@ export async function probeAgentSessionProcessIdentity(args: {
   return { outcome: 'identity-matched', matchedOn }
 }
 
-/**
- * Probe a reservation that has no recorded process. `reservation-unused` requires positive proof
- * that nothing started — no process carrying the token and no provider-side activity after the
- * reservation — not an assumption that the crash beat the spawn.
- */
+/** Unrecorded reservations need positive no-start proof: neither token-bearing processes nor later provider activity. */
 export async function probeAgentSessionReservation(args: {
   spawnToken: string
   findProcessesWithSpawnToken: (spawnToken: string) => Promise<number[] | null>

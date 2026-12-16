@@ -1,4 +1,4 @@
-import { isPositiveHostedReviewNumber } from '../../../../../../shared/hosted-review'
+import { isPositiveHostedReviewNumber } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
 export function getHostedReviewPushTargetLookup(worktree: Worktree): { key: string } | null {

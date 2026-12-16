@@ -1,57 +1,23 @@
-import type { RuntimeClientEvent } from '../../../shared/runtime-client-events'
-import type { DesktopSidebarFacts } from '../../../shared/sidebar-list/desktop-sidebar-facts'
-import type { RuntimeStore } from '../runtime-store-contract'
-import { WORKTREE_METADATA_DOMAINS } from '../../persistence/loading-store/worktree-identity-metadata'
-import type { PersistedUIState } from '../../../shared/persisted-ui-state-types'
+import {
+  readRuntimeDesktopSidebarFacts,
+  CATALOG_EVENTS,
+  SIDEBAR_VIEW_UI_FIELDS,
+  DESKTOP_WRITE_DOMAINS
+} from './sidebar-inputs-desktop-facts'
+export { readRuntimeDesktopSidebarFacts } from './sidebar-inputs-desktop-facts'
+import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
+import type { RuntimeStore } from '../construction/runtime-store-contract'
+import { savedWorkspaceCatalog } from '../../persistence/profile-save-domains'
+
 import type { OrcaRuntimeWithSidebarTemporal } from './orca-runtime-sidebar-temporal'
-import type { WorkspaceLifecycleQueue } from '../workspaces/workspace-lifecycle-queue'
-import type { WorkspaceRowsProducer } from './workspace-rows-producer'
-import type { RepoIconDataUrls } from './repo-icon-data-urls'
-import type { SidebarInputsFeedDomain } from './sidebar-inputs-feed'
-import { readDesktopSidebarFacts } from './desktop-sidebar-facts'
-import { readSidebarProjectCatalog } from './sidebar-project-catalog'
-import { keyWorkspaceActivityByRow } from '../../../shared/sidebar-list/workspace-activity-facts'
-
-/** This host's store and connection registries, read the way sidebarInputs.desktopFacts reads them. */
-export function readRuntimeDesktopSidebarFacts(store: RuntimeStore): DesktopSidebarFacts {
-  return readDesktopSidebarFacts({
-    store,
-    sshTargets: [],
-    sshStateOf: () => undefined,
-    wslStatuses: []
-  })
-}
-
-// The bus every catalog, view and SSH change reaches clients through.
-const CATALOG_EVENTS = new Set<RuntimeClientEvent['type']>([
-  'worktreesChanged',
-  'reposChanged',
-  'workspaceViewChanged',
-  'sshStateChanged'
-])
-
-// The host's sidebar view settings, each its own entity; ui.get serves the same fields.
-const SIDEBAR_VIEW_UI_FIELDS = [
-  'groupBy',
-  'sortBy',
-  'projectOrderBy',
-  'hideSleepingWorkspaces',
-  'hideDefaultBranchWorkspace',
-  'alwaysShowDefaultBranchWorkspace',
-  'hideAutomationGeneratedWorkspaces',
-  'hideCliCreatedWorkspaces',
-  'hideDetachedHeadWorkspaces',
-  'hideWorkspacesFromOtherDevices',
-  'filterRepoIds',
-  'collapsedGroups',
-  'workspaceStatuses',
-  'workspaceHostScope',
-  'visibleWorkspaceHostIds',
-  'worktreeCardProperties',
-  'agentActivityDisplayMode'
-] as const satisfies readonly (keyof PersistedUIState)[]
-
-const DESKTOP_WRITE_DOMAINS = [...WORKTREE_METADATA_DOMAINS, 'settings', 'ui']
+import type { WorkspaceLifecycleQueue } from '../workspaces/lifecycle/workspace-lifecycle-queue'
+import type { WorkspaceRowsProducer } from './workspace-rows/workspace-rows-producer'
+import type { RepoIconDataUrls } from './repo-icons/repo-icon-data-urls'
+import type { SidebarInputsFeedDomain } from './feed/sidebar-inputs-feed'
+import { readStoreInstallationId } from '../hosts/platform-probe/host-descriptor'
+import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
+import { readSidebarProjectCatalog } from './catalog/sidebar-project-catalog'
+import { keyWorkspaceActivityByRow } from '../../../shared/sidebar-list/feed-facts/workspace-activity-facts'
 
 export type SidebarInputsFeedSources = {
   facts: OrcaRuntimeWithSidebarTemporal
@@ -63,6 +29,7 @@ export type SidebarInputsFeedSources = {
     listener: (event: RuntimeClientEvent) => void,
     options: { consumesTerminalSideEffects: false }
   ) => () => void
+  onInstallationIdLoaded?: (installationId: string) => void
 }
 
 /** Every merged producer's snapshot, keyed per entity: a change re-sends only what it touched. */
@@ -80,6 +47,16 @@ export function sidebarInputsFeedDomains(
       },
       { consumesTerminalSideEffects: false }
     )
+  // Why: until the id loads, cross-store children stay standalone; its arrival is a desktop change.
+  let installationId: string | undefined
+  const installationLoaded = readStoreInstallationId(null, getCanonicalUserDataPath()).then(
+    (id) => {
+      installationId = id
+      if (id) {
+        sources.onInstallationIdLoaded?.(id)
+      }
+    }
+  )
   const requireStore = (): RuntimeStore => {
     const store = sources.store()
     if (!store) {
@@ -161,23 +138,33 @@ export function sidebarInputsFeedDomains(
     {
       name: 'desktop',
       // Each field its own entity.
-      read: () => readRuntimeDesktopSidebarFacts(requireStore()),
+      read: () => readRuntimeDesktopSidebarFacts(requireStore(), installationId),
       watch: (changed) => {
         const store = sources.store()
         const detaches = [
           watchCatalog(changed),
           store?.onWorkspaceSessionWritten?.(() => changed()),
-          // Pins, settings (saved with or without notifying), UI, and full saves (repos, folders, SSH).
-          store?.onStateWritten?.((domains) => {
+          // Pins, settings (saved with or without notifying), UI, and catalog saves (repos, folders, SSH).
+          store?.onStateWritten?.((domains, options) => {
             if (
-              domains === undefined ||
-              DESKTOP_WRITE_DOMAINS.some((domain) => domains.includes(domain))
+              !options?.onlyExternalConversationLinks &&
+              (savedWorkspaceCatalog(domains) ||
+                DESKTOP_WRITE_DOMAINS.some((domain) => domains?.includes(domain)))
             ) {
               changed(urgent)
             }
           })
         ]
-        return () => detaches.forEach((detach) => detach?.())
+        let watching = true
+        void installationLoaded.then(() => {
+          if (watching && installationId !== undefined) {
+            changed()
+          }
+        })
+        return () => {
+          watching = false
+          detaches.forEach((detach) => detach?.())
+        }
       }
     },
     {
@@ -189,9 +176,9 @@ export function sidebarInputsFeedDomains(
           watchCatalog(changed),
           // Manual repo order and project order live in the UI state.
           sources.store()?.onUIChanged?.(() => changed()),
-          // Catalog writes are full saves, and some (a project rename) announce no event.
-          sources.store()?.onStateWritten?.((domains) => {
-            if (domains === undefined) {
+          // Some catalog writes (a project rename) announce no event.
+          sources.store()?.onStateWritten?.((domains, options) => {
+            if (!options?.onlyExternalConversationLinks && savedWorkspaceCatalog(domains)) {
               changed()
             }
           })
