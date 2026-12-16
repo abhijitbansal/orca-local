@@ -7,7 +7,7 @@ export const ORCHESTRATION_SEND_COMMAND_SPEC: CommandSpec = {
   path: ['orchestration', 'send'],
   summary: 'Send an inter-agent message',
   usage:
-    'orca orchestration send --subject <text> [--to <run:id|dispatch:id|bot:name|legacy_handle>] [--interrupt | --delivery <queue|immediate>] [--for <message_id>] [--chat <id|new> | --item <n> [--file <path>]...] [--on <server> | --on-client <computer>] [--run <run_id>] [--from <handle>] [--body <text> | --body-file <path|->] [--type <type>] [--priority <level>] [--thread-id <id>] [--payload <json>] [--task-id <id>] [--dispatch-id <id>] [--outcome <succeeded|failed>] [--files-modified <csv>] [--report-path <path>] [--phase <text>] [--retry-request <id>] [--json]',
+    'orca orchestration send --subject <text> [--to <run:id|dispatch:id|bot:name|legacy_handle>] [--interrupt | --delivery <queue|immediate>] [--for <message_id>] [--chat <id|new> | --item <n> [--file <path>]...] [--run <run_id>] [--from <handle>] [--body <text> | --body-file <path|->] [--type <type>] [--priority <level>] [--thread-id <id>] [--payload <json>] [--task-id <id>] [--dispatch-id <id>] [--outcome <succeeded|failed>] [--files-modified <csv>] [--report-path <path>] [--phase <text>] [--retry-request <id>] [--json]',
   allowedFlags: [...GLOBAL_FLAGS, ...ORCHESTRATION_SEND_FLAGS],
   identityFlagRoles: { from: 'caller' },
   repeatableFlags: ['file'],
@@ -22,13 +22,11 @@ export const ORCHESTRATION_SEND_COMMAND_SPEC: CommandSpec = {
     "worker_done is an exact-Dispatch signal and cannot target groups; omit --to to use the Dispatch's Run mailbox. worker_done requires --outcome succeeded or --outcome failed. failed means only that the worker could not finish (e.g. no access to the repo); finished work is succeeded even when results are bad (e.g. tests found bugs), with the problems listed in the body.",
     'From a worker, an omitted recipient defaults to its coordinator, also after it finished; mail sent after finishing, worker_done included, leaves the finished task unchanged.',
     'Use --to dispatch:<id> for attempt-specific coordinator guidance; Orca durably relays it to a connected worker server.',
-    'With --to dispatch:<id> (not --on, --on-client, or lifecycle --type values, which refuse --for), --for <message id> links the worker to a question you took and are directing it to answer (both follow-ups to a finished worker and mail to a running one). A valid dispatch send still goes through if the question cannot be linked; the receipt says why.',
+    'With --to dispatch:<id> (not lifecycle --type values, which refuse --for), --for <message id> links the worker to a question you took and are directing it to answer (both follow-ups to a finished worker and mail to a running one). A valid dispatch send still goes through if the question cannot be linked; the receipt says why.',
     "Add --interrupt to stop a busy worker's current turn so the message is its next input; if that worker can't be interrupted it arrives as normal mail, and the receipt says which.",
     'Add --delivery immediate (default: queue) to refuse busy, held, or settled local workers immediately instead of queuing behind an active turn or starting a follow-up.',
     'A worker_done with the active task/dispatch IDs completes that task only from the dispatched pane. When stable pane identity is unavailable, the sender handle must exactly match the dispatch assignee; injected preambles include the correct --from value.',
     'Prefer --task-id/--dispatch-id/etc. over raw --payload JSON in worker commands; PowerShell strips JSON quotes easily.',
-    'For a long or multi-line body, write it to a file and pass --body-file <path> (or - for stdin); the CLI reads it on this computer, so no shell quoting applies.',
-    '--on <server> mails a terminal, chat agent or bot on a paired server (--to term_…, orca_session_id:… or bot:<name>). Your own Orca carries it, and replies come back to your own check. From an agent, --environment runs the command on that server and delivers no mail.',
-    "--on-client <computer> mails a bot on a computer paired to this Orca (--to bot:<id>), as `orca bot list` or its mention in your chat names it; its reply comes back to your own check. Until that computer's owner turns on always-allow (Settings → Bots → Messages from other computers there), each send asks the owner. The send fails at once if Orca cannot identify that computer."
+    'For a long or multi-line body, write it to a file and pass --body-file <path> (or - for stdin); the CLI reads it on this computer, so no shell quoting applies.'
   ]
 }

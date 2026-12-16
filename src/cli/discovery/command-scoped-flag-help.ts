@@ -12,6 +12,9 @@ const BOT_ITEM_FORCE_HELP =
 const AGENT_ID_FLAG_HELP =
   "--id <id>              The agent's orca_session_id: ID; also accepted positionally"
 
+const SKILLS_FORCE_FLAG_HELP =
+  '--force                Replace skipped copies where possible, moving each to ~/.agents/.orca-skill-backups first.'
+
 const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'bot item add': {
     title: BOT_ITEM_TITLE_HELP,
@@ -57,8 +60,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     path: '--path <folder>        Source folder of exactly one installed unpacked extension'
   },
   'reference add': {
-    url: '--url <url-or-jira-key> Full review/issue URL or Jira key; use positionals or repeated --url',
-    'reference-site': '--reference-site <id> Jira site for bare keys; see orca jira connection'
+    url: '--url <url>            Full review or issue URL; use positionals or repeated --url'
   },
   'reference remove': {
     url: '--url <url>            Full review or issue URL; pass all URLs positionally or all as repeated --url',
@@ -89,12 +91,6 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   },
   'worktree create': {
     branch: '--branch <name>        Git branch name to use instead of the prefixed default',
-    reference:
-      '--reference <url-or-jira-key> Attach an issue/review URL or Jira key; repeat for several',
-    'reference-site': '--reference-site <id> Jira site for bare keys; see orca jira connection',
-    pr: '--pr <number>          Linked GitHub pull request number',
-    'gitlab-issue': '--gitlab-issue <number|url> Linked GitLab issue in the source project',
-    'gitlab-mr': '--gitlab-mr <number|url> Linked GitLab merge request in the source project',
     project:
       '--project <id-or-name> Create on a ready host setup of this project instead of naming --repo',
     host: '--host <host>          Host for --project or --project-host-setup when it is set up on more than one host',
@@ -107,6 +103,13 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     full: '--full                 Print the full guide with bundled references',
     reference: '--reference <name>     Print one bundled reference by name',
     references: '--references           List the bundled reference names for a topic'
+  },
+  'skills install': {
+    agent: '--agent <names>        Comma-separated install targets; default is detected agents',
+    force: SKILLS_FORCE_FLAG_HELP
+  },
+  'skills update': {
+    force: SKILLS_FORCE_FLAG_HELP
   },
   'plugin create': {
     template: '--template <name>      Template to scaffold from (see Usage)',

@@ -13,8 +13,7 @@ can still have live or unverifiable resources.
   completed.
 - If a terminal worker exits without reporting, Orca fails the Dispatch (the
   Task ordinarily returns to `ready`, or becomes `failed` at the circuit
-  breaker) and mails the coordinator; a remote worker's stop relay carries the
-  report home. A pending or unknown stop takes a separate path and can suppress
+  breaker) and mails the coordinator. A pending or unknown stop takes a separate path and can suppress
   the exit escalation.
 - `exited` and `lost` are `stopReason` values; `unverifiable` is a liveness
   verdict. `exited` confirms process exit. `lost` is non-exhaustive — it can
@@ -35,15 +34,12 @@ can still have live or unverifiable resources.
   only while the agent rests, while a working or needs-input agent keeps its
   terminal. `--keep-open` (or `worker-keep-open`) prevents automatic close.
   Auto-close and keep-open never change the Task's outcome.
-- Records persist after close. A plain `send --to dispatch:<id>` (without
-  `--on`) on local Orca or a paired server advertising
-  `orchestration.remote-owned-workers.v1` can reuse an eligible open agent,
-  reopen a resumable session, start fresh with prior context, or refuse when the
-  workspace or restartable agent is missing; the receipt says what occurred.
-- A legacy paired-server attachment refuses `send --to dispatch:<id>` with
-  `dispatch_inactive`; on that refusal, start new work there with
-  `worker-start --on <server>`. A settled Dispatch on this computer can refuse
-  with the same code; follow the next step its refusal names.
+- Records persist after close. A plain `send --to dispatch:<id>` can reuse an
+  eligible open agent, reopen a resumable session, start fresh with prior
+  context, or refuse when the workspace or restartable agent is missing; the
+  receipt says what occurred.
+- A settled Dispatch can refuse with `dispatch_inactive`; follow the next step
+  its refusal names.
 
 ## Destroyed: the process is proven gone
 
@@ -67,6 +63,5 @@ can still have live or unverifiable resources.
 - The settled-worker sweep releases only on a proven process exit; a live or
   unverifiable process keeps its terminal.
 
-`ORCA orchestration worker-list --run <run_id> --include-remote` (paginated;
-remote coverage is capability-dependent) reports each worker's liveness
+`ORCA orchestration worker-list --run <run_id>` (paginated) reports each worker's liveness
 (`live`, `exited`, `unverifiable`) and conditional `next` action; follow it.

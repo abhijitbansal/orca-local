@@ -41,21 +41,11 @@ export function orchestrationMutationRecoveryError(
     ? [...originalCommand, '--retry-request', requestId]
     : undefined
   const executable = originalCommand?.[0] ?? resolveOrchestrationCliExecutable()
-  // A command forwarded to a paired server keeps its receipt there; else ask the Orca it chose.
   const target = recoveryTargetArgs(flags)
-  const receiptTarget = typeof data?.server === 'string' ? [...target, '--on', data.server] : target
   // Without a dispatch id, query by request id to inspect the outcome before retrying a mutation.
   const query = dispatchId
     ? [executable, 'orchestration', 'worker-show', '--dispatch', dispatchId, ...target, '--json']
-    : [
-        executable,
-        'orchestration',
-        'request-show',
-        '--request',
-        requestId,
-        ...receiptTarget,
-        '--json'
-      ]
+    : [executable, 'orchestration', 'request-show', '--request', requestId, ...target, '--json']
   // Without the pairing code it would ask a different Orca, whose answer would mislead.
   const queryCommand = typeof flags?.get('pairing-code') === 'string' ? undefined : query
   const recovery = {
@@ -127,10 +117,6 @@ export function orchestrationMutationRecoveryError(
 }
 
 function recoveryTargetArgs(flags?: ReadonlyMap<string, string | boolean>): string[] {
-  // An outer --on send goes through the caller's Orca, suppressing any ambient pairing.
-  if (flags?.has('on')) {
-    return ['--environment', 'local']
-  }
   const environment = flags?.get('environment')
   return typeof environment === 'string' ? ['--environment', environment] : []
 }

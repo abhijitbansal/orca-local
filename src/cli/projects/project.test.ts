@@ -10,7 +10,6 @@ import { PROJECT_HANDLERS } from './project'
 import { REPO_HANDLERS } from './repo'
 
 const CWD = join(tmpdir(), 'orca-project-cli-cwd')
-const REFUSAL = 'requires --path to be an absolute path on the remote server'
 const SETUP_METHODS = {
   'project setup-existing-folder': 'projectHostSetup.setupExistingFolder',
   'project setup-create': 'projectHostSetup.create',
@@ -27,25 +26,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function createClient({
-  setupHostId = 'local',
-  environment
-}: { setupHostId?: string; environment?: string } = {}): RuntimeClient {
-  const client = new RuntimeClient('/mock/orca', undefined, null, environment ?? null)
+function createClient({ setupHostId = 'local' }: { setupHostId?: string } = {}): RuntimeClient {
+  const client = new RuntimeClient('/mock/orca', undefined, null, null)
   vi.spyOn(client, 'call').mockImplementation(async (method) => ({
     id: 'req-1',
     ok: true,
     _meta: { runtimeId: 'mock-host' },
     result:
-      method === 'ssh.listTargetSummaries'
-        ? { targets: [{ id: 't1', label: 'box' }] }
-        : method === 'project.list'
-          ? { projects: [{ id: 'p1', displayName: 'P1' }] }
-          : method === 'status.get'
-            ? { capabilities: [PROJECT_HOST_SETUP_HOST_TARGET_RUNTIME_CAPABILITY] }
-            : method === 'projectHostSetup.list'
-              ? { setups: [{ id: 's1', hostId: setupHostId }] }
-              : {}
+      method === 'project.list'
+        ? { projects: [{ id: 'p1', displayName: 'P1' }] }
+        : method === 'status.get'
+          ? { capabilities: [PROJECT_HOST_SETUP_HOST_TARGET_RUNTIME_CAPABILITY] }
+          : method === 'projectHostSetup.list'
+            ? { setups: [{ id: 's1', hostId: setupHostId }] }
+            : {}
   }))
   return client
 }
@@ -80,16 +74,6 @@ afterEach(() => {
 })
 
 describe('project setup --path', () => {
-  it.each(COMMANDS)('%s refuses a relative path for an SSH host', async (command) => {
-    const client = createClient()
-
-    await expect(runSetup(command, client, 'ssh:t1', './repo')).rejects.toThrow(REFUSAL)
-    expect(sentPath(command, client)).toBeUndefined()
-
-    await runSetup(command, client, 'ssh:t1', '/srv/repo')
-    expect(sentPath(command, client)).toBe('/srv/repo')
-  })
-
   it.each(COMMANDS)(
     '%s resolves a relative local-host path against the caller cwd',
     async (command) => {
@@ -101,23 +85,10 @@ describe('project setup --path', () => {
     }
   )
 
-  it('project setup-update without --host uses the setup host to place --path', async () => {
-    const sshClient = createClient({ setupHostId: 'ssh:t1' })
-    await expect(runSetup('project setup-update', sshClient, undefined, './repo')).rejects.toThrow(
-      REFUSAL
-    )
-    expect(sentPath('project setup-update', sshClient)).toBeUndefined()
-
-    const localClient = createClient()
-    await runSetup('project setup-update', localClient, undefined, './repo')
-    expect(sentPath('project setup-update', localClient)).toBe(resolve(CWD, 'repo'))
-  })
-
-  it.each(COMMANDS)('%s refuses a relative path through a paired runtime', async (command) => {
-    const client = createClient({ environment: 'env-1' })
-
-    await expect(runSetup(command, client, 'local', './repo')).rejects.toThrow(REFUSAL)
-    expect(sentPath(command, client)).toBeUndefined()
+  it('project setup-update without --host resolves --path against the caller cwd', async () => {
+    const client = createClient()
+    await runSetup('project setup-update', client, undefined, './repo')
+    expect(sentPath('project setup-update', client)).toBe(resolve(CWD, 'repo'))
   })
 })
 

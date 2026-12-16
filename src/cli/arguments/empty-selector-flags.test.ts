@@ -30,35 +30,12 @@ function clientWithSpy() {
 }
 
 const MIXED_FILES = `report.txt${REPEATED_FLAG_SEPARATOR}`
-const MIXED_LABELS = `bug${REPEATED_FLAG_SEPARATOR}`
 
 describe('empty selector flags', () => {
   beforeEach(() => vi.stubEnv(ORCA_AGENT_SESSION_ID_ENV, undefined))
   afterEach(() => vi.unstubAllEnvs())
 
   it.each([
-    ['linear create', 'parent', ['linear', 'create'], [['title', 'Follow-up']]],
-    ['linear create', 'workspace', ['linear', 'create'], [['title', 'Follow-up']]],
-    [
-      'linear status set',
-      'workspace',
-      ['linear', 'status', 'set'],
-      [
-        ['id', 'ENG-1'],
-        ['to', 'Done']
-      ]
-    ],
-    ['linear save-issue', 'workspace', ['linear', 'save-issue'], [['id', 'ENG-1']]],
-    [
-      'linear comment edit',
-      'workspace',
-      ['linear', 'comment', 'edit'],
-      [
-        ['id', 'c1'],
-        ['body', 'x']
-      ]
-    ],
-    ['linear comment delete', 'workspace', ['linear', 'comment', 'delete'], [['id', 'c1']]],
     ['orchestration task-create', 'parent', ['orchestration', 'task-create'], [['spec', 'x']]],
     [
       'orchestration task-create',
@@ -94,7 +71,6 @@ describe('empty selector flags', () => {
     ],
     ['orchestration worker-start', 'parent', ['orchestration', 'worker-start'], [['spec', 'x']]],
     ['orchestration worker-start', 'worktree', ['orchestration', 'worker-start'], [['spec', 'x']]],
-    ['orchestration worker-start', 'on', ['orchestration', 'worker-start'], [['spec', 'x']]],
     ['orchestration worker-start', 'repo', ['orchestration', 'worker-start'], [['spec', 'x']]],
     [
       'orchestration worker-start',
@@ -124,7 +100,6 @@ describe('empty selector flags', () => {
         ['to', 'bot:other']
       ]
     ],
-    ['automations trigger-options', 'bot', ['automations', 'trigger-options'], []],
     ['automations create', 'bot', ['automations', 'create'], [['trigger', 'daily']]],
     [
       'automations create',
@@ -176,8 +151,6 @@ describe('empty selector flags', () => {
       `github.com${REPEATED_FLAG_SEPARATOR}`
     ],
     ['set offline', 'state', ['set', 'offline'], []],
-    ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']]],
-    ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']], '   '],
     [
       'emulator tap',
       'device',
@@ -207,27 +180,6 @@ describe('empty selector flags', () => {
       [['package', 'com.example.app']],
       '   '
     ],
-    ['jira issue', 'site', ['jira', 'issue'], [['key', 'PROJ-1']]],
-    ['jira list', 'site', ['jira', 'list'], []],
-    [
-      'jira comment add',
-      'site',
-      ['jira', 'comment', 'add'],
-      [
-        ['key', 'PROJ-1'],
-        ['body', 'x']
-      ]
-    ],
-    [
-      'jira create',
-      'fields-json',
-      ['jira', 'create'],
-      [
-        ['project', 'PROJ'],
-        ['type', '10001'],
-        ['title', 'T']
-      ]
-    ],
     ['reference add', 'url', ['reference', 'add'], [['worktree', 'name:api']]],
     // A blank entry among --url/--key values used to attach or detach fewer links than named.
     [
@@ -248,25 +200,8 @@ describe('empty selector flags', () => {
       ],
       `key-1${REPEATED_FLAG_SEPARATOR}`
     ],
-    ['worktree create', 'reference', ['worktree', 'create'], [['name', 'api']]],
     ['worktree create', 'base-branch', ['worktree', 'create'], [['name', 'api']]],
     ['worktree create', 'base-branch', ['worktree', 'create'], [['name', 'api']], '   '],
-    [
-      'worktree create (blank among references)',
-      'reference',
-      ['worktree', 'create'],
-      [['name', 'api']],
-      `https://github.com/acme/api/pull/1${REPEATED_FLAG_SEPARATOR}`
-    ],
-    [
-      'reference add',
-      'reference-site',
-      ['reference', 'add'],
-      [
-        ['url', 'PROJ-1'],
-        ['worktree', 'name:api']
-      ]
-    ],
     // mcp --workspace started the server for the cwd's workspace instead of the one named.
     [
       'mcp exec',
@@ -308,24 +243,6 @@ describe('empty selector flags', () => {
         ['text', 'hi']
       ]
     ],
-    // google connect --account signed in whichever account Google offered, --services asked for
-    // every service, and gmail/drive read --out saved the download beside the cwd.
-    ['google connect', 'account', ['google', 'connect'], []],
-    ['google connect', 'account', ['google', 'connect'], [], '   '],
-    ['google connect', 'services', ['google', 'connect'], []],
-    ['gmail read', 'out', ['gmail', 'read'], [['download', 'gmail:att:1']]],
-    ['drive read', 'out', ['drive', 'read'], [['download', 'f1']]],
-    ['sheets read', 'tab', ['sheets', 'read'], [['ref', 's1']]],
-    [
-      'sheets append',
-      'tab',
-      ['sheets', 'append'],
-      [
-        ['ref', 's1'],
-        ['values', '[["a"]]']
-      ],
-      '   '
-    ],
     [
       'computer click',
       'window-id',
@@ -354,12 +271,6 @@ describe('empty selector flags', () => {
         ['timeout', '5000']
       ]
     ],
-    ['slack find', 'search', ['slack', 'find'], []],
-    ['slack find', 'search', ['slack', 'find'], [], '   '],
-    ['slack find', 'workspace', ['slack', 'find'], [['search', 'deploy']]],
-    ['slack find <query>', 'workspace', ['slack', 'find'], [['query', '#general']]],
-    // A blank repeated file flag used to post the message without the file it named.
-    ['bot reply', 'file', ['bot', 'reply'], [['text', 'Report is ready']]],
     [
       'bot item comment',
       'file',
@@ -368,15 +279,6 @@ describe('empty selector flags', () => {
         ['id', '1'],
         ['text', 'Report is attached']
       ]
-    ],
-    ['gmail draft', 'attach', ['gmail', 'draft'], [['body', 'See the report']]],
-    // A blank entry among real ones (`--file a --file ""`) used to drop only that file.
-    [
-      'bot reply (blank among files)',
-      'file',
-      ['bot', 'reply'],
-      [['text', 'Report is ready']],
-      MIXED_FILES
     ],
     [
       'bot item comment (blank among files)',
@@ -407,30 +309,6 @@ describe('empty selector flags', () => {
       ],
       MIXED_FILES
     ],
-    [
-      'gmail draft (blank among files)',
-      'attach',
-      ['gmail', 'draft'],
-      [['body', 'See the report']],
-      MIXED_FILES
-    ],
-    // A blank repeated --note used to post the reply without its line notes.
-    ['bot reply', 'note', ['bot', 'reply'], [['text', 'Notes attached']]],
-    [
-      'bot reply (blank among notes)',
-      'note',
-      ['bot', 'reply'],
-      [['text', 'Notes attached']],
-      `src/a.ts:1:looks good${REPEATED_FLAG_SEPARATOR}`
-    ],
-    // A blank repeated --ref used to archive or label only the mails that survived the drop.
-    [
-      'gmail archive (blank among refs)',
-      'ref',
-      ['gmail', 'archive'],
-      [],
-      `gmail:thread:2${REPEATED_FLAG_SEPARATOR}`
-    ],
     // A blank repeated --ref or --link used to link or create the item with only the surviving refs.
     [
       'bot item link (blank among refs)',
@@ -445,76 +323,8 @@ describe('empty selector flags', () => {
       ['bot', 'item', 'add'],
       [['title', 't']],
       `dispatch:ctx_1${REPEATED_FLAG_SEPARATOR}`
-    ],
-    // A blank repeated --skill used to share only the skills that survived the drop.
-    ['skills share', 'skill', ['skills', 'share'], [['bundle-name', 'team-skills']]],
-    [
-      'skills share (blank among skills)',
-      'skill',
-      ['skills', 'share'],
-      [['bundle-name', 'team-skills']],
-      `orca-cli${REPEATED_FLAG_SEPARATOR}`
-    ],
-    // A blank repeated --item used to create the list with only the tasks that survived the drop.
-    [
-      'slack list (blank among items)',
-      'item',
-      ['slack', 'list'],
-      [
-        ['ref', 'slack:T1:C1'],
-        ['title', 'Tasks']
-      ],
-      `Alpha${REPEATED_FLAG_SEPARATOR}`
-    ],
-    // A blank repeated --label used to write only the labels that survived the drop.
-    [
-      'jira label add (blank among labels)',
-      'label',
-      ['jira', 'label', 'add'],
-      [['key', 'PROJ-1']],
-      MIXED_LABELS
-    ],
-    [
-      'jira label set (blank among labels)',
-      'label',
-      ['jira', 'label', 'set'],
-      [['key', 'PROJ-1']],
-      MIXED_LABELS
-    ],
-    [
-      'linear label add (blank among labels)',
-      'label',
-      ['linear', 'label', 'add'],
-      [['id', 'ENG-1']],
-      MIXED_LABELS
-    ],
-    [
-      'linear create (blank among labels)',
-      'label',
-      ['linear', 'create'],
-      [['title', 'Follow-up']],
-      MIXED_LABELS
-    ],
-    ['slack read', 'before', ['slack', 'read'], [['ref', 'slack:T1:C1:1.0']]],
-    ['slack read', 'download', ['slack', 'read'], [['ref', 'slack:T1:C1:1.0']]],
-    [
-      'slack read',
-      'out',
-      ['slack', 'read'],
-      [
-        ['ref', 'slack:T1:C1:1.0'],
-        ['download', 'F1']
-      ]
     ]
   ] as const)('%s rejects a blank --%s', async (_name, flag, path, base, value: string = '') => {
-    // Slack verbs and bot reply refuse outside a bot session before they read any flag.
-    if (path[0] === 'slack' || (path[0] === 'bot' && path[1] === 'reply')) {
-      vi.stubEnv(ORCA_AGENT_SESSION_ID_ENV, 'session-1')
-    }
-    // `orca skills share` refuses a forwarded invocation before it reads any flag.
-    if (path[0] === 'skills') {
-      vi.stubEnv('ORCA_CLI_CWD', undefined)
-    }
     const { client, call } = clientWithSpy()
     const flags = new Map<string, string | boolean>([...base, [flag, value]])
     await expect(dispatch([...path], { flags, client, cwd: '/tmp', json: true })).rejects.toThrow(
@@ -534,29 +344,5 @@ describe('empty selector flags', () => {
     const flags = new Map<string, string | boolean>([['page', 'page-1']])
     await dispatch(['set', 'offline'], { flags, client, cwd: '/tmp', json: true })
     expect(call).toHaveBeenCalledWith('browser.setOffline', { state: undefined, page: 'page-1' })
-  })
-
-  it('drive search with empty words and an empty --page still lists the first page', async () => {
-    const { client, call } = clientWithSpy()
-    const flags = new Map<string, string | boolean>([
-      ['query', ''],
-      ['page', '']
-    ])
-    await dispatch(['drive', 'search'], { flags, client, cwd: '/tmp', json: true })
-    expect(call.mock.calls).toEqual([['google.drive.search', {}]])
-  })
-
-  it('docs comment forwards an --on quote with its spaces unchanged', async () => {
-    const { client, call } = clientWithSpy()
-    const flags = new Map<string, string | boolean>([
-      ['ref', 'd1'],
-      ['body', 'Looks good'],
-      ['on', ' quote ']
-    ])
-    await dispatch(['docs', 'comment'], { flags, client, cwd: '/tmp', json: true })
-    expect(call).toHaveBeenCalledWith(
-      'google.docs.comment',
-      expect.objectContaining({ ref: 'd1', on: ' quote ' })
-    )
   })
 })

@@ -31,11 +31,10 @@ export async function reconcileWorkerStartTimeout(
     return undefined
   }
   const request = data.orchestrationRequestId
-  const on = 'server' in data && typeof data.server === 'string' ? data.server : undefined
   const response = await client
     .call<OrchestrationMutationRequestShowResult>(
       'orchestration.requestShow',
-      { request, ...(on ? { on } : {}) },
+      { request },
       { timeoutMs: RECEIPT_READ_TIMEOUT_MS }
     )
     .catch(() => undefined)
@@ -54,9 +53,9 @@ export async function reconcileWorkerStartTimeout(
   const queryCommand = [
     resolveOrchestrationCliExecutable(),
     'orchestration',
-    ...(on
-      ? ['request-show', '--request', request, '--on', on]
-      : ['worker-show', '--dispatch', dispatchId]),
+    'worker-show',
+    '--dispatch',
+    dispatchId,
     ...(client.environmentSelector ? ['--environment', client.environmentSelector] : []),
     '--json'
   ]

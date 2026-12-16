@@ -34,19 +34,11 @@ Never use heredocs (<<) or here-strings (<<<); they can hang the shell.
 If send, reply or worker-start fails, do only what the CLI prints and keep that file unchanged. Never retry on your own or with a new ID.
 
 ```text
-ORCA orchestration worker-start --environment local --spec "<task>" --worktree current --agent <agent>
+ORCA orchestration worker-start --spec "<task>" --worktree current --agent <agent>
 ```
 
-`--environment local` keeps a command on this machine's Orca whatever
-`ORCA_ENVIRONMENT` or a pairing code in your shell selects. Put it on every
-start you mean to run here, and on the commands that create or list that
-Run's Tasks and workers (`run-create`, `task-create`, `task-list`,
-`worker-list`) so they reach the same Orca; a start on a paired server takes
-`--on <server>` instead.
-
 `<agent>` is an Orca agent id: one the user named, else the agent you are
-running as when the worker shares your execution host. Otherwise, such as a
-different SSH/WSL host or `--on`, ask the user. `worker-start` does not check
+running as. Otherwise ask the user. `worker-start` does not check
 that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
 
 - Start independent workers at the same time, up to about 4 at once, and
@@ -64,7 +56,7 @@ that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
   one, when work is expected to continue on an existing workspace already in
   progress (such as a branch, PR or lane from `ORCA worktree ps` with no live
   worker to message), or when `SOUL.md` says to—pass `--worktree <selector>`
-  and omit `--repo` (add `--on <server>` on a paired server); message a live
+  and omit `--repo`; message a live
   worker already running there rather than starting a second one, and never
   touch unrelated active workspaces. Use a new Git worktree only when the user
   asks or sharing would conflict (or by default for fresh, unrelated Git code
@@ -76,22 +68,18 @@ that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
   (the user will work in those chats), don't start workers; per workspace run
   `ORCA worktree create --name <name> --no-parent --agent <agent> --prompt "<brief>" --json`
   and end your turn.
-- Pick the machine before you start when the user named another machine for
-  this project, now or earlier in this Run, when the work is for another
-  project, or when your workspace has no project: load
-  `references/placement-and-remote.md` ("Which machine"). Otherwise your
-  current workspace's project runs where you are, with no host check.
+- Pick the project before you start when the work is for another project, or
+  when your workspace has no project: load `references/placement.md`
+  ("Which project"). Otherwise your current workspace's project is used, with
+  no check.
 - Add `--model` only if the user named one.
 - If `worker-start` fails, do not rerun it; read `failedStage` and load
   `references/recovery-and-cleanup.md`.
 - To talk to a worker, use
   `ORCA orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body "<message>"`
   in any state. A finished or closed worker gets it as a follow-up Task and
-  reports with `worker_done` (do not pass `--on` for a Dispatch follow-up).
+  reports with `worker_done`.
   Add --interrupt to stop a busy worker's current turn so the message is its next input; if that worker can't be interrupted it arrives as normal mail, and the receipt says which.
-  If a legacy paired-server attachment refuses `send --to dispatch:<id>` with
-  `dispatch_inactive`, start new work there with `worker-start --on <server>`
-  (load `references/placement-and-remote.md` first).
 - Bots: status never wakes. A bot's `--type status` to another bot or to its
   own other chat goes on an item, and the other bot reads it there. To answer a
   bot waiting on you, use `ORCA orchestration reply --id <message_id>`; to make
@@ -135,7 +123,7 @@ Finished workers close on their own unless `worker-list` gives one a `next`; fol
 it. Kept-open workers, including new-workspace ones, stay open for the user.
 A closing worker also closes the setup terminal and startup tabs its start opened,
 and terminals it created without `--keep-open` (workers started before this version,
-or on a legacy paired host, have none); a failed setup stays open.
+have none); a failed setup stays open.
 `send` reopens a closed worker when you need it again.
 Start a worker in your workspace with `--keep-open` when the user will keep using
 its chat after it reports: they want to watch it or talk to it. To keep one already
@@ -178,12 +166,12 @@ assignment does not prove its agent stopped.
 
 `ORCA skills get orchestration --reference references/<file>.md`
 
-| Situation                                                                 | Reference                            |
-| ------------------------------------------------------------------------- | ------------------------------------ |
-| Task DAGs, several Runs                                                   | `references/coordinator-loop.md`     |
-| Another project or machine, child worktrees, SSH, WSL, a connected server | `references/placement-and-remote.md` |
-| Group messages                                                            | `references/messaging-and-gates.md`  |
-| A failed or unknown worker; retry, stop, reset                            | `references/recovery-and-cleanup.md` |
-| How a worker ends: settled, ended, destroyed                              | `references/worker-teardown.md`      |
-| Several independent workers at once                                       | `references/parallel-start.md`       |
-| Custom argv or terminal layout                                            | `references/low-level-topology.md`   |
+| Situation                                           | Reference                            |
+| --------------------------------------------------- | ------------------------------------ |
+| Task DAGs, several Runs                             | `references/coordinator-loop.md`     |
+| Another project, child worktrees, folder workspaces | `references/placement.md`            |
+| Group messages                                      | `references/messaging-and-gates.md`  |
+| A failed or unknown worker; retry, stop, reset      | `references/recovery-and-cleanup.md` |
+| How a worker ends: settled, ended, destroyed        | `references/worker-teardown.md`      |
+| Several independent workers at once                 | `references/parallel-start.md`       |
+| Custom argv or terminal layout                      | `references/low-level-topology.md`   |

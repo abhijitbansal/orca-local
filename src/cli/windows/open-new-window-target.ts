@@ -17,8 +17,8 @@ import type {
   RuntimeWorktreeRecord
 } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { getOptionalStringFlag } from '../arguments/flags'
-import { resolveHostFlagTarget } from '../hosts/execution-host-flag'
-import { RuntimeClient } from '../runtime/client'
+import { parseHostFlag } from '../hosts/execution-host-flag'
+import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { normalizeWorktreeSelectorForCaller } from '../workspace-selection/workspace-selector'
 import {
@@ -89,7 +89,7 @@ export async function resolveOpenNewWindowClaim(params: {
   const explicitWorktree = getOptionalStringFlag(flags, 'worktree')
   const explicitBot = getOptionalStringFlag(flags, 'bot')
   const positionalTarget = getOptionalStringFlag(flags, 'target')
-  const hostTarget = await resolveHostFlagTarget(flags, client)
+  const hostTarget = parseHostFlag(flags)
   const hostFilter: ExecutionHostId | null = hostTarget?.id ?? null
 
   const explicitTargetCount = [explicitProject, explicitWorktree, explicitBot].filter(
@@ -109,26 +109,8 @@ export async function resolveOpenNewWindowClaim(params: {
   }
 
   if (explicitBot) {
-    if (hostTarget?.kind === 'ssh') {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        'Bots run on this machine or a paired Orca server, not SSH targets.'
-      )
-    }
-    if (client.isRemote && !hostTarget) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        'Pass --host <host> when using --new-window --bot with a remote environment; desktop windows open on this machine.'
-      )
-    }
-    const claimHostId: ExecutionHostId =
-      hostTarget?.kind === 'runtime' ? hostTarget.id : LOCAL_EXECUTION_HOST_ID
-    const botsClient =
-      hostTarget?.kind === 'runtime'
-        ? new RuntimeClient(client.userDataPath, undefined, null, hostTarget.environmentId)
-        : client
     const { bots, botsEnabled } = (
-      await botsClient.call<{ bots: Bot[]; botsEnabled?: boolean }>('bots.list')
+      await client.call<{ bots: Bot[]; botsEnabled?: boolean }>('bots.list')
     ).result
     if (botsEnabled === false) {
       throw new RuntimeClientError('invalid_argument', 'Bots are turned off in Settings.')
@@ -148,7 +130,7 @@ export async function resolveOpenNewWindowClaim(params: {
     return {
       claim: {
         kind: 'bot',
-        hostId: claimHostId,
+        hostId: LOCAL_EXECUTION_HOST_ID,
         homeWorkspaceKey: folderWorkspaceKey(bot.folderWorkspaceId),
         botId: bot.id
       },

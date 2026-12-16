@@ -8,10 +8,6 @@ import { getAutomationLegacyRepoId } from '../../shared/automations/history/auto
 import { formatAutomationPrecheckTimeout } from '../../shared/automations/launch/automation-precheck'
 import { formatAutomationSchedule } from '../../shared/automations/scheduling/automation-schedules'
 import { hasAutomationSchedule } from '../../shared/automation-event-triggers'
-import {
-  describeAutomationEventTrigger,
-  formatAutomationEventTrigger
-} from './automation-event-trigger-spec'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/bot-chat-row'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
@@ -32,8 +28,6 @@ export type AutomationListPayload = {
   automations: Automation[]
   /** Present only when the authority qualifies its rows; an older host sends none. */
   items?: AutomationListItem[]
-  /** Added by the CLI: why a bot automation's event rules never fire, by automation id. */
-  wontFire?: Record<string, string>
   /** Waits whose one run has started; an older host sends none. */
   firedWaits?: string[]
 }
@@ -89,31 +83,20 @@ function formatBotAgent(target: NonNullable<Automation['bot']>): string {
   return `agent: ${[setup.agent, ...choices].join(' · ')} (own)`
 }
 
-// An event-only automation keeps a schedule no Orca reaches; show what starts it instead.
 function formatWhen(automation: Automation): string {
-  const events = (automation.on ?? []).map(describeAutomationEventTrigger)
   if (automation.once) {
-    return `${formatOnce(automation)}${events.length > 0 ? `: ${events.join('; ')}` : ''}`
+    return formatOnce(automation)
   }
   if (!hasAutomationSchedule(automation)) {
-    return events.length > 0 ? `runs on events: ${events.join('; ')}` : 'never runs'
+    return 'never runs'
   }
-  const schedule = `${formatAutomationSchedule(automation.rrule)}  next: ${new Date(automation.nextRunAt).toISOString()}`
-  return events.length > 0 ? `${schedule}  also on ${events.length} event(s)` : schedule
+  return `${formatAutomationSchedule(automation.rrule)}  next: ${new Date(automation.nextRunAt).toISOString()}`
 }
 
-// A wait: one run, then Orca deletes it.
+// A one-time reminder: one run, then Orca deletes it.
 function formatOnce(automation: Automation): string {
   const by = automation.once?.by
-  if (by === undefined) {
-    return automation.bot
-      ? `runs once, on an event or after 7 days if nothing came`
-      : `runs once, only on an event (ends unrun 7 days after it was made)`
-  }
-  // A reminder: no event, so only its time starts it.
-  return (automation.on ?? []).length === 0
-    ? `runs once at ${formatLocalTime(by, true)}`
-    : `runs once, on an event or at ${new Date(by).toISOString()}, whichever comes first`
+  return by === undefined ? 'runs once' : `runs once at ${formatLocalTime(by, true)}`
 }
 
 /** A bot automation that runs in a chosen chat, as --runs-in takes it, with that chat's saved title. */
@@ -150,9 +133,8 @@ export function formatAutomationList(result: AutomationListPayload): string {
           : 'disabled'
       const item = hosts.get(automation.id)
       const host = item ? `\nhost: ${formatListItemSelector(item)}` : ''
-      const wontFire = result.wontFire?.[automation.id]
       const inChat = formatRunsInChat(automation)
-      return `${automation.id}  ${columnField(automation.name)}  ${automation.agentId}  ${status}\n${formatWhen(automation)}${inChat ? `\n${inChat}` : ''}${wontFire ? `\n${wontFire}` : ''}${host}`
+      return `${automation.id}  ${columnField(automation.name)}  ${automation.agentId}  ${status}\n${formatWhen(automation)}${inChat ? `\n${inChat}` : ''}${host}`
     })
     .join('\n\n')
 }
@@ -186,12 +168,7 @@ export function formatAutomationShow(result: AutomationShowPayload): string {
     ...(automation.once ? [`once: ${formatOnce(automation)}`] : []),
     ...(hasAutomationSchedule(automation)
       ? [`schedule: ${formatAutomationSchedule(automation.rrule)}`, `rrule: ${automation.rrule}`]
-      : [`schedule: none${automation.on?.length ? ' (runs on events)' : ''}`]),
-    // The --on value to keep it, then what it means.
-    ...(automation.on ?? []).map(
-      (trigger) =>
-        `on: ${quoteCliCommandArgument(formatAutomationEventTrigger(trigger))}  (when ${describeAutomationEventTrigger(trigger)})`
-    ),
+      : ['schedule: none']),
     `precheck: ${
       automation.precheck
         ? `${automation.precheck.command} (timeout ${formatAutomationPrecheckTimeout(

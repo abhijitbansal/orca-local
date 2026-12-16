@@ -88,16 +88,6 @@ describe('orchestration mutation recovery', () => {
 
   it.each([
     [
-      'split',
-      ['orca', 'orchestration', 'send', '--pairing-code', 'split-secret', '--subject', 'status'],
-      'split-secret'
-    ],
-    [
-      'equals',
-      ['orca', 'orchestration', 'send', '--pairing-code=equals-secret', '--subject', 'status'],
-      'equals-secret'
-    ],
-    [
       'dispatch split',
       [
         'orca',
@@ -143,14 +133,14 @@ describe('orchestration mutation recovery', () => {
     expect((result.data as { recovery: object }).recovery).not.toHaveProperty('retryCommand')
   })
 
-  it('answers mail still being delivered on a paired server with a retry of the same request', () => {
+  it('answers mail still being delivered with a retry of the same request', () => {
     const result = orchestrationMutationRecoveryError(
       new RuntimeClientError(
         'delivery_in_progress',
-        'This mail is still being delivered on devB; nothing more was applied.',
+        'This mail is still being delivered; nothing more was applied.',
         {
           orchestrationRequestId: 'request_slow',
-          originalCommand: ['orca', 'orchestration', 'send', '--on', 'devB', '--subject', 'hi']
+          originalCommand: ['orca', 'orchestration', 'send', '--subject', 'hi']
         }
       )
     )
@@ -164,8 +154,6 @@ describe('orchestration mutation recovery', () => {
           'orca',
           'orchestration',
           'send',
-          '--on',
-          'devB',
           '--subject',
           'hi',
           '--retry-request',
@@ -183,8 +171,6 @@ describe('orchestration mutation recovery', () => {
         'orca-dev',
         'orchestration',
         'send',
-        '--on',
-        'devB',
         '--subject',
         'two words',
         '--note=100% safe',
@@ -196,7 +182,7 @@ describe('orchestration mutation recovery', () => {
     )
 
     expect(rendered).toBe(
-      'orca-dev orchestration send --on devB --subject "two words" "--note=100"^%" safe" --retry-request request_slow'
+      'orca-dev orchestration send --subject "two words" "--note=100"^%" safe" --retry-request request_slow'
     )
   })
 

@@ -8,10 +8,10 @@ afterEach(() => {
 })
 
 describe('automations edit schedule flags', () => {
-  it('rejects --trigger none with --schedule before any runtime call, and none alone clears the schedule', async () => {
+  it('rejects --trigger none with --schedule or without --once --by, and clears the schedule with --once --by', async () => {
     const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi.spyOn(client, 'call').mockRejectedValue(new Error('Unexpected runtime call'))
-    const flags = new Map([
+    const flags = new Map<string, string | boolean>([
       ['id', 'automation'],
       ['trigger', 'none'],
       ['schedule', 'weekly']
@@ -26,6 +26,11 @@ describe('automations edit schedule flags', () => {
     expect(call).not.toHaveBeenCalled()
 
     flags.delete('schedule')
+    await expect(edit()).rejects.toMatchObject({ code: 'invalid_argument' })
+    expect(call).not.toHaveBeenCalled()
+
+    flags.set('once', true)
+    flags.set('by', '2999-01-01T00:00:00Z')
     const automation = { id: 'automation', workspaceMode: 'new_per_run' }
     call.mockResolvedValue({
       id: 'request',
@@ -70,7 +75,7 @@ describe('automations edit --trigger', () => {
 
 describe('automations --prompt', () => {
   it('rejects a whitespace-only --prompt on create and passes valid text through unchanged', async () => {
-    const client = new RuntimeClient('/unused', undefined, null, 'test-host', 'orca')
+    const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi.spyOn(client, 'call').mockRejectedValue(new Error('Unexpected runtime call'))
     const flags = new Map([
       ['name', 'Daily review'],
@@ -117,7 +122,7 @@ describe('automations create --base-branch', () => {
     { value: '   ', expected: undefined },
     { value: ' main ', expected: 'main' }
   ])('sends $expected for --base-branch "$value"', async ({ value, expected }) => {
-    const client = new RuntimeClient('/unused', undefined, null, 'test-host', 'orca')
+    const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi
       .spyOn(client, 'call')
       .mockResolvedValue({ id: 'request', ok: true, result: {}, _meta: { runtimeId: 'host' } })

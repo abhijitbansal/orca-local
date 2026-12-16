@@ -8,6 +8,7 @@ import { buildAutomationRrule } from '../../shared/automations/scheduling/automa
 import { getAutomationScheduleInputError } from '../../shared/automations/scheduling/automation-schedule-parsing'
 import { canonicalAutomationSchedule } from '../../shared/automations/scheduling/automation-schedule-canonical-form'
 import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
+import type { AutomationOnce } from '../../shared/automation-once'
 import { TRIGGER_REFUSAL_HINTS } from '../specs/automation-trigger-hints'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import {
@@ -113,6 +114,21 @@ function parseTimeFlag(value: string): { hour: number; minute: number } {
     throw new RuntimeClientError('invalid_argument', '--time must be a valid 24-hour time')
   }
   return { hour, minute }
+}
+
+/** A one-time reminder's only time is its --by, so it needs no schedule. */
+export function getCreateScheduleFlag(
+  flags: Map<string, string | boolean>,
+  once?: AutomationOnce
+): { rrule: string; dtstart: number } {
+  const schedule = getScheduleFlag(flags)
+  if (schedule) {
+    return schedule
+  }
+  if (once?.by === undefined) {
+    throw new RuntimeClientError('invalid_argument', 'Missing required --trigger')
+  }
+  return { ...EVENT_ONLY_SCHEDULE }
 }
 
 export function getScheduleFlag(

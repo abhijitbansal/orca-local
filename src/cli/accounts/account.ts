@@ -1,6 +1,9 @@
 import { spawnProcess } from '@orca/process-host'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
-import { buildWslExecArgs, buildWslLoginShellCommand } from '../../shared/wsl-login-shell-command'
+import {
+  buildWslExecArgs,
+  buildWslLoginShellCommand
+} from '../../shared/shell/wsl/wsl-login-shell-command'
 import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'

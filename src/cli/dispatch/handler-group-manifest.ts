@@ -1,10 +1,8 @@
 import type { CommandHandler } from './dispatch'
 import { AGENT_HANDLER_GROUPS } from '../agents/agent-handler-groups'
-import { AUTH_HANDLER_GROUP } from '../accounts/auth-handler-group'
 import { BOT_HANDLER_GROUPS } from '../bots/bot-handler-groups'
 import { BROWSER_HANDLER_GROUPS } from '../browser/browser-handler-groups'
 import { REFERENCE_HANDLER_GROUP } from '../references/reference-handler-group'
-import { SERVE_PAIRING_HANDLER_GROUPS } from '../server/serve-pairing-handler-groups'
 import { PLUGIN_HANDLER_GROUPS } from '../plugins/plugin-handler-groups'
 import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
@@ -22,32 +20,27 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['claude-teams', 'open', 'serve', 'status'],
     load: async () => (await import('../runtime/commands/cli-lifecycle-handlers.js')).CORE_HANDLERS
   },
-  ...SERVE_PAIRING_HANDLER_GROUPS,
   {
-    name: 'serve-reset-identity',
-    keys: ['serve reset-identity'],
-    load: async () =>
-      (await import('../server/serve-reset-identity.js')).SERVE_RESET_IDENTITY_HANDLERS
+    name: 'serve-restore',
+    keys: ['serve restore resume'],
+    load: async () => (await import('../server/serve-restore.js')).SERVE_RESTORE_HANDLERS
   },
   {
     name: 'account',
     keys: ['account add', 'account list'],
     load: async () => (await import('../accounts/account.js')).ACCOUNT_HANDLERS
   },
-  AUTH_HANDLER_GROUP,
   {
     name: 'automations',
     keys: [
       'automations list',
       'automations show',
       'automations create',
-      'automations watch-pr',
       'automations edit',
       'automations remove',
       'automations run',
       'automations runs',
-      'automations cancel-run',
-      'automations trigger-options'
+      'automations cancel-run'
     ],
     load: async () => (await import('../automations/automations.js')).AUTOMATION_HANDLERS
   },
@@ -231,7 +224,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   ...PLUGIN_HANDLER_GROUPS,
   {
     name: 'skills',
-    keys: ['skills list', 'skills get'],
+    keys: ['skills list', 'skills get', 'skills install', 'skills update'],
     load: async () => (await import('../skills/skills.js')).SKILL_HANDLERS
   },
   {

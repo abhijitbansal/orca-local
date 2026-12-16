@@ -226,6 +226,10 @@ describe('serveOrcaApp', () => {
 })
 
 describe('launchOrcaApp', () => {
+  beforeEach(() => {
+    spawnMock.mockReset()
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
     spawnMock.mockReset()

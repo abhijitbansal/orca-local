@@ -74,10 +74,7 @@ it('changes only the requested launch choices and preserves them when an edit is
 
     const set = async (...args: string[]) => {
       process.exitCode = undefined
-      await runCliMain(
-        ['bot', 'set', '--bot', bot.name, '--environment', 'local', '--json', ...args],
-        profile
-      )
+      await runCliMain(['bot', 'set', '--bot', bot.name, '--json', ...args], profile)
       return JSON.parse(output.mock.lastCall![0])
     }
 
