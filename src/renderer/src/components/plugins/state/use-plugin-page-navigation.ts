@@ -118,14 +118,17 @@ export function usePluginPageNavigation(
 let versionRequest: Promise<string> | undefined
 
 export function readOrcaVersion(): Promise<string> {
-  versionRequest ??= window.api.updater
-    .getVersion()
-    .then(pluginHostVersion)
-    .catch((error: unknown) => {
-      versionRequest = undefined
-      throw error
-    })
-  return versionRequest
+  const request =
+    versionRequest ??
+    window.api.app
+      .getVersion()
+      .then(pluginHostVersion)
+      .catch((error: unknown) => {
+        versionRequest = undefined
+        throw error
+      })
+  versionRequest = request
+  return request
 }
 
 /** The version plugins are gated against, for "Needs Orca X" checks; null until known. Why not

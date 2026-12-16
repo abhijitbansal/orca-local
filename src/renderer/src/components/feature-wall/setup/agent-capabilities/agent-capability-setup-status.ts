@@ -35,10 +35,8 @@ export type AgentCapabilityInstallStatus = {
 }
 
 export type AgentCapabilityReadiness = {
-  browserUseBlocked?: boolean
   browserUseSkillInstalled: boolean
   browserUseSkillLoading: boolean
-  computerUseBlocked?: boolean
   computerUseSkillInstalled: boolean
   computerUseSkillLoading: boolean
   computerUseReady: boolean
@@ -53,10 +51,7 @@ export type AgentCapabilitySetupStatus = {
   installStatus: Record<OnboardingFeatureSetupId, AgentCapabilityInstallStatus>
 }
 
-export function useAgentCapabilitySetupStatus(
-  computerUseBlocked: boolean,
-  browserUseBlocked = false
-): AgentCapabilitySetupStatus {
+export function useAgentCapabilitySetupStatus(): AgentCapabilitySetupStatus {
   const activeSkillRuntime = useOnboardingSkillRuntime()
   const skillOptions = {
     enabled: activeSkillRuntime.enabled,
@@ -65,24 +60,14 @@ export function useAgentCapabilitySetupStatus(
     agent: activeSkillRuntime.agent,
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
   }
-  const browserUseSkill = useInstalledAgentSkill(ORCA_CLI_SKILL_NAME, {
-    ...skillOptions,
-    enabled: skillOptions.enabled && !browserUseBlocked
-  })
-  const computerUseSkill = useInstalledAgentSkill(COMPUTER_USE_SKILL_NAME, {
-    ...skillOptions,
-    enabled: skillOptions.enabled && !computerUseBlocked
-  })
+  const browserUseSkill = useInstalledAgentSkill(ORCA_CLI_SKILL_NAME, skillOptions)
+  const computerUseSkill = useInstalledAgentSkill(COMPUTER_USE_SKILL_NAME, skillOptions)
   const orchestrationSkill = useInstalledAgentSkill(ORCHESTRATION_SKILL_NAME, skillOptions)
-  const computerUsePermissionStatus = useComputerUsePermissionStatus(
-    !computerUseBlocked && computerUseSkill.installed
-  )
+  const computerUsePermissionStatus = useComputerUsePermissionStatus(computerUseSkill.installed)
   const readiness: AgentCapabilityReadiness = useMemo(
     () => ({
-      browserUseBlocked,
       browserUseSkillInstalled: browserUseSkill.installed,
       browserUseSkillLoading: browserUseSkill.loading,
-      computerUseBlocked,
       computerUseSkillInstalled: computerUseSkill.installed,
       computerUseSkillLoading: computerUseSkill.loading,
       computerUseReady: computerUsePermissionStatus.ready,
@@ -92,10 +77,8 @@ export function useAgentCapabilitySetupStatus(
       orchestrationSkillLoading: orchestrationSkill.loading
     }),
     [
-      browserUseBlocked,
       browserUseSkill.installed,
       browserUseSkill.loading,
-      computerUseBlocked,
       computerUsePermissionStatus.checking,
       computerUsePermissionStatus.ready,
       computerUsePermissionStatus.unavailableReason,
@@ -122,22 +105,20 @@ export function getDefaultAgentCapabilitySetupSelection(
   readiness: AgentCapabilityReadiness
 ): OnboardingFeatureSetupSelection {
   return {
-    browserUse: !readiness.browserUseBlocked && !readiness.browserUseSkillInstalled,
+    browserUse: !readiness.browserUseSkillInstalled,
     // Keep Computer Use selected when OS permission still needs action, even if its skill is installed.
     computerUse:
-      !readiness.computerUseBlocked &&
-      (!readiness.computerUseSkillInstalled ||
-        (!readiness.computerUseReady && !readiness.computerUseUnavailable)),
+      !readiness.computerUseSkillInstalled ||
+      (!readiness.computerUseReady && !readiness.computerUseUnavailable),
     orchestration: !readiness.orchestrationSkillInstalled
   }
 }
 
 export function isAgentCapabilityReadinessChecking(readiness: AgentCapabilityReadiness): boolean {
   return (
-    (!readiness.browserUseBlocked && readiness.browserUseSkillLoading) ||
-    (!readiness.computerUseBlocked &&
-      (readiness.computerUseSkillLoading ||
-        (readiness.computerUseSkillInstalled && readiness.computerUseChecking))) ||
+    readiness.browserUseSkillLoading ||
+    readiness.computerUseSkillLoading ||
+    (readiness.computerUseSkillInstalled && readiness.computerUseChecking) ||
     readiness.orchestrationSkillLoading
   )
 }

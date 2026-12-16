@@ -14,7 +14,7 @@ import { WslDriveProjectBlockers } from './WslDriveProjectBlockers'
 import {
   reportWslWorktreeRepair,
   reportWslWorktreeRepairThrew
-} from '../wsl-move/wsl-worktree-repair-feedback'
+} from './wsl-worktree-repair-feedback'
 import { isWslDriveLegacyGitRepo } from '../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 import { appStoreActions } from '@/store/actions'
 
