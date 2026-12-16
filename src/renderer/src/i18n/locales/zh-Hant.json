@@ -2337,7 +2337,6 @@
         "line": "使用較少記憶體。伺服器會在工作區資料夾之外執行。"
       },
       "status": {
-        "needsSignIn": "需要登入",
         "signedIn": "已登入",
         "commandFailed": "在 {{host}} 上找不到指令",
         "unreachable": "無法連線至 {{host}}",
@@ -2345,7 +2344,6 @@
         "notChecked": "尚未檢查",
         "startFailed": "無法在 {{host}} 上啟動"
       },
-      "signInAgain": "重新登入",
       "loading": "正在讀取 MCP 伺服器…",
       "remove": {
         "title": "要移除 {{name}} 嗎？",
@@ -5079,7 +5077,6 @@
             "claudeConfirmActiveResetCount": "這將為目前使用中的帳戶使用 {{count}} 次{{kind}}中的 1 次，並{{effect}}。",
             "staleCodexSessions_one": "{{count}} 個 Codex 工作階段仍在使用舊帳戶。",
             "deepseekUsageMenu": "DeepSeek 餘額",
-            "copilotUsageMenu": "Copilot 用量",
             "resetMinuteSuffix": "分",
             "resetHourSuffix": "時",
             "resetDaySuffix": "天",
@@ -8179,7 +8176,6 @@
           "c258cb96dc": "選擇通知聲音",
           "2a2033c388": "選擇傳送桌面通知時 Orca 播放的警報。",
           "b6fc369244": "背景終端機發出響鈴字元。",
-          "e4b5e909ff": "關閉時，被側邊欄「篩選條件」選單中的「隱藏」開關隱藏的工作區不顯示未讀圓點，也不會向這臺電腦或你的手機傳送通知。",
           "55f901a59b": "程式設計代理程式完成工作並進入閒置狀態。",
           "deff6d30da": "背景事件的原生系統通知。",
           "0fadad17ce": "無法播放通知聲音",
@@ -10557,8 +10553,7 @@
           "a68a642835": "在 Orca 中顯示工作中、等待中和完成狀態。關閉後將移除 Orca 管理的鉤子並停止重新安裝。"
         },
         "agent-workspace-trust-copy": {
-          "title": "Orca 啟動代理程式時信任該資料夾",
-          "description": "Orca 啟動的代理程式可以略過「是否信任此資料夾？」的詢問，因此專案的代理程式鉤子和設定會立即執行。你可以在某個存放庫的設定中為該存放庫關閉此項。關閉此項可讓代理程式一律自行詢問。在你沒有看著時執行的代理程式（例如編排工作行程、自動化以及從手機啟動的代理程式）若發出詢問，會一直等待，直到你在它的終端機中作答。已信任的資料夾仍保持信任。"
+          "title": "Orca 啟動代理程式時信任該資料夾"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "自動產生分頁標題",
@@ -11463,15 +11458,12 @@
           "needsOrca": "需要 Orca {{value0}}",
           "rollbackTo": "回復到 {{value0}}…",
           "copyContentHash": "複製內容雜湊",
-          "reviewUpdate": "審查更新",
           "dataLoadFailed": "無法載入其檔案",
           "copied": "已複製外掛 ID",
           "copyFailed": "無法複製外掛 ID。",
           "details": "詳細資料",
           "unverified": "未驗證",
-          "updateAvailable": "有可用的更新 {{value0}}",
-          "updateNeedsReview": "更新 {{value0}} 需要審查",
-          "updatedTo": "已更新至 {{value0}}"
+          "updateAvailable": "有可用的更新 {{value0}}"
         },
         "pluginInstallAction": {
           "installed": "已安裝 {{value0}}",
@@ -11500,16 +11492,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} 來自不同的儲存庫",
-          "accessTitle": "{{value0}} {{value1}} 要求更多存取權限",
-          "manyTitle": "{{value0}} 個外掛程式更新等待你審查",
-          "dismiss": "關閉",
           "movedInstalled": "在你審查之前會保持關閉。",
-          "approveAll": "全部核准並更新",
-          "approveOne": "核准並更新",
-          "details": "詳細資料",
-          "failed": "無法更新 {{value0}}",
-          "morePlugins": "以及另外 {{value0}} 個外掛程式",
-          "uncompared": "Orca 無法將其與你核准的版本比較。",
           "held": "{{value0}} 在你審查後有所變更，因此正在「設定 → 外掛」中等待你審查。"
         },
         "PluginThemeUseNow": {
@@ -11626,9 +11609,7 @@
         },
         "PluginSettingsMenu": {
           "label": "外掛設定",
-          "development": "開發資料夾…",
-          "autoUpdateLabel": "自動更新外掛",
-          "autoUpdateHint": "只有在需要新的存取權限時才會再次詢問"
+          "development": "開發資料夾…"
         },
         "PluginPageHero": {
           "screenshots": "螢幕擷取畫面",
@@ -11654,8 +11635,6 @@
           "editorTypographyChanged": "編輯器字型或縮放比例變更時"
         },
         "PluginChips": {
-          "updateNeedsReview": "更新需要審查",
-          "updatedTo": "已更新至 {{value0}}",
           "devUnverified": "開發 · 未驗證"
         },
         "PluginsAlphaNotice": {
@@ -13425,7 +13404,6 @@
             "continue": "繼續"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "檢查項（{{shortcut}}）",
             "commitMsg": "移轉期間依序執行結構描述與回填步驟",
             "fixingBothIssues": "正在修正兩個問題...",
             "lineNumber": "第 {{lineNo}} 行",
@@ -17794,9 +17772,7 @@
         "runsOnLike": "使用 {{agent}} 執行，與 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
         "agentUnavailable": "要求使用 {{agent}} · {{reason}}。請編輯以選擇代理程式。",
-        "agentOff": "已在「代理程式」設定中關閉",
-        "pairedComputer": "已配對的電腦",
-        "recover": "檢查建立結果"
+        "agentOff": "已在「代理程式」設定中關閉"
       },
       "usage": {
         "description": "顯示此聊天所用 Codex 帳戶的用量",
@@ -17807,15 +17783,8 @@
         "title": "Codex 用量",
         "account": "此聊天使用的帳戶",
         "retry": "重試",
-        "resetFailed": "無法重設 Codex 上限。請再試一次。",
         "confirmReset": "這會為 {{account}} 使用一次 Codex 速率限制重設額度，並立即重設該帳戶目前的用量限額。",
-        "sharedAccount": "目前共用的帳戶",
-        "outcome": {
-          "reset": "Codex 上限已重設。",
-          "nothingToReset": "目前沒有需要重設的項目。",
-          "noCredit": "此帳戶已沒有 Codex 重設額度。",
-          "alreadyRedeemed": "該重設額度已被使用。"
-        }
+        "sharedAccount": "目前共用的帳戶"
       },
       "cardKindHidden": {
         "description": "你可以隨時在此處變更",
@@ -21118,7 +21087,6 @@
       "order": "拖曳已儲存的帳戶以調整優先順序。已暫停的帳戶仍可供手動切換。",
       "pending": "請先完成或取消目前的登入。",
       "reapply": "重新套用帳戶",
-      "refresh": "重新整理 Claude 與 Codex 用量",
       "restart": "符合條件的工作階段會以新帳戶重新啟動，並中斷進行中的工作。",
       "restartAgy": "忙碌中的工作階段會停止工作並重新啟動。沒有已儲存聊天的工作階段會開始新聊天。",
       "retry": "重試",
@@ -21760,7 +21728,6 @@
       "e25a3e5f9a": "顯示 Markdown 預覽",
       "92fad2c21f": "顯示瀏覽紀錄",
       "7055c70bdb": "移至下一個變更",
-      "e37b19864c": "顯示檢查",
       "6bd12f3071": "強制重新載入瀏覽器網頁",
       "8788e3be3a": "顯示／隱藏子工作區",
       "44e8b7dcb5": "顯示原始碼控制",
@@ -22467,8 +22434,7 @@
       "unreachable": "無法連線至 {{hosts}}。機器人可能在那裡；待連線恢復後，請再次開啟連結。",
       "pick": "有多台電腦都有此連結對應的機器人：{{hosts}}。請從側邊欄開啟。",
       "updateNeeded": "請更新 {{hosts}} 上的 Orca，才能在此開啟這個機器人。",
-      "itemMissing": "該項目不在這台電腦上。",
-      "itemNotOwner": "此工作由其擁有者的 Orca 追蹤。只有代理程式的擁有者可以開啟它。"
+      "itemMissing": "該項目不在這台電腦上。"
     },
     "chatOpen": {
       "homeDidNotLoad": "無法載入機器人的 Home。"
@@ -23133,7 +23099,6 @@
     },
     "new": {
       "agentClaude": "Claude Code",
-      "hostUnreachable": "無法連線至 {{host}}",
       "fromTemplate": "範本",
       "purposeLabel": "身分",
       "purposePlaceholder": "它是誰，負責做什麼",
@@ -23218,7 +23183,6 @@
       "manageProjects": "管理專案",
       "agentAsked": "{{bot}} 要求使用 {{agent}}。",
       "agentAskedUnavailable": "{{bot}} 要求使用 {{agent}}，但這台電腦無法執行。",
-      "offerUnavailable": "無法在 {{host}} 上接受此提議。請在該主機上檢查機器人的名稱、代理程式與帳戶。",
       "staysBehind": "留在發起提議的主機上"
     },
     "apps": {

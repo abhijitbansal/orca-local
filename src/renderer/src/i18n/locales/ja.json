@@ -1504,7 +1504,6 @@
         "line": "メモリの使用量が減ります。サーバーはワークスペースフォルダーの外で実行されます。"
       },
       "status": {
-        "needsSignIn": "サインインが必要",
         "signedIn": "サインイン済み",
         "commandFailed": "{{host}} でコマンドが見つかりません",
         "unreachable": "{{host}} に接続できません",
@@ -1512,7 +1511,6 @@
         "notChecked": "未確認",
         "startFailed": "{{host}} で起動できませんでした"
       },
-      "signInAgain": "もう一度サインイン",
       "loading": "MCP サーバーを読み込み中…",
       "remove": {
         "title": "{{name}} を削除しますか？",
@@ -4095,7 +4093,6 @@
             "claudeConfirmActiveReset": "アクティブなアカウントの {{kind}} を 1 回使用し、{{effect}}。",
             "claudeConfirmActiveResetCount": "アクティブなアカウントの {{kind}}（{{count}} 回中 1 回）を使用し、{{effect}}。",
             "staleCodexSessions_one": "{{count}} 件の Codex セッションが以前のアカウントのままになっています。",
-            "copilotUsageMenu": "Copilot の使用状況",
             "resetMinuteSuffix": "分",
             "resetHourSuffix": "時間",
             "resetDaySuffix": "日",
@@ -7168,7 +7165,6 @@
           "c258cb96dc": "通知音を選択する",
           "2a2033c388": "デスクトップ通知が配信されたときに Orca が再生するアラートを選択します。",
           "b6fc369244": "バックグラウンドターミナルはベルの文字を発します。",
-          "e4b5e909ff": "オフの場合、サイドバーのフィルターメニューの「非表示」スイッチで隠したワークスペースは、未読ドットを表示せず、このコンピューターにもスマートフォンにも通知を送りません。",
           "55f901a59b": "コーディング Agent が終了し、アイドル状態になります。",
           "deff6d30da": "バックグラウンドイベントのネイティブシステム通知。",
           "0fadad17ce": "通知音が再生できませんでした",
@@ -9537,8 +9533,7 @@
           "a68a642835": "Orca で作業中、待機中、完了の状態を表示します。オフにすると Orca 管理のフックを削除し、再インストールを停止します。"
         },
         "agent-workspace-trust-copy": {
-          "title": "Orca が Agent を起動するときにフォルダーを信頼する",
-          "description": "Orca が起動した Agent は「Do you trust this folder?」の確認を省略できるため、プロジェクトの Agent のフックと設定がすぐに実行されます。リポジトリごとに、そのリポジトリの設定でオフにできます。オフにすると Agent は常に確認します。オーケストレーションのワーカー、オートメーション、スマートフォンから起動した Agent など、あなたが見ていない間に動く Agent が確認を求めた場合は、そのターミナルで応答するまで待機します。すでに信頼済みのフォルダーは信頼されたままです。"
+          "title": "Orca が Agent を起動するときにフォルダーを信頼する"
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "タブタイトルを自動生成",
@@ -10399,10 +10394,7 @@
           "needsOrca": "Orca {{value0}} が必要",
           "rollbackTo": "{{value0}} に戻す…",
           "copyContentHash": "コンテンツハッシュをコピー",
-          "reviewUpdate": "アップデートを確認",
-          "dataLoadFailed": "ファイルを読み込めませんでした",
-          "updateNeedsReview": "アップデート {{value0}} のレビューが必要です",
-          "updatedTo": "{{value0}} にアップデート済み"
+          "dataLoadFailed": "ファイルを読み込めませんでした"
         },
         "PluginSettingsOverview": {
           "offTitle": "プラグインはオフです",
@@ -10516,10 +10508,8 @@
           "enableFailedTitle": "有効にできませんでした"
         },
         "PluginSettingsMenu": {
-          "autoUpdateHint": "新しいアクセスがあるときだけ確認します",
           "label": "プラグイン設定",
-          "development": "開発フォルダー…",
-          "autoUpdateLabel": "プラグインを自動更新"
+          "development": "開発フォルダー…"
         },
         "PluginInUseAction": {
           "inUseDark": "使用中 · ダーク",
@@ -10598,16 +10588,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} は別のリポジトリから提供されています",
-          "accessTitle": "{{value0}} {{value1}} がより多くのアクセスを求めています",
-          "manyTitle": "{{value0}} 件のプラグイン更新が確認待ちです",
-          "dismiss": "閉じる",
           "movedInstalled": "確認するまでオフのままです。",
-          "approveAll": "すべて承認して更新",
-          "approveOne": "承認して更新",
-          "details": "詳細",
-          "failed": "{{value0}} を更新できませんでした",
-          "morePlugins": "ほか {{value0}} 件のプラグイン",
-          "uncompared": "Orca は承認済みのバージョンと比較できませんでした。",
           "held": "{{value0}} は確認後に変更されたため、設定 → プラグイン で確認を待っています。"
         },
         "PluginInstallTrustDialog": {
@@ -10682,8 +10663,6 @@
           "next": "次のスクリーンショット"
         },
         "PluginChips": {
-          "updateNeedsReview": "アップデートのレビューが必要",
-          "updatedTo": "{{value0}} にアップデート済み",
           "devUnverified": "開発 · 未検証"
         },
         "PluginContributionActionNewFile": {
@@ -12429,7 +12408,6 @@
             "continue": "続行"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "チェック ({{shortcut}})",
             "commitMsg": "マイグレーション時にスキーマとバックフィルを順に実行",
             "fixingBothIssues": "両方の問題を修正中…",
             "lineNumber": "{{lineNo}} 行目",
@@ -16876,9 +16854,7 @@
         "runsOnLike": "{{bot}} と同じく {{agent}} で実行",
         "asksFor": "{{agent}} を指定",
         "agentUnavailable": "{{agent}} を指定 · {{reason}}。編集して Agent を選択してください。",
-        "agentOff": "Agent 設定でオフ",
-        "pairedComputer": "ペアリング済みのコンピューター",
-        "recover": "作成状態を確認"
+        "agentOff": "Agent 設定でオフ"
       },
       "usage": {
         "description": "このチャットの Codex アカウントの使用量を表示",
@@ -16889,15 +16865,8 @@
         "title": "Codex の使用量",
         "account": "このチャットで使用するアカウント",
         "retry": "再試行",
-        "resetFailed": "Codex の制限をリセットできませんでした。もう一度お試しください。",
         "confirmReset": "{{account}} の Codex レート制限リセット枠を 1 回使用し、現在の使用量制限を直ちにリセットします。",
-        "sharedAccount": "現在の共有アカウント",
-        "outcome": {
-          "reset": "Codex の制限をリセットしました。",
-          "nothingToReset": "現在リセットできるものはありません。",
-          "noCredit": "このアカウントには Codex のリセット枠が残っていません。",
-          "alreadyRedeemed": "そのリセット枠はすでに使用されています。"
-        }
+        "sharedAccount": "現在の共有アカウント"
       },
       "cardKindHidden": {
         "description": "いつでも次の場所で変更できます：",
@@ -20896,7 +20865,6 @@
       "order": "保存済みアカウントをドラッグして優先順位を設定します。一時停止中のアカウントも手動切替では利用できます。",
       "pending": "現在のサインインを完了またはキャンセルしてください。",
       "reapply": "アカウントを再適用",
-      "refresh": "Claude と Codex の使用量を更新",
       "restart": "対象のセッションは新しいアカウントで再起動され、進行中の作業は中断されます。",
       "restartAgy": "処理中のセッションは作業を停止して再起動します。保存済みチャットがないセッションは新しく開始されます。",
       "retry": "再試行",
@@ -21708,7 +21676,6 @@
       "e25a3e5f9a": "Markdown プレビューを表示",
       "92fad2c21f": "ブラウザ履歴を表示",
       "7055c70bdb": "次の変更に移動",
-      "e37b19864c": "チェックを表示",
       "6bd12f3071": "ブラウザページをハードリロード",
       "8788e3be3a": "子ワークスペースの切り替え",
       "44e8b7dcb5": "ソース管理を表示",
@@ -22630,8 +22597,7 @@
       "unreachable": "{{hosts}} に接続できませんでした。ボットはそこにある可能性があります。復旧したら、もう一度リンクを開いてください。",
       "pick": "このリンクのボットを持つコンピュータが複数あります: {{hosts}}。サイドバーから開いてください。",
       "updateNeeded": "このボットをここで開くには、{{hosts}} の Orca を更新してください。",
-      "itemMissing": "その項目はこのコンピューターにありません。",
-      "itemNotOwner": "この作業はオーナーの Orca で管理されています。Agent のオーナーのみが開けます。"
+      "itemMissing": "その項目はこのコンピューターにありません。"
     },
     "chatOpen": {
       "homeDidNotLoad": "ボットのホームを読み込めませんでした。"
@@ -23296,7 +23262,6 @@
     },
     "new": {
       "agentClaude": "Claude Code",
-      "hostUnreachable": "{{host}} に接続できません",
       "fromTemplate": "テンプレート",
       "purposeLabel": "人物像",
       "purposePlaceholder": "何者で、何をするか",
@@ -23381,7 +23346,6 @@
       "manageProjects": "プロジェクトを管理",
       "agentAsked": "{{bot}} が {{agent}} を指定しました。",
       "agentAskedUnavailable": "{{bot}} が {{agent}} を指定しましたが、このコンピューターでは実行できません。",
-      "offerUnavailable": "{{host}} で提案を承認できません。そちらで名前、Agent、アカウントを確認してください。",
       "staysBehind": "提案元のホストに残す"
     },
     "apps": {

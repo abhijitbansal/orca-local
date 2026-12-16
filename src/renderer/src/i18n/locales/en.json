@@ -2507,15 +2507,14 @@
         "line": "Uses less memory. The server runs outside the workspace folder."
       },
       "status": {
-        "needsSignIn": "Needs sign-in",
         "signedIn": "Signed in",
         "commandFailed": "Command not found on {{host}}",
         "unreachable": "Can’t reach {{host}}",
         "ready": "Connection verified",
         "notChecked": "Not checked yet",
-        "startFailed": "Couldn’t start on {{host}}"
+        "startFailed": "Couldn’t start on {{host}}",
+        "signInUnsupportedLocal": "Browser sign-in isn’t supported in this build"
       },
-      "signInAgain": "Sign in again",
       "loading": "Reading MCP servers…",
       "remove": {
         "title": "Remove {{name}}?",
@@ -5109,7 +5108,6 @@
             "museUsageMenu": "Muse Usage",
             "antigravityUsageMenu": "Antigravity Usage",
             "deepseekUsageMenu": "DeepSeek Balance",
-            "copilotUsageMenu": "Copilot Usage",
             "resetMinuteSuffix": "m",
             "resetHourSuffix": "h",
             "resetDaySuffix": "d",
@@ -8219,7 +8217,6 @@
           "c258cb96dc": "Choose notification sound",
           "2a2033c388": "Choose the alert Orca plays when a desktop notification is delivered.",
           "b6fc369244": "A background terminal emits a bell character.",
-          "e4b5e909ff": "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer or your phone.",
           "55f901a59b": "A coding agent finishes and becomes idle.",
           "deff6d30da": "Native system notifications for background events.",
           "0fadad17ce": "Notification sound could not be played",
@@ -8243,7 +8240,8 @@
           "f5b0498e1f": "Send test notification",
           "b3c7207c8f": "Notification sound",
           "38e3bbeb25": "Choose custom file",
-          "05f5c5ab50": "Agent needs input"
+          "05f5c5ab50": "Agent needs input",
+          "hiddenWorkspacesDescriptionLocal": "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer."
         },
         "OpenInMenuSetting": {
           "03b00b1f64": "Custom app",
@@ -10608,7 +10606,7 @@
         },
         "agent-workspace-trust-copy": {
           "title": "Trust the folder when Orca starts an agent",
-          "description": "Agents Orca starts can skip their \"Do you trust this folder?\" prompt, so the project's agent hooks and settings run right away. You can turn this off for one repository in that repository's settings. Turn this off to let agents always ask. An agent that asks while running without you watching, such as an orchestration worker, an automation or an agent started from your phone, waits until you answer in its terminal. Folders already trusted stay trusted."
+          "descriptionLocal": "Agents Orca starts can skip their \"Do you trust this folder?\" prompt, so the project's agent hooks and settings run right away. You can turn this off for one repository in that repository's settings. Turn this off to let agents always ask. An agent that asks while running without you watching, such as an orchestration worker or an automation, waits until you answer in its terminal. Folders already trusted stay trusted."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Auto-generate tab titles",
@@ -11405,9 +11403,6 @@
           "needsOrca": "Needs Orca {{value0}}",
           "rollbackTo": "Roll back to {{value0}}…",
           "copyContentHash": "Copy content hash",
-          "reviewUpdate": "Review update",
-          "updateNeedsReview": "update {{value0}} needs review",
-          "updatedTo": "updated to {{value0}}",
           "dataLoadFailed": "Couldn’t load its files"
         },
         "PluginSettingsOverview": {
@@ -11544,9 +11539,7 @@
         },
         "PluginSettingsMenu": {
           "label": "Plugin settings",
-          "development": "Development folders…",
-          "autoUpdateLabel": "Update plugins automatically",
-          "autoUpdateHint": "Asks again only for new access"
+          "development": "Development folders…"
         },
         "PluginThemeUseNow": {
           "label": "Use now:",
@@ -11618,8 +11611,6 @@
           "switchBack": "Switch back"
         },
         "PluginChips": {
-          "updateNeedsReview": "Update needs review",
-          "updatedTo": "Updated to {{value0}}",
           "devUnverified": "Dev · unverified"
         },
         "PluginInUseAction": {
@@ -11677,16 +11668,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} comes from a different repository",
-          "accessTitle": "{{value0}} {{value1}} wants more access",
-          "manyTitle": "{{value0}} plugin updates need your review",
-          "dismiss": "Dismiss",
           "movedInstalled": "It stays off until you review it.",
-          "approveAll": "Approve & update all",
-          "approveOne": "Approve & update",
-          "details": "Details",
-          "failed": "Couldn’t update {{value0}}",
-          "morePlugins": "and {{value0}} more plugins",
-          "uncompared": "Orca couldn’t compare it with the version you approved.",
           "held": "{{value0}} changed after you reviewed it, so it waits for your review in Settings → Plugins."
         },
         "PluginInstallTrustDialog": {
@@ -13481,7 +13463,6 @@
             "continue": "Continue"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Checks ({{shortcut}})",
             "commitMsg": "Run schema + backfill steps in order during migration",
             "fixingBothIssues": "Fixing both issues...",
             "lineNumber": "line {{lineNo}}",
@@ -17947,9 +17928,7 @@
         "runsOnLike": "Runs on {{agent}}, like {{bot}}",
         "asksFor": "Asks for {{agent}}",
         "agentUnavailable": "Asks for {{agent}} · {{reason}}. Edit to pick an agent.",
-        "agentOff": "Off in Agent settings",
-        "pairedComputer": "Paired computer",
-        "recover": "Check creation"
+        "agentOff": "Off in Agent settings"
       },
       "usage": {
         "description": "Show usage for this chat’s Codex account",
@@ -17960,15 +17939,8 @@
         "title": "Codex usage",
         "account": "Account used by this chat",
         "retry": "Retry",
-        "resetFailed": "Codex limits couldn’t be reset. Try again.",
         "confirmReset": "This uses one Codex rate-limit reset credit for {{account}} and resets its current usage limit immediately.",
-        "sharedAccount": "Current shared account",
-        "outcome": {
-          "reset": "Codex limits were reset.",
-          "nothingToReset": "Nothing to reset right now.",
-          "noCredit": "No Codex reset credit is left on this account.",
-          "alreadyRedeemed": "That reset credit was already used."
-        }
+        "sharedAccount": "Current shared account"
       },
       "mcpApp": {
         "closed": "The {{server}} app was closed",
@@ -19811,7 +19783,8 @@
           "stopAgentSentence": "Stop agent",
           "stopAndClose": "Stop and close"
         }
-      }
+      },
+      "sshTerminalUnsupportedLocal": "Terminals on SSH hosts aren’t supported in this build."
     },
     "crash": {
       "report": {
@@ -20856,7 +20829,6 @@
       "usageOnly": "Usage only",
       "copyClaude": "Copy Claude sign-in link",
       "search": "Search all providers and accounts",
-      "refresh": "Refresh Claude and Codex usage",
       "more": "More providers",
       "order": "Drag saved accounts into priority order. Paused accounts stay available for manual switching.",
       "auto": "Try the next eligible account when a usage limit is reached.",
@@ -21859,7 +21831,6 @@
       "e25a3e5f9a": "Show Markdown preview",
       "92fad2c21f": "Show browser history",
       "7055c70bdb": "Go to next change",
-      "e37b19864c": "Show checks",
       "6bd12f3071": "Hard reload browser page",
       "8788e3be3a": "Toggle child workspaces",
       "44e8b7dcb5": "Show source control",
@@ -22622,7 +22593,6 @@
     },
     "new": {
       "agentClaude": "Claude Code",
-      "hostUnreachable": "Can’t reach {{host}}",
       "title": "New bot",
       "name": "Name",
       "namePlaceholder": "Name your bot",
@@ -22707,9 +22677,9 @@
       "identityReports": "Reports {{what}}",
       "agentAsked": "{{bot}} asked for {{agent}}.",
       "agentAskedUnavailable": "{{bot}} asked for {{agent}}, which this computer can’t run.",
-      "offerUnavailable": "Can’t accept the offer on {{host}}. Check its name, agent and account there.",
       "staysBehind": "Stay on the proposing host",
-      "hostUnsupported": "{{host}} isn’t supported in this build"
+      "hostUnsupported": "{{host}} isn’t supported in this build",
+      "offerDestinationUnsupportedLocal": "Accepting an offer on another computer isn’t supported in this build."
     },
     "section": {
       "scrollLeft": "Scroll left · {{amount}} hidden",
@@ -22741,8 +22711,7 @@
       "unreachable": "Couldn't reach {{hosts}}. The bot may be there; open the link again once it's back.",
       "pick": "More than one computer has a bot for this link: {{hosts}}. Open it from the sidebar.",
       "updateNeeded": "Update Orca on {{hosts}} to open this bot here.",
-      "itemMissing": "That item isn't on this computer.",
-      "itemNotOwner": "This work is tracked in its owner's Orca. Only the agent's owner can open it."
+      "itemMissing": "That item isn't on this computer."
     },
     "chatOpen": {
       "homeDidNotLoad": "Bot's Home didn't load."

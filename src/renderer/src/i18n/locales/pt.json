@@ -3364,7 +3364,6 @@
         "line": "Usa menos memória. O servidor é executado fora da pasta do espaço de trabalho."
       },
       "status": {
-        "needsSignIn": "Login necessário",
         "signedIn": "Conectado",
         "commandFailed": "Comando não encontrado em {{host}}",
         "unreachable": "Não é possível alcançar {{host}}",
@@ -3372,7 +3371,6 @@
         "notChecked": "Ainda não verificada",
         "startFailed": "Não foi possível iniciar em {{host}}"
       },
-      "signInAgain": "Entrar novamente",
       "loading": "Lendo servidores MCP…",
       "remove": {
         "title": "Remover {{name}}?",
@@ -5071,7 +5069,6 @@
             "windowWeeks": "{{value0}}sem",
             "museUsageMenu": "Uso do Muse",
             "antigravityUsageMenu": "Uso do Antigravity",
-            "copilotUsageMenu": "Uso do Copilot",
             "deepseekUsageMenu": "Saldo do DeepSeek",
             "retryReset": "Tentar novamente",
             "retryResetTooltip": "A redefinição não foi concluída. Tentar novamente não vai consumir uma segunda redefinição",
@@ -7810,7 +7807,6 @@
           "7f45542625": "Notificação de teste solicitada",
           "98d70fb261": "Não foi possível reproduzir o som de notificação personalizado",
           "c83b05a055": "As notificações não são suportadas neste sistema",
-          "e4b5e909ff": "Quando desativado, os espaços de trabalho ocultos por uma opção Ocultar no menu Filtros da barra lateral não mostram o ponto de não lido nem enviam notificações para este computador ou seu celular.",
           "e1b1724793": "Um agente de codificação pede permissão ou tem uma dúvida.",
           "6bc7bd7b6e": "Sino do Terminal",
           "0acae1066d": "Tarefa do Agente Concluída",
@@ -9367,8 +9363,7 @@
           "bindingConflict": "{{binding}} conflita com {{actions}}."
         },
         "agent-workspace-trust-copy": {
-          "title": "Confiar na pasta quando o Orca iniciar um agente",
-          "description": "Os agentes iniciados pelo Orca podem pular a pergunta “Você confia nesta pasta?”, para que os hooks e configurações de agentes do projeto sejam executados imediatamente. Você pode desativar isso para um repositório nas configurações desse repositório. Desative para que os agentes sempre perguntem. Um agente que pergunta enquanto é executado sem sua supervisão, como um worker de orquestração, uma automação ou um agente iniciado pelo celular, espera até você responder no terminal dele. As pastas já confiáveis continuam confiáveis."
+          "title": "Confiar na pasta quando o Orca iniciar um agente"
         },
         "CursorAccountsSection": {
           "source": {
@@ -9576,15 +9571,12 @@
           "needsOrca": "Requer Orca {{value0}}",
           "rollbackTo": "Reverter para {{value0}}…",
           "copyContentHash": "Copiar hash do conteúdo",
-          "reviewUpdate": "Revisar atualização",
           "dataLoadFailed": "Não foi possível carregar os arquivos",
           "copied": "ID do plugin copiado",
           "copyFailed": "Não foi possível copiar o ID do plugin.",
           "details": "Detalhes",
           "unverified": "Não verificado",
-          "updateAvailable": "atualização {{value0}} disponível",
-          "updateNeedsReview": "atualização {{value0}} precisa de revisão",
-          "updatedTo": "atualizado para {{value0}}"
+          "updateAvailable": "atualização {{value0}} disponível"
         },
         "PluginPageAction": {
           "contentOnly": "Somente conteúdo",
@@ -9592,10 +9584,8 @@
           "enableFailedTitle": "Não foi possível ativá-lo"
         },
         "PluginSettingsMenu": {
-          "autoUpdateHint": "Só pergunta de novo por novo acesso",
           "label": "Configurações de plugins",
-          "development": "Pastas de desenvolvimento…",
-          "autoUpdateLabel": "Atualizar plugins automaticamente"
+          "development": "Pastas de desenvolvimento…"
         },
         "PluginUpdateAllDialog": {
           "allAccess": "Ver todo o acesso",
@@ -9810,16 +9800,7 @@
         },
         "PluginUpdateReviewToast": {
           "movedTitle": "{{value0}} {{value1}} vem de outro repositório",
-          "accessTitle": "{{value0}} {{value1}} quer mais acesso",
-          "manyTitle": "{{value0}} atualizações de plugins precisam da sua revisão",
-          "dismiss": "Dispensar",
           "movedInstalled": "Ele fica desativado até você revisá-lo.",
-          "approveAll": "Aprovar e atualizar tudo",
-          "approveOne": "Aprovar e atualizar",
-          "details": "Detalhes",
-          "failed": "Não foi possível atualizar {{value0}}",
-          "morePlugins": "e mais {{value0}} plugins",
-          "uncompared": "O Orca não conseguiu compará-la com a versão que você aprovou.",
           "held": "{{value0}} mudou depois da sua revisão, então aguarda sua revisão em Configurações → Plugins."
         },
         "PluginInstallTrustDialog": {
@@ -9877,8 +9858,6 @@
           "editorTypographyChanged": "Quando a fonte ou o zoom do editor muda"
         },
         "PluginChips": {
-          "updateNeedsReview": "Atualização precisa de revisão",
-          "updatedTo": "Atualizado para {{value0}}",
           "devUnverified": "Dev · não verificado"
         },
         "PluginContributionActionNewFile": {
@@ -14318,7 +14297,6 @@
             "continue": "Continuar"
           },
           "reviewStoryboard": {
-            "checksTooltipWithShortcut": "Verificações ({{shortcut}})",
             "commitMsg": "Executar etapas de schema + backfill em ordem durante a migração",
             "fixingBothIssues": "Corrigindo ambos os problemas...",
             "lineNumber": "linha {{lineNo}}",
@@ -18827,9 +18805,7 @@
         "runsOnLike": "Executa em {{agent}}, como {{bot}}",
         "asksFor": "Pede {{agent}}",
         "agentUnavailable": "Pede {{agent}} · {{reason}}. Edite para escolher um agente.",
-        "agentOff": "Desativado nas configurações de Agentes",
-        "pairedComputer": "Computador pareado",
-        "recover": "Verificar criação"
+        "agentOff": "Desativado nas configurações de Agentes"
       },
       "cardKindHidden": {
         "description": "Você pode alterar isso a qualquer momento em",
@@ -19191,15 +19167,8 @@
         "title": "Uso do Codex",
         "account": "Conta usada por este chat",
         "retry": "Tentar novamente",
-        "resetFailed": "Os limites do Codex não puderam ser redefinidos. Tente novamente.",
         "confirmReset": "Isso usa um crédito de redefinição do limite de taxa do Codex para {{account}} e redefine imediatamente o limite de uso atual da conta.",
-        "sharedAccount": "Conta compartilhada atual",
-        "outcome": {
-          "reset": "Os limites do Codex foram redefinidos.",
-          "nothingToReset": "Nada para redefinir agora.",
-          "noCredit": "Não há créditos de redefinição do Codex nesta conta.",
-          "alreadyRedeemed": "Esse crédito de redefinição já foi usado."
-        }
+        "sharedAccount": "Conta compartilhada atual"
       },
       "dock": {
         "label": "Caixa de mensagem e solicitações"
@@ -21569,7 +21538,6 @@
       "order": "Arraste as contas salvas para definir a ordem de prioridade. Contas pausadas continuam disponíveis para troca manual.",
       "pending": "Conclua ou cancele o login atual primeiro.",
       "reapply": "Reaplicar conta",
-      "refresh": "Atualizar uso do Claude e do Codex",
       "restart": "As sessões elegíveis são reiniciadas na nova conta, interrompendo qualquer trabalho em andamento.",
       "restartAgy": "Sessões ocupadas interrompem o trabalho e reiniciam. Sessões sem um chat salvo iniciam um novo.",
       "retry": "Tentar novamente",
@@ -22175,7 +22143,6 @@
       "e25a3e5f9a": "Mostrar Pré-visualização do Markdown",
       "92fad2c21f": "Mostrar Histórico do Navegador",
       "7055c70bdb": "Ir para Próxima Alteração",
-      "e37b19864c": "Mostrar Verificações",
       "6bd12f3071": "Recarregamento Forçado da Página do Navegador",
       "8788e3be3a": "Alternar Espaços de Trabalho Filhos",
       "44e8b7dcb5": "Mostrar Controle de Código-Fonte",
@@ -23037,8 +23004,7 @@
       "unreachable": "Não foi possível acessar {{hosts}}. O bot pode estar lá; abra o link novamente quando ele voltar.",
       "pick": "Mais de um computador tem um bot para este link: {{hosts}}. Abra-o pela barra lateral.",
       "updateNeeded": "Atualize o Orca em {{hosts}} para abrir este bot aqui.",
-      "itemMissing": "Esse item não está neste computador.",
-      "itemNotOwner": "Este trabalho é acompanhado no Orca do proprietário. Somente o proprietário do agente pode abri-lo."
+      "itemMissing": "Esse item não está neste computador."
     },
     "chatOpen": {
       "homeDidNotLoad": "O Início do bot não carregou."
@@ -23626,7 +23592,6 @@
       "identityReports": "Relata {{what}}",
       "title": "Novo bot",
       "agentClaude": "Claude Code",
-      "hostUnreachable": "Não foi possível acessar {{host}}",
       "namePlaceholder": "Dê um nome ao seu bot",
       "picture": "Imagem",
       "previousPicture": "Imagem anterior",
@@ -23676,7 +23641,6 @@
       "manageProjects": "Gerenciar projetos",
       "agentAsked": "{{bot}} pediu {{agent}}.",
       "agentAskedUnavailable": "{{bot}} pediu {{agent}}, que este computador não consegue executar.",
-      "offerUnavailable": "Não foi possível aceitar a oferta em {{host}}. Verifique o nome, o agente e a conta lá.",
       "staysBehind": "Permanecer no host proponente"
     },
     "apps": {
