@@ -5,7 +5,7 @@ import { hasAutomationSchedule } from '../../../../../shared/automation-event-tr
 /** A saved event trigger (connector, Google or webhook) never fires in this build: say so, and
  *  say whether the schedule still runs the automation. */
 export function automationWontFire(
-  automation: Pick<Automation, 'on' | 'dtstart'>
+  automation: Pick<Automation, 'dtstart'> & { on?: readonly unknown[] }
 ): { label: string } | null {
   if (!automation.on || automation.on.length === 0) {
     return null

@@ -11,11 +11,8 @@ export type BotSettingsPage =
   | 'tidy-up'
   | 'soul'
   | 'memory'
-  | 'connectors'
-  | 'who-can-ask'
   | 'tools'
   | 'skills'
-  | 'sharing'
 
 export type BotSettingsHost = 'panel' | 'page'
 
@@ -66,15 +63,9 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
       return translate('settings.bots.soul', 'Soul')
     case 'memory':
       return translate('settings.bots.memory', 'Memory')
-    case 'connectors':
-      return translate('settings.bots.connectors', 'Connectors')
-    case 'who-can-ask':
-      return translate('bots.settingsView.whoCanAsk', 'Who can ask')
     case 'tools':
       return translate('settings.bots.tools.title', 'Tools')
     case 'skills':
       return translate('settings.bots.skills.title', 'Skills')
-    case 'sharing':
-      return translate('bots.settingsView.sharing', 'Sharing')
   }
 }

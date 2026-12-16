@@ -1,7 +1,6 @@
 // A bot's settings: one view with a root and drill-in subpages, shown by two hosts, the bot's right panel
 // (its header gear) and Settings › Bots. Hosts differ only in width, scrolling and where Back goes from the root.
 import { SettingsSubpageHeading } from '@/components/settings/navigation/SettingsBackButton'
-import { useResetOtherBotConnectorPage } from '../bot-connector-page'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { ChevronLeft, CloudOff } from 'lucide-react'
 import { BreadcrumbButton } from '@/components/ui/breadcrumb-button'
@@ -159,7 +158,6 @@ export function BotSettingsView({
   onExit: () => void
   onDeleted: () => void
 }): React.JSX.Element {
-  useResetOtherBotConnectorPage(bot)
   const place = useBotSettingsPlace(host, bot.id)
   const page = place?.page ?? null
   const home = useBotHome(bot)

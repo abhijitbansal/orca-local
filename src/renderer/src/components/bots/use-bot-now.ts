@@ -1,8 +1,6 @@
 import { useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useAccessRequests } from '@/lib/bot-access-requests'
 import type { Bot } from '../../../../shared/bot-types'
-import type { HostAccessRequest } from '@/lib/bot-access-requests'
 import {
   botNeedsYouCount,
   botNowForReader,
@@ -14,9 +12,7 @@ import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { usePublishBotNeedsYou } from './bot-needs-you-published'
 import { useBotActivity } from './use-bot-activity'
 import { useBotChatTree } from './use-bot-chat-tree'
-import { useBotConnectorEntries, type BotConnectorEntry } from './bot-connector-entries'
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
-import { usePairedServerAsks } from './use-paired-server-asks'
 import { useBotOthersWorkScope } from '@/lib/bot-own-work'
 import {
   isWorkspaceOwnedByThisWindow,
@@ -26,8 +22,15 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { useBotSessionFeedState } from './bot-feed-home-status'
 
-export type BotNowView = BotNow<BotConnectorEntry, HostAccessRequest>
-export type BotNeedView = BotNeed<BotConnectorEntry, HostAccessRequest>
+/** The needs this build raises: connector sign-ins, access requests and paired-server asks have no source here. */
+export type BotNeedView = Exclude<BotNeed, { kind: 'connector' | 'access' | 'paired-ask' }>
+export type BotNowView = Omit<BotNow, 'needs' | 'ownNeeds'> & {
+  needs: BotNeedView[]
+  ownNeeds: BotNeedView[]
+}
+
+const isRaisedNeed = (need: BotNeed): need is BotNeedView =>
+  need.kind !== 'connector' && need.kind !== 'access' && need.kind !== 'paired-ask'
 
 /** What needs the owner and what is working, for the panel header, Activity tab and list, and panel toggle. */
 export function useBotNow(bot: Bot | null): BotNowView {
@@ -56,25 +59,14 @@ export function useBotNow(bot: Bot | null): BotNowView {
   const chatState = storeChatState ?? feedChatState
   const { chats } = useBotChatTree(bot)
   const waitingChats = useMemo(() => botWaitingChats(chats), [chats])
-  const entries = useBotConnectorEntries(bot)
-  const connectors = useMemo(() => entries.filter((entry) => entry.needsOwner), [entries])
-  const requests = useAccessRequests(bot !== null)
-  const botId = bot?.id ?? null
-  const hostId = bot?.hostId ?? null
-  const accessRequests = useMemo(
-    () => requests.filter((request) => request.botId === botId && request.hostId === hostId),
-    [requests, botId, hostId]
-  )
-  const pairedAsks = usePairedServerAsks(bot)
-  return useMemo(
-    () =>
-      botNowForReader(
-        { activity, chatState, connectors, accessRequests, waitingChats, pairedAsks },
-        others,
-        agentHostId
-      ),
-    [activity, chatState, connectors, accessRequests, waitingChats, pairedAsks, others, agentHostId]
-  )
+  return useMemo(() => {
+    const now = botNowForReader({ activity, chatState, waitingChats }, others, agentHostId)
+    return {
+      ...now,
+      needs: now.needs.filter(isRaisedNeed),
+      ownNeeds: now.ownNeeds.filter(isRaisedNeed)
+    }
+  }, [activity, chatState, waitingChats, others, agentHostId])
 }
 
 /** The bot's Needs you count, unfiltered (`botNeedsYouCount`): the Items tab badge, the panel toggle,

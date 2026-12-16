@@ -1,4 +1,4 @@
-// A bot page's Chats tab: search (with a person filter on a shared bot) on top, then every chat as one folded row, its workers behind a chevron.
+// A bot page's Chats tab: search on top, then every chat as one folded row, its workers behind a chevron.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -35,14 +35,10 @@ import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
 import { updateBotReporting } from './bot-update-reporting'
 import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
-import { BotChatsPersonFilter } from './BotChatsPersonFilter'
-import { botPersonPickName, useBotPeoplePick } from './BotPersonPickItems'
-import {
-  botChatPickParam,
-  botPersonPick,
-  sameBotPersonPick,
-  type BotChatPersonPick
-} from '../../../../shared/bots/bot-chat-people'
+import type { BotChatPersonPick } from '../../../../shared/bots/bot-chat-people'
+
+// Every chat of the bot is the user's own here: there is no one else to pick.
+const EVERYONE: BotChatPersonPick = { kind: 'everyone' }
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -90,13 +86,6 @@ export function BotChatsTab({
   // Its server is down: the last read shows with its actions off until it's back.
   const offline = useBotHostOffline(bot.hostId)
   const connecting = useBotHostDown(bot.hostId) === 'connecting'
-  // The people the filter offers as this viewer sees them, the viewer first; null when unshared.
-  const entries = useBotPeoplePick(bot)
-  const [picked, setPick] = useState<BotChatPersonPick | null>(null)
-  // The viewer's own chats until another pick; a person no longer shared with falls back to it.
-  const pick = botPersonPick(entries, picked)
-  const own = entries?.[0] !== undefined && sameBotPersonPick(pick, entries[0].pick)
-  const pickName = entries && !own ? botPersonPickName(pick, entries) : null
   const chats = useMemo(() => orderChatsTab(tree.chats), [tree.chats])
   // Its home's chats and runs, and each listed worker's own workspace.
   const stopWorkspaces = useMemo(
@@ -129,29 +118,25 @@ export function BotChatsTab({
       return next
     })
   const { hostId, id: botId } = bot
-  // The host narrows to the pick before its limit, so a person's matches aren't crowded out. Its own
-  // pick object: `pick` is handed on below, which keeps the compiler from memoizing `ask`.
-  const person = botChatPickParam(botPersonPick(entries, picked))
   const ask = useCallback<BotChatSearchAsk>(
     (text) =>
       callBotRpc<BotChatSearchResult>({ hostId }, 'bots.chats.search', {
         botId,
-        query: text,
-        ...(person === undefined ? {} : { person })
+        query: text
       }).catch((error: unknown) => {
         console.error('Failed to search bot chats:', error)
         throw error
       }),
-    [hostId, botId, person]
+    [hostId, botId]
   )
   const search = useBotChatSearch(ask, chats, query)
-  const { found, older, onlyHome, noMatch, searchFailed, moreMatches, noneFromPick } =
-    botChatListView(chats, { steps, query, search, pick })
-  const searchLabel = own
-    ? t('bots.chats.searchOwn', 'Search your chats')
-    : pickName
-      ? t('bots.chats.searchPerson', "Search {{name}}'s chats", { name: pickName })
-      : t('bots.chats.search', 'Search chats and workers')
+  const { found, older, onlyHome, noMatch, searchFailed, moreMatches } = botChatListView(chats, {
+    steps,
+    query,
+    search,
+    pick: EVERYONE
+  })
+  const searchLabel = t('bots.chats.search', 'Search chats and workers')
 
   const searching = query.trim() !== ''
   // A search lists the chats it found by their own words, then the workers it found by title.
@@ -181,19 +166,8 @@ export function BotChatsTab({
               aria-label={searchLabel}
               density="compact"
               inset="leadingIcon"
-              adornment={entries ? 'trailing' : 'none'}
               disabled={offline}
             />
-            {entries ? (
-              <BotChatsPersonFilter
-                entries={entries}
-                pick={pick}
-                onPick={(next) => {
-                  setPick(next)
-                  setSteps(0)
-                }}
-              />
-            ) : null}
           </div>
         </div>
         <fieldset disabled={offline} className="contents">
@@ -208,20 +182,13 @@ export function BotChatsTab({
           {searching && chatHits.length > 0 ? (
             <div className={HEADING}>{t('bots.chats.title', 'Chats')}</div>
           ) : null}
-          {noneFromPick && tree.state === 'ready' ? (
-            <p className={NOTE}>
-              {pickName
-                ? t('bots.chats.noneFromPerson', 'No chats from {{name}}.', { name: pickName })
-                : t('bots.chats.noneFromYou', 'No chats from you.')}
-            </p>
-          ) : null}
           {chatHits.map(({ chat }) => (
             <BotChatTreeGroup
               key={chat.chatId}
               bot={bot}
               workspaceId={workspaceId}
               chat={chat}
-              hidePerson={!entries || pick.kind !== 'everyone'}
+              hidePerson
               unfolded={searching ? null : unfolded.has(chat.chatId)}
               onFold={(open) => fold(chat.chatId, open)}
               loadMore={tree.loadMore}

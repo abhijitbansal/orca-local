@@ -33,11 +33,9 @@ import { BotItemGitHubChip as GitHubChip } from './BotItemGitHubChip'
 import {
   BotItemLinkRowList,
   useBotItemFileContext,
-  useLinearTitle,
   useOpenBotItemFile,
   useOpenWeb
 } from './BotItemLinks'
-import { useBotItemPrWorkspacesVisible } from './use-bot-item-live-pr'
 import { ItemAutomationChip } from './ItemAutomationChip'
 import { useChipsThatFit } from './use-bot-item-chips-that-fit'
 
@@ -71,7 +69,6 @@ function LinkChips({
     [links]
   )
   const total = useMemo(() => botItemLinkRows(links).length, [links])
-  useBotItemPrWorkspacesVisible(rows)
   const fileContext = useBotItemFileContext(bot)
   const list = useRef<HTMLUListElement | null>(null)
   const overflow = useRef<HTMLDivElement | null>(null)
@@ -97,13 +94,7 @@ function LinkChips({
             aria-hidden={index >= shown || undefined}
             className="flex min-w-0 max-w-full"
           >
-            <Chip
-              bot={bot}
-              chat={chat}
-              row={row}
-              fileContext={fileContext}
-              visible={measured !== null && index < shown}
-            />
+            <Chip bot={bot} chat={chat} row={row} fileContext={fileContext} />
           </li>
         ))}
       </ul>
@@ -221,21 +212,19 @@ function Chip({
   bot,
   chat,
   row,
-  fileContext,
-  visible
+  fileContext
 }: {
   bot: Bot
   chat: string
   row: BotItemLinkRow
   fileContext: BotItemFileContext | undefined
-  visible: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   switch (row.kind) {
     case 'worker':
       return <WorkerChip bot={bot} chat={chat} link={row.link} />
     case 'github':
-      return <GitHubChip row={row} visible={visible} />
+      return <GitHubChip row={row} />
     case 'server-pr':
       return (
         <ChipButton
@@ -254,7 +243,6 @@ function Chip({
 }
 
 function WebChip({ row }: { row: Extract<BotItemLinkRow, { kind: 'web' }> }): React.JSX.Element {
-  const linearTitle = useLinearTitle(row.linear)
   const openWeb = useOpenWeb()
   return (
     <ChipButton
@@ -265,8 +253,7 @@ function WebChip({ row }: { row: Extract<BotItemLinkRow, { kind: 'web' }> }): Re
           <Link2 className="size-3.5 text-muted-foreground" />
         )
       }
-      label={linearTitle ?? row.title}
-      suffix={linearTitle ? row.title : null}
+      label={row.title}
       tip={row.tip}
       onClick={(event) => openWeb(row.url, event)}
     />

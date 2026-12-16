@@ -1,10 +1,9 @@
-// Add by URL and the catalog's MCP apps: the bot's Tools editor (or the app's own URL), then the
-// server's browser sign-in, waited for here.
+// Add by URL and the catalog's MCP apps: the bot's Tools editor (or the app's own URL). A server that
+// needs a browser sign-in is added but can't be signed in to in this build, and the step says so.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ConnectorBrowser } from '@/lib/connector-page-browser-policy'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotOwnTool } from '../../../../../shared/bot-tools'
 import {
@@ -12,16 +11,10 @@ import {
   type BotMcpAppUrlVariable
 } from '../../../../../shared/bots/bot-mcp-apps'
 import { LoadedEditor } from '../AddBotToolDialog'
-import {
-  addBotTool,
-  botToolErrorMessage,
-  connectBotTool,
-  readBotOwnTools
-} from '../bot-tools-client'
+import { addBotTool, botToolErrorMessage, readBotOwnTools } from '../bot-tools-client'
 import { BotAppLogo } from './BotAppRow'
 import { BotAppOutcome, BotAppStepHeader, BotAppStepHeading } from './BotAppStepParts'
 import { BotAppUrlVariableForm } from './BotAppUrlVariableForm'
-import { ToolSignIn, ToolSignInFailed } from './BotAppToolSignIn'
 
 const FORM_BODY = 'px-6 pt-1 pb-6'
 
@@ -33,16 +26,9 @@ export type CustomPhase =
   /** Another site or host of the app is on the bot already; one tool per name. */
   /** `place`: the site or host it is at, when the app's template makes its URL. */
   | { kind: 'elsewhere'; app: string; place: string | null }
-  /** owned: Orca signs in (pasted back only when its host runs it); else the tool's agent CLI does. */
-  | {
-      kind: 'signing'
-      name: string
-      owned: boolean
-      url: string | null
-      attempt: number
-      paste: boolean
-    }
-  | { kind: 'failed'; name: string; owned: boolean; error?: string }
+  /** Added, but the server wants a browser sign-in, which this build can't do. */
+  | { kind: 'sign-in-unsupported'; name: string }
+  | { kind: 'failed'; name: string; error?: string }
   | { kind: 'done'; name: string }
 
 const webHref = (url: string): string => {
@@ -68,8 +54,7 @@ export type BotMcpAppPreset = {
 }
 
 /**
- * Add by URL: the bot's Tools editor, then the server's browser sign-in, waited for here. With a
- * preset (an MCP app from the catalog) the tool is added straight from its URL, once its site is
+ * Add by URL: the bot's Tools editor. With a preset (an MCP app from the catalog) the tool is added straight from its URL, once its site is
  * given when its URL has a blank.
  */
 export function CustomAppStep({
@@ -94,42 +79,23 @@ export function CustomAppStep({
   )
   // The URL last added, which Try again adds again.
   const addedUrl = useRef(preset?.url ?? '')
-  const attempts = useRef(0)
   const { hostId, id: botId } = bot
-  const signIn = useCallback(
-    (name: string, owned: boolean, destination?: ConnectorBrowser) => {
-      const attempt = (attempts.current += 1)
-      setPhase({ kind: 'signing', name, owned, url: null, attempt, paste: false })
-      // Null: the agent's CLI opened the browser itself; the wait still ends on the host's word.
-      void connectBotTool({ hostId, id: botId }, name, owned, destination).then(
-        (url) =>
-          setPhase((current) =>
-            current.kind === 'signing' && current.attempt === attempt
-              ? { ...current, url }
-              : current
-          ),
-        (error: unknown) =>
-          setPhase((current) =>
-            current.kind === 'signing' && current.attempt === attempt
-              ? { kind: 'failed', name, owned, error: botToolErrorMessage(error) }
-              : current
-          )
-      )
-    },
-    [hostId, botId]
-  )
-  // A new address that needs a sign-in is one Orca signs in to; any other is ready as added.
+  // A new address that needs a sign-in can't be finished here; any other is ready as added.
   const added = useCallback(
     (tool: BotOwnTool) =>
-      tool.signIn ? signIn(tool.name, true) : setPhase({ kind: 'done', name: tool.name }),
-    [signIn]
+      setPhase(
+        tool.signIn
+          ? { kind: 'sign-in-unsupported', name: tool.name }
+          : { kind: 'done', name: tool.name }
+      ),
+    []
   )
   const add = useCallback(
     (app: BotMcpAppPreset, url: string) => {
       addedUrl.current = url
       setPhase({ kind: 'adding' })
       void addBotTool({ hostId, id: botId }, url, app.name).then(added, (error: unknown) =>
-        setPhase({ kind: 'failed', name: app.name, owned: true, error: botToolErrorMessage(error) })
+        setPhase({ kind: 'failed', name: app.name, error: botToolErrorMessage(error) })
       )
     },
     [hostId, botId, added]
@@ -143,9 +109,9 @@ export function CustomAppStep({
     addStarted.current = true
     add(preset, preset.url)
   }, [add, preset])
-  // Try again resumes where it failed, by whether the host has the tool: add it, or sign in to it,
-  // unless the tool under that name is another site or host of the app (another window added it).
-  const retry = (name: string, owned: boolean): void => {
+  // Try again resumes where it failed, by whether the host has the tool: add it, unless the tool
+  // under that name is another site or host of the app (another window added it).
+  const retry = (name: string): void => {
     void readBotOwnTools(bot).then(
       (tools) => {
         const saved = tools.find((tool) => tool.name === name)
@@ -156,15 +122,14 @@ export function CustomAppStep({
             place: botMcpAppUrlPlace(preset, saved.detail)?.name ?? null
           })
         } else if (saved) {
-          signIn(name, owned)
+          added(saved)
         } else if (preset) {
           add(preset, addedUrl.current)
         } else {
           setPhase({ kind: 'edit' })
         }
       },
-      (error: unknown) =>
-        setPhase({ kind: 'failed', name, owned, error: botToolErrorMessage(error) })
+      (error: unknown) => setPhase({ kind: 'failed', name, error: botToolErrorMessage(error) })
     )
   }
   const appLogo = preset ? preset.logo : urlLogo('lg')
@@ -247,39 +212,58 @@ export function CustomAppStep({
       </>
     )
   }
-  if (phase.kind === 'signing') {
+  if (phase.kind === 'sign-in-unsupported') {
     return (
-      <ToolSignIn
-        bot={bot}
-        phase={phase}
-        logo={appLogo}
-        title={appTitle(phase.name)}
-        onPaste={(paste) => setPhase({ ...phase, paste })}
-        onOpenAgain={
-          phase.owned ? (destination) => signIn(phase.name, true, destination) : undefined
-        }
-        onEnded={(outcome) =>
-          setPhase(
-            outcome === 'done'
-              ? { kind: 'done', name: phase.name }
-              : { kind: 'failed', name: phase.name, owned: phase.owned }
-          )
-        }
-        onClose={onClose}
-      />
+      <>
+        <BotAppStepHeader onClose={onClose} />
+        <BotAppOutcome
+          logo={appLogo}
+          badge="failed"
+          title={t('bots.apps.mcp.signInUnsupportedTitle', '{{app}} needs a browser sign-in', {
+            app: appTitle(phase.name)
+          })}
+          line={t(
+            'bots.apps.mcp.signInUnsupportedLine',
+            'This build can’t sign in to tools in a browser, so {{bot}} can’t use it. Remove it in Manage, or add a tool that takes an API key.',
+            { bot: bot.name }
+          )}
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                {t('bots.apps.close', 'Close')}
+              </Button>
+              <Button size="sm" onClick={onManage}>
+                {t('bots.connectors.manage', 'Manage')}
+              </Button>
+            </>
+          }
+        />
+      </>
     )
   }
   if (phase.kind === 'failed') {
     return (
-      <ToolSignInFailed
-        bot={bot}
-        phase={phase}
-        logo={appLogo}
-        app={appTitle(phase.name)}
-        onRetry={() => retry(phase.name, phase.owned)}
-        onError={(error) => setPhase({ ...phase, error })}
-        onClose={onClose}
-      />
+      <>
+        <BotAppStepHeader onClose={onClose} />
+        <BotAppOutcome
+          logo={appLogo}
+          badge="failed"
+          title={t('bots.apps.mcp.failedTitle', 'Couldn’t add {{app}}', {
+            app: appTitle(phase.name)
+          })}
+          line={phase.error ?? null}
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                {t('bots.apps.close', 'Close')}
+              </Button>
+              <Button size="sm" onClick={() => retry(phase.name)}>
+                {t('bots.apps.tryAgain', 'Try again')}
+              </Button>
+            </>
+          }
+        />
+      </>
     )
   }
   return (

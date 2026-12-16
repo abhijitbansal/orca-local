@@ -6,11 +6,7 @@ import { selectLiveAgentStatusEntriesForWorktree } from '@/components/sidebar/wo
 import { useNow } from '@/lib/window-activity/use-now'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import type { BotHostDown } from '@/lib/bot-host-views'
-import {
-  useBotPairedServerAsk,
-  useBotWaits,
-  useListedBotItemsNeedingOwner
-} from '@/lib/bot-catalog'
+import { useBotWaits, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { usePublishedBotNeedsYou } from './bot-needs-you-published'
 import { useStructuredAgentSessionsStarting } from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
@@ -25,7 +21,6 @@ import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { formatWaitTime } from './bot-wait-copy'
-import { CONNECTOR_SOURCE_ICONS } from '../native-chat/NativeChatConnectorAskerTag'
 import { selectBotRowLine, type BotRowLine, type BotRowPlace } from './bot-row-activity-line'
 import { botRowLineText, botRowReplyingAt } from '../../../../shared/bots/bot-row-line'
 import { countLiveBotWorkspaces } from '../../../../shared/bots/bot-sidebar-workspaces'
@@ -121,7 +116,6 @@ export function useBotRowLine(
   )
   const startingSessionIds = useStructuredAgentSessionsStarting(sessionIds, botTarget(bot))
   const waits = useBotWaits(bot)
-  const pairedServerAsk = useBotPairedServerAsk(bot)
   const statusWorkers = useBotStatusWorkerWorkspaces(skipHostReads ? null : bot, home)
   const workerIds = useMemo(
     () => (bot.paused ? [] : statusWorkers.map((worktree) => worktree.id)),
@@ -159,18 +153,16 @@ export function useBotRowLine(
   const hasNeedsYou = useMemo(
     () =>
       !bot.paused &&
-      (pairedServerAsk ||
-        workers.permission > 0 ||
+      (workers.permission > 0 ||
         rows.some(
           (row) =>
             row.rowSource !== 'subagent' && (row.state === 'blocked' || row.state === 'waiting')
         )),
-    [bot.paused, pairedServerAsk, rows, workers.permission]
+    [bot.paused, rows, workers.permission]
   )
   const line = selectBotRowLine(
     {
       paused: bot.paused,
-      pairedServerAsk,
       startingSessionIds,
       rows,
       chatSessionId: bot.chatSessionId,
@@ -284,13 +276,10 @@ export function BotRowLineText({
 /** The hover card's copy of the row's line, whole and with markdown stripped. */
 export function BotHoverLatestLine({
   line,
-  now,
-  belowShareLine = false
+  now
 }: {
   line: BotRowLine | null
   now: number
-  /** The share line above already draws the divider. */
-  belowShareLine?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -308,8 +297,7 @@ export function BotHoverLatestLine({
   return (
     <div
       className={cn(
-        'line-clamp-3 text-xs leading-snug text-foreground',
-        belowShareLine ? 'mt-2' : 'mt-2.5 border-t border-border pt-2'
+        'line-clamp-3 mt-2.5 border-t border-border pt-2 text-xs leading-snug text-foreground'
       )}
     >
       {age ? <span className="text-muted-foreground">{age} · </span> : null}
@@ -319,13 +307,7 @@ export function BotHoverLatestLine({
 }
 
 function BotRowPlaceLabel({ place }: { place: BotRowPlace }): React.JSX.Element {
-  const SourceIcon = place.source ? CONNECTOR_SOURCE_ICONS[place.source] : undefined
-  return (
-    <span className="font-medium text-foreground">
-      {SourceIcon ? <SourceIcon className="mr-1 inline-block size-3 align-[-2px]" /> : null}
-      {place.label}
-    </span>
-  )
+  return <span className="font-medium text-foreground">{place.label}</span>
 }
 
 const PLACE_SLOT = '\u0000'

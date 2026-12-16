@@ -1,7 +1,7 @@
 // The top of a bot's Activity tab: its picture (edited in place), name, what it is doing now or does next,
 // and its settings.
 import { useMemo } from 'react'
-import { Copy, MoreHorizontal, Pause, Play, Settings, Share2, UserPlus } from 'lucide-react'
+import { Copy, MoreHorizontal, Pause, Play, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { Button } from '@/components/ui/button'
@@ -30,9 +30,6 @@ import { setBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotPictureButton } from './BotPictureButton'
 import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
-import { BotShareFlow } from './sharing/BotShareFlow'
-import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
-import { useBotPanelSharing } from './team-share/use-bot-panel-sharing'
 import { formatWaitTime } from './bot-wait-copy'
 import { useBotStatusWorkerWorkspaces } from './use-bot-worker-statuses'
 import { useBotUsageLimitStops } from './use-bot-usage-limit-stops'
@@ -156,7 +153,6 @@ export function BotPanelHeader({
   quiet = NOTHING_RUNS,
   picture,
   offline = false,
-  readOnly = false,
   filter = null
 }: {
   bot: Bot
@@ -166,8 +162,6 @@ export function BotPanelHeader({
   picture: ReturnType<typeof useBotPictureSetting>
   /** Its server is down: only the gear stays on, so its settings say what is unavailable. */
   offline?: boolean
-  /** A shared agent seen by a teammate: its settings and actions stay with its owner. */
-  readOnly?: boolean
   /** The Items filter, before the gear. */
   filter?: React.ReactNode
 }): React.JSX.Element {
@@ -187,7 +181,7 @@ export function BotPanelHeader({
   const working = now.needsYou === 0 && (now.working > 0 || quiet.running !== null)
   return (
     <div className="flex items-center gap-2.5 px-2 pb-1 pt-1 @max-[284px]:gap-1.5">
-      <fieldset disabled={offline || readOnly} className="contents">
+      <fieldset disabled={offline} className="contents">
         <BotPictureButton
           bot={bot}
           picture={picture}
@@ -222,20 +216,16 @@ export function BotPanelHeader({
           </BotPanelHostLine>
         )}
       </div>
-      {filter || !readOnly ? (
-        <div className="flex shrink-0 items-center gap-1">
-          {filter}
-          {readOnly ? null : (
-            <BotPanelHeaderActions
-              bot={bot}
-              offline={offline}
-              folderPath={folderPath}
-              settingsLabel={settingsLabel}
-              openSettings={openSettings}
-            />
-          )}
-        </div>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-1">
+        {filter}
+        <BotPanelHeaderActions
+          bot={bot}
+          offline={offline}
+          folderPath={folderPath}
+          settingsLabel={settingsLabel}
+          openSettings={openSettings}
+        />
+      </div>
     </div>
   )
 }
@@ -255,7 +245,6 @@ function BotPanelHeaderActions({
 }): React.JSX.Element {
   const t = useTranslate()
   const moreLabel = t('bots.panel.more', 'More')
-  const { sharing, setSharing, sharingOffered } = useBotPanelSharing()
   return (
     <>
       <Tooltip>
@@ -289,12 +278,6 @@ function BotPanelHeaderActions({
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end">
-            {sharingOffered ? (
-              <DropdownMenuItem onSelect={() => setSharing('people')}>
-                <UserPlus />
-                {t('bots.teamShare.shareWithTeammates', 'Share with teammates…')}
-              </DropdownMenuItem>
-            ) : null}
             <DropdownMenuItem
               onSelect={() =>
                 void updateBot(bot, { paused: !bot.paused }).catch((error: unknown) =>
@@ -304,12 +287,6 @@ function BotPanelHeaderActions({
             >
               {bot.paused ? <Play /> : <Pause />}
               {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSharing('copy')}>
-              <Share2 />
-              {sharingOffered
-                ? t('bots.share.shareCopy', 'Send a copy…')
-                : t('bots.share.shareBot', 'Share bot…')}
             </DropdownMenuItem>
             {folderPath ? (
               <>
@@ -323,10 +300,6 @@ function BotPanelHeaderActions({
           </DropdownMenuContent>
         </DropdownMenu>
       </fieldset>
-      {sharing === 'people' ? (
-        <BotTeamShareDialogHost bot={bot} onClose={() => setSharing(null)} />
-      ) : null}
-      {sharing === 'copy' ? <BotShareFlow bot={bot} onClose={() => setSharing(null)} /> : null}
     </>
   )
 }

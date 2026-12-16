@@ -9,8 +9,6 @@ import { selectRightSidebarOwnerWorktreeId } from '@/lib/workspace/creation/work
 import { useBotForWorkspace } from './bot-workspace'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 
-import { useResetOtherBotConnectorPage } from './bot-connector-page'
-
 const CLOSED_KEY = 'orca.bots.panelClosed'
 
 function readClosed(): Set<string> {
@@ -110,7 +108,6 @@ export function botTabStep(
 export function useBotPanelMemory(): void {
   // Creation is no bot's page: the panel from before bots shows there, and a cancel re-enters the bot's page.
   const bot = useBotForWorkspace(useAppStore(selectRightSidebarOwnerWorktreeId))
-  useResetOtherBotConnectorPage(bot)
   // Popped-out single-tab windows own their right sidebar per window without bot-panel auto-open.
   const botId = isTabWindow() ? null : (bot?.id ?? null)
   const open = useAppStoreKey('rightSidebarOpen')
