@@ -6,7 +6,6 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
-import { answerSenderRelayReport } from '../../../../orchestration/mailbox/senders/answer-sender-relay-report'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { deliverQuestionAnswer } from '../../../../orchestration/mailbox/questions/question-answer-delivery'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -92,6 +91,10 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     }
     if (access.kind === 'run') {
       const { question, run } = access
+      // A federated question's answer would go through a relay this build lacks; refuse before storing it.
+      if (db.getFederatedDispatch(question.dispatch_id)) {
+        throw new LocalOnlyUnsupportedError('runtime', 'orchestration.reply')
+      }
       const answered = db.answerQuestion({
         messageId: question.message_id,
         runId: run.id,
@@ -107,31 +110,11 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
         ),
         body: params.body
       })
-      const federated = db.getFederatedDispatch(question.dispatch_id)
       const receipt = withAnswerNext({
         message: exposeMessage(answered.message),
         question: answered.question,
         duplicate: answered.duplicate
       })
-      if (federated) {
-        db.enqueueFederationRelay({
-          dispatchId: question.dispatch_id,
-          direction: 'to_worker',
-          kind: 'reply',
-          answerSenderReport: answerSenderRelayReport(answered.message.answer_sender_snapshot),
-          payload: JSON.stringify({
-            questionId: question.message_id,
-            answerMessageId: answered.message.id,
-            body: params.body
-          })
-        })
-        return recordReceiptBeforeNudge(
-          recordMutationReceipt,
-          receipt,
-          () => runtime.ensureOrchestrationFederationRelay(run.id),
-          { kind: 'federation', runId: run.id }
-        )
-      }
       return recordReceiptBeforeNudge(recordMutationReceipt, receipt, () =>
         deliverQuestionAnswer(runtime, question)
       )
