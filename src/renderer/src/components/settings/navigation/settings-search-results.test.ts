@@ -29,9 +29,12 @@ describe('Settings search with the shipped Chinese catalog', () => {
     const targetIds = (query: string): string[] =>
       rankSettingsSearchResults(query, results).map((result) => result.targetId)
 
-    expect(targetIds('GitHub Copilot usage')).toContain('accounts-copilot')
-    for (const query of ['DeepSeek balance', 'Account balance']) {
-      expect(targetIds(query).filter((id) => id === 'accounts-deepseek')).toHaveLength(1)
+    for (const query of ['GitHub Copilot usage', 'DeepSeek balance']) {
+      expect(
+        targetIds(query).filter(
+          (id) => id.startsWith('accounts-copilot') || id === 'accounts-deepseek'
+        )
+      ).toEqual([])
     }
     const noisy = rankSettingsSearchResults('on us', results)
     expect(noisy.filter((result) => result.section.id === 'accounts')).toEqual([])
