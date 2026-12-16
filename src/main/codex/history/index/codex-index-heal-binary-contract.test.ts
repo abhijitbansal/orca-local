@@ -65,7 +65,7 @@ describeCodexContract(
       mkdirSync(join(home, 'sessions'), { recursive: true })
       // An empty-tree session stamps backfill complete without thread/read.
       await runAppServerSession(home, async () => undefined)
-      expect(readCodexStateDbBackfillStatus(home).kind).toBe('complete')
+      expect(readCodexStateDbBackfillStatus(home, null).kind).toBe('complete')
       expect(readThreadRows(home)).toEqual([])
       return home
     }

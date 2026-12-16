@@ -42,7 +42,6 @@ export type StructuredAgentRuntimeCatalogEntry =
 
 // Why the host's data folder: a start runs Orca's installed release before PATH.
 function acpChatProgram(spec: AcpLaunchSpec): StructuredAgentChatProgram {
-  const { managedRuntime } = spec
   return {
     resolve: async (shellEnv, commandSettings) => {
       const env = { ...shellEnv, ...spec.env }
@@ -52,8 +51,7 @@ function acpChatProgram(spec: AcpLaunchSpec): StructuredAgentChatProgram {
     ...(spec.hostBackend
       ? {
           hostAlternative: (shellEnv, settings) =>
-            acpHostProgramTakesNewChats(spec, shellEnv, getProfileUserDataPath(), settings),
-          ...(managedRuntime ? { onlyHostAlternative: () => managedRuntime.pin() === null } : {})
+            acpHostProgramTakesNewChats(spec, shellEnv, getProfileUserDataPath(), settings)
         }
       : {})
   }

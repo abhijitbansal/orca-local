@@ -70,11 +70,13 @@ export class RateLimitService {
   private usageRevision = 0
   private readonly stateListeners = new Set<(state: AccountStreamUsage) => void>()
   private mainWindow: BrowserWindow | null = null
+  private publishToWindows: ((state: RateLimitState) => void) | null = null
   private detachWindowListeners: (() => void) | null = null
 
-  attach(mainWindow: BrowserWindow): void {
+  attach(mainWindow: BrowserWindow, publishToWindows?: (state: RateLimitState) => void): void {
     this.detachWindowListeners?.()
     this.mainWindow = mainWindow
+    this.publishToWindows = publishToWindows ?? null
     const onClosed = (): void => {
       if (this.mainWindow === mainWindow) {
         this.mainWindow = null
@@ -335,6 +337,10 @@ export class RateLimitService {
       }
     }
     if (!this.mainWindow || this.mainWindow.isDestroyed()) {
+      return
+    }
+    if (this.publishToWindows) {
+      this.publishToWindows(state)
       return
     }
     this.mainWindow.webContents.send('rateLimits:update', state)

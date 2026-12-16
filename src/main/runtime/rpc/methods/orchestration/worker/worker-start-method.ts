@@ -3,7 +3,7 @@ import { OrchestrationError } from '../../../../orchestration/orchestration-erro
 import type { z } from 'zod'
 import { notShared, type RpcContext } from '../../../core'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
-import { startFederatedWorker } from '../../../../orchestration/legacy-remote-home/federated-worker-start'
+import { LocalOnlyUnsupportedError } from '../../../../../../shared/local-only-unsupported-error'
 import { startLocalWorker } from './start/local-worker-start'
 import type { WorkerFollowUp } from './follow-up/worker-follow-up-placement'
 import { withWorkerStartNext } from '../receipt-next'
@@ -68,18 +68,13 @@ export async function startWorker(
   startFollowUp?: WorkerFollowUp
 ): Promise<unknown> {
   const { runtime, orchestrationMutation, orchestrationCaller } = ctx
-  if (startParams.origin !== undefined && startParams.on) {
-    throw new OrchestrationError(
-      'invalid_argument',
-      "--item can't be combined with --on: worker-start --item starts workers on this computer, where the item is. No effects were applied.",
-      { effectsApplied: false }
-    )
+  if (startParams.on) {
+    throw new LocalOnlyUnsupportedError('runtime', 'orchestration.workerStart')
   }
   // A permission switch during preflight must not change the choice this start inherits.
-  const parentPermission =
-    startParams.on || startParams.terminal
-      ? undefined
-      : snapshotCoordinatorChatPermission(orchestrationCaller)
+  const parentPermission = startParams.terminal
+    ? undefined
+    : snapshotCoordinatorChatPermission(orchestrationCaller)
   const checked =
     startParams.origin !== undefined
       ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
@@ -100,21 +95,7 @@ export async function startWorker(
   )
   const { mode, chatLineage } = decideStartMode(runtime, db, params, orchestrationCaller, followUp)
   if (params.on) {
-    // Remote workers are terminal-only; carry the mode receipt to explain structured-preference fallback.
-    const receipt = await startFederatedWorker({
-      params: linkedParams,
-      runtime,
-      db,
-      bindRunId: () => bindRun().run.id,
-      task: existingTask,
-      taskDeps,
-      orchestrationMutation,
-      callerSession: orchestrationCaller,
-      callerScope: ctx.callerScope
-    })
-    await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
-    const placed = receipt && typeof receipt === 'object' ? { ...receipt, mode } : receipt
-    return withLink(withRun(withKeepOpenDefault(runtime, params.worktree, placed)))
+    throw new LocalOnlyUnsupportedError('runtime', 'orchestration.workerStart')
   }
   const receipt = await startLocalWorker({
     params: {

@@ -1,9 +1,7 @@
 import { publishedLegacyChatPermissionMode } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { getClaudeAgentViewService } from '../../../claude/agent-view/agent-view-service'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { SharingUnavailableOnHostError } from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
-import { isTeamFeatureBlocked } from '../../../orca-profiles/cloud-auth/active-team-capabilities'
 import { applyPRBotAuthorOverride } from '../../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { TASK_PROVIDERS } from '../../../../shared/work-items/task-providers'
 import {
@@ -133,13 +131,6 @@ export class RuntimeClientSettingsController {
       floatingTerminalNewTabMenuLayout: normalizeNewTabMenuLayout(
         settings.floatingTerminalNewTabMenuLayout
       ),
-      ...(this.sharingServices?.artifacts() === false
-        ? {}
-        : {
-            artifactSharingBlockedByTeam: isTeamFeatureBlocked(
-              ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
-            )
-          }),
       worktreeVisibilityDefaults: settings.worktreeVisibilityDefaults ?? { external: 'hide' },
       workspaceCleanupPolicy: settings.workspaceCleanupPolicy ?? getDefaultWorkspaceCleanupRules(),
       machineName: settings.machineName ?? '',
@@ -174,13 +165,11 @@ export class RuntimeClientSettingsController {
     ) {
       throw new SharingUnavailableOnHostError()
     }
-    if (updates.artifactSharingEnabled !== undefined) {
-      if (this.sharingServices?.artifacts() === false) {
-        throw new SharingUnavailableOnHostError()
-      }
-      if (isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing)) {
-        throw new Error('Artifact sharing is turned off by your team.')
-      }
+    if (
+      updates.artifactSharingEnabled !== undefined &&
+      this.sharingServices?.artifacts() === false
+    ) {
+      throw new SharingUnavailableOnHostError()
     }
     const beforeSettings = this.store.getSettings()
     // Legacy clients can select an agent or a shell, but cannot select None.

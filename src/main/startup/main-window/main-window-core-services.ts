@@ -1,3 +1,4 @@
+import { sendToAllFullWindows } from '../../window/app-window-routing'
 import type { BrowserWindow } from 'electron'
 import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
@@ -175,5 +176,5 @@ async function installMainWindowCoreServices(
   }
   // Attach durable diagnostic pulls now, defer process launch past first paint.
   initTccPromptNotice(window, { deferWatchUntilReadyToShow: true })
-  rateLimits.attach(window)
+  rateLimits.attach(window, (state) => sendToAllFullWindows('rateLimits:update', state))
 }

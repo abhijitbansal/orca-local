@@ -1,4 +1,5 @@
 import { normalizeForgeWebHost } from '../../../../shared/git/remotes/git-remote-host-alias'
+import { azureDevOpsRepoWebUrl } from '../../../../shared/git/remotes/azure-devops-repo-web-url'
 
 function normalizeRepoPath(rawPath: string): string {
   return rawPath.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
@@ -42,7 +43,11 @@ export function buildComparePrUrl(remoteUrl: string, branch: string): string | n
   } else if (host.includes('bitbucket')) {
     candidate = `${protocol}//${host}/${repoPath}/pull-requests/new?source=${encodedBranch}`
   } else {
-    candidate = `${protocol}//${host}/${repoPath}/compare/${encodedBranch}?expand=1`
+    // Why: Azure has no /compare/ page and ssh.dev.azure.com serves no web pages; it follows GitLab and Bitbucket because `_git` can appear in their paths.
+    const azureWebUrl = azureDevOpsRepoWebUrl(trimmed)
+    candidate = azureWebUrl
+      ? `${azureWebUrl}/pullrequestcreate?sourceRef=${encodedBranch}`
+      : `${protocol}//${host}/${repoPath}/compare/${encodedBranch}?expand=1`
   }
   try {
     const validated = new URL(candidate)

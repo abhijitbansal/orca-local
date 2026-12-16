@@ -40,7 +40,8 @@ export type LayoutFallbackCounterName = (typeof LAYOUT_FALLBACK_COUNTER_NAMES)[n
 export type LayoutFallbackCounterDelta = Partial<Record<LayoutFallbackCounterName, number>>
 
 // Shared helpers (e.g. session refs cache) also run in renderers, where nothing reads these counters.
-const IS_RENDERER_PROCESS = typeof process === 'undefined' || process.type === 'renderer'
+const IS_RENDERER_PROCESS =
+  typeof process === 'undefined' || ('type' in process && process.type === 'renderer')
 
 // Fixed-shape numeric object keeps every increment allocation-free and monomorphic.
 const counts: Record<LayoutFallbackCounterName, number> = {

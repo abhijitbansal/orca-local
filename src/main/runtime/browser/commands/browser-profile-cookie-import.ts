@@ -150,8 +150,7 @@ export async function refreshCookiesInRuntimeProfile(
     await import('../../../browser/cookies/refresh/browser-cookie-refresh-targets')
   const result = await refreshBrowserCookies(
     { profileId: params.profileId },
-    params.includeChanged === true,
-    async () => false
+    params.includeChanged === true
   )
   return result?.ok
     ? { ...result, executorRuntimeId: runtimeId }

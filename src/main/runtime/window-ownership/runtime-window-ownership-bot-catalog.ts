@@ -4,7 +4,6 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { ItemGoneEvent } from '../../../shared/window-ownership/window-claim-mutations'
 import {
@@ -17,7 +16,6 @@ import {
   parseWorkspaceKey
 } from '../../../shared/workspace/identity/workspace-scope'
 import { botsRootFolder, isBotsProjectGroup } from '../../bots/bot-home'
-import { onTeamFeatureBlockChanged } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { savedWorkspaceMembershipState } from '../../persistence/profile-save-domains'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 
@@ -178,7 +176,7 @@ export function watchBotsDisabledForOwnership(params: {
   readonly isBotsEnabled: () => boolean
   readonly onBotsDisabled: () => void
 }): () => void {
-  const unsubSettings = params.onClientEvent(
+  return params.onClientEvent(
     (event) => {
       if (
         event.type === 'settingsChanged' &&
@@ -190,18 +188,6 @@ export function watchBotsDisabledForOwnership(params: {
     },
     { consumesTerminalSideEffects: false }
   )
-  const unsubTeamPolicy = onTeamFeatureBlockChanged(
-    ORCA_CLOUD_TEAM_POLICY_FLAGS.bots,
-    (blocked) => {
-      if (blocked) {
-        params.onBotsDisabled()
-      }
-    }
-  )
-  return () => {
-    unsubSettings()
-    unsubTeamPolicy()
-  }
 }
 
 export function prunePendingWorktreesForItemGone(
