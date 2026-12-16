@@ -17,7 +17,6 @@ import {
 } from '../../../../shared/bots/bot-agent-choices'
 import type { BotAgent } from '../../../../shared/bot-types'
 import { SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
-import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { nativeChatPreferenceFor } from '../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { BotAgentChoices } from '../../../../shared/rpc-contract/bots-lifecycle-params'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -121,26 +120,12 @@ export async function hostBotAgentChoices(
   }
 }
 
-/** Whether this host's + menu offers a new chat on `agent` that can start: the one list a teammate's
- *  pick is held to. */
-export async function hostOffersNewChatAgent(
-  runtime: OrcaRuntimeService,
-  agent: BotAgent
-): Promise<boolean> {
-  const { newChatAgents } = await hostBotAgentChoices(runtime)
-  return newChatAgents.some((entry) => entry.agent === agent && !entry.unavailable)
-}
-
 export const BOT_AGENT_CHOICES_METHOD = defineMethod({
   name: 'bots.agentChoices',
   permission: 'workspace',
   share: SHARE_SCOPED,
   params: BotAgentChoices,
   handler: async ({ proposedName }, context) => {
-    const share = botShareScopedView(context)?.['bots.agentChoices']
-    if (share) {
-      return share(await hostBotAgentChoices(context.runtime))
-    }
     const { runtime } = context
     if (proposedName === undefined) {
       return hostBotAgentChoices(runtime)

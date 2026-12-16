@@ -20,14 +20,11 @@ import {
 import { readSharedBotActivity } from '../../../bots/bot-activity-host'
 import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
-import { readPairedBotRosters, withPairedBotRosters } from '../../../bots/paired-bot-rosters'
-import { connectedClientRosters } from '../../orchestration/federation/client-asks/client-ask-listeners'
-import { clientAskCallerBotId } from '../../orchestration/federation/client-asks/client-ask-root-session'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { BOT_CREATE_METHOD } from './bots-create'
 import { updateBot } from './bots-update'
-import { BOT_AGENT_CHOICES_METHOD, hostOffersNewChatAgent } from './bots-agent-choices'
+import { BOT_AGENT_CHOICES_METHOD } from './bots-agent-choices'
 import { BOT_CHATS_METHODS, botChatsSummary, readBotChatsNow } from './bots-chats'
 import { BOT_ASKS_METHOD } from './bots-asks'
 import { BOT_CHAT_TREE_METHODS } from './bots-chat-tree'
@@ -42,13 +39,11 @@ import { botSkillProjectViews } from '../../../bots/bot-skill-projects'
 import { botOwnSkillsView } from '../../../bots/bot-own-skills'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { itemsSeenForViewer, itemsViewerOf } from './bots-items-owner-person'
-import { listedBotsFacts, listedNeedsYouFacts, needsLegacyBotCounts } from './bots-list-facts'
+import { listedBotsFacts, needsLegacyBotCounts } from './bots-list-facts'
 import { normalizeBotSidebarView } from '../../../../shared/bots/bot-sidebar-view'
 import { OWNER_ACTS_FOR } from '../../../../shared/bots/bot-acts-for'
 import { orcaSignInServer } from '../../../bots/orca-sign-in-server'
 import { botShareScopeOf, emptyChatReusableBy } from '../../../bots/team-share/bot-share-chats'
-import { startBotShareSession } from '../../../bots/team-share/bot-share-session-start'
-import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 
 /** New Home Chat: from Orca, a script, or the bot's own Home Chat, whatever started its turn. */
 async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
@@ -88,19 +83,8 @@ export const BOT_METHODS = [
     handler: async (_params, context) => {
       const { runtime } = context
       const listing = runtime.bots.listing()
-      const share = botShareScopedView(context)
-      const scope = botShareScopeOf(context)
       const legacy = needsLegacyBotCounts(context)
-      if (share && scope) {
-        // None of this host's own state; the teammate's own Needs you count.
-        return {
-          bots: share['bots.list'](listing.bots),
-          botsEnabled: listing.botsEnabled,
-          ...(await listedNeedsYouFacts(runtime, { legacy, teammate: scope }))
-        }
-      }
       const viewer = itemsViewerOf(context)
-      const webhooks = runtime.getWebhooks()
       const signInServer = orcaSignInServer(runtime)
       return {
         ...listing,
@@ -113,13 +97,10 @@ export const BOT_METHODS = [
         // The host's Bot options, so a phone lists its bots as this sidebar does.
         botSidebarView: normalizeBotSidebarView(runtime.getUIState().botSidebarView),
         ...(listing.bots.length > 0 ? await listedBotsFacts(runtime, legacy) : {}),
-        ...(webhooks ? { webhooks: webhooks.advertised() } : {}),
-        ...(runtime.getConnectorCloud()?.botListFacts() ?? {
-          threadReplies: false,
-          githubEvents2: false,
-          githubWorkflows: false,
-          githubCiFinished: false
-        }),
+        threadReplies: false,
+        githubEvents2: false,
+        githubWorkflows: false,
+        githubCiFinished: false,
         signInServer
       }
     }
@@ -131,22 +112,10 @@ export const BOT_METHODS = [
     params: BotRoster,
     handler: async (params, context) => {
       const { runtime } = context
-      const share = botShareScopedView(context)
-      if (share) {
-        return { bots: share['bots.roster']() }
-      }
       // A session id names a chat only on its own host, so a paired client's claim names none.
       const sid = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
       const caller = sid ? botOfSession(runtime.bots, sid) : null
       const records = runtime.bots.list()
-      // A paired client reads each server itself, so only a host's own callers fan out.
-      const paired =
-        params.allComputers && context.pairedDeviceId === undefined
-          ? readPairedBotRosters(runtime).then((rosters) => {
-              runtime.pairedBotRosters.remember(rosters, { complete: true })
-              return rosters
-            })
-          : null
       const roster = await runtime.bots.roster()
       if (
         !params.withoutChats &&
@@ -170,12 +139,7 @@ export const BOT_METHODS = [
         const entry = chats ? { ...rosterEntry, chats } : rosterEntry
         own.push(entry.id === caller?.id ? { ...entry, self: true as const } : entry)
       }
-      const listed = paired ? withPairedBotRosters(own, await paired) : { bots: own }
-      // Computers paired to this one, connected now, and the bots each lets this Orca's agents ask:
-      // only for this host's own callers, so a paired computer reading it never lists itself.
-      const id = paired ? clientAskCallerBotId(runtime, sid ?? params.callerTerminalHandle) : null
-      const clients = paired ? connectedClientRosters(runtime, id) : []
-      return clients.length > 0 ? { ...listed, clients } : listed
+      return { bots: own }
     }
   }),
   BOT_CREATE_METHOD,
@@ -253,9 +217,7 @@ export const BOT_METHODS = [
     share: SHARE_BY_BOT,
     params: BotActivityRead,
     handler: async (params, context) => ({
-      activity:
-        (await botShareScopedView(context)?.['bots.activity']()) ??
-        (await readSharedBotActivity(context.runtime, params.botId))
+      activity: await readSharedBotActivity(context.runtime, params.botId)
     })
   }),
   defineMethod({
@@ -286,17 +248,6 @@ export const BOT_METHODS = [
         throw new Error('bot_not_found')
       }
       const onAgent = botOnAgent(bot, params.agent)
-      const share = botShareScopeOf(context)
-      if (share) {
-        // A teammate picks from the agents the owner's + menu offers, and no other.
-        if (
-          onAgent.agent !== bot.agent &&
-          !(await hostOffersNewChatAgent(runtime, onAgent.agent))
-        ) {
-          throw new Error('agent_not_offered')
-        }
-        return { sessionId: await startBotShareSession(runtime, onAgent, share, params.newChatId) }
-      }
       // Like a blank page: an empty chat already open is the new chat, not one more.
       const empty = await openEmptyBotChat(
         runtimeBotChatTreeHost(runtime),

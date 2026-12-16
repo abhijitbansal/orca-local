@@ -42,19 +42,9 @@ function readAs(
 }
 
 describe('bots.request.outcome', () => {
-  it("reads the answered request in a person's Orca, a paired desktop's or phone's, and the host CLI", () => {
-    const desktop = readAs(
-      { kind: 'paired-device', deviceId: 'desktop_b' },
-      {
-        kind: 'runtime-paired',
-        grants: []
-      }
-    )
+  it("reads the answered request in the owner's Orca and the host CLI", () => {
+    const desktop = readAs({ kind: 'desktop' })
     expect(desktop).toMatchObject({ outcome: 'answered', answer: 'Done.', mailIds: ['msg_2'] })
-    expect(readAs({ kind: 'paired-device', deviceId: 'phone' }, { kind: 'mobile' })).toEqual(
-      desktop
-    )
-    expect(readAs({ kind: 'desktop' })).toEqual(desktop)
     expect(readAs({ kind: 'local-cli' })).toEqual(desktop)
   })
 
