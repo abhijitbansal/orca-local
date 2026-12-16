@@ -62,6 +62,7 @@ export class ClaudeAgentTeamsService {
     if (args.shimBin) {
       env.ORCA_AGENT_TEAMS_SHIM_BIN = args.shimBin
     }
+    Object.assign(env, teammateMcpRelayEnv(args.baseEnv))
 
     const leader: TeamPane = { fakePaneId: leaderPane, handle: args.leaderHandle, index: 0 }
     this.teams.set(teamId, {
