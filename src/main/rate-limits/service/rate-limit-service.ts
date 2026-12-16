@@ -298,6 +298,19 @@ export class RateLimitService {
     }
   }
 
+  /** Usage windows a native chat's own Claude process reports, kept only while its account is selected. */
+  bindClaudeRateLimits(
+    home: string,
+    accountId: string
+  ): (event: ClaudeStatusLineRateLimits) => void {
+    return (event) => {
+      const selected = this.claudeAuthSnapshot?.readingAccount
+      if (!selected || selected.accountId === accountId) {
+        this.ingestLiveClaudeRateLimits({ ...event, configDir: home })
+      }
+    }
+  }
+
   private async captureClaudeAuthSnapshot(): Promise<void> {
     const resolver = this.claudeAuthPreparationResolver
     if (!resolver) {
