@@ -5,12 +5,8 @@ import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/us
 export const minimaxCredentialsApi = {
   getStatus: (): Promise<MiniMaxCredentialsStatus> =>
     ipcRenderer.invoke('minimaxCredentials:getStatus'),
-  saveCookie: (cookie: string): Promise<MiniMaxCredentialsStatus> =>
-    ipcRenderer.invoke('minimaxCredentials:saveCookie', cookie),
   clearCookie: (): Promise<MiniMaxCredentialsStatus> =>
     ipcRenderer.invoke('minimaxCredentials:clearCookie'),
-  saveApiKey: (key: string): Promise<MiniMaxCredentialsStatus> =>
-    ipcRenderer.invoke('minimaxCredentials:saveApiKey', key),
   clearApiKey: (): Promise<MiniMaxCredentialsStatus> =>
     ipcRenderer.invoke('minimaxCredentials:clearApiKey')
 } satisfies PreloadApi['minimaxCredentials']

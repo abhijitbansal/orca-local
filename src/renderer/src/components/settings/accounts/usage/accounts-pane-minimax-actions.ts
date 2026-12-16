@@ -15,10 +15,6 @@ import type { UsageCredentialAccess } from './usage-credential-host'
 
 type MiniMaxCredentialActionContext = {
   owner: RuntimeClientTarget
-  miniMaxApiKeyDraft: string
-  setMiniMaxApiKeyDraft: Dispatch<SetStateAction<string>>
-  miniMaxCookieDraft: string
-  setMiniMaxCookieDraft: Dispatch<SetStateAction<string>>
   setStatus: Dispatch<SetStateAction<MiniMaxCredentialsStatus | null>>
   setAccess: Dispatch<SetStateAction<UsageCredentialAccess>>
   setMiniMaxCredentialBusy: Dispatch<SetStateAction<boolean>>
@@ -29,45 +25,22 @@ export function createMiniMaxCredentialActions(
   context: MiniMaxCredentialActionContext,
   t: Translate = translate
 ): {
-  saveMiniMaxApiKey: () => Promise<void>
   clearMiniMaxApiKey: () => Promise<void>
-  saveMiniMaxCookie: () => Promise<void>
   clearMiniMaxCookie: () => Promise<void>
 } {
   const { owner, setStatus, setAccess, setMiniMaxCredentialBusy, recordFeatureInteraction } =
     context
 
-  const run = async (
-    action: MiniMaxCredentialAction,
-    options: {
-      value?: string
-      clearDraft: () => void
-      failureMessage: string
-      /** For a save: whether the returned status shows it landed, and what to say when it did. */
-      saved?: {
-        landed: (status: MiniMaxCredentialsStatus) => boolean
-        notSaved: string
-        ok: string
-      }
-    }
-  ): Promise<void> => {
+  const run = async (action: MiniMaxCredentialAction, failureMessage: string): Promise<void> => {
     setMiniMaxCredentialBusy(true)
     try {
-      const status = await callMiniMaxCredentials(owner, action, options.value)
-      if (options.saved && !options.saved.landed(status)) {
-        throw new Error(options.saved.notSaved)
-      }
-      setStatus(status)
-      options.clearDraft()
+      setStatus(await callMiniMaxCredentials(owner, action))
       recordFeatureInteraction('usage-tracking')
-      if (options.saved) {
-        toast.success(options.saved.ok)
-      }
     } catch (error) {
       if (error instanceof UsageCredentialsHostOutdatedError) {
         setAccess('outdated')
       }
-      toast.error(options.failureMessage, {
+      toast.error(failureMessage, {
         description:
           error instanceof Error ? displayIpcErrorMessage(error.message, t) : String(error)
       })
@@ -76,8 +49,6 @@ export function createMiniMaxCredentialActions(
     }
   }
 
-  const clearCookieDraft = (): void => context.setMiniMaxCookieDraft('')
-  const clearApiKeyDraft = (): void => context.setMiniMaxApiKeyDraft('')
   const cookieFailure = t(
     'auto.components.settings.AccountsPane.b43e761fe5',
     'MiniMax cookie update failed.'
@@ -87,58 +58,8 @@ export function createMiniMaxCredentialActions(
     'MiniMax API key update failed.'
   )
 
-  const saveMiniMaxCookie = async (): Promise<void> => {
-    const cookie = context.miniMaxCookieDraft.trim()
-    if (!cookie) {
-      toast.error(
-        t('auto.components.settings.AccountsPane.2f24f244a4', 'MiniMax cookie is required.')
-      )
-      return
-    }
-    await run('saveCookie', {
-      value: cookie,
-      clearDraft: clearCookieDraft,
-      failureMessage: cookieFailure,
-      saved: {
-        landed: (status) => status.cookieConfigured,
-        notSaved: t(
-          'auto.components.settings.AccountsPane.8e6f0cb1d8',
-          'MiniMax cookie was not saved.'
-        ),
-        ok: t('auto.components.settings.AccountsPane.8d61637a77', 'MiniMax cookie saved.')
-      }
-    })
-  }
-
-  const saveMiniMaxApiKey = async (): Promise<void> => {
-    const apiKey = context.miniMaxApiKeyDraft.trim()
-    if (!apiKey) {
-      toast.error(
-        t('auto.components.settings.AccountsPane.d6f1b9b6a2', 'MiniMax API key is required.')
-      )
-      return
-    }
-    await run('saveApiKey', {
-      value: apiKey,
-      clearDraft: clearApiKeyDraft,
-      failureMessage: apiKeyFailure,
-      saved: {
-        landed: (status) => status.apiKeyConfigured,
-        notSaved: t(
-          'auto.components.settings.AccountsPane.7c5d8a4e1b',
-          'MiniMax API key was not saved.'
-        ),
-        ok: t('auto.components.settings.AccountsPane.4d2c7b9e83', 'MiniMax API key saved.')
-      }
-    })
-  }
-
   return {
-    saveMiniMaxCookie,
-    clearMiniMaxCookie: () =>
-      run('clearCookie', { clearDraft: clearCookieDraft, failureMessage: cookieFailure }),
-    saveMiniMaxApiKey,
-    clearMiniMaxApiKey: () =>
-      run('clearApiKey', { clearDraft: clearApiKeyDraft, failureMessage: apiKeyFailure })
+    clearMiniMaxCookie: () => run('clearCookie', cookieFailure),
+    clearMiniMaxApiKey: () => run('clearApiKey', apiKeyFailure)
   }
 }

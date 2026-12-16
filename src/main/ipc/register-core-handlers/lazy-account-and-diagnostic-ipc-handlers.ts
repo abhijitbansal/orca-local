@@ -21,9 +21,7 @@ const COMPUTER_USE_PERMISSION_CHANNELS = [
 
 const MINIMAX_CREDENTIALS_CHANNELS = [
   'minimaxCredentials:getStatus',
-  'minimaxCredentials:saveCookie',
   'minimaxCredentials:clearCookie',
-  'minimaxCredentials:saveApiKey',
   'minimaxCredentials:clearApiKey'
 ] as const
 

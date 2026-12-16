@@ -1,8 +1,7 @@
 import {
   inCredentialFileOrder,
   credentialFileExists,
-  hardenCredentialFile,
-  writeCredentialEnvelope as writeSecureFile
+  hardenCredentialFile
 } from '../credentials/credential-file-io'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { readFile, rm } from 'node:fs/promises'
@@ -26,10 +25,6 @@ function getOrcaDir(): string {
 
 export function getMiniMaxCookiePath(): string {
   return join(getOrcaDir(), MINIMAX_COOKIE_FILE)
-}
-
-function encodeCookieEnvelope(kind: MiniMaxCookieEnvelope['kind'], payload: Buffer): string {
-  return `${COOKIE_ENVELOPE_PREFIX}${kind}:${payload.toString('base64')}`
 }
 
 function decodeCookieEnvelope(raw: Buffer): MiniMaxCookieEnvelope | null {
@@ -135,31 +130,6 @@ export async function hasMiniMaxSessionCookie(): Promise<boolean> {
       }
     }
     return true
-  })
-}
-
-export async function saveMiniMaxSessionCookie(cookie: string): Promise<void> {
-  return inCredentialFileOrder(`${getMiniMaxCookiePath()}.mutation`, async () => {
-    const trimmed = cookie.trim()
-    if (!trimmed) {
-      throw new Error('MiniMax session cookie is required')
-    }
-    if (getSecretStore().isEncryptionAvailable()) {
-      await writeSecureFile(
-        getMiniMaxCookiePath(),
-        encodeCookieEnvelope('encrypted', getSecretStore().encryptString(trimmed))
-      )
-      cachedMiniMaxCookie = trimmed
-      return
-    }
-    console.warn(
-      '[minimax] safeStorage encryption unavailable — storing MiniMax cookie in plaintext'
-    )
-    await writeSecureFile(
-      getMiniMaxCookiePath(),
-      encodeCookieEnvelope('plaintext', Buffer.from(trimmed, 'utf8'))
-    )
-    cachedMiniMaxCookie = trimmed
   })
 }
 

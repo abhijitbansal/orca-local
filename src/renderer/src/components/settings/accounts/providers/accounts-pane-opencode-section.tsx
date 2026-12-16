@@ -1,201 +1,58 @@
-import { getAccountsOpencodeSearchEntries } from '../accounts-search'
 import { translate } from '../../../../i18n/i18n'
 import type { Translate } from '../../../../i18n/use-translate'
 import { Button } from '../../../ui/button'
-import { Label } from '../../../ui/label'
 import { OpenCodeGoIcon } from '../../../status-bar/accounts/provider-icons'
-import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { AccountProvider } from '../account-provider'
-import { DebouncedSettingsTextInput } from '../../form-controls/DebouncedSettingsTextInput'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 
+/** This build never reads OpenCode Go usage, so a value saved earlier can only be deleted. */
 export function renderOpenCodeAccountsSection(
   model: AccountsPaneSectionModel,
   t: Translate = translate
-): React.JSX.Element {
-  const { recordFeatureInteraction, recordOpenCodeSettingEdit, settings, updateSettings } = model
+): React.JSX.Element | null {
+  const { recordFeatureInteraction, settings, updateSettings } = model
+  const saved = Boolean(
+    settings.opencodeGoApiKey || settings.opencodeSessionCookie || settings.opencodeWorkspaceId
+  )
+  if (!saved) {
+    return null
+  }
   return (
     <AccountProvider
       key="opencode-go"
       id="accounts-opencode-go"
       usageOnly
       name="OpenCode Go"
-      limits={model.openCodeUsage}
-      configured={Boolean(settings.opencodeSessionCookie || model.openCodeConfigured)}
+      configured
       title={
         <span className="flex items-center gap-2">
           <OpenCodeGoIcon size={16} />
           {t('auto.components.settings.AccountsPane.4ac10b4d08', 'OpenCode Go')}
         </span>
       }
-      description={t(
-        'auto.components.settings.AccountsPane.ea631977b5',
-        'Configure OpenCode Go provider settings.'
-      )}
     >
-      <SearchableSetting
-        title={t(
-          'auto.components.settings.AccountsPane.opencodeGo.apiKey.title',
-          'OpenCode Go API Key'
-        )}
-        description={t(
-          'auto.components.settings.AccountsPane.opencodeGo.apiKey.description',
-          'Optional override. Orca otherwise uses the key OpenCode saved when you ran /connect, then OPENCODE_API_KEY.'
-        )}
-        keywords={getAccountsOpencodeSearchEntries()[0]?.keywords ?? []}
-        className="space-y-2"
-      >
-        <Label>
-          {t(
-            'auto.components.settings.AccountsPane.opencodeGo.apiKey.label',
-            'OpenCode Go API key'
-          )}
-        </Label>
-        <div className="flex gap-2">
-          <DebouncedSettingsTextInput
-            type="password"
-            value={settings.opencodeGoApiKey}
-            onEdit={() => recordOpenCodeSettingEdit('apiKey')}
-            commit={(opencodeGoApiKey) => updateSettings({ opencodeGoApiKey })}
-            placeholder={t(
-              'auto.components.settings.AccountsPane.opencodeGo.apiKey.placeholder',
-              'Leave blank to use the key saved by /connect or OPENCODE_API_KEY'
-            )}
-            spellCheck={false}
-            className="flex-1 text-xs"
-          />
-          {settings.opencodeGoApiKey && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                recordFeatureInteraction('usage-tracking')
-                updateSettings({ opencodeGoApiKey: '' })
-              }}
-              className="h-7 shrink-0 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {t('auto.components.settings.AccountsPane.b398b834c9', 'Clear')}
-            </Button>
-          )}
-        </div>
+      <div className="flex items-center justify-between gap-3 py-3">
         <p className="text-xs text-muted-foreground">
           {t(
-            'auto.components.settings.AccountsPane.opencodeGo.apiKey.help',
-            'Used for OpenCode Go usage in the status bar. The session cookie below is only needed for legacy console (OpenCode Black) accounts.'
+            'auto.components.settings.AccountsPane.opencodeGoSavedUnusedLocal',
+            'An OpenCode Go value is saved, but this build does not use it.'
           )}
         </p>
-      </SearchableSetting>
-
-      <SearchableSetting
-        title={t('auto.components.settings.AccountsPane.4d274a02f0', 'OpenCode Go session cookie')}
-        description={t(
-          'auto.components.settings.AccountsPane.0335bd31d5',
-          'Paste the full opencode.ai Cookie header, including __Host-console_session, for rate limit fetching.'
-        )}
-        keywords={getAccountsOpencodeSearchEntries()[0]?.keywords}
-        className="space-y-2 py-3"
-      >
-        <Label>
-          {t('auto.components.settings.AccountsPane.67e3c33670', 'OpenCode Go session cookie')}
-        </Label>
-        <div className="flex gap-2">
-          <DebouncedSettingsTextInput
-            type="password"
-            value={settings.opencodeSessionCookie}
-            onEdit={() => recordOpenCodeSettingEdit('cookie')}
-            commit={(opencodeSessionCookie) => updateSettings({ opencodeSessionCookie })}
-            placeholder={t(
-              'auto.components.settings.AccountsPane.37b4b4a3f7',
-              'auth=…; __Host-console_session=…'
-            )}
-            spellCheck={false}
-            className="flex-1 text-xs"
-          />
-          {settings.opencodeSessionCookie && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                recordFeatureInteraction('usage-tracking')
-                updateSettings({ opencodeSessionCookie: '' })
-              }}
-              className="h-7 shrink-0 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {t('auto.components.settings.AccountsPane.b398b834c9', 'Clear')}
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.AccountsPane.62ab430f94',
-            "Paste the full Cookie header from your browser's DevTools → Network → any opencode.ai request, including __Host-console_session (e.g."
-          )}{' '}
-          <code className="text-xs">
-            {t(
-              'auto.components.settings.AccountsPane.37b4b4a3f7',
-              'auth=…; __Host-console_session=…'
-            )}
-          </code>
-          {t(
-            'auto.components.settings.AccountsPane.d5267cce63',
-            '). The auth cookie still covers workspace discovery; auth alone is not enough for usage. OpenCode Go auth is web-based and shared across Windows and WSL terminals.'
-          )}
-        </p>
-      </SearchableSetting>
-
-      <SearchableSetting
-        title={t('auto.components.settings.AccountsPane.109431f707', 'OpenCode Go workspace id')}
-        description={t(
-          'auto.components.settings.AccountsPane.d70a5287a4',
-          'Optional workspace ID override if the automatic lookup fails.'
-        )}
-        keywords={getAccountsOpencodeSearchEntries()[1]?.keywords}
-        className="space-y-2 py-3"
-      >
-        <Label>
-          {t('auto.components.settings.AccountsPane.dbdb0b0bd8', 'Workspace ID override')}
-        </Label>
-        <div className="flex gap-2">
-          <DebouncedSettingsTextInput
-            type="text"
-            value={settings.opencodeWorkspaceId}
-            onEdit={() => recordOpenCodeSettingEdit('workspaceId')}
-            commit={(opencodeWorkspaceId) => updateSettings({ opencodeWorkspaceId })}
-            placeholder={t(
-              'auto.components.settings.AccountsPane.a122332371',
-              'wrk_… (leave blank for automatic lookup)'
-            )}
-            spellCheck={false}
-            className="flex-1 text-xs"
-          />
-          {settings.opencodeWorkspaceId && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                recordFeatureInteraction('usage-tracking')
-                updateSettings({ opencodeWorkspaceId: '' })
-              }}
-              className="h-7 shrink-0 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {t('auto.components.settings.AccountsPane.b398b834c9', 'Clear')}
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.AccountsPane.51c9104e13',
-            'Find this in the URL after logging into opencode.ai (e.g.'
-          )}{' '}
-          <code className="text-xs">
-            {t(
-              'auto.components.settings.AccountsPane.ae3b21eb6c',
-              'opencode.ai/workspace/wrk_…/go'
-            )}
-          </code>
-          ).
-        </p>
-      </SearchableSetting>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => {
+            recordFeatureInteraction('usage-tracking')
+            updateSettings({
+              opencodeGoApiKey: '',
+              opencodeSessionCookie: '',
+              opencodeWorkspaceId: ''
+            })
+          }}
+        >
+          {t('auto.components.settings.AccountsPane.deleteSavedLocal', 'Delete saved value')}
+        </Button>
+      </div>
     </AccountProvider>
   )
 }

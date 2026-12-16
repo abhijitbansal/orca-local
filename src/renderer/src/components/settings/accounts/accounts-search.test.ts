@@ -5,7 +5,6 @@ import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import {
   getAccountsAntigravitySearchEntries,
   getAccountsGrokSearchEntries,
-  getAccountsMiniMaxSearchEntries,
   getAccountsOpencodeSearchEntries,
   getAccountsPaneSearchEntries
 } from './accounts-search'
@@ -21,8 +20,6 @@ describe('Accounts settings section search gates cover child localized keywords'
     expect(matchesSettingsSearch('Neustart', getAccountsClaudeSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Neustart', getAccountsAntigravitySearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Credits', getAccountsGrokSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('Region', getAccountsMiniMaxSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('Gruppe', getAccountsMiniMaxSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('Zugangsdaten', getAccountsPaneSearchEntries())).toBe(true)
   })
 
@@ -31,10 +28,6 @@ describe('Accounts settings section search gates cover child localized keywords'
 
     expect(matchesSettingsSearch('APIキー', getAccountsOpencodeSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('api key', getAccountsOpencodeSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('リージョン', getAccountsMiniMaxSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('グループ', getAccountsMiniMaxSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('bearer', getAccountsMiniMaxSearchEntries())).toBe(true)
-    expect(matchesSettingsSearch('general', getAccountsMiniMaxSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('クレジット', getAccountsGrokSearchEntries())).toBe(true)
     expect(matchesSettingsSearch('APIキー', getAccountsPaneSearchEntries())).toBe(true)
   })

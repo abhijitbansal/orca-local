@@ -3,19 +3,14 @@ import { ExternalLink, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { Badge } from '../../../ui/badge'
 import type { GrokAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
-import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { AccountProvider } from '../account-provider'
-import { ACCOUNTS_SECTION_IDS, getAccountsGrokSearchEntries } from '../accounts-search'
+import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
 const GROK_CLI_DOCS_URL = 'https://docs.x.ai/build/overview'
 
 export function GrokAccountsSection(): React.JSX.Element {
   const t = useTranslate()
-  const grokUsage = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.grok)
   const [status, setStatus] = useState<GrokAccountStatus | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -37,30 +32,16 @@ export function GrokAccountsSection(): React.JSX.Element {
     }
   }, [])
 
-  // Usage refreshes can change sign-in state; reload status on arrival.
   useEffect(() => {
     void loadStatus()
-  }, [loadStatus, grokUsage?.updatedAt])
+  }, [loadStatus])
 
   const signedIn = status?.signedIn === true
-  const tokenFresh = status?.tokenFresh === true
-  const usageUnsupported =
-    status?.usageSupported === false || grokUsage?.usageMetadata?.unsupportedUsage === true
-  // Unified billing has monthly included usage instead of weekly credits; keep its usage row visible.
-  const usageIsWeekly = Boolean(grokUsage?.weekly)
-  const usageWindow = grokUsage?.weekly ?? grokUsage?.monthly ?? null
-  // Explain unreported usage instead of hiding the row or implying healthy allowance (#15740).
-  const unavailableReason =
-    signedIn && !usageWindow && grokUsage?.status === 'unavailable'
-      ? formatRateLimitUserFacingError(grokUsage.error, t) || null
-      : null
 
   return (
     <AccountProvider
       id={ACCOUNTS_SECTION_IDS.grok}
-      usageOnly
       name="Grok (xAI)"
-      limits={grokUsage}
       configured={signedIn}
       title={
         <span className="flex items-center gap-2">
@@ -69,8 +50,8 @@ export function GrokAccountsSection(): React.JSX.Element {
         </span>
       }
       description={t(
-        'auto.components.settings.GrokAccountsSection.f6e5d4c3b2',
-        'Shows weekly credit usage from your Grok CLI sign-in (session file ~/.grok/auth.json).'
+        'auto.components.settings.GrokAccountsSection.descriptionLocal',
+        'Shows whether the Grok CLI is signed in on this computer.'
       )}
       action={
         <a
@@ -89,7 +70,7 @@ export function GrokAccountsSection(): React.JSX.Element {
         <ShieldCheck
           className={cn(
             'mt-0.5 size-4 shrink-0',
-            signedIn && tokenFresh ? 'text-foreground' : 'text-muted-foreground'
+            signedIn ? 'text-foreground' : 'text-muted-foreground'
           )}
         />
         <div className="min-w-0 flex-1 space-y-1">
@@ -98,28 +79,10 @@ export function GrokAccountsSection(): React.JSX.Element {
               {t('auto.components.settings.GrokAccountsSection.ad47a33f72', 'Loading…')}
             </p>
           ) : signedIn ? (
-            <>
-              <p className="truncate text-xs font-medium">
-                {status?.email ??
-                  t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {tokenFresh
-                  ? t(
-                      'auto.components.settings.GrokAccountsSection.b36fa2c908',
-                      'Signed in. Orca reads the Grok CLI session stored on disk.'
-                    )
-                  : usageUnsupported
-                    ? t(
-                        'auto.lib.rateLimits.errors.grokSignInExpired',
-                        'Grok sign-in expired — run grok on the computer running Orca; sign in if prompted. No chat message is needed.'
-                      )
-                    : t(
-                        'auto.components.settings.GrokAccountsSection.511013aa6e',
-                        'Session expired — run grok on the computer running Orca and wait for it to start. If prompted, complete sign-in. No chat message is needed.'
-                      )}
-              </p>
-            </>
+            <p className="truncate text-xs font-medium">
+              {status?.email ??
+                t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
+            </p>
           ) : (
             <>
               <p className="text-xs font-medium">
@@ -139,59 +102,6 @@ export function GrokAccountsSection(): React.JSX.Element {
           {status?.error ? <p className="text-xs text-destructive">{status.error}</p> : null}
         </div>
       </div>
-
-      {usageWindow ? (
-        <SearchableSetting
-          title={
-            usageIsWeekly
-              ? t('auto.components.settings.GrokAccountsSection.a8f3e2c1b4', 'Weekly credits')
-              : t('auto.components.settings.GrokAccountsSection.e6dadc1e2b', 'Monthly usage')
-          }
-          description={
-            usageIsWeekly
-              ? t(
-                  'auto.components.settings.GrokAccountsSection.b7e2d9f0a3',
-                  'Same weekly credit % as the grok /usage screen in the terminal.'
-                )
-              : t(
-                  'auto.components.settings.GrokAccountsSection.75e396bf42',
-                  'Included monthly usage for Grok unified-billing accounts.'
-                )
-          }
-          keywords={getAccountsGrokSearchEntries()[0]?.keywords}
-          className="py-3"
-        >
-          <div className="flex items-center gap-2 text-xs">
-            <Badge variant="secondary" className="tabular-nums">
-              {Math.round(usageWindow.usedPercent)}%
-            </Badge>
-            {usageWindow.resetDescription ? (
-              <span className="text-muted-foreground">
-                {t('auto.components.settings.GrokAccountsSection.c6d1a8f4e2', 'Resets {{when}}', {
-                  when: usageWindow.resetDescription
-                })}
-              </span>
-            ) : null}
-            {grokUsage?.usageMetadata?.authProvenance ? (
-              <span className="truncate text-muted-foreground">
-                {grokUsage.usageMetadata.authProvenance}
-              </span>
-            ) : null}
-          </div>
-        </SearchableSetting>
-      ) : unavailableReason ? (
-        <SearchableSetting
-          title={t('auto.components.settings.GrokAccountsSection.0bb18642b7', 'Usage')}
-          description={t(
-            'auto.components.settings.GrokAccountsSection.a8f4139350',
-            'Grok reported no usage percentage for this account.'
-          )}
-          keywords={getAccountsGrokSearchEntries()[0]?.keywords}
-          className="py-3"
-        >
-          <p className="text-xs text-muted-foreground">{unavailableReason}</p>
-        </SearchableSetting>
-      ) : null}
     </AccountProvider>
   )
 }
