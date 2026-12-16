@@ -35,7 +35,6 @@ export async function importBrowserDataFromBrowser(
   request: BrowserDataImportRequest,
   deps: {
     renderer: Electron.WebContents
-    isRegisteredSshTarget: (targetId: string) => Promise<boolean>
     signal?: AbortSignal
   }
 ): Promise<BrowserDataImportResult> {
@@ -50,7 +49,7 @@ export async function importBrowserDataFromBrowser(
     return { ok: false, reason: 'Session profile not found.' }
   }
 
-  const flightKey = `${request.profileId}:${request.sshTargetId ?? 'local'}`
+  const flightKey = request.profileId
   if (inFlightImports.has(flightKey)) {
     return { ok: false, reason: 'Another browser import is already running for this session.' }
   }
@@ -117,8 +116,6 @@ export async function importBrowserDataFromBrowser(
             importCookiesCategory(
               browser,
               request.profileId,
-              request.sshTargetId,
-              deps.isRegisteredSshTarget,
               getSharedKey,
               deps.signal,
               request.sites

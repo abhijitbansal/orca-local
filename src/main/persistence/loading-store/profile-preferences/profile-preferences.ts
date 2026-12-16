@@ -181,19 +181,8 @@ export class ProfilePreferences {
     return (items ?? DEFAULT_STATUS_BAR_ITEMS).includes(item)
   }
 
-  getReleaseChannelOverride(): PersistedState['ui']['releaseChannelOverride'] {
-    return this[profilePreferencesContext].runtime.state.ui?.releaseChannelOverride
-  }
-
   getOnboardingProgress(): OnboardingProgress {
     return this[profilePreferencesContext].runtime.state.ui ?? {}
-  }
-
-  saveStarNagCleanAgentRuns(runs: number): void {
-    // Main-only accounting must not broadcast the whole UI snapshot to every window.
-    const { runtime, scheduling } = this[profilePreferencesContext]
-    runtime.state.ui = { ...runtime.state.ui, starNagCleanAgentRuns: runs }
-    scheduleSave(scheduling, ['ui'])
   }
 
   getUI(): PersistedState['ui'] {

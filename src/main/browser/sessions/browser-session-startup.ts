@@ -5,7 +5,6 @@ import type { BrowserPage } from '../../../shared/browser/workspaces/browser-wor
 import { isLocalExecutionHost } from '../../../shared/execution-host/execution-host'
 // Initialize route registries and ownership probes before profile startup.
 import { browserRouteSessionRegistry } from '../routing/sessions/browser-route-session-runtime'
-import { localSshBrowserPartitionForSession } from '../routing/local-host-partitions/local-ssh-browser-partitions'
 import { setBrowserSessionClassifier } from '../../host/electron-app-environment'
 import { configureBrowserRoutePartitionBindingsForOrcaProfile } from '../routing/partitions/browser-route-partition-binding-runtime'
 import { configureBrowserSitePermissionStore } from '../site-settings/permissions/browser-site-permission-store'
@@ -69,8 +68,7 @@ export async function initializeBrowserSessionsForApp(
   setBrowserSessionClassifier(
     (candidate) =>
       browserSessionRegistry.profileIdForSession(candidate) !== null ||
-      browserRouteSessionRegistry.getPartitionForSession(candidate) !== null ||
-      localSshBrowserPartitionForSession(candidate) !== null
+      browserRouteSessionRegistry.getPartitionForSession(candidate) !== null
   )
   initialized = true
 }

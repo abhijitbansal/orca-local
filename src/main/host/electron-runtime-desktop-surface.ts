@@ -1,6 +1,5 @@
 import { BrowserWindow, Notification, powerMonitor, webContents } from 'electron'
 import { isResourceWindowVisible } from '../window/visibility/resource-view-admission'
-import { readDesktopAwayState } from '../notifications/desktop-away-state'
 import { showDesktopNotification } from '../notifications/desktop-notification'
 import type { RuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import { electronRendererWindows } from './electron-renderer-windows'
@@ -35,7 +34,6 @@ function openOnClick(notification: Notification, route: NotificationClickRoute):
 
 export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   translateNotification: translateMain,
-  isAwayForMobileNotifications: () => readDesktopAwayState(powerMonitor),
   showNotification: ({ title, body, sound, worktreeId, paneKey }) => {
     if (!Notification.isSupported()) {
       return false

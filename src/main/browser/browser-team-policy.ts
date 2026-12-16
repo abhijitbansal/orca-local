@@ -1,5 +1,3 @@
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
-import { isTeamFeatureBlocked } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import {
   isAgentRpcCaller,
   type RpcCallerIdentity
@@ -94,14 +92,7 @@ export function isAgentBrowserUseDisabledBySetting(): boolean {
   return agentBrowserUseEnabledResolver !== null && !agentBrowserUseEnabledResolver()
 }
 
-export function isTeamBrowserUseBlocked(): boolean {
-  return isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
-}
-
 export function assertTeamAllowsBrowserUse(): void {
-  if (isTeamBrowserUseBlocked()) {
-    throw new BrowserError('browser_use_disabled', 'Browser Use is turned off by your team.')
-  }
   if (isAgentBrowserUseDisabledBySetting()) {
     throw new BrowserError(
       'browser_use_disabled',
@@ -117,17 +108,13 @@ export function assertTeamAllowsBrowserRpc(
   if (!method.startsWith('browser.')) {
     return
   }
-  const blockedByTeam = isTeamBrowserUseBlocked()
-  const blockedBySetting = !blockedByTeam && isAgentBrowserUseDisabledBySetting()
-  if (!blockedByTeam && !blockedBySetting) {
+  if (!isAgentBrowserUseDisabledBySetting()) {
     return
   }
   if (isAgentRpcCaller(caller) || !HUMAN_VIEWER_BROWSER_RPC_METHODS.has(method)) {
     throw new BrowserError(
       'browser_use_disabled',
-      blockedByTeam
-        ? 'Browser Use is turned off by your team.'
-        : 'Agent Browser Use is turned off in Settings > Browser.'
+      'Agent Browser Use is turned off in Settings > Browser.'
     )
   }
 }

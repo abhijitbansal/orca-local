@@ -1,7 +1,6 @@
 import { resolveEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { pairingEnvironmentId } from '../../../shared/remote-runtime/relay/relayed-wsl-host-id'
 import { AgentSessionAssociationObservation } from '../../../shared/agent-session/view/agent-session-status-snapshot-fold'
-import { getRuntimeEnvironmentTransportGeneration } from '../runtime-environments/connections/runtime-environment-transport-generation'
 
 type Authority = { identity: string; revision: number; references: number }
 const authorities = new Map<string, Authority>()
@@ -27,13 +26,10 @@ export function captureAiVaultProjectionDependency(
       authority = { identity: hostIdentity, revision: ++sequence, references: 0 }
       authorities.set(host, authority)
     }
-    const transportHost = pairingEnvironmentId(host)
     return {
       host,
-      transportHost,
       authority,
-      revision: authority.revision,
-      transport: getRuntimeEnvironmentTransportGeneration(transportHost)
+      revision: authority.revision
     }
   })
   const select = (selected: typeof held, owned: boolean): AiVaultProjectionDependency => {
@@ -55,19 +51,12 @@ export function captureAiVaultProjectionDependency(
     return {
       hosts: selected.map(({ host }) => host),
       key: JSON.stringify(
-        selected.map(({ host, authority, revision, transport }) => [
-          host,
-          authority.identity,
-          revision,
-          transport
-        ])
+        selected.map(({ host, authority, revision }) => [host, authority.identity, revision])
       ),
       isCurrent: () =>
         selected.every(
-          ({ host, authority, revision, transportHost, transport }) =>
-            authorities.get(host) === authority &&
-            authority.revision === revision &&
-            getRuntimeEnvironmentTransportGeneration(transportHost) === transport
+          ({ host, authority, revision }) =>
+            authorities.get(host) === authority && authority.revision === revision
         ),
       retain,
       release: owned ? retain() : () => {},

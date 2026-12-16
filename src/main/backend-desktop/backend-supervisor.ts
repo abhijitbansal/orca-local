@@ -8,7 +8,7 @@ import {
   type BackendSupervisorRole
 } from '../../shared/backend/backend-service-contract'
 import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../shared/backend/desktop-core-owner-switch'
-import { ManagedOrcadEventWindow } from '../managed-server/lifecycle/orcad-managed-event-window'
+import { SlidingEventWindow } from '../utility-worker-host/sliding-event-window'
 import { ORCAD_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
 import {
   backendDocumentRole,
@@ -42,7 +42,7 @@ export class BackendSupervisor {
   private desiredRunning = true
   private exited: Promise<void> = Promise.resolve()
   private restartTimer: ReturnType<typeof setTimeout> | undefined
-  private readonly failures = new ManagedOrcadEventWindow(5 * 60_000, Date.now)
+  private readonly failures = new SlidingEventWindow(5 * 60_000, Date.now)
   private incarnation: string | undefined
   private readonly documents: BackendDocumentPortBroker
   private readonly connectionTracker: ReturnType<typeof createConnectionStateTracker>

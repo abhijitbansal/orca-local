@@ -1,9 +1,8 @@
 import { linkBrowserExtensionsToRouteSession } from './profile-sessions/browser-extension-route-sessions'
 import { browserExtensionSourceProfileId } from './profile-sessions/browser-extension-route-profiles'
-import { app, ipcMain, webContents } from 'electron'
+import { app, webContents } from 'electron'
 import { isHiddenHelperContents } from '../hidden-helper-window'
 import { BROWSER_EXTENSIONS_CHANGED_CHANNEL } from '../../../shared/browser/extensions/browser-extension-types'
-import { BROWSER_EXTENSION_WEB_STORE_CHANNEL } from '../../../shared/browser/extensions/browser-extension-webstore'
 import {
   installBrowserExtensionApiHost,
   getBrowserExtensionProfileIdForSession
@@ -54,7 +53,7 @@ import {
   startBrowserExtensionSidePanelGuest
 } from './side-panel/browser-extension-side-panel-attach'
 import { getBrowserExtensionSessionForProfile } from './profile-sessions/browser-extension-session-loader'
-import { isBrowserExtensionEnabledInProfile } from './web-store/browser-extension-webstore-service'
+import { isBrowserExtensionEnabledInProfile } from './profile-sessions/browser-extension-enabled-in-profile'
 import { holdWebviewFirstLoadForExtensions } from './profile-sessions/browser-extension-page-start'
 import {
   noteWindowSessionSaveUnchanged,
@@ -62,8 +61,6 @@ import {
   type SavedBrowserTabsSource
 } from './tabs-and-windows/browser-extension-discarded-tabs'
 import { registerBrowserExtensionRuntimeHooks } from './browser-extension-runtime-hooks'
-
-const FIRST_UPDATE_CHECK_DELAY_MS = 60_000
 
 let initialized = false
 let switching = Promise.resolve()
@@ -179,27 +176,12 @@ function installBrowserExtensionSupport(): void {
   installBrowserExtensionApiHost()
   installBrowserExtensionSessionServices()
   installBrowserExtensionToolbarNotifications()
-  ipcMain.removeHandler(BROWSER_EXTENSION_WEB_STORE_CHANNEL)
-  ipcMain.handle(BROWSER_EXTENSION_WEB_STORE_CHANNEL, async (event, request: unknown) => {
-    const { handleChromeWebStoreBridgeRequest } =
-      await import('./web-store/browser-extension-webstore-bridge-host')
-    return handleChromeWebStoreBridgeRequest(event, request)
-  })
   setBrowserExtensionListChangedListener(() => {
     const window = getBrowserExtensionMainWindow()
     if (window && !window.isDestroyed()) {
       window.webContents.send(BROWSER_EXTENSIONS_CHANGED_CHANNEL)
     }
   })
-  setTimeout(() => {
-    void import('./web-store/browser-extension-webstore-updater')
-      .then(({ startBrowserExtensionUpdateChecks }) => {
-        startBrowserExtensionUpdateChecks({ runImmediately: true })
-      })
-      .catch((error: unknown) => {
-        console.warn('[browser-extensions] Could not start update checks:', error)
-      })
-  }, FIRST_UPDATE_CHECK_DELAY_MS).unref()
   installIdleBrowserExtensionProfiles(observeExtensionContents)
   // Why synchronous: loadURL right after construction emits did-start-loading before a microtask runs.
   app.on('web-contents-created', (_event, contents) => observeExtensionContents(contents))

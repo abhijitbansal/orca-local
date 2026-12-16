@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path'
 import { durableWriteTempPath, writeFileDurable } from '../../../filesystem/durable-file-write'
 import { browserSessionRegistry } from '../../sessions/profiles/browser-session-registry'
 import { localBrowserProfileIdForSession } from '../../sessions/profiles/browser-session-local-profile'
-import { localSshBrowserPartitionForSession } from '../../routing/local-host-partitions/local-ssh-browser-partitions'
 import { browserRouteSessionRegistry } from '../../routing/sessions/browser-route-session-runtime'
 
 /** The cookie jar a page uses, as far as the suggestion's memory is concerned. */
@@ -268,10 +267,6 @@ export function signInImportJarForSession(session: Session): SignInImportJar | n
     return { partition: ownProfile.partition, declineKey: ownProfileId }
   }
   const routedProfileId = localBrowserProfileIdForSession(session)
-  const sshPartition = localSshBrowserPartitionForSession(session)
-  if (sshPartition && routedProfileId) {
-    return { partition: sshPartition, declineKey: routedProfileId }
-  }
   const routePartition = browserRouteSessionRegistry.getPartitionForSession(session)
   if (routePartition) {
     return { partition: routePartition, declineKey: routedProfileId ?? `route:${routePartition}` }

@@ -2,7 +2,6 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-session-registry'
 import { clearClientRouteProfileCookies } from '../../browser/cookies/client-route/browser-client-route-cookie-clear'
-import { clearSshRouteProfileCookies } from '../../browser/cookies/route-partition/browser-route-partition-cookie-clear'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 
 const MAX_TARGET_ID_LENGTH = 256
@@ -19,8 +18,7 @@ export function registerCookieClearHandlers(ipc: IpcHandleRegistrar = ipcMain): 
   if (ipc === ipcMain) {
     for (const channel of [
       'browser:session:clearCookies',
-      'browser:session:clearCookiesForClientHost',
-      'browser:session:clearCookiesForSshHost'
+      'browser:session:clearCookiesForClientHost'
     ]) {
       ipcMain.removeHandler(channel)
     }
@@ -50,19 +48,6 @@ export function registerCookieClearHandlers(ipc: IpcHandleRegistrar = ipcMain): 
         return false
       }
       return clearClientRouteProfileCookies(environmentId, profileId).catch(() => false)
-    }
-  )
-
-  // An SSH host's jar lives on this computer, so it clears while the host is disconnected too.
-  ipc.handle(
-    'browser:session:clearCookiesForSshHost',
-    async (event, args: { sshTargetId?: unknown; profileId?: unknown }): Promise<boolean> => {
-      const sshTargetId = targetId(args?.sshTargetId)
-      const profileId = targetId(args?.profileId)
-      if (!isTrustedBrowserRenderer(event.sender) || !sshTargetId || !profileId) {
-        return false
-      }
-      return clearSshRouteProfileCookies(sshTargetId, profileId).catch(() => false)
     }
   )
 }

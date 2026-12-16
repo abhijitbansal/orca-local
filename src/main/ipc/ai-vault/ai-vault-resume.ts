@@ -44,7 +44,7 @@ export function registerAiVaultResumeHandler(
     prepareAiVaultSessionResume(args, wired)
   )
   ipc.handle('aiVault:prepareSessionHandoff', (_event, args: AiVaultSessionHandoffArgs) =>
-    prepareAiVaultSessionHandoff(args, wired.getUserDataPath)
+    prepareAiVaultSessionHandoff(args)
   )
 }
 

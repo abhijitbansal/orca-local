@@ -13,13 +13,11 @@ import {
   openBrowserExtensionOptions,
   reloadUnpackedBrowserExtension,
   removeBrowserExtension,
-  reviewBrowserExtensionUpdate,
   setBrowserExtensionEnabled
 } from '../../browser/extensions/browser-extension-management'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 import { registerBrowserExtensionToolbarHandlers } from './browser-extension-toolbar'
 import { registerBrowserExtensionSidePanelHandlers } from './browser-extension-side-panels'
-import { registerBrowserExtensionWebStoreHandlers } from './browser-extension-webstore'
 
 const profileArgs = lazyZodSchema(() => z.object({ profileId: z.string().min(1) }))
 const extensionArgs = lazyZodSchema(() =>
@@ -33,8 +31,7 @@ const CHANNELS = [
   'browserExtensions:remove',
   'browserExtensions:loadUnpacked',
   'browserExtensions:reload',
-  'browserExtensions:openOptions',
-  'browserExtensions:reviewUpdate'
+  'browserExtensions:openOptions'
 ] as const
 
 /** Settings › Browser › Extensions; only the trusted Orca renderer may manage extensions. */
@@ -46,7 +43,6 @@ export function registerBrowserExtensionHandlers(ipc: IpcHandleRegistrar = ipcMa
   }
   registerBrowserExtensionToolbarHandlers(ipc)
   registerBrowserExtensionSidePanelHandlers(ipc)
-  registerBrowserExtensionWebStoreHandlers(ipc)
   ipc.handle(
     'browserExtensions:list',
     (event, args: unknown): Promise<BrowserExtensionListResult> => {
@@ -92,12 +88,5 @@ export function registerBrowserExtensionHandlers(ipc: IpcHandleRegistrar = ipcMa
       return UNTRUSTED
     }
     return openBrowserExtensionOptions(parsed.data.profileId, parsed.data.extensionId)
-  })
-  ipc.handle('browserExtensions:reviewUpdate', (event, args: unknown) => {
-    const parsed = extensionArgs.safeParse(args)
-    if (!isTrustedBrowserRenderer(event.sender) || !parsed.success) {
-      return UNTRUSTED
-    }
-    return reviewBrowserExtensionUpdate(parsed.data.extensionId, event.sender)
   })
 }

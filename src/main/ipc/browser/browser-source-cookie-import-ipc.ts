@@ -6,7 +6,6 @@ import { parseCookieImportSites } from '../../../shared/browser/cookies/cookie-i
 import type { BrowserCookieImportResult } from '../../../shared/browser/workspaces/browser-workspace-types'
 import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-session-registry'
 import { browserCookieImportSource } from '../../browser/cookies/route-partition/browser-route-partition-cookie-import'
-import { importCookiesIntoSshRoutePartition } from '../../browser/cookies/route-partition/browser-ssh-route-cookie-import'
 import type { BrowserCookieSourceSitesResult } from '../../../shared/browser/cookies/browser-cookie-source-sites'
 import type {
   BrowserCookieRefreshSource,
@@ -24,39 +23,26 @@ function refreshTarget(args: unknown): BrowserCookieRefreshTarget | null {
   const raw: Record<string, unknown> = { ...args }
   const profileId = optionalString(raw.profileId)
   const validOpt = (v: unknown) => v === undefined || (typeof v === 'string' && v.length > 0)
+  // An SSH route has no jar in this build; never refresh the local profile in its place.
   if (
+    raw.sshTargetId !== undefined ||
     !profileId ||
-    !validOpt(raw.sshTargetId) ||
     !validOpt(raw.environmentId) ||
     !validOpt(raw.browserPageId)
   ) {
     return null
   }
-  const sshTargetId = optionalString(raw.sshTargetId)
   const environmentId = optionalString(raw.environmentId)
   const browserPageId = optionalString(raw.browserPageId)
   return {
     profileId,
-    ...(sshTargetId ? { sshTargetId } : {}),
     ...(environmentId ? { environmentId } : {}),
     ...(browserPageId ? { browserPageId } : {}),
     ...(raw.profile ? { profile: raw.profile } : {})
   }
 }
 
-async function isRegisteredSshTarget(targetId: string): Promise<boolean> {
-  const { getSshConnectionStore } = await import('../ssh/ssh')
-  return getSshConnectionStore()?.getTarget(targetId) !== undefined
-}
-
-/** A page routed through an SSH host names its host, so the import lands in that host's jar. */
-function sshRouteTargetId(args: { sshTargetId?: unknown }): string | null {
-  return typeof args.sshTargetId === 'string' && args.sshTargetId.length > 0
-    ? args.sshTargetId
-    : null
-}
-
-/** Imports from a browser on this desktop into a profile's jar or an SSH host's jar. */
+/** Imports from a browser on this desktop into a profile's jar. */
 export function registerBrowserSourceCookieImportHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   if (ipc === ipcMain) {
     for (const channel of [
@@ -102,29 +88,20 @@ export function registerBrowserSourceCookieImportHandlers(ipc: IpcHandleRegistra
         profileId: string
         browserFamily: string
         browserProfile?: string
-        sshTargetId?: unknown
         sites?: unknown
       }
     ): Promise<BrowserCookieImportResult> => {
       if (!isTrustedBrowserRenderer(event.sender)) {
         return browserCookieImportFailure('notAuthorized')
       }
+      if ('sshTargetId' in args && args.sshTargetId !== undefined) {
+        return { ok: false, reason: 'SSH is unsupported in this build.' }
+      }
       const sites = parseCookieImportSites(args.sites)
       if (!sites.ok) {
         return { ok: false, reason: sites.reason }
       }
       const cookieImportOptions = sites.sites ? { sites: sites.sites } : undefined
-      const sshTargetId = sshRouteTargetId(args)
-      if (sshTargetId) {
-        return importCookiesIntoSshRoutePartition({
-          sshTargetId,
-          browserProfileId: args.profileId,
-          targetRegistered: await isRegisteredSshTarget(sshTargetId),
-          browserFamily: args.browserFamily,
-          browserProfile: args.browserProfile,
-          cookieImportOptions
-        })
-      }
       const profile = browserSessionRegistry.getProfile(args.profileId)
       if (!profile) {
         return browserCookieImportFailure('profileNotFound')
@@ -179,7 +156,7 @@ export function registerBrowserSourceCookieImportHandlers(ipc: IpcHandleRegistra
           : false
       const { refreshBrowserCookies } =
         await import('../../browser/cookies/refresh/browser-cookie-refresh-targets')
-      return refreshBrowserCookies(target, includeChanged, isRegisteredSshTarget)
+      return refreshBrowserCookies(target, includeChanged)
     }
   )
 }

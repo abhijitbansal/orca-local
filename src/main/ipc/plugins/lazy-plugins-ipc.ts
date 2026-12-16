@@ -4,7 +4,6 @@ import { app, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { PluginService } from '../../plugins/plugin-service'
 import { isQualifiedPluginKey } from '../../../shared/plugins/frames/plugin-tab-key'
-import { getActiveTeamCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { IpcHandleListener } from '../lazy-ipc-handle-group'
 import {
   PLUGIN_MARKETPLACE_IPC_CHANNELS,
@@ -84,16 +83,6 @@ async function hasInstalledUserPlugins(userDataPath: string): Promise<boolean> {
   }
 }
 
-function hasActiveTeamPluginPolicy(): boolean {
-  const policy = getActiveTeamCapabilities()?.teamPolicy
-  return Boolean(
-    policy &&
-    (policy.requiredPlugins?.length ||
-      policy.requiredPluginRules?.length ||
-      policy.internalCatalogs?.length)
-  )
-}
-
 export type LazyPluginHandlersOptions = {
   store: Store
   getPluginService: () => PluginService | null | undefined
@@ -170,9 +159,8 @@ export function registerLazyPluginHandlers(options: LazyPluginHandlersOptions): 
     }
     const settings = store.getSettings()
     return (
-      settings.pluginSystemEnabled !== true &&
-      (!Array.isArray(settings.devPluginPaths) || settings.devPluginPaths.length === 0) &&
-      !hasActiveTeamPluginPolicy()
+      (settings.pluginSystemEnabled !== true && !Array.isArray(settings.devPluginPaths)) ||
+      settings.devPluginPaths.length === 0
     )
   }
 

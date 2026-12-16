@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import type { BrowserSessionProfileSource } from '../../../../shared/browser/workspaces/browser-workspace-types'
 
 /** Keep import badges on this desktop because its route jars are absent from server profile records.
- *  Keyed by route: a paired server's environment id, or `sshCookieImportRoute(targetId)`. */
+ *  Keyed by route: a paired server's environment id. */
 const FILE_NAME = 'client-route-cookie-import-sources.json'
 const MAX_ENTRIES = 128
 
@@ -20,11 +20,6 @@ function storePath(): string {
 
 function entryKey(route: string, profileId: string): string {
   return `${route}\u0000${profileId}`
-}
-
-/** An SSH host's route jars; environment ids are UUIDs, so they never collide with this. */
-export function sshCookieImportRoute(targetId: string): string {
-  return `ssh:${targetId}`
 }
 
 function parseSources(raw: string): StoredSources {
