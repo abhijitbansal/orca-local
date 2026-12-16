@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useMemo } from 'react'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useShallow } from '@/store/shallow'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -12,11 +12,6 @@ import { useSettingsNavigationMetadata } from '@/components/settings/navigation/
 import { withoutUnlistedSessionWorkspaces } from '@/store/terminals/hydration/unlisted-session-workspaces'
 import { getIndexedReposById } from '@/store/repos/repository-catalog-index'
 import { dedupePaletteWorktrees } from '@/lib/workspace/search/palette-repo-resolution'
-import {
-  readHiddenVmCheckouts,
-  subscribeHiddenVmCheckouts,
-  withoutHiddenVmWorktreesByRepo
-} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import {
   selectPaletteIndexStatusSnapshot,
   selectPaletteStatusInputs
@@ -63,15 +58,7 @@ export function useWorktreeJumpPaletteStoreState({
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const revealSidebarRow = appStoreActions.revealSidebarRow
   const storedWorktreesByRepo = useAppStore((state) => selectWorktreesByRepo(state))
-  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
-  // Why: a VM create's checkout is not a workspace until the create adopts it.
-  const worktreesByRepo = useMemo(
-    () =>
-      resultsReady
-        ? withoutHiddenVmWorktreesByRepo(storedWorktreesByRepo, hiddenVmCheckouts)
-        : NO_WORKTREES_BY_REPO,
-    [storedWorktreesByRepo, hiddenVmCheckouts, resultsReady]
-  )
+  const worktreesByRepo = resultsReady ? storedWorktreesByRepo : NO_WORKTREES_BY_REPO
   const folderWorkspaces = useAppStore((state) => selectFolderWorkspaces(state))
   const repos = useAppStoreKey('repos')
   const projectGroups = useAppStoreKey('projectGroups')
@@ -207,7 +194,6 @@ export function useWorktreeJumpPaletteStoreState({
     recordFeatureInteraction,
     revealSidebarRow,
     worktreesByRepo,
-    pendingVmRepoIds: hiddenVmCheckouts.repoIds,
     workspaces,
     repos,
     projectGroups,
