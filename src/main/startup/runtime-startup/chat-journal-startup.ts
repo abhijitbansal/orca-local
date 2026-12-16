@@ -1,7 +1,9 @@
+import { app } from 'electron'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { agentSessionRecordStoreHostServing } from '../../runtime/agent-session/records/agent-session-record-store-serving'
 import { isHostShuttingDown } from '../quit/host-shutdown-state'
 import { mainProcessState as state } from '../main-process-state'
+import { installHostDaemonProviderRelayRoute } from '../../provider-relay/host-daemon-provider-relay-route'
 
 // Background chat-journal maintenance waits for this Electron host's serving milestone.
 const serving = Promise.withResolvers<void>()
@@ -14,6 +16,13 @@ export function beginChatJournalStartup(
   serveMode: boolean
 ): void {
   if (serveMode) {
+    // Before the journal opens: kept chats are judged against the daemon from their first read.
+    installHostDaemonProviderRelayRoute({
+      daemonReady: () => state.localPtyProviderStartupReady,
+      appVersion: app.getVersion(),
+      settings: () => state.store?.getSettings(),
+      bots: () => state.store?.getBots() ?? null
+    })
     runtime.beginStructuredAgentSessionStartupOpen(serving.promise)
     return
   }
