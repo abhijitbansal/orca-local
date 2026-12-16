@@ -210,7 +210,7 @@ export function NewBotDialog({
     // its agent starting.
     createdBot.current = true
     close(bot)
-    void openCreatedBot(bot, offer.reveal(bot)).then((opened) => {
+    void openCreatedBot(bot).then((opened) => {
       if (opened || takingOver) {
         onCreated?.(bot)
       }
