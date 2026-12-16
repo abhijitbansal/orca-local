@@ -6,7 +6,13 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getShellLaunchConfig } from '../../providers/local-pty/local-pty-shell-ready'
 import { selectShellStartupFeatures } from './shell-startup-features'
-import { hasZsh, makeZshHome, MARKERS, runZshPty, ZSH_PATH } from './zsh-startup-hook-pty-harness'
+import {
+  hasZsh,
+  makeZshHome,
+  MARKERS,
+  runZshPty,
+  ZSH_PATH
+} from './zsh-startup-hook-pty.test-fixture'
 
 const itWithZsh = hasZsh ? it : it.skip
 

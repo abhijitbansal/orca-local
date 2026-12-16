@@ -23,9 +23,6 @@ export function getFeatureTipForModal(args: {
     if (modalTipId === 'chat-ui-here' && args.chatUiLaunchTipVariant === 'none') {
       return null
     }
-    if (modalTipId === 'bots-teammate') {
-      return null
-    }
     return FEATURE_TIPS.find((tip) => tip.id === modalTipId) ?? null
   }
 

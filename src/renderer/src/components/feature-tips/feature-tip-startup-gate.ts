@@ -59,8 +59,6 @@ export function getPendingFeatureTips(args: {
         args.chatUiLaunchTipVariant === 'none' ||
         // Why: recorded on Chat UI at the launch snapshot, so either still on it or switched back on purpose.
         args.chatUiLaunchTipVariant === 'chat-ui-on',
-      // Its story is a Slack thread, which this build cannot join; the sidebar card introduces bots.
-      botsTipCompleted: true,
       featureInteractions: args.featureInteractions
     })
   })

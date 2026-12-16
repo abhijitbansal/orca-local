@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POSIX_SHELL_STARTUP_COMMAND_ENV } from './posix-shell-startup-command'
 import { selectShellStartupFeatures } from './shell-startup-features'
 import { prependOrcaCliDirToChildPath } from '../../cli/launchers/orca-cli-child-path'
-import { runZshPty } from './zsh-startup-hook-pty-harness'
+import { runZshPty } from './zsh-startup-hook-pty.test-fixture'
 import { ZSH_WRAPPER_DIR_MARKER_FILE } from './shell-templates'
 import {
   importFreshLocalPtyShellReady,

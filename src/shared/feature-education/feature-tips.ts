@@ -7,7 +7,6 @@ import type { TelemetrySettings } from '../telemetry/telemetry-settings-types'
 
 export type FeatureTipId =
   | 'chat-ui-here'
-  | 'bots-teammate'
   | 'voice-dictation'
   | 'orca-cli'
   | 'cmd-j-palette'
@@ -15,7 +14,13 @@ export type FeatureTipId =
 
 const CHAT_UI_HERE_EXTRA_SEEN_IDS = ['chat-ui-here-rollout-v1', 'chat-ui-here-v2'] as const
 
-export type FeatureTipSeenId = FeatureTipId | (typeof CHAT_UI_HERE_EXTRA_SEEN_IDS)[number]
+/** The sidebar's Bots card still records this id; no tip carries it here. */
+const BOTS_CARD_SEEN_ID = 'bots-teammate'
+
+export type FeatureTipSeenId =
+  | FeatureTipId
+  | typeof BOTS_CARD_SEEN_ID
+  | (typeof CHAT_UI_HERE_EXTRA_SEEN_IDS)[number]
 
 type ChatUiLaunchTipSavedSettings = Pick<
   TelemetrySettings,
@@ -47,7 +52,7 @@ function wasChatUiLaunchTipHeldBackOffChatUi(
 }
 
 export function getFeatureTipSeenId(
-  id: FeatureTipId,
+  id: FeatureTipSeenId,
   telemetry: ChatUiLaunchTipSavedSettings | undefined
 ): FeatureTipSeenId {
   if (id !== 'chat-ui-here') {
@@ -65,7 +70,6 @@ export type FeatureTipPriority = 'new' | 'unseen'
 
 export type FeatureTipAction =
   | 'use-chat-ui'
-  | 'create-bot'
   | 'enable-voice'
   | 'setup-cli'
   | 'learn-cmd-j-palette'
@@ -88,8 +92,6 @@ export type CompletedFeatureTipState = {
   sessionSearchTipCompleted: boolean
   /** Main's once-decided record leaves this profile out, or this client has no such profile. */
   chatUiLaunchTipCompleted: boolean
-  /** Bots are off, this client cannot make one, or this computer already has one. */
-  botsTipCompleted: boolean
   featureInteractions?: FeatureInteractionState
 }
 
@@ -102,16 +104,6 @@ export const FEATURE_TIPS = [
     description: 'Agents can now open as a chat, with rich messages, visuals and images.',
     action: 'use-chat-ui',
     ctaLabel: 'Use Chat UI',
-    completedByFeatureInteractions: []
-  },
-  {
-    id: 'bots-teammate',
-    priority: 'new',
-    title: 'Your AI teammate',
-    description:
-      'Ask it in a thread. It runs the work, gets it reviewed and brings back a pull request.',
-    action: 'create-bot',
-    ctaLabel: 'Create a bot',
     completedByFeatureInteractions: []
   },
   {
@@ -158,6 +150,7 @@ export const FEATURE_TIPS = [
 export const FEATURE_TIP_IDS = FEATURE_TIPS.map((tip) => tip.id)
 export const FEATURE_TIP_SEEN_IDS: readonly FeatureTipSeenId[] = [
   ...FEATURE_TIP_IDS,
+  BOTS_CARD_SEEN_ID,
   ...CHAT_UI_HERE_EXTRA_SEEN_IDS
 ]
 
@@ -196,9 +189,6 @@ export function getCompletedFeatureTipIds(state: CompletedFeatureTipState): Set<
   }
   if (state.chatUiLaunchTipCompleted) {
     completedIds.add('chat-ui-here')
-  }
-  if (state.botsTipCompleted) {
-    completedIds.add('bots-teammate')
   }
   for (const tip of FEATURE_TIPS) {
     if (

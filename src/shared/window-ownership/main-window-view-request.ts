@@ -6,11 +6,8 @@ export const MAIN_WINDOW_APP_VIEWS = [
   'tasks',
   'automations',
   'skills',
-  'artifacts',
-  'mobile',
   'plugins',
-  'activity',
-  'app-update'
+  'activity'
 ] as const
 
 export type MainWindowAppView = (typeof MAIN_WINDOW_APP_VIEWS)[number]

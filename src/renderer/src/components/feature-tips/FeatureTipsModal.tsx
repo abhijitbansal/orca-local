@@ -355,11 +355,6 @@ export default function FeatureTipsModal(): JSX.Element | null {
     )
   }
 
-  // The sidebar card introduces bots in this build, so their tip has no dialog.
-  if (currentTip.action === 'create-bot') {
-    return null
-  }
-
   if (currentTip.action !== 'enable-voice') {
     currentTip.action satisfies never
     return null

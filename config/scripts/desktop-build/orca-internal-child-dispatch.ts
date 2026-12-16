@@ -3,23 +3,12 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import type { OrcaInternalChildName } from '../../../src/shared/runtime/orcad-internal-child'
 
-// The remote-host probe children (stdio-bridge, read-readiness-pid, owner-admission) are not built here.
-const UNSUPPORTED_CHILDREN: ReadonlySet<string> = new Set([
-  'stdio-bridge',
-  'read-readiness-pid',
-  'owner-admission'
-])
-
 export async function dispatchOrcaInternalMainChild(
   childName: Exclude<OrcaInternalChildName, 'cli'>,
   remainingArgs: readonly string[]
 ): Promise<void> {
   // Normalize argv so each child entry sees the standard `[execPath, entryName, ...args]` layout.
   process.argv = [process.argv[0] ?? 'orca', childName, ...remainingArgs]
-  if (UNSUPPORTED_CHILDREN.has(childName)) {
-    process.stderr.write(`Internal Orca child target is unsupported in this build: ${childName}\n`)
-    process.exit(1)
-  }
   switch (childName) {
     case 'daemon-entry':
       await import('../../../src/main/daemon/daemon-entry')

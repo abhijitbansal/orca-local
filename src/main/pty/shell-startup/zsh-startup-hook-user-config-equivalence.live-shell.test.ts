@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getShellLaunchConfig } from '../../providers/local-pty/local-pty-shell-ready'
 import { selectShellStartupFeatures } from './shell-startup-features'
 import { ZSH_WRAPPER_DIR_MARKER_FILE } from './shell-templates'
-import { hasZsh, makeZshHome, runZshPty, ZSH_PATH } from './zsh-startup-hook-pty-harness'
+import { hasZsh, makeZshHome, runZshPty, ZSH_PATH } from './zsh-startup-hook-pty.test-fixture'
 
 const itWithZsh = hasZsh ? it : it.skip
 

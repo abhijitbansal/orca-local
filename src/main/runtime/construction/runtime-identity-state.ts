@@ -10,7 +10,6 @@ import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-confi
 import type { RuntimeStore } from './runtime-store-contract'
 import type { RuntimeClientSettingsController } from '../client/settings/runtime-client-settings'
 import type { RuntimeAutomationController } from '../integrations/automations/runtime-automation-controller'
-import type { OrchestrationEnvironmentTransport } from '../orchestration/federation/environment-transport'
 import type { LazyRuntimeOrchestrationFederation } from '../orchestration/federation/lazy-runtime-orchestration-federation'
 import type {
   RuntimeGraphStatus,
@@ -93,7 +92,7 @@ export abstract class OrcaRuntimeWithRuntimeId extends RuntimeBotConstructionHoo
 
   protected readonly automation!: RuntimeAutomationController
 
-  protected readonly orchestrationEnvironmentTransport!: OrchestrationEnvironmentTransport | null
+  protected readonly orchestrationEnvironmentTransport!: null
 
   protected readonly orchestrationFederation!: LazyRuntimeOrchestrationFederation
 

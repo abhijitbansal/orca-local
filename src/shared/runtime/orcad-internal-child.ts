@@ -11,10 +11,7 @@ export const ORCA_INTERNAL_CHILD_NAMES = [
   'backend-entry',
   'utility-worker-host-entry',
   'plugin-host-entry',
-  'run-script',
-  'stdio-bridge',
-  'read-readiness-pid',
-  'owner-admission'
+  'run-script'
 ] as const
 
 export type OrcaInternalChildName = (typeof ORCA_INTERNAL_CHILD_NAMES)[number]
