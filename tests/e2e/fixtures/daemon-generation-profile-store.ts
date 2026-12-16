@@ -2,7 +2,7 @@ import path from 'node:path'
 import type { Store } from '../../../src/main/persistence/loading-store/store'
 import { createProfileStateStore } from '../../../src/main/persistence/profile-state/startup/profile-state-store-factory'
 import { setAppEnvironment } from '../../../src/shared/app-lifecycle/app-environment'
-import { setSecretStore } from '../../../src/shared/secret-store'
+import { setSecretStore } from '../../../src/shared/secure-storage/secret-store'
 
 // Plain-Node host adapters for the fixture child: no Electron, no OS keyring.
 function installFixtureHostAdapters(directory: string): void {
