@@ -8,7 +8,7 @@ export const RENDERER_CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: file: orca-media: orca-preview: orca-plugin-image:",
   "media-src 'self' data: blob: file: orca-media:",
-  "font-src 'self' data: file:",
+  "font-src 'self' data: file: orca-plugin-image:",
   "worker-src 'self' blob:",
   "connect-src 'self' blob: ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*",
   "frame-src 'self' data: blob: file: http: https: orca-preview:",
