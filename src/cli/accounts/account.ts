@@ -1,10 +1,5 @@
 import { spawnProcess } from '@orca/process-host'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
-import {
-  buildWslExecArgs,
-  buildWslLoginShellCommand
-} from '../../shared/shell/wsl/wsl-login-shell-command'
-import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -12,6 +7,12 @@ import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { stripElectronRunAsNode } from '../runtime/orca-app-executable'
+import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
+import {
+  buildWslExecArgs,
+  buildWslLoginShellCommand
+} from '../../shared/shell/wsl/wsl-login-shell-command'
+import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import {
   getVersionManagerBinPaths,
   resolveCliCommand,
@@ -19,58 +20,43 @@ import {
 } from '../../shared/shell/command-resolution/node-cli-command-resolution'
 import { isWindowsAppendOnlySeedDir } from '../../shared/shell/command-resolution/windows-append-only-seed-dirs'
 import { stdioForWindowsInteractiveChild } from './windows-console-input'
-import { ACCOUNT_IMPORT_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/account-runtime-capabilities'
+import {
+  ACCOUNT_IMPORT_RUNTIME_CAPABILITY,
+  CLAUDE_SIGN_IN_RUNTIME_CAPABILITY
+} from '../../shared/remote-runtime/protocol/account-runtime-capabilities'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   ClaudeAccountSignIn,
   ClaudeRateLimitAccountsState,
-  CodexRateLimitAccountsState
+  CodexRateLimitAccountsState,
+  ManagedDataAccountsState
 } from '../../shared/agent-accounts/managed-account-types'
 import {
   type InteractiveLoginSession,
   withInteractiveLoginCleanup
 } from './interactive-login-interruption'
 import { getWslAccountTarget } from './account-wsl-location'
-import { redactLoginAnswers } from './data-account-commands'
-import { formatAntigravityAccounts } from './account-list-format'
+import {
+  addDataAccount,
+  redactLoginAnswers,
+  rejectOpenCodeLoginFlagsForAgent
+} from './data-account-commands'
+import {
+  formatAccountsBlock,
+  formatAntigravityAccounts,
+  formatDataAccounts
+} from './account-list-format'
 import { resolveOpenCodeLoginCommand } from './opencode-account-login-command'
+import { listAgentAccounts, removeAgentAccount, selectAgentAccount } from './account-selection'
 import { readAntigravityAccountsForList } from './antigravity-account-commands'
 import type { AntigravityAccountState } from '../../shared/agent-accounts/antigravity/antigravity-account-types'
 
 type AccountsListSnapshot = {
+  opencode?: ManagedDataAccountsState
+  devin?: ManagedDataAccountsState
   claude: ClaudeRateLimitAccountsState
   codex: CodexRateLimitAccountsState
   antigravity?: AntigravityAccountState
-}
-
-// Why: Claude and Codex managed-account summaries both carry id+email+active id,
-// so one formatter renders either provider's block.
-type AccountsBlock = {
-  accounts: readonly { id: string; email: string; needsSignIn?: true }[]
-  activeAccountId: string | null
-  activeAccountIdsByRuntime?: {
-    host: string | null
-    wsl: Record<string, string | null>
-  }
-}
-
-/** Renders a provider's managed-account list as a human-readable block, marking the active account. */
-function formatAccountsBlock(label: string, block: AccountsBlock): string {
-  if (block.accounts.length === 0) {
-    return `No managed ${label} accounts.`
-  }
-  const activeAccountIds = new Set([
-    block.activeAccountId,
-    block.activeAccountIdsByRuntime?.host,
-    ...Object.values(block.activeAccountIdsByRuntime?.wsl ?? {})
-  ])
-  const lines = block.accounts.map(
-    (account) =>
-      `  ${account.email}${activeAccountIds.has(account.id) ? ' (active)' : ''}${
-        account.needsSignIn ? ' (sign in again in Orca Settings > AI Provider Accounts)' : ''
-      }`
-  )
-  return `Managed ${label} accounts (${block.accounts.length}):\n${lines.join('\n')}`
 }
 
 function addAgentNodePaths(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -214,8 +200,7 @@ async function addCodexAccount({ client, cwd, json }: HandlerContext): Promise<v
       rmSync(codexHome, { recursive: true, force: true })
     },
     async () => {
-      // Why: plain OAuth binds a loopback callback the user's browser cannot reach
-      // on a headless host; device auth is explicitly designed for this flow.
+      // Device auth works over SSH where the browser cannot reach the host's loopback OAuth callback.
       await runAgentLoginInTerminal(
         'codex',
         ['login', '--device-auth'],
@@ -233,9 +218,21 @@ async function addCodexAccount({ client, cwd, json }: HandlerContext): Promise<v
   printResult(result, json, (state) => formatAccountsBlock('Codex', state))
 }
 
-async function assertAccountImportSupported({ client }: HandlerContext): Promise<void> {
+function rejectAccountRemoteSelectionFlags(ctx: HandlerContext, command: string): void {
+  rejectRemoteSelectionFlags(
+    ctx.flags,
+    `\`${command}\`. Run it on the host whose accounts you want to manage.`
+  )
+}
+
+async function assertAccountImportSupported(
+  { client }: HandlerContext,
+  agent: 'claude' | 'codex'
+): Promise<void> {
   const status = await client.call<RuntimeStatus>('status.get')
-  if (!status.result.capabilities?.includes(ACCOUNT_IMPORT_RUNTIME_CAPABILITY)) {
+  const capability =
+    agent === 'claude' ? CLAUDE_SIGN_IN_RUNTIME_CAPABILITY : ACCOUNT_IMPORT_RUNTIME_CAPABILITY
+  if (!status.result.capabilities?.includes(capability)) {
     throw new RuntimeClientError(
       'incompatible_runtime',
       'The running Orca runtime is too old to add accounts from the CLI. Update or restart Orca and try again.'
@@ -243,31 +240,41 @@ async function assertAccountImportSupported({ client }: HandlerContext): Promise
   }
 }
 
-/** CLI handlers for `orca account add [--agent claude|codex]` and `orca account list`. */
 export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
   'account add': async (ctx) => {
     const agentFlag = ctx.flags.get('agent')
-    // Why: a valueless `--agent` parses as boolean true; defaulting it to claude
-    // would silently run a full OAuth login for the provider the user did not ask for.
+    // A valueless flag is true; never silently default it to a different provider's OAuth flow.
     if (agentFlag !== undefined && typeof agentFlag !== 'string') {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Missing a value for --agent. Use `--agent claude` or `--agent codex`.'
+        'Missing a value for --agent. Use `--agent claude`, `--agent codex`, `--agent opencode`, or `--agent devin`.'
       )
     }
     const agent = agentFlag ?? 'claude'
-    if (agent !== 'claude' && agent !== 'codex') {
+    if (agent !== 'claude' && agent !== 'codex' && agent !== 'opencode' && agent !== 'devin') {
       throw new RuntimeClientError(
         'invalid_argument',
-        `Unsupported --agent "${agent}". Use "claude" or "codex".`
+        `Unsupported --agent "${agent}". Use "claude", "codex", "opencode", or "devin".`
       )
     }
+    rejectAccountRemoteSelectionFlags(ctx, 'orca account add')
+    rejectOpenCodeLoginFlagsForAgent(ctx, agent)
+    if (agent === 'opencode' || agent === 'devin') {
+      await addDataAccount(ctx, agent, runAgentLoginInTerminal)
+      return
+    }
     // Check runtime support before spending an OAuth round trip.
-    await assertAccountImportSupported(ctx)
+    await assertAccountImportSupported(ctx, agent)
     await ctx.client.call('accounts.list', { refreshUsage: false })
     await (agent === 'claude' ? addClaudeAccount(ctx) : addCodexAccount(ctx))
   },
   'account list': async (ctx) => {
+    rejectAccountRemoteSelectionFlags(ctx, 'orca account list')
+    const provider = ctx.flags.get('agent')
+    if (provider !== undefined) {
+      await listAgentAccounts(ctx, provider)
+      return
+    }
     const { client, json } = ctx
     // JSON carries usage: refresh stale windows within throttles; a forced refresh bypasses Retry-After.
     const response = await client.call<AccountsListSnapshot>('accounts.list', {
@@ -282,8 +289,18 @@ export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
       [
         formatAccountsBlock('Claude', snapshot.claude),
         formatAccountsBlock('Codex', snapshot.codex),
+        ...(snapshot.opencode ? [formatDataAccounts('OpenCode', snapshot.opencode)] : []),
+        ...(snapshot.devin ? [formatDataAccounts('Devin', snapshot.devin)] : []),
         ...(snapshot.antigravity ? [formatAntigravityAccounts(snapshot.antigravity)] : [])
       ].join('\n\n')
     )
+  },
+  'account select': async (ctx) => {
+    rejectAccountRemoteSelectionFlags(ctx, 'orca account select')
+    await selectAgentAccount(ctx)
+  },
+  'account rm': async (ctx) => {
+    rejectAccountRemoteSelectionFlags(ctx, 'orca account rm')
+    await removeAgentAccount(ctx)
   }
 }

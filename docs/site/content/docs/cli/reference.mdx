@@ -405,12 +405,15 @@ orca skills get orchestration --full
 
 ## Account (host-local runtime)
 
-On a headless host running Orca (`orca serve` or the desktop app), add managed Claude/Codex accounts from the host's terminal:
+On a headless host running Orca (`orca serve` or the desktop app), add managed Claude, Codex, OpenCode or Devin accounts from the host's terminal:
 
 ```bash
 orca account list
 orca account add                 # Claude by default
 orca account add --agent codex
+orca account add --agent opencode --label work
+orca account select --agent claude --account me@work.example
+orca account rm --agent codex --account me@work.example
 ```
 
 `account add` runs `claude login` / `codex login` in **this** terminal on the host, then registers the captured credentials with the local runtime. Codex uses device authorization so the browser can finish on another machine. Run these on the machine that owns the accounts.
