@@ -435,6 +435,9 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/install-node-dependencies
+        # Codex starts through the provider-exec helper, which only a native runtime setup builds.
+        with:
+          native-runtime: node
 
       - name: Install pinned Codex CLI
         run: |
