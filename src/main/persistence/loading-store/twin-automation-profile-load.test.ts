@@ -55,8 +55,8 @@ function repo(overrides: Partial<Repo>): Repo {
   }
 }
 
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a legacy record omits fields (runContext, sourceContext) that later code adds.
 function legacyAutomation(overrides: Record<string, unknown>): Automation {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a legacy record omits fields (runContext, sourceContext) that later code adds.
   return {
     id: 'a',
     name: 'Nightly',
@@ -84,8 +84,8 @@ function legacyAutomation(overrides: Record<string, unknown>): Automation {
   } as Automation
 }
 
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the fields the backfill reads are filled.
 function legacyRun(automationId: string): AutomationRun {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the fields the backfill reads are filled.
   return {
     id: `run-${automationId}`,
     automationId,

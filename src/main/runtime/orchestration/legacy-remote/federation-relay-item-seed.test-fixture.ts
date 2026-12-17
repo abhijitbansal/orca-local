@@ -40,9 +40,9 @@ export function seedFederationRelayItem(
       .prepare('INSERT INTO remote_questions (message_id, dispatch_id) VALUES (?, ?)')
       .run(messageId, params.dispatchId)
   }
-  return db.getFederationRelayItem(
-    params.dispatchId,
-    params.direction,
-    sequence
-  ) as FederationRelayItemRow
+  const row = db.getFederationRelayItem(params.dispatchId, params.direction, sequence)
+  if (!row) {
+    throw new Error('seeded relay row not found')
+  }
+  return row
 }
