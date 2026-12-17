@@ -22,6 +22,13 @@ import { appStoreActions } from '@/store/actions'
 
 const NON_GIT_REPO_ERROR = 'Not a valid git repository'
 
+// Why: a legacy ssh-owned folder must fail closed, never be added as a local project.
+function refuseLegacySshFolder(connectionId: string): void {
+  if (connectionId) {
+    throw new LocalOnlyUnsupportedError('ssh', 'addProjectFromFolder')
+  }
+}
+
 const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialog() {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -40,7 +47,6 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
   const isOpen = activeModal === 'confirm-add-project-from-folder'
   const [previousOpen, setPreviousOpen] = useState(isOpen)
   const folderPath = typeof modalData.folderPath === 'string' ? modalData.folderPath : ''
-  // Why: a legacy ssh-owned folder must fail closed, never be added as a local project.
   const legacySshConnectionId =
     typeof modalData.connectionId === 'string' && modalData.connectionId
       ? modalData.connectionId
@@ -75,9 +81,7 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
     setIsAdding(true)
     setError(null)
     try {
-      if (legacySshConnectionId) {
-        throw new LocalOnlyUnsupportedError('ssh', 'addProjectFromFolder')
-      }
+      refuseLegacySshFolder(legacySshConnectionId)
       const repo: Repo | null = await addRepoPath(folderPath, 'git', { runtimeEnvironmentId })
       if (!mountedRef.current || gen !== addGenRef.current) {
         return

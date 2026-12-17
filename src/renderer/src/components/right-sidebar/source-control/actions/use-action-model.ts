@@ -62,6 +62,8 @@ export function useSourceControlActionModel({
     return grouped.staged.some((entry) => unstagedPaths.has(entry.path))
   }, [grouped.staged, grouped.unstaged])
 
+  const branchCommitsAhead =
+    branchSummary?.status === 'ready' ? (branchSummary.commitsAhead ?? 0) : undefined
   const primaryAction = useMemo(
     () =>
       resolveCommitAreaPrimaryAction({
@@ -76,8 +78,7 @@ export function useSourceControlActionModel({
         upstreamStatus: remoteStatus,
         inFlightRemoteOpKind,
         isRemoteOperationInAnotherWorktree,
-        branchCommitsAhead:
-          branchSummary?.status === 'ready' ? (branchSummary.commitsAhead ?? 0) : undefined,
+        branchCommitsAhead,
         hasCurrentBranch: Boolean(branchName),
         suppressPullAfterRebase,
         divergedTwinsNextStep
@@ -95,8 +96,7 @@ export function useSourceControlActionModel({
       isRemoteOperationActive,
       inFlightRemoteOpKind,
       isRemoteOperationInAnotherWorktree,
-      branchSummary?.commitsAhead,
-      branchSummary?.status,
+      branchCommitsAhead,
       branchName,
       remoteStatus,
       unresolvedConflictCount
@@ -118,8 +118,7 @@ export function useSourceControlActionModel({
         conflictOperation,
         upstreamStatus: remoteStatus,
         inFlightRemoteOpKind,
-        branchCommitsAhead:
-          branchSummary?.status === 'ready' ? (branchSummary.commitsAhead ?? 0) : undefined,
+        branchCommitsAhead,
         hasCurrentBranch: Boolean(branchName),
         rebaseBaseRef: effectiveBaseRef,
         rebaseBehindCount,
@@ -147,8 +146,7 @@ export function useSourceControlActionModel({
       isAbortingOperation,
       isRemoteOperationActive,
       inFlightRemoteOpKind,
-      branchSummary?.commitsAhead,
-      branchSummary?.status,
+      branchCommitsAhead,
       branchName,
       effectiveBaseRef,
       remoteStatus,
