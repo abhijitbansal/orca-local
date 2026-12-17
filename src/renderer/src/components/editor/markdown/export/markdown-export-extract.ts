@@ -87,6 +87,8 @@ export async function getActiveMarkdownExportPayload({
 
 // The PDF window may load file: images, so one naming another computer's share would reach that host.
 function dropForeignHostFileImages(root: Element, filePath: string): void {
+  root.querySelectorAll('source').forEach((source) => source.remove())
+  root.querySelectorAll('[srcset]').forEach((element) => element.removeAttribute('srcset'))
   for (const image of root.querySelectorAll<HTMLImageElement>('img[src]')) {
     const src = image.getAttribute('src')
     if (src && isImageSrcOnForeignFileHost(src, filePath)) {

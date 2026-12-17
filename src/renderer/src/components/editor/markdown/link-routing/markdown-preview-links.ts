@@ -7,6 +7,13 @@ import { isWindowsAbsolutePathLike } from '../../../../../../shared/file-access/
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { OpenHttpLinkOptions } from '@/lib/browser/navigation/http-link-destinations'
 
+const THIS_COMPUTER_FILE_HOSTS: ReadonlySet<string> = new Set([
+  '',
+  'localhost',
+  'wsl$',
+  'wsl.localhost'
+])
+
 function toFileUrl(filePath: string): string {
   return filesystemPathToFileUri(filePath)
 }
@@ -29,10 +36,14 @@ export function resolveMarkdownPreviewHref(rawUrl: string, filePath: string): UR
 
 /** A file: URL naming a computer other than the one the document is on; loading it would reach that host. */
 function namesForeignFileHost(resolved: URL, filePath: string): boolean {
-  if (resolved.protocol !== 'file:' || !resolved.hostname || resolved.hostname === 'localhost') {
+  if (resolved.protocol !== 'file:' || THIS_COMPUTER_FILE_HOSTS.has(resolved.hostname)) {
     return false
   }
-  return resolved.hostname !== new URL(toFileUrl(filePath)).hostname
+  try {
+    return resolved.hostname !== new URL(toFileUrl(filePath)).hostname
+  } catch {
+    return true
+  }
 }
 
 /** True when an image source points at another computer's file share, so it is never loaded. */

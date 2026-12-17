@@ -1,5 +1,6 @@
 import { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../github/markdown/github-callouts'
+import { HTTP_SRCSET_SANITIZE_ATTRIBUTE } from './http-srcset-sanitize-attribute'
 
 export const commentMarkdownSanitizeSchema: SanitizeSchema = {
   ...defaultSchema,
@@ -18,6 +19,7 @@ export const commentMarkdownSanitizeSchema: SanitizeSchema = {
       ...(defaultSchema.attributes?.code ?? []),
       ['className', 'language-math', 'math-inline', 'math-display']
     ],
+    source: [HTTP_SRCSET_SANITIZE_ATTRIBUTE],
     span: [
       ...(defaultSchema.attributes?.span ?? []),
       ['className', 'language-math', 'math-inline', 'math-display', 'whitespace-pre-wrap']

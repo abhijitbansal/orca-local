@@ -195,4 +195,12 @@ describe('a legacy automation of a repo that had a remote twin, loaded through t
     expect(chosen.hostNeedsChoosing).toBeUndefined()
     expect(chosen.runContext).toMatchObject({ hostId: 'local', repoId: 'repo-twin' })
   })
+
+  it('clears the marker when an edit names only the project, as the CLI does', () => {
+    const store = openStore(twinProfileFile())
+    store.updateAutomation('twin-already-off', { projectId: 'repo-solo' })
+    const moved = automationById(store, 'twin-already-off')
+    expect(moved.runContext).toMatchObject({ hostId: 'local', repoId: 'repo-solo' })
+    expect(moved.hostNeedsChoosing).toBeUndefined()
+  })
 })

@@ -38,6 +38,12 @@ describe('an image that names another computer', () => {
     expect(isImageSrcOnForeignFileHost('file://other/share/a.png', UNC_DOC)).toBe(true)
   })
 
+  it('keeps images of a WSL document reached by either distro host name', () => {
+    const wslDoc = '\\\\wsl.localhost\\Ubuntu\\home\\me\\readme.md'
+    expect(isImageSrcOnForeignFileHost('file://wsl$/Ubuntu/home/me/a.png', wslDoc)).toBe(false)
+    expect(isImageSrcOnForeignFileHost('file://wsl.localhost/Ubuntu/a.png', LOCAL_DOC)).toBe(false)
+  })
+
   it('does not touch http images', () => {
     expect(getMarkdownPreviewImageSrc('https://example.com/a.png', LOCAL_DOC)).toBe(
       'https://example.com/a.png'
