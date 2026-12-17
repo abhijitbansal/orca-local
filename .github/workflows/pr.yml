@@ -211,6 +211,8 @@ jobs:
         run: |
           base="$(jq -er '.commit | select(test("^[0-9a-f]{40}$"))' config/upstream-release.json)"
           git fetch --no-tags --depth=1 origin "$base"
+          # React Doctor needs a merge base, which this shallow checkout lacks.
+          git replace --graft HEAD HEAD^1 HEAD^2 "$base"
           echo "ORCA_UPSTREAM_SYNC_BASE=$base" >> "$GITHUB_ENV"
 
       - name: Enforce changed-code quality
