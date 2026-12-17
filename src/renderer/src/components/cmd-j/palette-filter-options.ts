@@ -1,19 +1,23 @@
+import { isWorktreeRetiredByRemoval } from '../../../../shared/worktree/removal/removal-visibility'
+import type { ProjectGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
 import {
   getRepoDisplayLabelKey,
   getRepoDisplayLabelsByPath
-} from '../../../../shared/repo-display-labels'
+} from '../../../../shared/repository/appearance/repo-display-labels'
 import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../shared/execution-host'
-import type { Project, ProjectHostSetup } from '../../../../shared/project-types'
-import type { Repo } from '../../../../shared/repo-types'
+} from '../../../../shared/execution-host/execution-host'
+import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
+import { withoutHiddenRepos } from '../../../../shared/project/catalog/hidden-projects'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { getProjectHeaderRevealTarget } from '../../../../shared/project-section-grouping'
-import type { ProjectGroupingModel } from '../../../../shared/project-section-grouping'
-import type { SidebarHostOption } from '../sidebar/sidebar-host-options'
+import { getProjectHeaderRevealTarget } from '../../../../shared/sidebar-list/sections/project-section-grouping'
+import type { ProjectGroupingModel } from '../../../../shared/sidebar-list/sections/project-section-grouping'
+import type { SidebarHostOption } from '../sidebar/worktree-list/controls/sidebar-host-options'
+import { translateHostDisplayLabel } from '../../runtime/hosts/display/execution-host-label'
 import { buildPaletteFilterOptionSearchText } from './palette-filter-option-list'
 
 export type PaletteFilterOption = {
@@ -29,19 +33,24 @@ function toFilterOption({
   id,
   label,
   detail,
-  count
+  count,
+  searchText
 }: {
   id: string
   label: string
   detail: string
   count: number
+  searchText?: string
 }): PaletteFilterOption {
   return {
     id,
     label,
     detail,
     count,
-    searchText: buildPaletteFilterOptionSearchText(label, detail)
+    searchText: buildPaletteFilterOptionSearchText(
+      label,
+      searchText ? `${detail} ${searchText}` : detail
+    )
   }
 }
 
@@ -56,6 +65,11 @@ export type PaletteFilterModel = {
   repoById: ReadonlyMap<string, Pick<Repo, 'connectionId' | 'executionHostId'>>
   /** The focused runtime host, which host-less repos and worktrees inherit. */
   defaultHostId: ExecutionHostId
+}
+
+/** Single-choice axes are hidden, so the Filter menu only exists with two or more of either. */
+export function hasPaletteFilterChoices(model: PaletteFilterModel): boolean {
+  return model.hosts.length > 1 || model.repositories.length > 1
 }
 
 function buildRepoHostIndex(
@@ -108,6 +122,7 @@ export function buildPaletteFilterModel({
   hostOptions,
   projects,
   projectHostSetups,
+  groupingSettings,
   defaultHostId = LOCAL_EXECUTION_HOST_ID
 }: {
   repos: readonly Repo[]
@@ -115,19 +130,21 @@ export function buildPaletteFilterModel({
   hostOptions: readonly SidebarHostOption[]
   projects: readonly Project[]
   projectHostSetups: readonly ProjectHostSetup[]
+  groupingSettings?: ProjectGroupingSettings
   defaultHostId?: ExecutionHostId
 }): PaletteFilterModel {
   const repoById = new Map(repos.map((repo) => [repo.id, repo]))
   const hostIdsByRepoId = buildRepoHostIndex(repos, defaultHostId)
   const repoIdsByProjectKey = buildRepoIdsByProjectKey([...repoById.values()], repoById, {
     projects,
-    projectHostSetups
+    projectHostSetups,
+    groupingSettings
   })
 
   const worktreeCountByHostId = new Map<string, number>()
   const worktreeCountByRepoId = new Map<string, number>()
   for (const worktree of worktrees) {
-    if (worktree.isArchived) {
+    if (worktree.isArchived || isWorktreeRetiredByRemoval(worktree)) {
       continue
     }
     const hostId = resolveWorktreeFilterHostId(worktree, repoById, defaultHostId)
@@ -142,7 +159,8 @@ export function buildPaletteFilterModel({
   const hosts = hostOptions.map((host) =>
     toFilterOption({
       id: host.id,
-      label: host.label,
+      label: translateHostDisplayLabel(host),
+      searchText: host.label,
       detail: host.detail,
       count: worktreeCountByHostId.get(host.id) ?? 0
     })
@@ -150,7 +168,9 @@ export function buildPaletteFilterModel({
 
   // Keep repository IDs aligned with the sidebar; project grouping remains a row concern.
   const repositoryLabels = getRepoDisplayLabelsByPath([...repoById.values()])
+  const listedRepoIds = new Set(withoutHiddenRepos(repos).map((repo) => repo.id))
   const repositories = [...repoById.values()]
+    .filter((repo) => listedRepoIds.has(repo.id))
     .map((repo) =>
       toFilterOption({
         id: repo.id,

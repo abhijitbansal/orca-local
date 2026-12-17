@@ -39,7 +39,7 @@ jobs:
         id: plan
         env:
           ORCA_UNIT_SELECTION_MODE: ${{ inputs.selection_mode }}
-        run: node config/scripts/ci-unit-plan.mjs
+        run: node config/scripts/ci/unit-selection/ci-unit-plan.mjs
       - uses: actions/upload-artifact@v7
         continue-on-error: true
         with:

@@ -34,7 +34,7 @@ feedback, Vitest can select tests affected by your edits:
 ```bash
 pnpm test:changed src/main/runtime --maxWorkers=2
 pnpm test --changed=origin/main --maxWorkers=2
-pnpm test src/shared/app-version.test.ts --maxWorkers=2
+pnpm test src/shared/app-lifecycle/identity/app-version.test.ts --maxWorkers=2
 ```
 
 `test:changed` considers staged, unstaged, and untracked files. `--changed=origin/main`
@@ -164,38 +164,9 @@ Each pull request should follow [`.github/pull_request_template.md`](./pull_requ
 
 Version bumps, tags, and releases are maintainer-managed. Do not include release version changes in a normal contribution unless a maintainer asks for them.
 
-### Cutting a release (maintainers)
+### Releases (maintainers)
 
-All releases are cut from the **Cut Release** GitHub Actions workflow. There is no local `pnpm release:*` script — running releases locally is too easy to get wrong (dirty tree, wrong branch, stale main).
-
-**To cut a release:**
-
-1. Open [Actions → Cut Release](../../actions/workflows/release-cut.yml).
-2. Click **Run workflow** and pick:
-   - **kind**: one of `rc`, `patch`, `minor`, `major`.
-   - **ref**: the branch, tag, or SHA to build from. Defaults to `main`.
-3. Run it.
-
-The workflow resolves the next version from GitHub Releases, bumps `package.json`, tags, pushes, and runs the multi-platform build + publish inline.
-
-**How the next version is chosen:**
-
-All stable kinds (`patch`, `minor`, `major`) are computed off the latest _stable_ release, ignoring any RCs in between.
-
-- `kind=rc` + last tag was stable (e.g. `v1.3.14`) → `v1.3.15-rc.0`.
-- `kind=rc` + active RC series (e.g. `v1.3.15-rc.2`) → `v1.3.15-rc.3`.
-- `kind=patch` + latest stable `v1.3.14` → `v1.3.15` (regardless of any intermediate RCs).
-- `kind=minor` + latest stable `v1.3.14` → `v1.4.0`.
-- `kind=major` + latest stable `v1.3.14` → `v2.0.0`.
-
-**Safety guarantees:**
-
-- Stable releases are refused if the new version isn't strictly greater than the latest published stable. This is the only rule `electron-updater` actually needs — it compares semver within the `latest` channel, so a regressing stable is the one thing that breaks auto-update for fresh installs.
-- Complete RC draft releases created by the release workflow are published before cutting a new tag only when the draft tag was built from the current release ref. Stale drafts are skipped so fixes cut a fresh RC instead of exposing old artifacts.
-- If the latest RC tag exists but is still draft-only or missing its GitHub Release, the workflow resumes that tag only when it was built from the current release ref. Otherwise the next RC number is cut.
-- RC numbering also considers release commits on `main`, so deleting a stale tag does not let a later cut reuse the same RC number.
-- Off-main releases (when `ref` is not the tip of `main`) only push the tag. `main` is never mutated from a non-main ref, so you can safely release an older commit without polluting history.
-- When `ref` is the tip of `main`, the workflow tries to fast-forward the version-bump commit onto `main`. If main requires pull requests, it leaves main unchanged and pushes only the release tag. Other push errors still stop the cut.
+This fork ships a signed and notarized macOS build from the [Orca Local release](../../actions/workflows/orca-local-release.yml) workflow. It runs on every push to `main` (or by manual dispatch), tags `v<version>-local.<n>`, and attaches both DMGs and `SHA256SUMS.txt` to a GitHub release. There is no auto-update channel, no Cut Release workflow, and no local `pnpm release:*` script. The Local build script is `pnpm run build:mac:release:local`.
 
 **Common scenarios:**
 

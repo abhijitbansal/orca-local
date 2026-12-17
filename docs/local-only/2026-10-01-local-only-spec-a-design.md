@@ -17,16 +17,16 @@ All local functionality is preserved, and pulling future upstream releases must 
 
 ## Decisions (from the user, 2026-10-01)
 
-| Topic | Decision |
-|---|---|
-| Fork strategy | Hard removal of cloud-reaching code (no runtime flags). |
-| Staging | Spec A (this doc) first; Spec B (SSH/remote/VM) after A is green. |
-| Git | Keep git CLI fetch/push/clone. Remove Orca's provider API integrations. |
-| Embedded browser pane | Keep, unrestricted (user-driven browsing). |
-| Vendor usage/quota polling, Claude OAuth refresh | Remove. |
-| Runtime downloads (speech models, scrcpy) | Keep (user-initiated). |
-| `orca serve` / `orcad` network mode, browser web client | Remove. |
-| Auto-update | Remove. Updates mean merging upstream and rebuilding from source. |
+| Topic                                                   | Decision                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Fork strategy                                           | Hard removal of cloud-reaching code (no runtime flags).                 |
+| Staging                                                 | Spec A (this doc) first; Spec B (SSH/remote/VM) after A is green.       |
+| Git                                                     | Keep git CLI fetch/push/clone. Remove Orca's provider API integrations. |
+| Embedded browser pane                                   | Keep, unrestricted (user-driven browsing).                              |
+| Vendor usage/quota polling, Claude OAuth refresh        | Remove.                                                                 |
+| Runtime downloads (speech models, scrcpy)               | Keep (user-initiated).                                                  |
+| `orca serve` / `orcad` network mode, browser web client | Remove.                                                                 |
+| Auto-update                                             | Remove. Updates mean merging upstream and rebuilding from source.       |
 
 ## Invariants (the acceptance contract)
 
@@ -38,32 +38,34 @@ All local functionality is preserved, and pulling future upstream releases must 
   - SSH, until Spec B lands
 
   Agent CLIs that Orca spawns (claude, codex, ...) talk to their vendors themselves. That traffic is out of scope.
+
 - **I2, ingress.** Nothing binds a non-loopback address. These listeners remain:
   - the CLI runtime Unix socket or Windows named pipe
   - the PTY daemon socket
   - loopback-only helpers: the agent-hook HTTP server, the browser CDP proxy, and the label proxy
 
   There is no `orca://` protocol handler, no cloud relay socket, and no pairing.
+
 - **I3, telemetry.** Events keep their schema validation and consent gate. The transport is a local JSONL file under `userData`. No code reads that file over a socket.
 
 ## Removal inventory
 
 Choke points come from the read-only inventory (`notes/local-only/inventory.json`, gitignored). Each unit below is one or more commits (one per plan task), each typecheck-green.
 
-| # | Unit | Primary sites |
-|---|---|---|
-| U1 | Telemetry transport becomes the local sink | `src/main/telemetry/client.ts` (PostHog to `observability/local-file-sink.ts`), `posthog-node` dependency, `ORCA_POSTHOG_WRITE_KEY`/`ORCA_BUILD_IDENTITY` defines, consent copy in the renderer |
-| U2 | Feedback, crash-report submit, diagnostic bundle upload | `ipc/feedback-request.ts`, `observability/diagnostic-upload-*`, the renderer submit UI. Local crash capture and "copy report" stay. |
-| U3 | Auto-updater | `src/main/updater*`, `updater-*.ts`, `updater/`, `electron-updater-loader.ts`, `rpc/methods/updater.ts`, the updater IPC and menu entries, nudge/changelog/listBuilds, `config/dev-app-update.yml`, `release-channel.ts`, the electron-builder `publish` block, `Casks/`, the `electron-updater` dependency, and the renderer update UI |
-| U4 | Star nag | `src/main/star-nag/`, `main-process-ready-runtime.ts:56-58`, the renderer StarNag mounts |
-| U5 | Orca Cloud account and profile sync | `orca-profiles/*cloud*`, PKCE loopback callback, org members, the renderer sign-in UI |
-| U6 | Mobile: relay, push, pairing, mobile web bundle, UI | `src/main/runtime/relay/`, `runtime/push/`, `ipc/mobile.ts`, pairing RPC groups, `MOBILE_WEB_BUNDLE_METHODS`, the mobile settings pane, `mobile/` dir, mobile CI workflows. The Mobile Emulator (iOS Simulator / Android) is a local dev tool and is **kept**. |
-| U7 | Runtime WebSocket listener, web client, `orca serve`/`orcad` network mode | `main-process-runtime-launch.ts:81` WS, `runtime-rpc-network-exposure.ts`, `ws-transport.ts`, the `ORCA_E2E_USER_DATA_DIR` widening, `vite.web.config.ts`, `src/renderer/src/web*`, `build:web-from-renderer`, serve paths, remote-runtime client pairing |
-| U8 | Artifact and skill cloud sharing, `orca://` deep links, `npx skills` registry installs, plugin marketplace and kill list | `artifacts/*cloud*`, `skills` cloud IPC/RPC, `index.ts:97` open-url, electron-builder `protocols`, `skill-update-run`, `main-process-plugins.ts`. Local skill management stays. |
-| U9 | Vendor usage/quota polling and Claude OAuth refresh | `rateLimits` service and IPC, `claude-accounts/oauth-refresh.ts`. Local session-file usage stats stay. |
-| U10 | Git provider API integrations | `gh-exec-file.ts`, `glab-exec-file.ts`, GitHub/GitLab/Bitbucket/Azure DevOps/Gitea/Jira/Linear handlers and their renderer panels. The git CLI stays. |
-| U11 | Renderer remote loads and CSP | `shared/repo-icon.ts` favicons, remote avatars, plus a strict CSP meta on `index.html` and `popout.html`. The browser-pane `<webview>` is exempt. |
-| U12 | `cloud/` dir and cloud CI | `cloud/`, `.github/workflows/cloud-*`, lint/format ignore entries, test files importing from `cloud/` |
+| #   | Unit                                                                                                                     | Primary sites                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | Telemetry transport becomes the local sink                                                                               | `src/main/telemetry/client.ts` (PostHog to `observability/local-file-sink.ts`), `posthog-node` dependency, `ORCA_POSTHOG_WRITE_KEY`/`ORCA_BUILD_IDENTITY` defines, consent copy in the renderer                                                                                                                                         |
+| U2  | Feedback, crash-report submit, diagnostic bundle upload                                                                  | `ipc/feedback-request.ts`, `observability/diagnostic-upload-*`, the renderer submit UI. Local crash capture and "copy report" stay.                                                                                                                                                                                                     |
+| U3  | Auto-updater                                                                                                             | `src/main/updater*`, `updater-*.ts`, `updater/`, `electron-updater-loader.ts`, `rpc/methods/updater.ts`, the updater IPC and menu entries, nudge/changelog/listBuilds, `config/dev-app-update.yml`, `release-channel.ts`, the electron-builder `publish` block, `Casks/`, the `electron-updater` dependency, and the renderer update UI |
+| U4  | Star nag                                                                                                                 | `src/main/star-nag/`, `main-process-ready-runtime.ts:56-58`, the renderer StarNag mounts                                                                                                                                                                                                                                                |
+| U5  | Orca Cloud account and profile sync                                                                                      | `orca-profiles/*cloud*`, PKCE loopback callback, org members, the renderer sign-in UI                                                                                                                                                                                                                                                   |
+| U6  | Mobile: relay, push, pairing, mobile web bundle, UI                                                                      | `src/main/runtime/relay/`, `runtime/push/`, `ipc/mobile.ts`, pairing RPC groups, `MOBILE_WEB_BUNDLE_METHODS`, the mobile settings pane, `mobile/` dir, mobile CI workflows. The Mobile Emulator (iOS Simulator / Android) is a local dev tool and is **kept**.                                                                          |
+| U7  | Runtime WebSocket listener, web client, `orca serve`/`orcad` network mode                                                | `main-process-runtime-launch.ts:81` WS, `runtime-rpc-network-exposure.ts`, `ws-transport.ts`, the `ORCA_E2E_USER_DATA_DIR` widening, `vite.web.config.ts`, `src/renderer/src/web*`, `build:web-from-renderer`, serve paths, remote-runtime client pairing                                                                               |
+| U8  | Artifact and skill cloud sharing, `orca://` deep links, `npx skills` registry installs, plugin marketplace and kill list | `artifacts/*cloud*`, `skills` cloud IPC/RPC, `index.ts:97` open-url, electron-builder `protocols`, `skill-update-run`, `main-process-plugins.ts`. Local skill management stays.                                                                                                                                                         |
+| U9  | Vendor usage/quota polling and Claude OAuth refresh                                                                      | `rateLimits` service and IPC, `claude-accounts/oauth-refresh.ts`. Local session-file usage stats stay.                                                                                                                                                                                                                                  |
+| U10 | Git provider API integrations                                                                                            | `gh-exec-file.ts`, `glab-exec-file.ts`, GitHub/GitLab/Bitbucket/Azure DevOps/Gitea/Jira/Linear handlers and their renderer panels. The git CLI stays.                                                                                                                                                                                   |
+| U11 | Renderer remote loads and CSP                                                                                            | `shared/repo-icon.ts` favicons, remote avatars, plus a strict CSP meta on `index.html` and `popout.html`. The browser-pane `<webview>` is exempt.                                                                                                                                                                                       |
+| U12 | `cloud/` dir and cloud CI                                                                                                | `cloud/`, `.github/workflows/cloud-*`, lint/format ignore entries, test files importing from `cloud/`                                                                                                                                                                                                                                   |
 
 The plan may reorder or split units after reading the code. Every unit must leave typecheck and tests green against the baseline.
 
@@ -78,6 +80,7 @@ The plan may reorder or split units after reading the code. Every unit must leav
    - any non-loopback listener bind, reusing `config/scripts/websocket-server-bind-scan.ts`
 
    After an upstream merge, run lint and remove whatever the guard names.
+
 4. **Docs.**
    - `docs/reference/local-only-architecture.md` holds the invariants and the remaining listeners.
    - `docs/reference/local-only-upstream-sync.md` holds the merge procedure and a per-file conflict playbook.

@@ -1,0 +1,81 @@
+// `orca bot create --offer`: a bot proposes a new bot, and Orca puts a card in its chat. Nothing is
+// created until the owner presses Create bot on it.
+import { randomUUID } from 'node:crypto'
+import { piModelOptionIdRefusal } from '../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
+import { parseBotAvatar, randomMascotAvatar } from '../../../../shared/bot-avatar'
+import { botCreateOfferBody, botCreateOfferRunText } from '../../../../shared/bots/bot-proposal'
+import { LocalOnlyUnsupportedError } from '../../../../shared/local-only-unsupported-error'
+import { BotCreateOfferRequest } from '../../../../shared/rpc-contract/bots-params'
+import { botOfSession } from '../../../bots/bot-session-tabs'
+import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
+import { refuseBotGroupRoomCard } from '../../../bots/bot-group-session-access'
+import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { defineMethod, InvalidArgumentError } from '../core'
+
+export const BOT_CREATE_OFFER_METHOD = defineMethod({
+  name: 'bots.createOffer',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: BotCreateOfferRequest,
+  handler: async ({ callerSessionId, on, ...proposal }, { runtime, pairedDeviceId }) => {
+    runtime.bots.assertEnabled()
+    if (on !== undefined) {
+      throw new LocalOnlyUnsupportedError('runtime', 'bots.createOffer')
+    }
+    // A session id names a chat only on its own host.
+    const bot = pairedDeviceId === undefined ? botOfSession(runtime.bots, callerSessionId) : null
+    if (!bot) {
+      throw new InvalidArgumentError("Run this from a bot's chat.")
+    }
+    if (runtime.lookAround.botOfLook(callerSessionId)) {
+      throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
+    }
+    const wanted = proposal.name.toLowerCase()
+    if (runtime.bots.list().some((entry) => entry.name.toLowerCase() === wanted)) {
+      return {
+        offered: false,
+        message: `Your owner already has a bot named ${proposal.name}; no card was shown. Pick another name.`
+      }
+    }
+    refuseBotGroupRoomCard(callerSessionId)
+    const host = getStructuredAgentSessionHost()
+    // Null for a session this host doesn't run.
+    const chat = await host?.captureAgentStartDestination(callerSessionId)
+    if (!host || !chat) {
+      throw new InvalidArgumentError('Run this from your chat in Orca.')
+    }
+    const agent = proposal.agent ?? bot.agent
+    const model = proposal.launch?.model
+    const refusal = agent === 'pi' && model ? piModelOptionIdRefusal(model) : undefined
+    if (refusal) {
+      throw new InvalidArgumentError(refusal)
+    }
+    const mascot = parseBotAvatar(randomMascotAvatar(null))
+    const offeredAt = Date.now()
+    const offerId = randomUUID()
+    const offer = {
+      botId: bot.id,
+      offerId,
+      proposal: {
+        ...proposal,
+        ...(proposal.launch ? { agent } : {}),
+        ...(mascot?.kind === 'mascot' ? { mascot: mascot.id } : {})
+      },
+      offeredAt
+    }
+    await host.appendAgentStart(
+      chat,
+      {
+        body: botCreateOfferBody(offer, bot.name),
+        messageId: `bot-create-offer:${offerId}`
+      },
+      offeredAt
+    )
+    const setup = botCreateOfferRunText(offer.proposal)
+    const agentLabel = setup ? ` on ${setup}` : ''
+    return {
+      offered: true,
+      message: `Your owner now sees a card proposing ${proposal.name}${agentLabel}. Nothing is created until they press Create bot; if they create it, it starts with this purpose in its SOUL.md${proposal.worktrees?.length ? ' and takes over those workspaces' : ''}.`
+    }
+  }
+})

@@ -1,8 +1,12 @@
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host'
-import type { PersistedState } from '../../../shared/persisted-state-types'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../shared/execution-host/execution-host'
+import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import { getWorktreeIdFromHostIdentity } from '../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { worktreeWorkspaceKey } from '../../../shared/workspace-scope'
+import { worktreeWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 
 // A prefix test, not a parse: an id the parser rejects must strip, never fall back to local (I4).
 const REMOTE_HOST_ID_PREFIX = /^(?:ssh|runtime):/
@@ -87,6 +91,25 @@ function aliasHostIsRemote(alias: string): boolean {
   return separator > 0 && isRemoteHostId(alias.slice(0, separator))
 }
 
+/** The local host's own metadata row for a worktree id, found through its alias; null when none survives. */
+function localIdentityRowFor(parsed: PersistedState, worktreeId: string): WorktreeMeta | null {
+  const { worktreeIdentityAliases: aliases, worktreeMetaByIdentity: byIdentity } = parsed
+  if (!isRecord(aliases) || !isRecord(byIdentity)) {
+    return null
+  }
+  for (const alias of [`local|${worktreeId}`, `|${worktreeId}`]) {
+    const identityKeys = aliases[alias]
+    for (const identityKey of Array.isArray(identityKeys) ? identityKeys : []) {
+      const row: WorktreeMeta | undefined =
+        typeof identityKey === 'string' ? byIdentity[identityKey] : undefined
+      if (isRecord(row) && !identityKeyHostIsRemote(identityKey) && !isRemoteHostId(row.hostId)) {
+        return row
+      }
+    }
+  }
+  return null
+}
+
 function filterRemoteRows<
   T extends { connectionId?: string | null; executionHostId?: string | null }
 >(rows: readonly T[] | undefined, onStripped?: (row: T) => void): { rows: T[]; changed: boolean } {
@@ -146,6 +169,35 @@ export function stripRemoteExecutionHostState(
     parsed.repos = repos.rows
     changed = true
   }
+  // A repo id may name a local row and a remote row at once (same-id twins): rows keyed by that id
+  // belong to the local one, so only an id with no kept row loses them.
+  const keptRepoIds = new Set(
+    repos.rows.flatMap((row) => (isRecord(row) && typeof row.id === 'string' ? [row.id] : []))
+  )
+  const remoteOnlyRepoIds = new Set([...strippedRepoIds].filter((id) => !keptRepoIds.has(id)))
+  const twinRepoIds = [...strippedRepoIds].filter((id) => keptRepoIds.has(id))
+  // Before the strip a legacy automation (no captured host) of a twin repo was refused as ambiguous;
+  // with one row left it would resolve to this computer. Marked, it stays unresolved (the context
+  // backfill and the run-target check both read the marker) until the user saves a target, and an
+  // enabled one is also paused so the scheduler does not record a refusal every tick.
+  for (const automation of Array.isArray(parsed.automations) ? parsed.automations : []) {
+    if (
+      !isRecord(automation) ||
+      automation.runContext ||
+      automation.bot ||
+      !twinRepoIds.includes(automation.projectId)
+    ) {
+      continue
+    }
+    if (automation.hostNeedsChoosing !== true) {
+      automation.hostNeedsChoosing = true
+      changed = true
+    }
+    if (automation.enabled === true) {
+      automation.enabled = false
+      changed = true
+    }
+  }
   const projectGroups = filterRemoteRows(parsed.projectGroups)
   if (projectGroups.changed) {
     parsed.projectGroups = projectGroups.rows
@@ -171,9 +223,16 @@ export function stripRemoteExecutionHostState(
 
   if (isRecord(parsed.worktreeMeta)) {
     for (const [key, meta] of Object.entries(parsed.worktreeMeta)) {
-      const ownedByStrippedRepo = strippedRepoIds.has(getRepoIdFromWorktreeId(key))
+      const ownedByStrippedRepo = remoteOnlyRepoIds.has(getRepoIdFromWorktreeId(key))
       const onRemoteHost = isRecord(meta) && isRemoteHostId(meta.hostId)
       if (!ownedByStrippedRepo && !onRemoteHost) {
+        continue
+      }
+      // The remote row may have overwritten the key it shares with a local one; the local identity row still holds it.
+      const localRow = ownedByStrippedRepo ? null : localIdentityRowFor(parsed, key)
+      if (localRow) {
+        parsed.worktreeMeta[key] = { ...localRow }
+        changed = true
         continue
       }
       delete parsed.worktreeMeta[key]
@@ -197,7 +256,7 @@ export function stripRemoteExecutionHostState(
   if (isRecord(parsed.worktreeIdentityAliases)) {
     for (const [alias, identityKeys] of Object.entries(parsed.worktreeIdentityAliases)) {
       const ownerRepoId = getRepoIdFromWorktreeId(getWorktreeIdFromHostIdentity(alias))
-      if (aliasHostIsRemote(alias) || strippedRepoIds.has(ownerRepoId)) {
+      if (aliasHostIsRemote(alias) || remoteOnlyRepoIds.has(ownerRepoId)) {
         delete parsed.worktreeIdentityAliases[alias]
         changed = true
         continue
@@ -232,7 +291,7 @@ export function stripRemoteExecutionHostState(
       }
     }
   }
-  for (const repoId of strippedRepoIds) {
+  for (const repoId of remoteOnlyRepoIds) {
     if (
       isRecord(parsed.retiredWorktreeNamesByRepo) &&
       Object.hasOwn(parsed.retiredWorktreeNamesByRepo, repoId)

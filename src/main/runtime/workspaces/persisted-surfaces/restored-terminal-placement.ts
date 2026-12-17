@@ -1,18 +1,13 @@
-// Layout-owner build: what main itself restores at startup and window load, with or without a
-// window: the live terminals no pane shows, and what the next startup reconnects.
+// Main restores unshown live terminals and reconnect facts at startup/window load, including headless hosts.
 
-import type { ExecutionHostId } from '../../../../shared/execution-host'
-import { parsePaneKey } from '../../../../shared/stable-pane-id'
+import { teammateOfPty } from '../../terminal/records/runtime-terminal-state-records'
+import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { worktreeIdentityKey, worktreeIdsEqual } from '../../../../shared/worktree/id'
 import type { LayoutApplyReply } from '../../../../shared/workspace-layout/workspace-layout-command-types'
-import type { WorkspaceSessionState } from '../../../../shared/workspace-session-state-types'
+import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { getSshConnectionManager } from '../../../ssh/targets/ssh-target-registry'
-import {
-  recordPtySurface,
-  SURFACE_CLAIM_WITHOUT_STANDING
-} from '../../pty-recorded-surface-topology'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/layout-owner-switch'
-import type { WindowLayoutCommand } from '../../runtime-layout-apply'
+import { recordPtySurface } from '../../terminal/surface/pty-recorded-surface-topology'
+import type { WindowLayoutCommand } from '../../terminal/layout/runtime-layout-apply'
 import {
   placeUnshownLiveTerminals,
   placeUnshownLiveTerminalsBestEffort,
@@ -23,38 +18,35 @@ import {
   deriveShutdownReconnectFacts,
   type ShutdownReconnectFacts
 } from '../../terminal/recovery/shutdown-reconnect-facts'
-import { OrcaRuntimeWithAutomationOperations } from './automation-operations'
+import { LegacyWorkerRuntimeRecovery } from '../../orchestration/terminal-authority/legacy-worker-runtime-recovery'
 import {
   panesBoundToAnotherWorkspace,
-  panesBoundToGoneLocalTerminals
+  panesBoundToGoneLocalTerminals,
+  panesBoundToLiveLocalTerminals
 } from '../../terminal/recovery/foreign-pane-bindings'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
-import { getExplicitWorktreeIdSelector } from '../../runtime-worktree-selection'
+import {
+  type ExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../shared/execution-host/execution-host'
+import { getExplicitWorktreeIdSelector } from '../catalog/runtime-worktree-selection'
+import { followExportedPaneKeys } from '../../terminal/identity/exported-pane-key-follow'
 
-/** The longest a workspace's first surface waits for main's placement pass. */
 export const FIRST_SURFACE_PLACEMENT_WAIT_MS = 500
 
-export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRuntimeWithAutomationOperations {
+export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends LegacyWorkerRuntimeRecovery {
   abstract applyLayoutCommand(command: WindowLayoutCommand): Promise<LayoutApplyReply>
-  /** Shows a restored pane whose terminal is gone as sleeping, unless it already has a status. */
   protected abstract notePaneSleeping(paneKey: string): void
+  protected abstract clearPaneSleepingStatus(paneKey: string): void
 
   private placementRun: Promise<LiveTerminalPlacement> | null = null
-  /** What the next pass covers: every workspace, or the ones a window's sweep asked for. */
   private placementQueued: 'all' | Set<string> | null = null
-  /** The one pass running now, without the passes queued behind it, and what it covers. */
   private placementPass: {
     run: Promise<LiveTerminalPlacement>
     scope: 'all' | ReadonlySet<string>
   } | null = null
   private stopFollowingProviderRebinds: (() => void) | null = null
 
-  /**
-   * Layout-owner build: shows every live local terminal no pane shows, or only `worktreeId`'s.
-   * Runs at startup, window load and client attach, after the terminal service is replaced, and
-   * for one workspace on each window sweep. One pass at a time: a call during a pass runs one
-   * more pass after it, so a terminal seen late is still placed.
-   */
+  /** Serialize startup, window, attach and provider-rebind placement; a call during a pass queues another so late terminals are included. Optional workspace scope supports sweeps. */
   placeUnshownLiveTerminals(worktreeId?: string): Promise<LiveTerminalPlacement> {
     this.stopFollowingProviderRebinds ??= onLocalPtyProviderRebound(
       () => void placeUnshownLiveTerminalsBestEffort(this)
@@ -84,13 +76,10 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
     return this.placementRun
   }
 
-  /**
-   * Layout-owner build: a window's sweep (first visit, an empty or sleeping activation, a phone
-   * wake) shows that workspace's unshown live terminals before it reads which ones are shown.
-   */
+  /** Place this workspace's unshown terminals before the window sweep reads its listing. */
   async placeUnshownLiveTerminalsOf(worktreeSelector: string): Promise<void> {
     const worktreeId = getExplicitWorktreeIdSelector(worktreeSelector)
-    if (!ORCA_LAYOUT_OWNER_IS_MAIN || !worktreeId) {
+    if (!worktreeId) {
       return
     }
     try {
@@ -100,16 +89,10 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
     }
   }
 
-  /**
-   * A workspace's first surface waits out the placement pass running when it arrives, not the
-   * passes queued behind it: a live terminal that pass is placing is the workspace's tab, not room
-   * for a fresh shell. At most FIRST_SURFACE_PLACEMENT_WAIT_MS, so opening a workspace stays quick;
-   * a pass slower than that may leave an extra tab beside the restored terminal. Null when there
-   * is nothing to wait for.
-   */
+  /** First-surface creation waits for the current applicable pass, excluding queued passes. Cap at FIRST_SURFACE_PLACEMENT_WAIT_MS; slower placement may leave an extra tab. */
   protected livePlacementSettledFor(command: WindowLayoutCommand): Promise<unknown> | null {
     const pass = this.placementPass
-    if (!ORCA_LAYOUT_OWNER_IS_MAIN || !('initial' in command) || !command.initial || !pass) {
+    if (!('initial' in command) || !command.initial || !pass) {
       return null
     }
     // A sweep's pass places only its own workspace's terminals: another workspace waits for none.
@@ -161,15 +144,16 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
         censusRead = inventory !== null
         return inventory && { ...inventory, workspaceIds }
       },
+      // A teammate's terminal comes back in their own list, never as a tab of the host's window.
       ptys: () =>
-        scope === 'all'
-          ? this.ptysById.values()
-          : [...this.ptysById.values()].filter((pty) =>
-              [...scope].some((worktreeId) => worktreeIdsEqual(worktreeId, pty.worktreeId))
-            ),
+        [...this.ptysById.values()].filter(
+          (pty) =>
+            !teammateOfPty(pty) &&
+            (scope === 'all' ||
+              [...scope].some((worktreeId) => worktreeIdsEqual(worktreeId, pty.worktreeId)))
+        ),
       paneOf: (pty) => this.paneOfPty(pty),
-      // A window spawn holds its workspace's lock until its pane is recorded (spawn-run.ts), and a
-      // registration in flight is binding one, as a census reads it (pty-terminal-summary.ts).
+      // Window spawns hold the workspace lock through pane recording; pending registration also reserves its binding.
       isStillBinding: (pty) =>
         this.pendingPtyRegistrationIncarnations.has(pty.ptyId) ||
         this.terminalMutationLock.hasActiveSpawns(worktreeIdentityKey(pty.worktreeId)),
@@ -180,19 +164,18 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
         const pty = this.ptysById.get(ptyId)
         const pane = parsePaneKey(paneKey)
         if (pty && pane) {
-          // No graph standing: a window's graph that later shows otherwise still wins.
-          recordPtySurface(pty, pane.tabId, paneKey, SURFACE_CLAIM_WITHOUT_STANDING)
+          recordPtySurface(this.terminalIdentity, pty)
+          followExportedPaneKeys(this.ptysById.values(), (record) => this.paneOfPty(record).paneKey)
         }
       }
     })
     // Only a census that answered proves a terminal gone; an unread one leaves panes as they are.
     if (censusRead && scope === 'all') {
-      this.markDeadBoundPanesSleeping()
+      this.reconcileLocalBoundPaneSleepStatuses()
     }
     return placement
   }
 
-  /** Each local pane bound to a terminal the host no longer runs restores from it when started. */
   private markDeadBoundPanesSleeping(): void {
     const session = this.store?.getWorkspaceSession?.(LOCAL_EXECUTION_HOST_ID)
     for (const paneKey of session
@@ -201,6 +184,20 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
           (ptyId) => this.ptysById.get(ptyId)?.connected === true
         )
       : []) {
+      this.notePaneSleeping(paneKey)
+    }
+  }
+
+  private reconcileLocalBoundPaneSleepStatuses(): void {
+    const session = this.store?.getWorkspaceSession?.(LOCAL_EXECUTION_HOST_ID)
+    if (!session) {
+      return
+    }
+    const isLive = (ptyId: string): boolean => this.ptysById.get(ptyId)?.connected === true
+    for (const paneKey of panesBoundToLiveLocalTerminals(session, isLive)) {
+      this.clearPaneSleepingStatus(paneKey)
+    }
+    for (const paneKey of panesBoundToGoneLocalTerminals(session, isLive)) {
       this.notePaneSleeping(paneKey)
     }
   }
@@ -229,7 +226,6 @@ export abstract class OrcaRuntimeWithRestoredTerminalPlacement extends OrcaRunti
     }
   }
 
-  /** Layout-owner build: what the next startup reconnects for `session`, from main's own state. */
   shutdownReconnectFactsFor(
     session: WorkspaceSessionState,
     partition: ExecutionHostId

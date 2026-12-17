@@ -12,7 +12,8 @@ export class ExportTimeoutError extends Error {
 
 const EXPORT_TIMEOUT_MS = 60_000
 
-// Printing captures the current paint; wait for remote images and image-backed diagrams to load.
+// Printing captures the current paint; wait for images and image-backed diagrams to load. An image
+// the document's CSP blocks (every remote one) fires `error`, so it never holds the export.
 const WAIT_FOR_IMAGES_SCRIPT = `
 new Promise((resolve) => {
   const imgs = Array.from(document.images || [])
@@ -27,13 +28,18 @@ new Promise((resolve) => {
 })
 `
 
-export async function htmlToPdf(html: string): Promise<Buffer> {
+export async function htmlToPdf(html: string, signal?: AbortSignal): Promise<Buffer> {
+  signal?.throwIfAborted()
   const tempDir = app.getPath('temp')
   const tempPath = path.join(tempDir, `orca-export-${randomUUID()}.html`)
 
   // Exclusive creation prevents writing through pre-seated symlinks; EEXIST paths belong to someone else.
   try {
-    await writeFile(tempPath, html, { encoding: 'utf-8', flag: 'wx' })
+    await writeFile(tempPath, html, {
+      encoding: 'utf-8',
+      flag: 'wx',
+      ...(signal ? { signal } : {})
+    })
   } catch (error) {
     if (isAlreadyExists(error)) {
       throw error
@@ -43,6 +49,7 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
   }
 
   try {
+    signal?.throwIfAborted()
     const win = new BrowserWindow({
       show: false,
       webPreferences: {
@@ -55,24 +62,49 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
     })
 
     let timer: NodeJS.Timeout | undefined
+    let removeAbortListener: (() => void) | undefined
+    let removeLoadListeners: (() => void) | undefined
 
     try {
+      const abortPromise = new Promise<never>((_resolve, reject) => {
+        if (!signal) {
+          return
+        }
+        const abort = (): void => reject(signal.reason)
+        signal.addEventListener('abort', abort, { once: true })
+        removeAbortListener = () => signal.removeEventListener('abort', abort)
+        if (signal.aborted) {
+          abort()
+        }
+      })
       // Bound loading too: a non-yielding document script never fires load completion or failure.
       const timeoutPromise = new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => reject(new ExportTimeoutError()), EXPORT_TIMEOUT_MS)
       })
 
       const loadAndPrint = (async (): Promise<Buffer> => {
+        signal?.throwIfAborted()
         const loadPromise = new Promise<void>((resolve, reject) => {
-          win.webContents.once('did-finish-load', () => resolve())
-          win.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
+          const finish = (): void => resolve()
+          const fail = (
+            _event: Electron.Event,
+            errorCode: number,
+            errorDescription: string
+          ): void => {
             reject(new Error(`Failed to load export document: ${errorDescription} (${errorCode})`))
-          })
+          }
+          win.webContents.once('did-finish-load', finish)
+          win.webContents.once('did-fail-load', fail)
+          removeLoadListeners = () => {
+            win.webContents.removeListener('did-finish-load', finish)
+            win.webContents.removeListener('did-fail-load', fail)
+          }
         })
 
-        await win.loadFile(tempPath)
-        await loadPromise
-        await win.webContents.executeJavaScript(WAIT_FOR_IMAGES_SCRIPT, true)
+        await Promise.all([win.loadFile(tempPath), loadPromise])
+        signal?.throwIfAborted()
+        await win.webContents.mainFrame.executeJavaScript(WAIT_FOR_IMAGES_SCRIPT, true)
+        signal?.throwIfAborted()
         return win.webContents.printToPDF({
           printBackground: true,
           pageSize: 'A4',
@@ -85,8 +117,10 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
         })
       })()
 
-      return await Promise.race([loadAndPrint, timeoutPromise])
+      return await Promise.race([loadAndPrint, timeoutPromise, abortPromise])
     } finally {
+      removeAbortListener?.()
+      removeLoadListeners?.()
       if (timer) {
         clearTimeout(timer)
       }

@@ -1,0 +1,134 @@
+import type { ComposerModel } from '../composer-model'
+
+type HostRuntimeEffectsInput = Pick<
+  ComposerModel,
+  | 'commitHookCheckIfCurrent'
+  | 'connectionId'
+  | 'disabledTuiAgents'
+  | 'ensureDetectedAgents'
+  | 'ensureRemoteDetectedAgents'
+  | 'ensureRuntimeDetectedAgents'
+  | 'fallbackDefaultAgent'
+  | 'isRemote'
+  | 'loadHookCheckForRepo'
+  | 'newWorkspaceDraft'
+  | 'repoId'
+  | 'runtimeEnvironmentId'
+  | 'selectedRepoHookContextKey'
+  | 'selectedRepoSshStatus'
+  | 'setTuiAgent'
+  | 'settings'
+  | 'tuiAgent'
+>
+
+import { useEffect, useCallback } from 'react'
+import {
+  readWorkspaceSetupInspection,
+  getComposerSetupInspectionCommit
+} from '@/lib/workspace/creation/setup/workspace-setup-preparation'
+import {
+  filterEnabledTuiAgents,
+  isTuiAgentEnabled
+} from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+
+export function useHostRuntimeEffects(input: HostRuntimeEffectsInput) {
+  const {
+    commitHookCheckIfCurrent,
+    connectionId,
+    disabledTuiAgents,
+    ensureDetectedAgents,
+    ensureRemoteDetectedAgents,
+    ensureRuntimeDetectedAgents,
+    fallbackDefaultAgent,
+    isRemote,
+    loadHookCheckForRepo,
+    newWorkspaceDraft,
+    repoId,
+    runtimeEnvironmentId,
+    selectedRepoHookContextKey,
+    selectedRepoSshStatus,
+    setTuiAgent,
+    settings,
+    tuiAgent
+  } = input
+
+  // Detect agents on the selected repo’s host when it changes; local inventory is store-deduplicated.
+  useEffect(() => {
+    if (isRemote && selectedRepoSshStatus !== 'connected') {
+      return
+    }
+    let cancelled = false
+    const detect = isRemote
+      ? ensureRemoteDetectedAgents(connectionId!)
+      : runtimeEnvironmentId
+        ? ensureRuntimeDetectedAgents(runtimeEnvironmentId)
+        : ensureDetectedAgents()
+    void detect.then((ids) => {
+      if (cancelled) {
+        return
+      }
+      const enabledIds = filterEnabledTuiAgents(ids, disabledTuiAgents)
+      if (!newWorkspaceDraft?.agent && !settings?.defaultTuiAgent && enabledIds.length > 0) {
+        const firstInCatalogOrder = getAgentCatalog().find((a) => enabledIds.includes(a.id))
+        if (firstInCatalogOrder) {
+          setTuiAgent(firstInCatalogOrder.id)
+        }
+      } else if (!isTuiAgentEnabled(tuiAgent, disabledTuiAgents)) {
+        const firstEnabledDetected = getAgentCatalog().find((a) => enabledIds.includes(a.id))
+        setTuiAgent(firstEnabledDetected?.id ?? fallbackDefaultAgent)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+    // Why: deps narrowed to host identity (connectionId/runtimeEnvironmentId); detection is a best-effort PATH snapshot, so draft/settings are excluded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    connectionId,
+    runtimeEnvironmentId,
+    isRemote,
+    selectedRepoSshStatus,
+    disabledTuiAgents,
+    setTuiAgent
+  ])
+
+  useEffect(() => {
+    // Folder projects have setup scripts too; hosts without folder setup report none for them.
+    if (!repoId || !selectedRepoHookContextKey) {
+      return
+    }
+
+    let cancelled = false
+
+    // Opening the composer is not a user act on the repo's WSL distro; Create checks again.
+    void readWorkspaceSetupInspection(
+      () => loadHookCheckForRepo(repoId, { background: true }),
+      () => cancelled
+    ).then((outcome) => {
+      const commit = getComposerSetupInspectionCommit(outcome, 'background')
+      if (commit && !cancelled) {
+        commitHookCheckIfCurrent(selectedRepoHookContextKey, commit.hooks)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    commitHookCheckIfCurrent,
+    loadHookCheckForRepo,
+    repoId,
+    selectedRepoHookContextKey,
+    runtimeEnvironmentId
+  ])
+
+  // Local-only: there are no remote projects to connect.
+  const onConnectSelectedRepo = useCallback(async (): Promise<void> => {}, [])
+  const onConnectSelectedProjectGroup = useCallback(async (): Promise<void> => {}, [])
+
+  return {
+    onConnectSelectedRepo,
+    onConnectSelectedProjectGroup
+  }
+}

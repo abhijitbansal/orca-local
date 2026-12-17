@@ -1,0 +1,42 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import type { RateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { isSameRateLimitTarget } from './use-accounts-pane-roster'
+import type { AccountsPaneSectionModel } from './accounts-pane-types'
+
+export function useProviderSummaryUsage(
+  accountRuntime: AccountsPaneSectionModel['accountRuntime'],
+  isRemoteAccountScope: boolean,
+  remoteRateLimits: RateLimitState | null
+) {
+  const localAgy = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.antigravity)
+  const localAgyTarget = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.antigravityTarget)
+  const localAgyUsage = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.antigravityAccounts)
+  const localAgyReads = useAppStoreKey(
+    'rateLimits',
+    (rateLimits) => rateLimits.inactiveAntigravityReads
+  )
+  const agyTarget = isRemoteAccountScope ? remoteRateLimits?.antigravityTarget : localAgyTarget
+  const matchesAgyRuntime = isSameRateLimitTarget(
+    agyTarget ?? { runtime: 'host', wslDistro: null },
+    { runtime: accountRuntime.runtime, wslDistro: accountRuntime.wslDistro ?? null }
+  )
+  return {
+    antigravity: {
+      limits: matchesAgyRuntime
+        ? isRemoteAccountScope
+          ? remoteRateLimits?.antigravity
+          : localAgy
+        : null,
+      accountUsage: matchesAgyRuntime
+        ? isRemoteAccountScope
+          ? remoteRateLimits?.antigravityAccounts
+          : localAgyUsage
+        : undefined,
+      inactiveReads: matchesAgyRuntime
+        ? isRemoteAccountScope
+          ? remoteRateLimits?.inactiveAntigravityReads
+          : localAgyReads
+        : undefined
+    }
+  }
+}

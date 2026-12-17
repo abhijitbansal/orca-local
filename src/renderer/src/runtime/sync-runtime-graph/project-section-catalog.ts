@@ -1,21 +1,25 @@
-import type { ProjectHostSetupProjection } from '../../../../shared/project-host-setup-projection'
-import { getProjectHostSetupProjectionFromState } from '@/store/project-host-setup-selector'
+import type { ProjectHostSetupProjection } from '../../../../shared/project/host-setup/project-host-setup-projection'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import type { AppState } from '@/store/types'
-import type { MobileProjectSectionCatalog } from '../../../../shared/mobile-project-sections-contract'
-import { buildMobileProjectSectionCatalog } from '../../../../shared/mobile-project-sections-contract'
+import type { MobileProjectSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
+import { buildMobileProjectSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 
 type CatalogSource = {
   repos: AppState['repos']
   projection: ProjectHostSetupProjection
   projectOrderBy: AppState['projectOrderBy']
+  projectGroups: AppState['projectGroups']
   catalog: MobileProjectSectionCatalog
 }
 
 let cachedCatalogSource: CatalogSource | null = null
 
-/** What the sidebar groups Project headers by: state.repos in its order and the selector's projection. */
+/** What the sidebar groups Project headers by: state.repos in its order, the selector's projection and project groups. */
 export function getProjectSectionCatalogFromState(
-  state: Pick<AppState, 'repos' | 'projects' | 'projectHostSetups' | 'projectOrderBy'>
+  state: Pick<
+    AppState,
+    'repos' | 'projects' | 'projectHostSetups' | 'projectOrderBy' | 'projectGroups'
+  >
 ): MobileProjectSectionCatalog | null {
   // Why: graph publication must not fail on a store slice that holds no repo catalog.
   if (!Array.isArray(state.repos)) {
@@ -27,15 +31,22 @@ export function getProjectSectionCatalogFromState(
     cached &&
     cached.repos === state.repos &&
     cached.projection === projection &&
-    cached.projectOrderBy === state.projectOrderBy
+    cached.projectOrderBy === state.projectOrderBy &&
+    cached.projectGroups === state.projectGroups
   ) {
     return cached.catalog
   }
-  const catalog = buildMobileProjectSectionCatalog(state.repos, projection, state.projectOrderBy)
+  const catalog = buildMobileProjectSectionCatalog(
+    state.repos,
+    projection,
+    state.projectOrderBy,
+    state.projectGroups
+  )
   cachedCatalogSource = {
     repos: state.repos,
     projection,
     projectOrderBy: state.projectOrderBy,
+    projectGroups: state.projectGroups,
     catalog
   }
   return catalog

@@ -1,5 +1,4 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { AlertTriangle, Clipboard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -9,52 +8,21 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { DialogCancel, DialogDisclosure } from '@/components/ui/dialog-parts'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import {
   formatCrashReportText,
-  isReactErrorBoundaryReport,
   MAX_USER_NOTES_LENGTH,
   type CrashReportRecord
-} from '../../../../shared/crash-reporting'
-import { translate } from '@/i18n/i18n'
+} from '../../../../shared/crash-reporting/crash-reporting'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useCrashReportCopy } from './use-crash-report-copy'
-
-function formatSummary(report: CrashReportRecord): string {
-  if (isReactErrorBoundaryReport(report)) {
-    const surface = typeof report.details.surface === 'string' ? report.details.surface : null
-    return surface ? `React render error in ${surface}` : 'React render error'
-  }
-  return `${report.processType} ${report.reason}${
-    report.exitCode === null ? '' : ` (exit ${report.exitCode})`
-  }`
-}
-
-function getDialogTitle(report: CrashReportRecord | null): string {
-  if (!report) {
-    return 'Report a crash'
-  }
-  return report && isReactErrorBoundaryReport(report)
-    ? 'Orca hit a recoverable UI error'
-    : 'Orca closed unexpectedly'
-}
-
-function getDialogDescription(report: CrashReportRecord | null): string {
-  if (!report) {
-    return 'Copy a privacy-safe crash report to share however you like. Nothing is sent automatically.'
-  }
-  return report && isReactErrorBoundaryReport(report)
-    ? 'Copy a privacy-safe diagnostic report for this UI error.'
-    : 'Copy a privacy-safe diagnostic report of what happened.'
-}
-
-function getNotesPlaceholder(report: CrashReportRecord | null): string {
-  if (!report) {
-    return 'Optional: what happened?'
-  }
-  return report && isReactErrorBoundaryReport(report)
-    ? 'Optional: what were you doing before this UI error?'
-    : 'Optional: what were you doing before Orca closed?'
-}
+import {
+  formatSummary,
+  getDialogTitle,
+  getDialogDescription,
+  getNotesPlaceholder
+} from './crash-report-dialog-copy'
 
 type CrashReportDialogSurfaceProps = {
   open: boolean
@@ -71,16 +39,18 @@ export function CrashReportDialogSurface({
   onOpenChange,
   onReportChange
 }: CrashReportDialogSurfaceProps): React.JSX.Element {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const mountedRef = useMountedRef()
   const [notes, setNotes] = useState('')
   const deferredNotes = useDeferredValue(notes)
   const diagnosticText = useMemo(
-    // Why: formatting applies redaction and truncation over the full crash
-    // payload. Keep that preview update out of the textarea keystroke path.
+    // Defer full-payload redaction/truncation so notes typing stays responsive.
     () => (report ? formatCrashReportText(report, deferredNotes) : ''),
     [deferredNotes, report]
   )
   const copyCrashReportDetails = useCrashReportCopy(report, notes)
+  const isFreezeReport = report?.reason === 'main-thread-hang'
 
   const dismissReportIfNeeded = async (): Promise<void> => {
     if (report?.status === 'pending') {
@@ -88,13 +58,6 @@ export function CrashReportDialogSurface({
       if (mountedRef.current) {
         onReportChange({ ...report, status: 'dismissed' })
       }
-    }
-  }
-
-  const handleDismiss = async (): Promise<void> => {
-    await dismissReportIfNeeded()
-    if (mountedRef.current) {
-      onOpenChange(false)
     }
   }
 
@@ -113,84 +76,82 @@ export function CrashReportDialogSurface({
         onOpenChange(true)
       }}
     >
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="form">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-sm">
-            <AlertTriangle className="size-4 text-destructive" />
-            {getDialogTitle(report)}
-          </DialogTitle>
-          <DialogDescription className="text-xs">{getDialogDescription(report)}</DialogDescription>
+          <DialogTitle>{getDialogTitle(report, t)}</DialogTitle>
+          <DialogDescription>{getDialogDescription(t)}</DialogDescription>
         </DialogHeader>
 
-        <div className="min-w-0 space-y-3">
-          {report ? (
-            <>
-              <div className="rounded-md border border-border/70 bg-muted/30 p-3 text-xs">
-                <div className="font-medium text-foreground">{formatSummary(report)}</div>
-                <div className="mt-1 text-muted-foreground">
-                  {new Date(report.createdAt).toLocaleString()} · {report.platform} {report.arch} ·
-                  {translate('auto.components.crash.report.CrashReportDialog.835037edc9', 'Orca')}{' '}
-                  {report.appVersion}
-                </div>
-              </div>
-              <div className="min-w-0 space-y-1.5">
-                <div className="text-[11px] font-medium text-muted-foreground">
-                  {translate(
-                    'auto.components.crash.report.CrashReportDialog.6d3ebe216a',
-                    'Diagnostic text'
-                  )}
-                </div>
-                <pre className="max-h-44 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border bg-muted/20 p-3 font-mono text-[11px] leading-5 text-muted-foreground scrollbar-sleek">
-                  {diagnosticText}
-                </pre>
-              </div>
-            </>
-          ) : (
-            <div className="rounded-md border border-border/70 bg-muted/30 p-3 text-xs text-muted-foreground">
-              {loading
-                ? translate(
-                    'auto.components.crash.report.CrashReportDialog.765591798d',
-                    'Checking for crash reports...'
-                  )
-                : translate(
-                    'auto.components.crash.report.CrashReportDialog.a666c7734a',
-                    'No automatic crash report was captured. You can still copy the details below.'
-                  )}
-            </div>
-          )}
-          <div className="space-y-1">
-            <textarea
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              rows={4}
-              // Keep the UI and formatter on the same input budget.
-              maxLength={MAX_USER_NOTES_LENGTH}
-              placeholder={getNotesPlaceholder(report)}
-              className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            />
+        {report ? null : (
+          <p className="text-[13px] text-muted-foreground">
+            {loading
+              ? t(
+                  'auto.components.crash.report.CrashReportDialog.765591798d',
+                  'Checking for crash reports...'
+                )
+              : t(
+                  'auto.components.crash.report.CrashReportDialog.a666c7734a',
+                  'No automatic crash report was captured. You can still copy the details below.'
+                )}
+          </p>
+        )}
+        <div className="grid gap-1">
+          <textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            rows={3}
+            // Keep the UI and formatter on the same input budget.
+            maxLength={MAX_USER_NOTES_LENGTH}
+            aria-label={getNotesPlaceholder(report, t)}
+            placeholder={getNotesPlaceholder(report, t)}
+            className="min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          />
+          {/* Why only near the limit: the count matters once typing can be cut off. */}
+          {notes.length > MAX_USER_NOTES_LENGTH * 0.8 ? (
             <div
               aria-hidden="true"
-              className="text-right text-[11px] tabular-nums text-muted-foreground"
+              className="text-right text-xs tabular-nums text-muted-foreground"
             >
-              {notes.length.toLocaleString()} / {MAX_USER_NOTES_LENGTH.toLocaleString()}
+              {notes.length.toLocaleString(intlLocale)} /{' '}
+              {MAX_USER_NOTES_LENGTH.toLocaleString(intlLocale)}
             </div>
-          </div>
+          ) : null}
         </div>
+        {report ? (
+          <DialogDisclosure label={t('crashReport.details', 'Details')} variant="code">
+            <div className="text-foreground">{formatSummary(report, t)}</div>
+            <div>
+              {new Date(
+                isFreezeReport && typeof report.details.detectedAt === 'string'
+                  ? report.details.detectedAt
+                  : report.createdAt
+              ).toLocaleString(intlLocale)}{' '}
+              · {report.platform} {report.arch} ·{' '}
+              {t('auto.components.crash.report.CrashReportDialog.835037edc9', 'Orca')}{' '}
+              {report.appVersion}
+            </div>
+            <pre className="mt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {diagnosticText}
+            </pre>
+          </DialogDisclosure>
+        ) : null}
 
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void copyCrashReportDetails()}
-            disabled={loading}
-          >
-            <Clipboard className="size-3.5" />
-            {translate('auto.components.crash.report.CrashReportDialog.50b00dc327', 'Copy Details')}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={handleDismiss}>
-            {translate('auto.components.crash.report.CrashReportDialog.27bf46d278', 'Close')}
-          </Button>
+        <DialogFooter
+          start={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void copyCrashReportDetails()}
+              disabled={loading}
+            >
+              {t('crashReport.copyDetails', 'Copy details')}
+            </Button>
+          }
+        >
+          <DialogCancel>
+            {t('auto.components.crash.report.CrashReportDialog.27bf46d278', 'Close')}
+          </DialogCancel>
         </DialogFooter>
       </DialogContent>
     </Dialog>

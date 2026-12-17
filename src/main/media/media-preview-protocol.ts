@@ -1,83 +1,113 @@
-import { randomUUID } from 'node:crypto'
-import { extname } from 'node:path'
-import { protocol, type WebContents } from 'electron'
-import type { Store } from '../persistence'
-import type { LocalFileAccess } from '../../shared/local-file-access'
-import { MEDIA_FILE_MIME_TYPES, MEDIA_PREVIEW_SCHEME } from '../../shared/media-file-extensions'
-import { resolveLocalFileRequestPath } from '../ipc/local-file-access-resolution'
-import { openLocalRegularFile } from '../ipc/filesystem/local-regular-file-read'
-import { abortWhenRendererGone } from '../ipc/renderer-lifetime-abort'
+import { protocol } from 'electron'
+import type { Store } from '../persistence/loading-store/store'
+import { MEDIA_PREVIEW_SCHEME } from '../../shared/file-preview/media-preview-scheme'
+import {
+  filePreviewForPath,
+  isDocumentPreview,
+  streamsPreviewByRange,
+  type FilePreview
+} from '../../shared/file-preview/file-preview-kind'
+import { assertLocalPreviewRasterHeader } from './preview-raster-header-check'
+import { openLocalPreviewGrantFile } from './local-preview-grant-file'
+import type { RemoteFilePreviewAddress } from '../../shared/file-preview/remote-file-preview-address'
+import { LocalOnlyUnsupportedError } from '../../shared/local-only-unsupported-error'
+import { resolveLocalFileRequestPath } from '../ipc/filesystem/access/local-file-access-resolution'
+import { openLocalRegularFile } from '../filesystem/local-file-io/local-regular-file-read'
+import { abortWhenRendererGone } from '../ipc/renderer-requests/renderer-lifetime-abort'
 import { createMediaRangeResponse } from './media-range-response'
-
-type MediaTarget = { filePath: string; connectionId?: string; access?: LocalFileAccess }
-type MediaGrant = { target: MediaTarget; store: Store; mimeType: string }
-const grants = new Map<string, MediaGrant>()
-const senders = new Map<number, Map<string, string>>()
+import {
+  grants,
+  mintPreviewUrl,
+  type LocalPreviewTarget,
+  type PreviewSender,
+  type PreviewUrl
+} from './preview-grant-registry'
 
 export const MEDIA_PREVIEW_CUSTOM_SCHEME: Electron.CustomScheme = {
   scheme: MEDIA_PREVIEW_SCHEME,
+  // No fetch or CORS: only <img>/<video>/<audio> elements load these URLs; PDF ranges go over IPC.
   privileges: { standard: true, secure: true, stream: true }
 }
 
-export function readMediaPreview(
-  event: { sender: Pick<WebContents, 'id' | 'once' | 'removeListener'> },
-  target: MediaTarget,
-  store: Store
-): { content: string; isBinary: boolean; mimeType: string; mediaUrl: string } | null {
-  const mimeType = MEDIA_FILE_MIME_TYPES[extname(target.filePath).toLowerCase()]
-  if (!mimeType) {
+/**
+ * A local file as an `orca-media://` URL its viewer reads by range: audio and video always,
+ * images and PDFs only for a viewer that asks (`documents`); other callers keep base64.
+ */
+export async function readLocalFilePreview(
+  event: { sender: PreviewSender },
+  target: LocalPreviewTarget,
+  store: Store,
+  options: { documents: boolean }
+): Promise<PreviewUrl | null> {
+  const named = filePreviewForPath(target.filePath)
+  if (!named) {
     return null
   }
-  let owned = senders.get(event.sender.id)
-  if (!owned) {
-    owned = new Map()
-    senders.set(event.sender.id, owned)
-    const lifetime = abortWhenRendererGone(event.sender)
-    const entries = owned
-    lifetime.signal.addEventListener(
-      'abort',
-      () => {
-        for (const token of entries.values()) {
-          grants.delete(token)
-        }
-        senders.delete(event.sender.id)
-        lifetime.dispose()
-      },
-      { once: true }
-    )
+  if (streamsPreviewByRange(named)) {
+    return mintPreviewUrl(event.sender, target, store, named)
   }
-  const key = JSON.stringify(target)
-  let token = owned.get(key)
-  if (!token) {
-    token = randomUUID()
-    owned.set(key, token)
-    grants.set(token, { target, store, mimeType })
+  if (!options.documents || target.connectionId) {
+    return null
   }
-  return {
-    content: '',
-    isBinary: true,
-    mimeType,
-    mediaUrl: `${MEDIA_PREVIEW_SCHEME}://file/${token}?revision=${randomUUID()}`
+  const lifetime = abortWhenRendererGone(event.sender)
+  let preview: FilePreview
+  let size: number
+  try {
+    const filePath = await resolveLocalFileRequestPath(target.filePath, target.access, store)
+    // Classify the target, not the link: `shot.png -> drawing.svg` is an SVG, and base64 says so.
+    const resolved = filePreviewForPath(filePath)
+    if (!resolved || !isDocumentPreview(resolved)) {
+      return null
+    }
+    preview = resolved
+    const { handle, stats } = await openLocalRegularFile(filePath)
+    try {
+      await assertLocalPreviewRasterHeader(preview, handle, stats.size)
+    } finally {
+      await handle.close()
+    }
+    size = stats.size
+    // A renderer gone mid-mint would leave a grant no teardown ever drops.
+    lifetime.signal.throwIfAborted()
+  } finally {
+    lifetime.dispose()
   }
+  return mintPreviewUrl(event.sender, target, store, preview, size)
+}
+
+/** A paired runtime's file has no preview in this build: runtimes are unsupported. */
+export async function grantRemoteFilePreview(
+  _event: { sender: PreviewSender },
+  _address: RemoteFilePreviewAddress,
+  _store: Store
+): Promise<PreviewUrl | null> {
+  throw new LocalOnlyUnsupportedError('runtime', 'files.grantPreview')
 }
 
 export async function handleMediaPreviewRequest(request: Request): Promise<Response> {
   const url = new URL(request.url)
-  const grant = url.hostname === 'file' ? grants.get(url.pathname.slice(1)) : undefined
+  const token = url.hostname === 'file' ? url.pathname.slice(1) : ''
+  const grant = grants.get(token)
   if (!grant) {
     return new Response(null, { status: 404 })
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response(null, { status: 405 })
   }
+  const { target, store, mimeType } = grant
   try {
-    const { target, store, mimeType } = grant
     // This process cannot serve SSH filesystems.
     if (target.connectionId) {
       return new Response(null, { status: 404 })
     }
-    const filePath = await resolveLocalFileRequestPath(target.filePath, target.access, store)
-    const { handle, stats } = await openLocalRegularFile(filePath)
+    const { handle, stats } = await openLocalPreviewGrantFile(grant, target, store)
+    try {
+      // The file can change after mint; check the handle this response serves.
+      await assertLocalPreviewRasterHeader(grant.preview, handle, stats.size)
+    } catch (error) {
+      await handle.close()
+      throw error
+    }
     return await createMediaRangeResponse(request, mimeType, {
       size: stats.size,
       read: async (offset, length) => {

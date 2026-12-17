@@ -1,4 +1,4 @@
-import { parseGitHubIssueOrPRLink } from './github/links'
+import { parseGitHubIssueOrPRLink } from './github/repositories/links'
 import { parseLinearIssueInput } from './linear/links'
 import type { WorkspaceSourceProvider } from './new-workspace/workspace-source'
 
@@ -12,7 +12,7 @@ export const ISSUE_LINK_PROVIDERS = [
 export type IssueLinkProvider = (typeof ISSUE_LINK_PROVIDERS)[number]
 
 export function isIssueLinkProvider(value: unknown): value is IssueLinkProvider {
-  return ISSUE_LINK_PROVIDERS.includes(value as IssueLinkProvider)
+  return ISSUE_LINK_PROVIDERS.some((provider) => provider === value)
 }
 
 /** URL input only. Linear and Jira issue keys are byte-identical in shape, so a

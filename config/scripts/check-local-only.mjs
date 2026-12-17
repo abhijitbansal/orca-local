@@ -2,10 +2,12 @@
 // Local-only fork gate: fails when cloud egress, cloud SDKs, publish/deep-link config, or wildcard binds reappear (e.g. after an upstream merge).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { isDirectInvocation } from './script-entry-detection.mjs'
+import { isDirectInvocation } from './tool-invocation/script-entry-detection.mjs'
 
 export const FORBIDDEN_HOSTS = [
   'onorca.dev',
+  '//orca.dev',
+  '.orca.dev',
   'posthog.com',
   'api.github.com',
   'uploads.github.com',
@@ -20,7 +22,21 @@ export const FORBIDDEN_HOSTS = [
   'chatgpt.com/backend-api',
   'api.openai.com',
   'nodejs.org/dist',
-  'storage.googleapis.com',
+  'googleapis.com',
+  'accounts.google.com',
+  'slack.com/api',
+  'api.telegram.org',
+  'open.larksuite.com',
+  'open.feishu.cn',
+  'composio.dev',
+  'api.atlassian.com',
+  'api.githubcopilot.com',
+  'api.groq.com',
+  'api.deepseek.com',
+  'api.kimi.com',
+  'registry.npmjs.org',
+  'npmmirror.com',
+  'raw.githubusercontent.com',
   'google.com/s2/favicons',
   'gstatic.com/faviconV2',
   'icons.duckduckgo.com'
@@ -34,7 +50,12 @@ export const FORBIDDEN_MODULES = [
   '@sentry/',
   'ssh2',
   'ssh2-',
-  'tweetnacl'
+  'tweetnacl',
+  '@linear/sdk',
+  '@slack/',
+  '@composio/',
+  '@larksuiteoapi/',
+  'googleapis'
 ]
 export function isForbiddenModule(name) {
   return FORBIDDEN_MODULES.some((m) =>
@@ -57,7 +78,24 @@ const SKIPPED_DIRS = new Set([
 // Bind contexts only: '::' alone is a common id separator in this codebase.
 const WILDCARD_BIND =
   /(?:\b(?:host|hostname|bindHost|address)\s*[:=]\s*|\.(?:listen|bind)\([^)]*,\s*)['"](?:0\.0\.0\.0|::)['"]/
-const MODULE_SPECIFIER = /(?:from\s*|import\(\s*|require\(\s*)['"]([^'"]+)['"]/g
+// Hosts can be assembled at runtime, so any new connecting file must be vetted by hand, whatever it names.
+const NETWORK_CALL =
+  /(?<![\w.$#])(?:(?:globalThis|window|self)\.)?fetch\s*\(|\bnet\.(?:fetch|request|connect|createConnection)\s*\(|\bhttps?\.(?:request|get)\s*\(|\btls\.connect\s*\(|(?<![\w.])createConnection\s*\(|\bnew\s+(?:WebSocket|EventSource|XMLHttpRequest)\s*\(|\.listen\s*\(|['"]undici['"]|\b\w*[sS]ession\.fetch\s*\(|(?:=|\?\?|:)\s*(?:globalThis\.)?fetch\s*(?:$|[,;)}])/
+// Modules that connect on behalf of their importer, including the hosted-Git CLIs.
+const CONNECTING_WRAPPER =
+  /(?:^|\/)(?:(?:electron-)?http-client|main-session-fetch|node-env-proxy-(?:fetch|request|agent-pool)|websocket-proxy-route|electron-manual-redirect-fetch|(?:gh|glab)-exec-file|orca-star)$/
+// Loading one of these is reason enough to vet a file; node:http and node:net are common for types
+// and servers, so there only the names that open a connection count.
+const CONNECTING_MODULE = /^(?:node:)?(?:https|http2|tls|dgram)$/
+// Every MCP SDK client module can dial a server (transports, auth, middleware); only the client
+// class and the stdio transport, which spawns a process, are exempt.
+const MCP_CLIENT_TRANSPORT = /^@modelcontextprotocol\/sdk\/client\/(?!(?:index|stdio)(?:\.js)?$)/
+const CONNECTING_IMPORT =
+  /\bimport\s+(?!type\b)(?:\w+\s*,\s*)?\{[^}]*\b(?:request|get|connect|createConnection)\b[^}]*\}\s*from\s*['"](?:node:)?(?:http|net)['"]/g
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
+const FIXTURE_FILE = /fixtures?\.[cm]?tsx?$/
+// Covers `from 'x'`, a side-effect `import 'x'`, and `import(...)`/`require(...)` with any quote or a template string.
+const MODULE_SPECIFIER = /(?:from\s*|\bimport\s*\(\s*|\bimport\s+|require\(\s*)['"`]([^'"`]+)['"`]/g
 // `import type … from 'x'` is erased by TypeScript and loads nothing at runtime. The specifier
 // clause is matched exactly (`* as x`, an identifier, or one brace block) so a multi-line type
 // import is recognised without letting the match run into a later value import.
@@ -71,6 +109,14 @@ function typeOnlyImportKeys(text) {
     keys.add(`${line}:${match[1]}`)
   }
   return keys
+}
+
+function connectingImportLines(text) {
+  return new Set(
+    [...text.matchAll(CONNECTING_IMPORT)].map(
+      (match) => text.slice(0, match.index).split('\n').length
+    )
+  )
 }
 
 function collect(dir, found) {
@@ -99,6 +145,8 @@ function scanSource(rootDir, file) {
   const violations = []
   const source = readFileSync(file, 'utf8')
   const typeOnly = typeOnlyImportKeys(source)
+  const isFixture = FIXTURE_FILE.test(rel)
+  const connectingImports = connectingImportLines(source)
   source.split('\n').forEach((text, index) => {
     const line = index + 1
     for (const host of FORBIDDEN_HOSTS) {
@@ -113,6 +161,21 @@ function scanSource(rootDir, file) {
       if (isForbiddenModule(specifier)) {
         violations.push({ file: rel, line, rule: 'forbidden-import', match: specifier })
       }
+      if (
+        !isFixture &&
+        (CONNECTING_MODULE.test(specifier) ||
+          CONNECTING_WRAPPER.test(specifier) ||
+          MCP_CLIENT_TRANSPORT.test(specifier))
+      ) {
+        violations.push({ file: rel, line, rule: 'network-call', match: specifier })
+      }
+    }
+    const call = isFixture || COMMENT_LINE.test(text) ? null : NETWORK_CALL.exec(text)
+    if (call) {
+      violations.push({ file: rel, line, rule: 'network-call', match: call[0] })
+    }
+    if (!isFixture && connectingImports.has(line)) {
+      violations.push({ file: rel, line, rule: 'network-call', match: 'connecting import' })
     }
     const wildcard = WILDCARD_BIND.exec(text)
     if (wildcard) {

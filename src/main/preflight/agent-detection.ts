@@ -1,72 +1,52 @@
-/**
- * Agent/tool preflight detection. Split out of `ipc/preflight.ts` so the Orca
- * runtime — which calls `detectInstalledAgentsWithShellPathHydration` and
- * `detectRemoteAgents` during normal operation — can reach this logic without
- * dragging `ipcMain` into its module graph. The Electron handler registration
- * stays in `ipc/preflight.ts` and imports from here.
- */
+// Runtime preflight must stay independent of ipcMain registration.
 import type {
   PathSource,
   ShellHydrationFailureReason
-} from '../../shared/shell-path-hydration-types'
-import { hydrateShellPath, mergePathSegments } from '../startup/hydrate-shell-path'
-import { mergePersistedWindowsPathAsync } from '../pty/windows-environment-path'
+} from '../../shared/shell/launch/shell-path-hydration-types'
 import {
-  detectWslCommandsOnPath,
-  type WslPreflightTarget
-} from '../ipc/preflight-wsl-agent-detection'
+  hydrateShellPath,
+  mergePathSegments
+} from '../startup/shell-environment/hydrate-shell-path'
+import type { WslPreflightTarget } from '../ipc/preflight/preflight-wsl-agent-detection'
 import {
   getPreflightWslTarget,
   type PreflightRuntimeContext
-} from '../ipc/preflight-runtime-target'
+} from '../ipc/preflight/preflight-runtime-target'
 
 export type { PreflightRuntimeContext }
-import { hydrateShellPathForAgentDetection } from '../ipc/agent-detection-shell-path'
-import { isCommandAvailable, isCommandOnPath } from '../ipc/preflight-command-exec'
+import { refreshAgentCommandSearchPath } from '../ipc/command-path/agent-detection-shell-path'
+import { isCommandAvailable } from '../ipc/preflight/preflight-command-exec'
 import {
   detectRemoteWindowsTerminalCapabilities,
   type RemoteWindowsTerminalCapabilities
-} from '../ipc/preflight-remote-windows-terminal-capabilities'
-import { invalidateWslGuestEnvironment } from '../wsl/wsl-guest-environment'
-import { prunePreflightWslCache } from '../preflight-wsl-cache'
+} from '../ipc/preflight/preflight-remote-windows-terminal-capabilities'
+import { invalidateWslGuestEnvironment } from '../wsl/execution/wsl-guest-environment'
+import { prunePreflightWslCache } from '../wsl/discovery/preflight-wsl-cache'
+import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-exec-gate'
 import {
-  KNOWN_TUI_AGENT_DETECTION_COMMANDS,
-  getTuiAgentDetectionProbeCommands,
-  resolveDetectedTuiAgentIds
-} from '../../shared/tui-agent-detection-commands'
-import { detectCommandsInInstallDirs } from '../../shared/local-agent-install-dir-detection'
+  detectInstalledAgents,
+  type InstalledAgentDetectionOptions
+} from './installed-agent-detection'
+export { detectAgentCommandsOnHost } from './agent-command-detection'
+export {
+  detectInstalledAgents,
+  detectInstalledAgentsWithShellPathHydration
+} from './installed-agent-detection'
 
 export type PreflightStatus = { git: { installed: boolean } }
 
 export { detectRemoteWindowsTerminalCapabilities }
 export type { RemoteWindowsTerminalCapabilities }
 
-// Why: cache the result so repeated Landing mounts don't re-spawn processes.
-// The check only runs once per app session — relaunch to re-check.
-let cached: PreflightStatus | null = null
-// Why keyed by distro rather than one slot: each distro carries its own
-// toolchain, so distro A's result must never answer for distro B. Previously a
-// WSL target skipped the cache entirely and re-spawned five wsl.exe probes —
-// two of them login shells — on every caller, waking an idle VM each time.
-//
-// Why a TTL here when the local cache lasts the session: `isCommandAvailable`
-// collapses every failure into `installed: false`, so an unreachable distro is
-// indistinguishable from one with no tooling. Pinning that for the session
-// would report "git not installed" until relaunch; expiring lets it self-heal
-// while still collapsing the burst of calls that made this expensive.
+const LOCAL_UNREADY_PREFLIGHT_TTL_MS = 30_000
+let cachedLocal: { result: PreflightStatus; expiresAt: number } | null = null
+// Cache per distro; a short TTL recovers unreachable distros whose failures appear as missing tooling.
 const WSL_PREFLIGHT_CACHE_TTL_MS = 30_000
 const MAX_WSL_PREFLIGHT_DISTRO_ENTRIES = 128
 const cachedByWslDistro = new Map<string, { result: PreflightStatus; expiresAt: number }>()
-// Collapses concurrent callers (several panes mounting at once) onto one probe
-// set instead of one full set each before the first result lands.
 const preflightInFlight = new Map<string, Promise<PreflightStatus>>()
 
-// Why a generation per key: two runs for the same target can overlap (a forced
-// refresh started while a slower probe is still out). Without this the slower
-// one settles last and writes its older result over the newer one, so the next
-// caller reads staler status than the refresh it asked for. The epoch does the
-// same for `_resetPreflightCache`, which integrations call on credential
-// changes: a probe already in flight must not repopulate the cache it cleared.
+// Per-key generations and reset epochs prevent older probes repopulating refreshed/cleared caches.
 const latestPreflightRun = new Map<string, number>()
 let preflightRunCounter = 0
 let preflightCacheEpoch = 0
@@ -79,17 +59,16 @@ function preflightCacheKey(wslTarget: WslPreflightTarget | null): string {
 
 /** @internal - tests need a clean preflight cache between cases. */
 export function _resetPreflightCache(): void {
-  cached = null
+  cachedLocal = null
   cachedByWslDistro.clear()
   preflightInFlight.clear()
   latestPreflightRun.clear()
-  // Why bump rather than just clear: a probe already in flight would otherwise
-  // settle after this and repopulate the cache an integration just invalidated.
+  // In-flight probes must not repopulate the cleared cache.
   preflightCacheEpoch += 1
 }
 
 async function detectCommandRuntime(
-  command: string,
+  command: 'git',
   context?: PreflightRuntimeContext
 ): Promise<{ installed: boolean; wslTarget?: WslPreflightTarget }> {
   const wslTarget = getPreflightWslTarget(context)
@@ -104,83 +83,27 @@ async function detectCommandRuntime(
   return { installed: false }
 }
 
-export async function detectInstalledAgents(context?: PreflightRuntimeContext): Promise<string[]> {
-  const wslTarget = getPreflightWslTarget(context)
-  if (wslTarget) {
-    const foundCommands = await detectWslCommandsOnPath(
-      wslTarget,
-      getTuiAgentDetectionProbeCommands(KNOWN_TUI_AGENT_DETECTION_COMMANDS, 'wsl')
-    )
-    return resolveDetectedTuiAgentIds(KNOWN_TUI_AGENT_DETECTION_COMMANDS, foundCommands, 'wsl')
-  }
-
-  const probeCommands = getTuiAgentDetectionProbeCommands(
-    KNOWN_TUI_AGENT_DETECTION_COMMANDS,
-    process.platform
-  )
-  const pathChecks = await Promise.all(
-    probeCommands.map(async (cmd) => ({
-      cmd,
-      installedOnPath: await isCommandOnPath(cmd)
-    }))
-  )
-  const missedCommands = pathChecks.filter((check) => !check.installedOnPath).map(({ cmd }) => cmd)
-  // Why: PATH may still be unhydrated on a cold GUI launch; bulk resolution
-  // computes user install dirs once instead of blocking once per missed CLI.
-  const installDirCommands = detectCommandsInInstallDirs(missedCommands)
-  const foundCommands = new Set(
-    pathChecks
-      .filter(({ cmd, installedOnPath }) => installedOnPath || installDirCommands.has(cmd))
-      .map(({ cmd }) => cmd)
-  )
-  return resolveDetectedTuiAgentIds(
-    KNOWN_TUI_AGENT_DETECTION_COMMANDS,
-    foundCommands,
-    process.platform
-  )
-}
-
-export async function detectInstalledAgentsWithShellPathHydration(
-  context?: PreflightRuntimeContext
-): Promise<string[]> {
-  await hydrateShellPathForAgentDetection(context)
-  return detectInstalledAgents(context)
-}
-
 export type RefreshAgentsResult = {
-  /** Agents detected after hydrating PATH from the user's login shell. */
   agents: string[]
-  /** PATH segments that were added this refresh (empty if nothing new). */
   addedPathSegments: string[]
-  /** True when the shell spawn succeeded. False = relied on existing PATH. */
+  /** False means detection used existing PATH after shell failure. */
   shellHydrationOk: boolean
-  /** Whether `detectInstalledAgents` ran against shell-hydrated PATH or only
-   *  the seed list from `patchPackagedProcessPath`. Drives the on_path:false
-   *  triage in tile A on dashboard 1562016. */
+  /** Distinguish shell-hydrated PATH from the packaged seed for missing-agent triage. */
   pathSource: PathSource
-  /** Why hydration failed (or `'none'` on success). Typed against the shared
-   *  alias so the IPC boundary stays in lockstep with the renderer-visible
-   *  enum on `onboardingAgentPickedSchema`. */
   pathFailureReason: ShellHydrationFailureReason
 }
 
-/**
- * Re-spawn the user's login shell to refresh process.env.PATH, then re-run
- * agent detection. Called by the Agents settings pane when the user clicks
- * Refresh — handles the "installed a new CLI, Orca doesn't see it yet" case
- * without requiring an app restart.
- */
+/** Refresh login-shell PATH so newly installed CLIs appear without restarting Orca. */
 export async function refreshShellPathAndDetectAgents(
-  context?: PreflightRuntimeContext
+  context?: PreflightRuntimeContext,
+  options?: InstalledAgentDetectionOptions,
+  force: boolean | 'if-idle' = true
 ): Promise<RefreshAgentsResult> {
   const wslTarget = getPreflightWslTarget(context)
   if (wslTarget) {
-    // Why invalidate first: the guest PATH is cached per distro for the process
-    // lifetime, so Refresh would otherwise re-read the pre-install PATH and
-    // keep reporting a just-installed CLI as absent -- the exact case this
-    // function exists to handle.
+    // Discard cached guest PATH before detecting a newly installed WSL CLI.
     invalidateWslGuestEnvironment(wslTarget.distro)
-    const agents = await detectInstalledAgents(context)
+    const agents = await detectInstalledAgents(context, options)
     return {
       agents,
       addedPathSegments: [],
@@ -190,9 +113,12 @@ export async function refreshShellPathAndDetectAgents(
     }
   }
 
-  const hydration = await hydrateShellPath({ force: true })
+  const hydration = await hydrateShellPath({ force })
   const added = hydration.ok ? mergePathSegments(hydration.segments) : []
-  const agents = await detectInstalledAgents(context)
+  if (force === true && process.platform === 'win32') {
+    await refreshAgentCommandSearchPath(true, context)
+  }
+  const agents = await detectInstalledAgents(context, options)
   return {
     agents,
     addedPathSegments: added,
@@ -200,11 +126,6 @@ export async function refreshShellPathAndDetectAgents(
     pathSource: hydration.ok ? 'shell_hydrate' : 'sync_seed_only',
     pathFailureReason: hydration.failureReason
   }
-}
-
-// Local-only: no remote hosts exist, so there are never remote agents to detect.
-export async function detectRemoteAgents(_args: { connectionId: string }): Promise<string[]> {
-  return []
 }
 
 export async function runPreflightCheck(
@@ -226,8 +147,8 @@ export async function runPreflightCheck(
       if (entry && entry.expiresAt > Date.now()) {
         return entry.result
       }
-    } else if (cached) {
-      return cached
+    } else if (cachedLocal && cachedLocal.expiresAt > Date.now()) {
+      return cachedLocal.result
     }
     const inFlight = preflightInFlight.get(cacheKey)
     if (inFlight) {
@@ -243,8 +164,7 @@ export async function runPreflightCheck(
   preflightInFlight.set(cacheKey, run)
   try {
     const result = await run
-    // Superseded by a newer run, or the cache was reset while this was out:
-    // return what we probed, but do not let it become the cached answer.
+    // Superseded/reset probes may answer their caller but cannot populate the cache.
     const isCurrent =
       latestPreflightRun.get(cacheKey) === runId && epochAtStart === preflightCacheEpoch
     if (isCurrent) {
@@ -260,13 +180,16 @@ export async function runPreflightCheck(
           MAX_WSL_PREFLIGHT_DISTRO_ENTRIES
         )
       } else {
-        cached = result
+        // Installation can change outside Orca while the host stays up.
+        cachedLocal = {
+          result,
+          expiresAt: result.git.installed ? Infinity : Date.now() + LOCAL_UNREADY_PREFLIGHT_TTL_MS
+        }
       }
     }
     return result
   } finally {
-    // Why the identity check: a concurrent force run replaces this entry, and
-    // that newer run must stay joinable after this one settles.
+    // A newer forced probe must remain joinable after this older probe settles.
     if (preflightInFlight.get(cacheKey) === run) {
       preflightInFlight.delete(cacheKey)
     }
@@ -278,9 +201,11 @@ async function executePreflightCheck(
   context: PreflightRuntimeContext | undefined,
   wslTarget: WslPreflightTarget | null
 ): Promise<PreflightStatus> {
-  if (process.platform === 'win32' && !wslTarget) {
-    await mergePersistedWindowsPathAsync(process.env, { forceRefresh: force })
+  if (wslTarget) {
+    // Mounts and polls must not start a stopped distro (E9); window focus and retry clicks wake it.
+    await assertWslDistroRunningForExec(wslTarget.distro)
   }
+  await refreshAgentCommandSearchPath(force, context)
 
   const gitProbe = await detectCommandRuntime('git', context)
   return { git: { installed: gitProbe.installed } }

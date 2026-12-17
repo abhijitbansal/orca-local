@@ -1,26 +1,23 @@
-// Releasing the lease when the LAST surface lets go of a session.
-//
-// Every other release in the wire needs a probe, because every other release is about a process
-// somebody else started and nobody watched die. This one is different: the host stopped its own
-// lease-owning provider root through the adapter. Its observed exit is sufficient because the
-// lease follows that root, even when descendants remain `unverifiable`.
-//
-// The fence still moves, so the next owner is a new generation: an attach or settlement still
-// holding the stopped owner's fence is refused as stale rather than acting on its successor.
+// Last-surface close may release this host's provider root on observed exit, even with unverifiable descendants.
+// This proves root exit, not tree death; advance the fence to reject the stopped owner's late effects.
 
-import { agentSessionRefusalError } from '../../../../shared/agent-session-wire-refusals'
+import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
   MAX_AGENT_SESSION_DEATH_DETAIL_CHARS,
   type AgentSessionRecord
-} from '../../../../shared/agent-session-record'
-import { nextAgentSessionFence } from '../../../../shared/agent-session-next-fence'
+} from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
+import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
+import {
+  withRelayedRunOutcomeLost,
+  withRelayedRunRootExited
+} from '../../../../shared/agent-session/lifecycle/agent-session-run-placement'
 import { assertFence, withLease } from './agent-session-lease-transitions'
-import type { AgentSessionRecordStore } from '../../agent-session-record-store'
+import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 
-export type AgentSessionRecordTransitionStore = Pick<AgentSessionRecordStore, 'transitionHandoff'>
+export type AgentSessionRecordTransitionStore = Pick<AgentSessionRecordStore, 'updateRecord'>
 
-/** Whether this record is one THIS host may release on its own proof. A session mid-handoff and a
- *  lease nobody holds are somebody else's transition. */
+/** Only this host's owned lease is releasable; handoffs and free leases use other transitions. */
 export function isSurfaceReleasableAgentSessionRecord(record: AgentSessionRecord): boolean {
   return (
     record.lease.claimStatus === 'live' &&
@@ -34,16 +31,20 @@ export function releaseAgentSessionOwnerAfterSurfaceClose(args: {
   expectedFence: number
   now: number
   /** Exit receipt can precede a delayed journal settlement and lease release. */
+  deathEvidenceKind?: 'kill-delivered'
+  /** Lost relay connection (`hostFault`/`outcomeLost`): exit was not observed from the agent itself. */
+  outcomeLost?: true
   exitObservedAt?: number
-  /** Why the provider exited, when the host saw it die on its own. */
   exitReason?: string
+  resumeByMail?: true
+  evictedIdle?: true
 }): AgentSessionRecord {
   const { record } = args
   assertFence(record.lease, args.expectedFence)
   if (!isSurfaceReleasableAgentSessionRecord(record)) {
     throw agentSessionRefusalError('agent_session_ownership_unknown', { reason: 'leaseMoved' })
   }
-  return withLease(record, {
+  const released = withLease(record, {
     ...record.lease,
     runtimeFence: nextAgentSessionFence(record.lease),
     ownerProcess: null,
@@ -52,29 +53,38 @@ export function releaseAgentSessionOwnerAfterSurfaceClose(args: {
     handoffStage: null,
     lastRenewedAt: args.now,
     deathEvidence: {
-      kind: 'exit-observed',
+      kind: args.deathEvidenceKind ?? 'exit-observed',
       // A provider's exit reason can carry kilobytes of stderr; a longer detail fails the write.
       detail: args.exitReason
-        ? args.exitReason.slice(0, MAX_AGENT_SESSION_DEATH_DETAIL_CHARS)
+        ? sliceAtCodeUnitLimit(args.exitReason, MAX_AGENT_SESSION_DEATH_DETAIL_CHARS)
         : 'the last surface holding this session released it',
       observedAt: args.exitObservedAt ?? args.now,
-      ownerFence: record.lease.runtimeFence
+      ownerFence: record.lease.runtimeFence,
+      ...(args.resumeByMail ? { resumeByMail: true } : {}),
+      ...(args.evictedIdle ? { evictedIdle: true } : {})
     }
   })
+  if (args.outcomeLost === true) {
+    return withRelayedRunOutcomeLost(released, record.lease.runtimeFence)
+  }
+  return args.deathEvidenceKind === 'kill-delivered'
+    ? released
+    : withRelayedRunRootExited(released, record.lease.runtimeFence)
 }
 
-/** Applied through the store's generic transition, the same way handoff records move. */
 export function releaseStoredAgentSessionOwnerAfterSurfaceClose(
   store: AgentSessionRecordTransitionStore,
   args: {
     sessionId: string
     expectedFence: number
     now: number
+    deathEvidenceKind?: 'kill-delivered'
+    outcomeLost?: true
     exitObservedAt?: number
     exitReason?: string
+    resumeByMail?: true
+    evictedIdle?: true
   }
 ): Promise<AgentSessionRecord> {
-  return store.transitionHandoff(args.sessionId, (record) =>
-    releaseAgentSessionOwnerAfterSurfaceClose({ ...args, record })
-  )
+  return store.updateRecord(args.sessionId, { kind: 'release-surface', args })
 }

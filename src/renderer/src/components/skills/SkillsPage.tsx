@@ -1,44 +1,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { readIpcErrorDetail } from '@/lib/ipc-error'
-import { cn } from '@/lib/utils'
-import { useAppStore } from '@/store'
-import { discoverSkillsForRuntimeTarget } from '@/runtime/runtime-skills-client'
-import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
-import { useActiveSkillDiscoveryRuntimeTarget } from '@/hooks/use-active-skill-discovery-runtime-target'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { discoverSkillsForRuntimeTarget } from '@/runtime/skills/configuration/runtime-skills-client'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { useActiveSkillDiscoveryRuntimeTarget } from '@/hooks/skills/discovery/use-active-skill-discovery-runtime-target'
 import { useMountedRef } from '@/hooks/useMountedRef'
-import type { DiscoveredSkill, SkillDiscoveryResult } from '../../../../shared/skills'
-import { MAX_SKILL_DELETE_BATCH } from '../../../../shared/skill-delete-contract'
-import { SkillsList } from './SkillsList'
-import { SkillsPageHeader } from './SkillsPageHeader'
-import { SkillsFilterToolbar } from './SkillsFilterToolbar'
-import { SkillsSelectionHeader } from './SkillsSelectionHeader'
+import type {
+  DiscoveredSkill,
+  SkillDiscoveryResult
+} from '../../../../shared/skills/discovery/skills'
+import { MAX_SKILL_DELETE_BATCH } from '../../../../shared/skills/deletion/skill-delete-contract'
+import { SkillsList } from './catalog/SkillsList'
+import { SkillsPageHeader } from './catalog/SkillsPageHeader'
+import { SkillsFilterToolbar } from './catalog/SkillsFilterToolbar'
+import { SkillsSelectionHeader } from './catalog/SkillsSelectionHeader'
 import {
   SkillsEmptyState,
   SkillsListSkeleton,
   SkillsNoMatchesState,
   SkillsScanErrorBand
-} from './skills-page-states'
-import { SKILLS_PAGE_COLUMN } from './skills-page-column'
-import { scannedSkillSourceCount, summarizeSkillSources } from './skill-source-inventory'
-import { useSkillDiscoveryHostLabel } from './use-skill-discovery-host-label'
-import { countSkillsBySource, filterSkills, type SkillsFilterState } from './skills-filter'
-import { skillAgentByRootPath, skillAgentOptions } from './skill-agent-filter'
-import { useSkillsPageKeyboardNavigation } from './use-skills-page-keyboard-navigation'
-import { translate } from '@/i18n/i18n'
+} from './catalog/skills-page-states'
+import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
+import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
+import { scannedSkillSourceCount, summarizeSkillSources } from './catalog/skill-source-inventory'
+import { useSkillDiscoveryHostLabel } from './catalog/use-skill-discovery-host-label'
+import { countSkillsBySource, filterSkills, type SkillsFilterState } from './catalog/skills-filter'
+import { skillAgentByRootPath, skillAgentOptions } from './catalog/skill-agent-filter'
+import { useSkillsPageKeyboardNavigation } from './catalog/use-skills-page-keyboard-navigation'
+import { useTranslate } from '@/i18n/use-translate'
+import { skillSourceLabelsByEnglish } from '@/lib/host-copy/host-copy-text'
 import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
-} from '@/hooks/installed-agent-skills-change-event'
-import { updatedSkillSelection } from './skill-share-selection'
+} from '@/hooks/skills/discovery/installed-agent-skills-change-event'
+import { updatedSkillSelection } from './catalog/skill-selection'
 import {
   addDeletableSkillResults,
   eligibleDeleteSkillCount,
   retainedDeletableSkillSelection
-} from './skill-delete-selection'
-import { skillDeleteActionLabel } from './skill-delete-copy'
-import { SkillDeleteResultBand } from './SkillDeleteResultBand'
-import { useSkillDeleteFlow } from './use-skill-delete-flow'
+} from './deletion/skill-delete-selection'
+import { skillDeleteActionLabel } from './deletion/skill-delete-copy'
+import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
+import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
+import { appStoreActions } from '@/store/actions'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
 const NO_FILTERS: SkillsFilterState = {
@@ -54,7 +58,8 @@ type SkillScanState = {
 }
 
 export default function SkillsPage(): React.JSX.Element {
-  const closeSkillsPage = useAppStore((s) => s.closeSkillsPage)
+  const t = useTranslate()
+  const closeSkillsPage = appStoreActions.closeSkillsPage
   const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget()
   const hostLabel = useSkillDiscoveryHostLabel(runtimeTarget)
   const [scanState, setScanState] = useState<SkillScanState | null>(null)
@@ -71,14 +76,12 @@ export default function SkillsPage(): React.JSX.Element {
   const loadSkills = useCallback(
     async (refresh = false): Promise<void> => {
       setLoading(true)
-      // Why: a cold local scan walks every skill root, so switching runtimes can
-      // land a stale result after a newer one. Only the newest scan may write.
+      // Guard generations because a cold local scan can resolve after a newer remote scan.
       const scanGeneration = ++scanGenerationRef.current
       const isCurrentScan = (): boolean =>
         mountedRef.current && scanGeneration === scanGenerationRef.current
       if (!runtimeTarget) {
-        // Why: keep scanning until the owning runtime is known, rather than
-        // showing the client's skills to someone whose skills live remotely.
+        // Wait for the owner instead of substituting client-local skills for an unresolved remote target.
         return
       }
       try {
@@ -95,8 +98,7 @@ export default function SkillsPage(): React.JSX.Element {
       } catch (error) {
         console.error('Failed to discover skills:', error)
         if (isCurrentScan()) {
-          // Why: a failed scan needs to stay on screen with a retry — a toast
-          // disappears before the user can act on it.
+          // Persist scan errors with retry because toasts disappear before the user can act.
           setScanState((current) => ({
             runtimeTarget,
             result: current?.runtimeTarget === runtimeTarget ? current.result : null,
@@ -129,9 +131,7 @@ export default function SkillsPage(): React.JSX.Element {
 
   const deleteFlow = useSkillDeleteFlow(runtimeTarget, hostLabel, () => {
     exitSelection()
-    // Why an explicit refresh instead of firing the change event: this page
-    // would then run a second, non-refresh scan of the host it just refreshed.
-    // Other subscribers (settings badges, pickers) still hear the event.
+    // Refresh this page explicitly and notify other consumers separately to avoid a duplicate host scan.
     void loadSkills(true)
     window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_REFRESHED_EVENT))
   })
@@ -141,9 +141,10 @@ export default function SkillsPage(): React.JSX.Element {
   const skills = result?.skills ?? EMPTY_SKILLS
   const agentByRootPath = useMemo(() => skillAgentByRootPath(result), [result])
   const agentOptions = useMemo(() => skillAgentOptions(result), [result])
+  const sourceLabels = useMemo(() => skillSourceLabelsByEnglish(result?.sources, t), [result, t])
   const visibleSkills = useMemo(
-    () => filterSkills(skills, filters, agentByRootPath),
-    [agentByRootPath, filters, skills]
+    () => filterSkills(skills, filters, agentByRootPath, sourceLabels),
+    [agentByRootPath, filters, skills, sourceLabels]
   )
   const sourceCounts = useMemo(() => countSkillsBySource(skills), [skills])
   const sourceEntries = useMemo(() => summarizeSkillSources(result), [result])
@@ -153,17 +154,36 @@ export default function SkillsPage(): React.JSX.Element {
     results: readonly DiscoveredSkill[]
   ): Set<string> => addDeletableSkillResults(current, skills, results)
 
+  const totalCount =
+    result &&
+    !loading &&
+    !scanError &&
+    sourceEntries.every(({ status }) => status !== 'unavailable')
+      ? skills.length
+      : null
+  const refreshSkills = (): void => {
+    deleteFlow.reprobe()
+    void loadSkills()
+  }
+
   return (
-    <main className="flex min-h-0 flex-1 flex-col bg-background">
+    <RailPage as="main">
       {selectionMode ? (
         <SkillsSelectionHeader
-          title={translate(
+          refresh={
+            <RailPageRefreshButton
+              label={t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}
+              busy={loading}
+              onRefresh={refreshSkills}
+            />
+          }
+          title={t(
             'auto.components.skills.SkillsSelectionHeader.deleteTitle',
             'Select skills to delete'
           )}
           icon={<Trash2 className="size-4 shrink-0 text-muted-foreground" />}
           actionIcon={<Trash2 className="size-3.5" />}
-          actionLabel={skillDeleteActionLabel(selectedSkillIds.size)}
+          actionLabel={skillDeleteActionLabel(selectedSkillIds.size, t)}
           destructive
           busy={deleteFlow.running}
           selectedCount={selectedSkillIds.size}
@@ -177,7 +197,9 @@ export default function SkillsPage(): React.JSX.Element {
         />
       ) : (
         <SkillsPageHeader
-          skillCount={skills.length}
+          skillCount={totalCount}
+          refreshing={loading}
+          onRefresh={refreshSkills}
           sourceEntries={sourceEntries}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={hostLabel}
@@ -194,37 +216,27 @@ export default function SkillsPage(): React.JSX.Element {
         filters={filters}
         agentOptions={agentOptions}
         sourceCounts={sourceCounts}
-        totalCount={skills.length}
+        totalCount={totalCount}
         resultCount={visibleSkills.length}
-        loading={loading}
+        onSelectSource={(sourceKind) => setFilters((current) => ({ ...current, sourceKind }))}
         onFiltersChange={setFilters}
-        onRefresh={() => {
-          deleteFlow.reprobe()
-          void loadSkills()
-        }}
       />
       {scanError ? (
-        <SkillsScanErrorBand
-          detail={scanError.detail}
-          disabled={loading}
-          onRetry={() => {
-            deleteFlow.reprobe()
-            void loadSkills()
-          }}
-        />
+        <SkillsScanErrorBand detail={scanError.detail} disabled={loading} onRetry={refreshSkills} />
       ) : null}
       {deleteFlow.result ? (
         <SkillDeleteResultBand result={deleteFlow.result} onDismiss={deleteFlow.dismissResult} />
       ) : null}
 
-      <section className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
-        <div className={cn(SKILLS_PAGE_COLUMN, 'py-2')} data-skills-page-list="true">
+      <RailPageScroll as="section" className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
+        <div className="py-2" data-skills-page-list="true">
           {loading && skills.length === 0 ? (
             <SkillsListSkeleton />
           ) : visibleSkills.length > 0 ? (
             <SkillsList
               skills={visibleSkills}
               agentByRootPath={agentByRootPath}
+              sourceLabels={sourceLabels}
               selectedIds={selectedSkillIds}
               selectionMode={selectionMode}
               deleteSupported={deleteFlow.supported}
@@ -242,15 +254,10 @@ export default function SkillsPage(): React.JSX.Element {
           ) : skills.length > 0 ? (
             <SkillsNoMatchesState onClearFilters={() => setFilters(NO_FILTERS)} />
           ) : result ? (
-            <SkillsEmptyState
-              onRefresh={() => {
-                deleteFlow.reprobe()
-                void loadSkills()
-              }}
-            />
+            <SkillsEmptyState onRefresh={refreshSkills} />
           ) : null}
         </div>
-      </section>
-    </main>
+      </RailPageScroll>
+    </RailPage>
   )
 }

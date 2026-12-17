@@ -1,5 +1,5 @@
 // Local-only stub: SSH targets are not supported in this build, so no target or connection exists.
-import type { SshConnectionState, SshTarget } from '../../../shared/ssh-types'
+import type { SshConnectionState, SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 
 export function getSshTargetRegistryStore(): { listTargets(): SshTarget[] } | undefined {
   return undefined

@@ -2,7 +2,7 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import {
   attachMutationReplayNudge,
   type MutationReplayNudge
-} from '../../../orchestration-mutation-receipt'
+} from '../../../orchestration/mutations/orchestration-mutation-receipt'
 
 /** Persists the receipt (with its replay nudge) before waking recipients, for mutations whose effect is already durable. */
 export function recordReceiptBeforeNudge<T>(
@@ -56,7 +56,10 @@ export function replayMutationNudge(
   replayNudge: MutationReplayNudge
 ): void {
   if (replayNudge.kind === 'federation') {
-    runtime.ensureOrchestrationFederationRelay(replayNudge.runId)
+    // A receipt from a peer-mail relay has no environment to wake here: only a Run's relay remains.
+    if (replayNudge.environmentId === undefined) {
+      runtime.ensureOrchestrationFederationRelay(replayNudge.runId)
+    }
     return
   }
   for (const target of replayNudge.targets) {

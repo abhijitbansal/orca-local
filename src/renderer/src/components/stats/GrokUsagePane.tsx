@@ -1,22 +1,30 @@
 import { CalendarClock, ExternalLink, Sparkles } from 'lucide-react'
-import { translate } from '@/i18n/i18n'
-import { useAppStore } from '../../store'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '../ui/button'
 import { StatCard } from './StatCard'
 import { formatUpdatedAt } from './usage-formatters'
+import { formatRateLimitUserFacingError } from '../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
+import { appStoreActions } from '@/store/actions'
 
 export function GrokUsagePane(): React.JSX.Element {
-  const grok = useAppStore((s) => s.rateLimits.grok)
-  const grokAuthConfigured = useAppStore((s) => s.rateLimits.grokAuthConfigured)
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
-  const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
+  const grok = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.grok)
+  const grokAuthConfigured = useAppStoreKey(
+    'rateLimits',
+    (rateLimits) => rateLimits.grokAuthConfigured
+  )
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
+  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
+
   const openGrokAccounts = (): void => {
     openSettingsTarget({ pane: 'accounts', repoId: null, sectionId: 'accounts-grok' })
     openSettingsPage()
   }
 
-  const paneTitle = translate('auto.components.stats.GrokUsagePane.g8h9i0j1k2', 'Grok usage')
+  const paneTitle = t('auto.components.stats.GrokUsagePane.g8h9i0j1k2', 'Grok usage')
 
   if (!grokAuthConfigured) {
     return (
@@ -28,7 +36,7 @@ export function GrokUsagePane(): React.JSX.Element {
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">{paneTitle}</h3>
             <p className="text-sm text-muted-foreground">
-              {translate(
+              {t(
                 'auto.components.stats.GrokUsagePane.b2d3e4f5c6',
                 'Weekly subscription credits from Grok CLI OAuth (~/.grok/auth.json). Same source as the status bar.'
               )}
@@ -43,7 +51,7 @@ export function GrokUsagePane(): React.JSX.Element {
               openGrokAccounts()
             }}
           >
-            {translate('auto.components.stats.GrokUsagePane.c3e4f5a6b7', 'Set up in Accounts')}
+            {t('auto.components.stats.GrokUsagePane.c3e4f5a6b7', 'Set up in Accounts')}
           </Button>
         </div>
       </div>
@@ -64,10 +72,10 @@ export function GrokUsagePane(): React.JSX.Element {
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground">{paneTitle}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            {formatUpdatedAt(grok?.updatedAt ?? null)}
+            {formatUpdatedAt(grok?.updatedAt ?? null, t, intlLocale)}
             {grok?.error
-              ? translate('auto.components.stats.GrokUsagePane.h9i0j1k2l3', ' • {{value0}}', {
-                  value0: grok.error
+              ? t('auto.components.stats.GrokUsagePane.h9i0j1k2l3', ' • {{value0}}', {
+                  value0: formatRateLimitUserFacingError(grok.error, t)
                 })
               : ''}
           </p>
@@ -76,15 +84,12 @@ export function GrokUsagePane(): React.JSX.Element {
 
       <div className="grid gap-3 md:grid-cols-2">
         <StatCard
-          label={translate('auto.components.stats.GrokUsagePane.e5a6b7c8d9', 'Weekly credits used')}
+          label={t('auto.components.stats.GrokUsagePane.e5a6b7c8d9', 'Weekly credits used')}
           value={weeklyPercent !== null ? `${weeklyPercent}%` : '—'}
           icon={<Sparkles className="size-4" />}
         />
         <StatCard
-          label={translate(
-            'auto.components.stats.GrokUsagePane.f6b7c8d9e0',
-            'Billing period reset'
-          )}
+          label={t('auto.components.stats.GrokUsagePane.f6b7c8d9e0', 'Billing period reset')}
           value={grok?.weekly?.resetDescription ?? '—'}
           icon={<CalendarClock className="size-4" />}
         />
@@ -101,7 +106,7 @@ export function GrokUsagePane(): React.JSX.Element {
           className="h-auto gap-1 px-0 text-xs"
           onClick={openGrokAccounts}
         >
-          {translate('auto.components.stats.GrokUsagePane.a7b8c9d0e1', 'Grok account settings')}
+          {t('auto.components.stats.GrokUsagePane.a7b8c9d0e1', 'Grok account settings')}
           <ExternalLink className="size-3" />
         </Button>
       </div>

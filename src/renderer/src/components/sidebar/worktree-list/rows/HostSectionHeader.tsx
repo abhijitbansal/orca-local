@@ -1,16 +1,19 @@
 import React from 'react'
 import { AlertTriangle, ChevronDown, Loader2, Server, ServerOff } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
-import type { HostHeaderRow } from '../../../../../../shared/sidebar-list/host-section-rows'
+import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
+import { translateHostDisplayLabel } from '../../../../runtime/hosts/display/execution-host-label'
+import type { HostHeaderRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import { getHostHeaderDetail } from './host-header-detail'
 
-function formatSectionActivityLabel(count: number, label: string): string {
-  return `${count} ${label}${count === 1 ? '' : 's'}`
-}
-
 function SectionMetricsBadge({ count }: { count: number }): React.JSX.Element {
-  const totalLabel = formatSectionActivityLabel(count, 'workspace')
+  const t = useTranslate()
+  const totalLabel = t(
+    'auto.components.sidebar.HostSectionHeader.workspaceCount',
+    '{{count}} workspaces',
+    { count, defaultValue_one: '{{count}} workspace' }
+  )
 
   return (
     <span
@@ -57,9 +60,12 @@ export function HostSectionHeader({
   onDragPointerDown?: (event: React.PointerEvent<HTMLElement>) => void
   dragging?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const isBlocked = row.health === 'blocked'
   const isDisconnected = row.health === 'disconnected'
-  const detail = getHostHeaderDetail(row)
+  // A suspended VM is asleep on purpose: muted like disconnected, but never an error.
+  const isSuspended = row.health === 'suspended'
+  const detail = getHostHeaderDetail(row, t)
   return (
     <div className="px-2 pt-1">
       {/* Why: outlined card + server glyph marks hosts as machines, not mere groups. */}
@@ -70,10 +76,10 @@ export function HostSectionHeader({
         aria-expanded={!row.collapsed}
         className={cn(
           'group/host-header flex h-8 w-full cursor-pointer items-center gap-2 rounded-md border px-2 text-left transition-all',
-          onDragPointerDown && 'cursor-grab active:cursor-grabbing',
+          onDragPointerDown && 'cursor-grab active:cursor-grabbing select-none',
           isBlocked
             ? 'border-destructive/40 bg-destructive/10'
-            : isDisconnected
+            : isDisconnected || isSuspended
               ? 'border-worktree-sidebar-border/70 bg-worktree-sidebar-accent/35 text-muted-foreground'
               : 'border-worktree-sidebar-border bg-worktree-sidebar-accent/70',
           dragging && 'pointer-events-none opacity-0'
@@ -97,16 +103,16 @@ export function HostSectionHeader({
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <span
             className={cn(
-              'min-w-0 truncate text-[12px] font-semibold leading-none',
-              isDisconnected ? 'text-muted-foreground' : 'text-foreground'
+              'min-w-0 truncate text-[12px] font-semibold leading-4',
+              isDisconnected || isSuspended ? 'text-muted-foreground' : 'text-foreground'
             )}
           >
-            {row.label}
+            {translateHostDisplayLabel(row)}
           </span>
           {detail ? (
             <span
               className={cn(
-                'shrink-0 truncate text-[10px] leading-none',
+                'shrink-0 truncate text-[10px] leading-3.5',
                 detail.isWarning ? 'text-destructive' : 'text-muted-foreground/70'
               )}
             >

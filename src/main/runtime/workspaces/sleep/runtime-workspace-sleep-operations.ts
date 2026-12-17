@@ -1,0 +1,104 @@
+import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import { OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce } from '../../session-tabs/chat/structured-session-tab-restoration'
+import type { RuntimeWorktreeTerminalSleepResult } from '../../../../shared/terminal/runtime/runtime-terminal-contracts'
+import type {
+  WorkspaceSleepNotice,
+  WorkspaceSleepOutcome,
+  WorkspaceSleepRequest
+} from '../../../../shared/workspace/lifecycle/workspace-sleep'
+import { WorkspaceSleepCoordinator } from './workspace-sleep-runtime'
+import type { WorkspaceChatStopAdmission } from '../../../native-chat/agent-session-wire/termination/structured-agent-session-workspace-sleep'
+import { dropStrandedSleepRecord } from '../../terminal/stop/worktree-sleep-resume-records'
+import type { RestoredPane } from '../../terminal/recovery/restored-pane-start'
+import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { WorkspaceLifecycleQueue } from '../lifecycle/workspace-lifecycle-queue'
+import { worktreeIdsEqual } from '../../../../shared/worktree/id'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+export abstract class RuntimeWorkspaceSleepOperations extends OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce {
+  // Switch point: only a build where main produces the sidebar's inputs queues lifecycle commands.
+  readonly workspaceLifecycle = ORCA_SIDEBAR_INPUTS_IS_MAIN ? new WorkspaceLifecycleQueue() : null
+  abstract sleepTerminalsForWorktree(
+    worktreeSelector: string
+  ): Promise<RuntimeWorktreeTerminalSleepResult>
+
+  private workspaceSleepCoordinator: WorkspaceSleepCoordinator | null = null
+
+  private get workspaceSleep(): WorkspaceSleepCoordinator {
+    this.workspaceSleepCoordinator ??= new WorkspaceSleepCoordinator(this)
+    return this.workspaceSleepCoordinator
+  }
+
+  /** Sleeps workspaces on their own hosts, each through its lifecycle queue; the window follows.
+   *  `admit` gets the last word on each of this host's chats, in its session lane. */
+  sleepWorkspaces(
+    request: WorkspaceSleepRequest,
+    admit?: WorkspaceChatStopAdmission
+  ): Promise<WorkspaceSleepOutcome[]> {
+    return this.workspaceSleep.sleep(request, admit)
+  }
+
+  /** The wake records this host keeps for one of its workspaces. */
+  wakeRecordsForWorktree(worktreeId: string): SleepingAgentSessionRecord[] {
+    const session = this.store?.getWorkspaceSession?.(
+      this.getWorkspaceSessionHostIdForWorktree(worktreeId)
+    )
+    return Object.values(session?.sleepingAgentSessionsByPaneKey ?? {}).filter(
+      (record) => record.worktreeId === worktreeId
+    )
+  }
+
+  /** The tabs the window last saved for one of this host's workspaces, desktop-only ones included. */
+  savedTabsForWorktree(worktreeId: string): readonly Tab[] {
+    const session = this.store?.getWorkspaceSession?.(
+      this.getWorkspaceSessionHostIdForWorktree(worktreeId)
+    )
+    return session?.unifiedTabs?.[worktreeId] ?? []
+  }
+
+  /** `worktree.sleep` from a phone or the CLI: this host's own workspace, its chats included. */
+  async sleepManagedWorktree(
+    worktreeSelector: string,
+    opts: { replyOnAcceptance?: boolean; markChatsAsleep?: boolean } = {}
+  ): Promise<{ worktreeId: string } & Partial<WorkspaceSleepOutcome>> {
+    const worktree = await this.resolveWorkspaceSelector(worktreeSelector)
+    return this.workspaceSleep.sleepOwnWorktree(worktree.id, opts)
+  }
+
+  /** A phone's wake, queued: it waits out a sleep still running, and a delete cancels it. Never rejects. */
+  protected queueSleepingAgentWake(worktreeId: string): Promise<void> {
+    return this.workspaceSleep
+      .wake(worktreeId)
+      .catch((error: unknown) => console.warn('[runtime] sleeping agent wake failed', error))
+  }
+
+  /** The window opened a slept pane; main resumes it and the window attaches. */
+  resumeSleptPane(pane: RestoredPane, automatic?: boolean): Promise<boolean> {
+    return this.workspaceSleep.resumePane(pane, automatic)
+  }
+
+  /** The window reopened a slept agent whose tab is gone in a fresh tab; this record is spent. */
+  async retireStrandedSleepRecord(worktreeId: string, paneKey: string): Promise<void> {
+    await this.commitWorkspaceSessionEdit(
+      this.getWorkspaceSessionHostIdForWorktree(worktreeId),
+      (session) => dropStrandedSleepRecord(session, worktreeId, paneKey)
+    )
+  }
+
+  /** The window resumes only what main does not: panes in tabs whose layout main does not own. */
+  wakeWindowHibernatedAgents(worktreeId: string): void {
+    const records = this.getWorkspaceSessionForWorktree(worktreeId)?.sleepingAgentSessionsByPaneKey
+    if (
+      Object.values(records ?? {}).some(
+        (record) =>
+          worktreeIdsEqual(record.worktreeId, worktreeId) &&
+          !this.mainHoldsSleptPane(worktreeId, record.paneKey)
+      )
+    ) {
+      this.notifier?.resumeSleepingAgents?.(worktreeId)
+    }
+  }
+
+  notifyWorkspaceSleep(notice: WorkspaceSleepNotice): void {
+    this.notifier?.workspaceSleepChanged?.(notice)
+  }
+}

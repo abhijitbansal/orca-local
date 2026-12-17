@@ -1,8 +1,9 @@
-// `resolveRuntimeGitTarget` read `store.getRepo(worktree.repoId)?.connectionId` and never looked at
-// `worktree.hostId`, so one arbitrarily chosen row decided the execution host for ~36 downstream
-// Git dispatches. `undefined` there meant "runtime host", "unresolved" and "genuinely local" at
-// once (#11163). These cases pin the answers that remain without a registered SSH provider (none can register in this build).
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+// The worktree's host decides where its Git commands run; a removed host is refused, never run here (#11163).
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
   BrowserWindow: { fromId: vi.fn(() => null) },
@@ -11,129 +12,68 @@ vi.mock('electron', () => ({
   app: { getPath: vi.fn(() => '/tmp'), isPackaged: false }
 }))
 
-import type * as GitStatusModule from '../git/status'
-
-const mocks = vi.hoisted(() => ({ getStatus: vi.fn() }))
-
-vi.mock('../git/status', async () => ({
-  ...(await vi.importActual<typeof GitStatusModule>('../git/status')),
-  getStatus: mocks.getStatus
-}))
-
 import { ExecutionHostNotDispatchableError } from '../providers/execution-host-provider-dispatch'
 import { OrcaRuntimeService } from './orca-runtime'
 
-const REMOTE_PATH = '/srv/app-feature'
-const WORKTREE_ID = 'repo-shared::/srv/app-feature'
+let repoPath = ''
 
-type RuntimeInternals = {
-  resolveWorktreeSelector: (selector: string) => Promise<unknown>
-}
+// A real checkout with a change, so a refused command that ran here anyway would succeed.
+beforeEach(() => {
+  repoPath = realpathSync(mkdtempSync(join(tmpdir(), 'orca-git-target-')))
+  execFileSync('git', ['init', '-q', repoPath])
+  writeFileSync(join(repoPath, 'changed.txt'), 'x')
+})
 
-function makeRuntime(repos: readonly Record<string, unknown>[], hostId?: string) {
+afterEach(() => {
+  rmSync(repoPath, { recursive: true, force: true })
+})
+
+function readStatus(repos: readonly Record<string, unknown>[], hostId?: string) {
+  const rows = repos.map((repo) => ({ id: 'repo-shared', path: repoPath, ...repo }))
   const store = {
-    getSettings: () => ({ disabledTuiAgents: [], workspaceDir: '/tmp/workspaces' }),
+    getSettings: () => ({ disabledTuiAgents: [], workspaceDir: tmpdir() }),
     getProjectHostSetups: () => [],
     getProjects: () => [],
-    getRepos: () => repos,
-    getRepo: (id: string) => repos.find((repo) => repo.id === id)
+    getRepos: () => rows,
+    getRepo: (id: string) => rows.find((repo) => repo.id === id)
   }
   const runtime = new OrcaRuntimeService(store as never)
-  vi.spyOn(runtime as unknown as RuntimeInternals, 'resolveWorktreeSelector').mockResolvedValue({
-    id: WORKTREE_ID,
+  const worktreeId = `repo-shared::${repoPath}`
+  vi.spyOn(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: spies on a private method that exists on the class.
+    runtime as unknown as { resolveGitWorktreeSelector: () => Promise<unknown> },
+    'resolveGitWorktreeSelector'
+  ).mockResolvedValue({
+    id: worktreeId,
     repoId: 'repo-shared',
-    path: REMOTE_PATH,
-    git: { path: REMOTE_PATH, branch: 'main', isBare: false, isMainWorktree: false },
+    path: repoPath,
+    git: { path: repoPath, branch: 'main', isBare: false, isMainWorktree: true },
     ...(hostId ? { hostId } : {})
   })
-  return runtime
+  return runtime.getRuntimeGitStatus(`id:${worktreeId}`)
 }
 
-describe('runtime Git target execution host', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
-    mocks.getStatus.mockReset().mockResolvedValue({ entries: [] })
-  })
+it('reads a local worktree here even when its row keeps a stale SSH connection', async () => {
+  const status = await readStatus([{ executionHostId: 'local', connectionId: 'devbox' }], 'local')
+  expect(status.entries.map((entry) => entry.path)).toEqual(['changed.txt'])
+})
 
-  // The case whose absence let the original cross-host leak through review: two SSH hosts, and the
-  // rival row is the one `getRepo` returns first.
-  // `local` has no SSH namespace to nest in, so a surviving `connectionId` is a row contradicting
-  // itself. The old shape handed it out and dialled a remote host for a local workspace.
-  it('ignores a stale connection on a row that declares itself local', async () => {
-    const runtime = makeRuntime(
-      [
-        {
-          id: 'repo-shared',
-          path: '/home/me/app',
-          executionHostId: 'local',
-          connectionId: 'm4air'
-        }
-      ],
-      'local'
-    )
+it('refuses an SSH worktree', async () => {
+  await expect(readStatus([{ connectionId: 'devbox' }], 'ssh:devbox')).rejects.toThrow(
+    'SSH remotes are not supported in this build'
+  )
+})
 
-    await runtime.getRuntimeGitStatus(`id:${WORKTREE_ID}`)
+it('refuses a remote-runtime worktree, with or without a nested SSH target', async () => {
+  for (const nested of [{}, { connectionId: 'nested-1' }]) {
+    await expect(
+      readStatus([{ executionHostId: 'runtime:env-a', ...nested }], 'runtime:env-a')
+    ).rejects.toThrow(ExecutionHostNotDispatchableError)
+  }
+})
 
-    expect(mocks.getStatus).toHaveBeenCalled()
-  })
-
-  // A `runtime:` row's `connectionId` names a target in the *server's* namespace. Dialling it here
-  // reaches a same-named target on this client — a silent-wrong-host answer, worse than the
-  // silent-local one it replaced.
-  it('refuses a runtime host whose nested ssh target is also registered on this client', async () => {
-    const runtime = makeRuntime(
-      [
-        {
-          id: 'repo-shared',
-          path: '/srv/app',
-          executionHostId: 'runtime:env-a',
-          connectionId: 'nested-1'
-        }
-      ],
-      'runtime:env-a'
-    )
-
-    await expect(runtime.getRuntimeGitStatus(`id:${WORKTREE_ID}`)).rejects.toThrow(
-      ExecutionHostNotDispatchableError
-    )
-    expect(mocks.getStatus).not.toHaveBeenCalled()
-  })
-
-  it('refuses a runtime host with no nested ssh target rather than answering locally', async () => {
-    const runtime = makeRuntime(
-      [{ id: 'repo-shared', path: '/srv/app', executionHostId: 'runtime:env-a' }],
-      'runtime:env-a'
-    )
-
-    await expect(runtime.getRuntimeGitStatus(`id:${WORKTREE_ID}`)).rejects.toThrow(
-      ExecutionHostNotDispatchableError
-    )
-    expect(mocks.getStatus).not.toHaveBeenCalled()
-  })
-
-  it('refuses rather than guessing when rival rows disagree and the worktree names no host', async () => {
-    const runtime = makeRuntime([
-      { id: 'repo-shared', path: '/srv/app', connectionId: 'm4air' },
-      { id: 'repo-shared', path: '/home/me/app' }
-    ])
-
-    await expect(runtime.getRuntimeGitStatus(`id:${WORKTREE_ID}`)).rejects.toThrow(
-      'worktree_execution_host_unresolved'
-    )
-    expect(mocks.getStatus).not.toHaveBeenCalled()
-  })
-
-  // Losing contact with a remote host is never evidence that its files are here
-  // (AGENTS.md).
-  it('fails closed instead of reading an SSH repo path locally', async () => {
-    const runtime = makeRuntime(
-      [{ id: 'repo-shared', path: '/srv/app', connectionId: 'm4air' }],
-      'ssh:m4air'
-    )
-
-    await expect(runtime.getRuntimeGitStatus(`id:${WORKTREE_ID}`)).rejects.toThrow(
-      /SSH remotes are not supported in this build/
-    )
-    expect(mocks.getStatus).not.toHaveBeenCalled()
-  })
+it('refuses to guess when rows disagree and the worktree names no host', async () => {
+  await expect(readStatus([{ connectionId: 'devbox' }, {}])).rejects.toThrow(
+    'worktree_execution_host_unresolved'
+  )
 })

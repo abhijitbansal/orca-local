@@ -1,14 +1,8 @@
-import { initializeMainProcessI18nAndMenu } from './main-process-i18n-menu'
 import { mainProcessState as state } from './main-process-state'
-import { initializeReadyFoundation } from './main-process-ready-foundation'
-import { initializeReadyRuntimeServices } from './main-process-ready-runtime'
-import { releaseDesktopActivationAfter } from './serve-desktop-activation'
-import {
-  initializeMainProcessRuntimeLaunch,
-  type MainProcessRuntimeLaunchOptions
-} from './main-process-runtime-launch'
+import { markHostShuttingDown } from './quit/host-shutdown-state'
+import { releaseDesktopActivationAfter } from './serve-launch/serve-desktop-activation'
+import type { MainProcessRuntimeLaunchOptions } from './runtime-startup/main-process-runtime-launch'
 
-/** Runs the ready-phase composition in the same dependency order as the legacy entry point. */
 export async function initializeMainProcessReady(
   launchOptions: MainProcessRuntimeLaunchOptions
 ): Promise<void> {
@@ -20,6 +14,17 @@ export async function initializeMainProcessReady(
     )
   }
   try {
+    const [
+      { initializeReadyFoundation },
+      { initializeReadyRuntimeServices },
+      { initializeMainProcessRuntimeLaunch },
+      { initializeMainProcessI18nAndMenu }
+    ] = await Promise.all([
+      import('./main-process-ready-foundation'),
+      import('./main-process-ready-runtime'),
+      import('./runtime-startup/main-process-runtime-launch'),
+      import('./main-window/main-process-i18n-menu')
+    ])
     await initializeReadyFoundation()
     await initializeReadyRuntimeServices()
     // Window creation can proceed while translations and the native menu initialize.
@@ -37,17 +42,20 @@ export async function initializeMainProcessReady(
     }
   } catch (error) {
     // Startup now exits after failure; reopening would use a closing profile writer.
+    markHostShuttingDown()
     state.desktopActivationGate = null
-    try {
-      await state.store?.freezeWritesAsync()
-      state.profileStateAdmission?.release()
-      state.profileStateAdmission = undefined
-    } catch (closeError) {
-      console.error(
-        '[persistence] Failed to close profile persistence after startup failure:',
-        closeError
-      )
-    }
+    // Stop any started runtime backend before releasing profile admission.
+    await state.backend?.stop().catch(() => {})
+    state.backend = null
+    const { closeDesktopCoreAfterStartupFailure } =
+      await import('../core-desktop/desktop-core-startup-failure')
+    await closeDesktopCoreAfterStartupFailure(state.core, {
+      store: state.store,
+      releaseAdmission: () => {
+        state.profileStateAdmission?.release()
+        state.profileStateAdmission = undefined
+      }
+    })
     throw error
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resolveClientEnvironmentInfo } from './client-environment-info'
+import { resolveClientEnvironmentInfo } from '../app-shell/platform/client-environment-info'
 
 describe('resolveClientEnvironmentInfo', () => {
   afterEach(() => {

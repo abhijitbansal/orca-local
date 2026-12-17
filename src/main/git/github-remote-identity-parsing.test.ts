@@ -8,7 +8,7 @@ import {
   parseGitHubRemoteIdentity,
   rawSshTransportHost,
   remoteUrlUsesSshTransport
-} from './github-remote-identity-parsing'
+} from '../github/repositories/github-remote-identity-parsing'
 
 describe('parseGitHubRemoteIdentity', () => {
   it('parses a plain github.com https remote', () => {

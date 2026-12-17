@@ -1,0 +1,236 @@
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
+import { cn } from '@/lib/class-names'
+import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
+import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
+import { WorkspaceSleepMenuItems } from '../sleep/WorkspaceSleepMenuItems'
+import { useTranslate } from '@/i18n/use-translate'
+import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
+import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/WorktreeStatusMenuItems'
+import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
+import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
+import { WorktreeWindowMenuItems } from './WorktreeWindowMenuItems'
+import { WorktreeBatchWindowMenuItems } from './WorktreeBatchWindowMenuItems'
+import type { WorkspaceWindowClaim } from '../../../../../../shared/window-ownership/window-claims'
+import type { WindowMoveDestinationsResult } from '../../../../../../shared/window-ownership/window-ownership-contracts'
+import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
+import {
+  WorktreeCopySubMenu,
+  WorktreeLineageSubMenu,
+  WorktreeProjectGroupSubMenu
+} from './WorktreeContextMenuSubMenus'
+import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
+import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
+import {
+  shouldShowWorktreeContextMenuDeleteShortcut,
+  useWorktreeContextMenuDeleteShortcut
+} from './use-worktree-context-menu-delete-shortcut'
+import { AgentRowAwareMenuContent } from './AgentRowMenuItems'
+import type { AgentRowMenuTarget } from './agent-row-menu-target'
+
+export function WorktreeContextMenuPopup({
+  model,
+  openedFromAgentRow,
+  agentRow,
+  openedFromKeyboard,
+  workspaceClaim,
+  windowDestinations,
+  onMenuOpenChange
+}: {
+  model: WorktreeContextMenuModel
+  openedFromAgentRow: boolean
+  agentRow: AgentRowMenuTarget | null
+  openedFromKeyboard: boolean
+  workspaceClaim: WorkspaceWindowClaim | null
+  windowDestinations: WindowMoveDestinationsResult | null
+  onMenuOpenChange: (open: boolean) => void
+}): React.JSX.Element {
+  const {
+    activeContextWorktrees,
+    batchDeleteWorktrees,
+    contentClassName,
+    contextDeletePending,
+    contextMenuOpenedAtRef,
+    contextWorkspaceStatus,
+    deletingContext,
+    deletingSubtree,
+    developerMenuRevealed,
+    handleAssignWorkspaceStatus,
+    handleCloseAutoFocus,
+    handleCloseTerminals,
+    handleDelete,
+    handleRemoveParentLink,
+    handleRename,
+    handleSleepSubtree,
+    handleTogglePin,
+    handleToggleRead,
+    showsUnread,
+    hasAnyContextLineage,
+    isDeleting,
+    isMultiContext,
+    lineageDescendantCount,
+    menuOpen,
+    menuPoint,
+    repo,
+    sleepLabel,
+    sleepableWorktrees,
+    subtreeSleepableWorktrees,
+    suppressOpeningPointerEvent,
+    worktree,
+    workspaceStatuses
+  } = model
+  const t = useTranslate()
+  useWorktreeContextMenuDeleteShortcut({
+    enabled:
+      menuOpen &&
+      !openedFromAgentRow &&
+      !contextDeletePending &&
+      shouldShowWorktreeContextMenuDeleteShortcut({
+        isMultiContext,
+        worktree,
+        batchDeleteCount: batchDeleteWorktrees.length
+      }),
+    onDelete: handleDelete
+  })
+  const sleepItems = (
+    <WorkspaceSleepMenuItems
+      isMultiContext={isMultiContext}
+      sleepLabel={sleepLabel}
+      sleepDisabled={deletingContext || sleepableWorktrees.length === 0}
+      descendantCount={lineageDescendantCount}
+      subtreeSleepDisabled={deletingSubtree || subtreeSleepableWorktrees.length === 0}
+      onSleep={handleCloseTerminals}
+      onSleepSubtree={handleSleepSubtree}
+    />
+  )
+
+  return (
+    <>
+      <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange} modal={false}>
+        <DropdownMenuTrigger asChild>
+          <button
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-none absolute size-px opacity-0"
+            style={{ left: menuPoint.x, top: menuPoint.y }}
+          />
+        </DropdownMenuTrigger>
+        <AgentRowAwareMenuContent
+          agentRow={agentRow}
+          worktreeId={worktree.id}
+          openedFromKeyboard={openedFromKeyboard}
+          onClose={() => onMenuOpenChange(false)}
+          className={cn('min-w-52', contentClassName)}
+          sideOffset={0}
+          align="start"
+          onPointerUpCapture={suppressOpeningPointerEvent}
+          onPointerDownCapture={(event) => {
+            if (event.button === 0) {
+              contextMenuOpenedAtRef.current = null
+            }
+          }}
+          onMouseUpCapture={suppressOpeningPointerEvent}
+          onClickCapture={suppressOpeningPointerEvent}
+          onCloseAutoFocus={handleCloseAutoFocus}
+        >
+          {/* Why: the highlighted card already names a single worktree. */}
+          {isMultiContext && (
+            <DropdownMenuLabel>
+              {t('auto.components.sidebar.WorktreeContextMenu.workspaceSection', 'Workspace')}
+            </DropdownMenuLabel>
+          )}
+          {sleepItems}
+          {!isMultiContext && (
+            <DropdownMenuItem onSelect={handleToggleRead} disabled={isDeleting}>
+              {showsUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}
+              {showsUnread
+                ? t('auto.components.sidebar.WorktreeContextMenu.8dacff1fe0', 'Mark Read')
+                : t('auto.components.sidebar.WorktreeContextMenu.f50603c6b2', 'Mark Unread')}
+            </DropdownMenuItem>
+          )}
+          {!isMultiContext && (
+            <WorktreeNotificationMuteMenuItem worktreeId={worktree.id} disabled={isDeleting} />
+          )}
+          {!openedFromAgentRow && (
+            <>
+              <WorktreeContextMenuDeleteItems model={model} />
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {!isMultiContext && (
+            <>
+              <DropdownMenuItem onSelect={handleRename} disabled={isDeleting}>
+                <Pencil className="size-3.5" />
+                {t('auto.components.sidebar.WorktreeContextMenu.editDetails', 'Edit Details…')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleTogglePin} disabled={isDeleting}>
+                {worktree.isPinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+                {worktree.isPinned
+                  ? t('auto.components.sidebar.WorktreeContextMenu.697d0f6e1b', 'Unpin')
+                  : t('auto.components.sidebar.WorktreeContextMenu.3baa7d6507', 'Pin')}
+              </DropdownMenuItem>
+            </>
+          )}
+          <WorktreeStatusMenuItems
+            contextWorkspaceStatus={contextWorkspaceStatus}
+            deletingContext={deletingContext}
+            isMultiContext={isMultiContext}
+            onAssignWorkspaceStatus={handleAssignWorkspaceStatus}
+            workspaceStatuses={workspaceStatuses}
+          />
+          {isMultiContext && (
+            <WorktreeBatchWindowMenuItems
+              worktrees={activeContextWorktrees}
+              disabled={deletingContext}
+            />
+          )}
+          {!isMultiContext && (
+            <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+          )}
+          {!isMultiContext && (
+            <>
+              <DropdownMenuSeparator />
+              {workspaceClaim ? (
+                <WorktreeWindowMenuItems
+                  claim={workspaceClaim}
+                  resolved={windowDestinations}
+                  disabled={isDeleting}
+                />
+              ) : null}
+              <WorktreeRowOpenInSubMenu
+                worktree={worktree}
+                connectionId={repo?.connectionId ?? null}
+                disabled={isDeleting}
+              />
+              <WorktreeCopySubMenu model={model} />
+              <WorktreeLineageSubMenu model={model} />
+              <WorktreeProjectGroupSubMenu model={model} />
+            </>
+          )}
+          {isMultiContext && hasAnyContextLineage ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={handleRemoveParentLink} disabled={deletingContext}>
+                <Unlink className="size-3.5" />
+                {t('auto.components.sidebar.WorktreeContextMenu.579b1a8e61', 'Remove from Parent')}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {shouldRevealWorktreeDeveloperMenu({ developerMenuRevealed, isMultiContext }) ? (
+            <>
+              <DropdownMenuSeparator />
+              <WorktreeDeveloperMenu worktreeId={worktree.id} disabled={isDeleting} />
+            </>
+          ) : null}
+        </AgentRowAwareMenuContent>
+      </DropdownMenu>
+      <WorktreeContextMenuOverlays model={model} />
+    </>
+  )
+}

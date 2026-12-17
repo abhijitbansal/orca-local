@@ -50,6 +50,124 @@ describe('scanLocalOnly', () => {
     ])
   })
 
+  it.each([
+    'https://app.orca.dev/x',
+    'https://orca.dev',
+    'https://slack.com/api/chat.postMessage',
+    'https://api.telegram.org/bot1/getUpdates',
+    'https://open.larksuite.com/open-apis',
+    'https://backend.composio.dev/api/v3',
+    'https://gmail.googleapis.com/gmail/v1',
+    'https://api.groq.com/openai/v1',
+    'https://registry.npmjs.org/pkg'
+  ])('flags the connector or service host in %s', (url) => {
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/a.ts': `const u = "${url}"\n` }),
+      allowlist: new Set()
+    })
+    expect(v.map(({ rule }) => rule)).toEqual(['forbidden-host'])
+  })
+
+  it.each([
+    'await fetch(url)',
+    'await globalThis.fetch(url)',
+    'net.request({ url })',
+    'https.request(options)',
+    'new WebSocket(url)',
+    'net.createConnection({ host, port })',
+    'tls.connect(443, host)',
+    'server.listen(0)',
+    "import { Agent } from 'undici'",
+    "import { httpFetch } from '../network/http-client'",
+    "import { get } from 'node:https'",
+    "import { type Agent, request as send } from 'http'",
+    "import { connect } from 'node:tls'",
+    "import * as secure from 'node:https'",
+    "import dgram from 'node:dgram'",
+    'await cursorSession.fetch(url, init)',
+    'await session.defaultSession.fetch(url)',
+    'const { fetchImpl = fetch } = options',
+    'const request = options.fetch ?? globalThis.fetch',
+    "import { mainSessionFetch } from '../network/main-session-fetch'",
+    "import { sendProxiedHttpRequest } from './node-env-proxy-request'",
+    "import { glabExecFileAsync } from '../../git/command-runner/hosted-cli/glab-exec-file'",
+    "import { starOrca } from '../github/client/fetch/orca-star'",
+    "import { fetchManually } from '../host/electron-manual-redirect-fetch'",
+    "import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'",
+    "import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp'",
+    "import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js'",
+    "import { WebSocketClientTransport } from '@modelcontextprotocol/sdk/client/websocket'",
+    "const sse = await import('@modelcontextprotocol/sdk/client/sse.js')",
+    "const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse')",
+    "import '@modelcontextprotocol/sdk/client/sse.js'",
+    "import { auth } from '@modelcontextprotocol/sdk/client/auth.js'",
+    "import { withOAuth } from '@modelcontextprotocol/sdk/client/middleware'",
+    'const sse = await import(`@modelcontextprotocol/sdk/client/sse.js`)',
+    'const t = await import(`@modelcontextprotocol/sdk/client/${name}.js`)',
+    "export * from '@modelcontextprotocol/sdk/client/websocket.js'"
+  ])('flags a connection from a file nobody vetted: %s', (code) => {
+    const v = scanLocalOnly({
+      rootDir: base({ 'src/main/a.ts': `${code}\n` }),
+      allowlist: new Set()
+    })
+    expect(v.map(({ file, line, rule }) => ({ file, line, rule }))).toEqual([
+      { file: 'src/main/a.ts', line: 1, rule: 'network-call' }
+    ])
+  })
+
+  it('does not flag MCP SDK imports that dial nothing, or type-only transport imports', () => {
+    expect(
+      scanLocalOnly({
+        rootDir: base({
+          'src/main/a.ts':
+            "import { Client } from '@modelcontextprotocol/sdk/client/index.js'\nimport { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'\nimport '@modelcontextprotocol/sdk/client/stdio'\nconst c = await import(`@modelcontextprotocol/sdk/client/index.js`)\nimport type { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'\n"
+        }),
+        allowlist: new Set()
+      })
+    ).toEqual([])
+  })
+
+  it('exempts an MCP SDK transport only for the vetted file and import', () => {
+    const code = "import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js'\n"
+    const allowlist = new Set([
+      'src/main/a.ts:network-call:@modelcontextprotocol/sdk/client/sse.js'
+    ])
+    expect(
+      scanLocalOnly({ rootDir: base({ 'src/main/a.ts': code }), allowlist }).map((x) => x.file)
+    ).toEqual([])
+    expect(
+      scanLocalOnly({ rootDir: base({ 'src/main/b.ts': code }), allowlist }).map((x) => x.file)
+    ).toEqual(['src/main/b.ts'])
+    expect(
+      scanLocalOnly({
+        rootDir: base({ 'src/main/a.ts': `${code}await fetch(url)\n` }),
+        allowlist
+      }).map((x) => x.match)
+    ).toEqual(['fetch('])
+  })
+
+  it('accepts a connection from a vetted file', () => {
+    expect(
+      scanLocalOnly({
+        rootDir: base({ 'src/main/a.ts': 'await fetch(url)\n' }),
+        allowlist: new Set(['src/main/a.ts:network-call'])
+      })
+    ).toEqual([])
+  })
+
+  it('does not mistake comments or similarly named functions for connections', () => {
+    expect(
+      scanLocalOnly({
+        rootDir: base({
+          'src/main/a.ts': '// fetch(url)\nrefetch(1)\nstore.fetch(1)\nprefetch()\nrepo.listen\n',
+          'src/main/b.ts':
+            "import { isIP } from 'node:net'\nimport type { IncomingMessage } from 'node:http'\n"
+        }),
+        allowlist: new Set()
+      })
+    ).toEqual([])
+  })
+
   it('flags the OpenAI API hostname in source', () => {
     const v = scanLocalOnly({
       rootDir: base({
@@ -133,7 +251,7 @@ describe('scanLocalOnly', () => {
   it('flags wildcard bind literals', () => {
     const v = scanLocalOnly({
       rootDir: base({ 'src/main/s.ts': "server.listen(0, '0.0.0.0')\n" }),
-      allowlist: new Set()
+      allowlist: new Set(['src/main/s.ts:network-call'])
     })
     expect(v.map((x) => x.rule)).toEqual(['wildcard-bind'])
   })
@@ -171,6 +289,19 @@ describe('scanLocalOnly', () => {
     ])
   })
 
+  it('flags connector SDK dependencies', () => {
+    const rootDir = base({
+      'package.json': JSON.stringify({
+        dependencies: { '@slack/web-api': '1', '@linear/sdk': '1', googleapis: '1' }
+      })
+    })
+    expect(scanLocalOnly({ rootDir, allowlist: new Set() }).map(({ match }) => match)).toEqual([
+      '@slack/web-api',
+      '@linear/sdk',
+      'googleapis'
+    ])
+  })
+
   it('honours path:rule allowlist entries', () => {
     const root = base({ 'src/main/a.ts': 'https://onorca.dev' })
     expect(
@@ -186,7 +317,7 @@ describe('scanLocalOnly', () => {
       }),
       allowlist: new Set()
     })
-    expect(v.map((x) => x.match)).toEqual(['nodejs.org/dist', 'storage.googleapis.com'])
+    expect(v.map((x) => x.match)).toEqual(['nodejs.org/dist', 'googleapis.com'])
   })
 
   it('flags value imports of ssh2, its subpaths and ssh2-* packages', () => {

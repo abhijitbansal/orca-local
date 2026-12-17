@@ -1,6 +1,8 @@
 // Preserve user TOML while managing marker blocks and positively recognized Orca hook tables.
 
-import { MANAGED_HOOK_TIMEOUT_SECONDS } from '../agent-hooks/installer-utils'
+import { parseTomlSingleLineStringValue } from '../codex/configuration/toml/config-toml-line-scan'
+import { MANAGED_HOOK_TIMEOUT_SECONDS } from '../agent-hooks/installation/configuration/hook-config-schema'
+import { isLoadableToml } from '../agent-hooks/installation/configuration/loadable-toml'
 import {
   findManagedTomlBlocks,
   findRecognizedManagedTables,
@@ -8,16 +10,18 @@ import {
   type ManagedTomlMarkers,
   type ManagedTomlRegion,
   type RecognizedManagedTable
-} from '../agent-hooks/managed-toml-ownership'
+} from '../agent-hooks/installation/configuration/managed-toml-ownership'
 
 export const KIMI_HOOK_EVENTS = [
+  'SessionStart',
   'UserPromptSubmit',
   'PreToolUse',
   'PostToolUse',
   'PostToolUseFailure',
   'PermissionRequest',
   'Stop',
-  'StopFailure'
+  'StopFailure',
+  'Interrupt'
 ] as const
 
 const MARKERS: ManagedTomlMarkers = {
@@ -57,7 +61,6 @@ function matchManagedHookTable(
   if (keysFollowGap(lines, cursor)) {
     return null
   }
-  // Raw (still-escaped) literal; createManagedCommandMatcher normalizes separators itself.
   const command = readTomlString(pairs.get('command'))
   if (!isManagedCommand(command)) {
     return null
@@ -78,7 +81,7 @@ function keysFollowGap(lines: readonly string[], from: number): boolean {
 
 // Basic or literal TOML string, ignoring any inline comment after it.
 function readTomlString(value: string | undefined): string | undefined {
-  return value?.match(/^"((?:[^"\\]|\\.)*)"/)?.[1] ?? value?.match(/^'([^']*)'/)?.[1]
+  return value === undefined ? undefined : parseTomlSingleLineStringValue(value, 0)?.value
 }
 
 // Unreadable command-owned events must report partial, not absent; raw text cannot match a known event.
@@ -123,11 +126,13 @@ function tomlBasicString(value: string): string {
 
 export function buildManagedKimiHooksBlock(command: string, eol = '\n'): string {
   const commandLiteral = tomlBasicString(command)
-  // Omit matcher: Kimi treats it as regex, so * is invalid. Host timeout backs up the normal curl deadline.
+  // Kimi treats matcher as regex (so * is invalid); omit it except to scope SessionStart. Host timeout backs up the normal curl deadline.
   const entries = KIMI_HOOK_EVENTS.map((event) =>
     [
       HOOK_TABLE_HEADER,
       `event = "${event}"`,
+      // Why: Kimi awaits SessionStart during a new session's first prompt; only a resume is used.
+      ...(event === 'SessionStart' ? ['matcher = "^resume$"'] : []),
       `command = ${commandLiteral}`,
       `timeout = ${MANAGED_HOOK_TIMEOUT_SECONDS}`
     ].join(eol)
@@ -139,20 +144,27 @@ function detectEol(configText: string): string {
   return configText.includes('\r\n') ? '\r\n' : '\n'
 }
 
+/**
+ * Text to write, or null to leave the file alone. installed is false when Orca's [[hooks]] would make
+ * Kimi reject the file (e.g. beside an inline `hooks = [...]`); the text then only drops Orca's own regions.
+ */
 export function applyManagedKimiHooks(
   configText: string,
   command: string,
   isManagedCommand: ManagedCommandMatcher
-): string {
+): { text: string; installed: boolean } | null {
   const eol = detectEol(configText)
-  const withoutManaged = stripManagedTomlRegions(
-    configText,
-    findOwnedRegions(configText, isManagedCommand)
-  ).text.replace(/\s+$/, '')
+  const removed = removeManagedKimiHooks(configText, isManagedCommand)
+  const withoutManaged = removed.text.replace(/\s+$/, '')
   const block = buildManagedKimiHooksBlock(command, eol)
-  return withoutManaged.length > 0
-    ? `${withoutManaged}${eol}${eol}${block}${eol}`
-    : `${block}${eol}`
+  const next =
+    withoutManaged.length > 0 ? `${withoutManaged}${eol}${eol}${block}${eol}` : `${block}${eol}`
+  // A config already broken for other reasons still gets the block, as before, so hooks work once fixed.
+  if (isLoadableToml(next) || !isLoadableToml(withoutManaged)) {
+    return { text: next, installed: true }
+  }
+  // Older installs appended a block beside an inline hooks array (#49505); dropping it lets Kimi load again.
+  return removed.changed ? { text: removed.text, installed: false } : null
 }
 
 export function removeManagedKimiHooks(

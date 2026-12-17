@@ -1,25 +1,26 @@
 import type { AppState } from '@/store/types'
-import type { FolderWorkspace } from '../../../../../../shared/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project-group-types'
-import type { Repo } from '../../../../../../shared/repo-types'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome-types'
+import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
+import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
-import { cloneDefaultWorkspaceStatuses } from '../../../../../../shared/workspace-statuses'
+import { cloneDefaultWorkspaceStatuses } from '../../../../../../shared/workspace/status/workspace-statuses'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../../../shared/execution-host'
-import type { ProjectGroupingModel } from '../../../../../../shared/project-section-grouping'
-import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
-import type {
-  ImportedWorktreesCardCandidate,
-  NewExternalWorktreesInboxCandidate,
-  PendingCreationRef,
-  PinnedWorktreeDisplayPolicy,
-  Row,
-  WorktreeGroupBy
+} from '../../../../../../shared/execution-host/execution-host'
+import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
+import {
+  getPinnedWorktreeDisplayPolicy,
+  type ImportedWorktreesCardCandidate,
+  type NewExternalWorktreesInboxCandidate,
+  type PendingCreationRef,
+  type PinnedWorktreeDisplayPolicy,
+  type Row,
+  type WorktreeGroupBy
 } from '../../../../../../shared/sidebar-list/row-types'
+
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
 import type { PRCacheView } from './pr-group-key'
 import { createSidebarPRGroupReader } from './pr-group-key'
@@ -55,8 +56,10 @@ export function buildSidebarRowPlan(
 ) {
   return planSidebarRows({
     groupBy,
+    sortBy: 'smart',
     worktrees,
     repoMap,
+    repos: [...repoMap.values()],
     prGroupOf: createSidebarPRGroupReader(repoMap, prCache),
     repoOrder,
     workspaceStatuses,

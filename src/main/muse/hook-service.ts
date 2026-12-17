@@ -1,26 +1,27 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
-import type { SFTPWrapper } from 'ssh2'
+import type { HookSftp } from '../agent-hooks/installation/remote/hook-sftp-channel'
 
 // Muse allowlists hook environment variables; persist Orca coordinates to preserve attribution.
-import type { AgentHookInstallState, AgentHookInstallStatus } from '../../shared/agent-hook-types'
-import {
-  buildWindowsAgentHookCurlPostCommand,
-  writeHooksJson,
-  writeManagedScript
-} from '../agent-hooks/installer-utils'
-import { refreshManagedScriptIfPresent } from '../agent-hooks/managed-hook-script-refresh'
+import type {
+  AgentHookInstallState,
+  AgentHookInstallStatus
+} from '../../shared/agent-hook-listener/configuration/agent-hook-types'
+import { buildWindowsAgentHookCurlPostCommand } from '../agent-hooks/installation/commands/windows-agent-hook-post-command'
+import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
+import { writeManagedScript } from '../agent-hooks/installation/scripts/managed-hook-script-write'
+import { refreshManagedScriptIfPresent } from '../agent-hooks/installation/scripts/managed-hook-script-refresh'
 import {
   readTextFileRemote,
-  writeManagedScriptRemote,
   writeTextFileRemoteAtomic
-} from '../agent-hooks/installer-utils-remote'
+} from '../agent-hooks/installation/remote/hook-text-files-remote'
+import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
 import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
   buildPosixHookPayloadCapture,
   buildPosixHookSpoolLines,
-  buildWindowsHookEnvironmentGuardLines,
-  buildWindowsHookStdinDrainEpilogue
-} from '../agent-hooks/hook-stdin-contract'
-import { buildPosixAgentHookPostCommand } from '../agent-hooks/hook-post-command'
+  buildWindowsHookEnvironmentGuardLines
+} from '../agent-hooks/installation/scripts/hook-stdin-contract'
+import { buildPosixAgentHookPostCommand } from '../agent-hooks/installation/scripts/hook-post-command'
 import {
   buildMuseManagedHooksFile,
   getMuseConfigPath,
@@ -36,6 +37,7 @@ import {
   refreshMuseManagedHooksFile
 } from './hook-settings'
 import {
+  hasOrcaEnvVars,
   MUSE_MANAGED_HOOK_ENV_VARS,
   parseMuseSettingsText,
   readMuseSettingsSource,
@@ -46,12 +48,11 @@ function getManagedScript(target: 'local' | 'posix' = 'local'): string {
   if (target === 'local' && process.platform === 'win32') {
     return [
       '@echo off',
-      'setlocal',
-      'if defined ORCA_AGENT_HOOK_ENDPOINT if exist "%ORCA_AGENT_HOOK_ENDPOINT%" call "%ORCA_AGENT_HOOK_ENDPOINT%" 2>nul',
+      'setlocal DisableDelayedExpansion',
+      WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       ...buildWindowsHookEnvironmentGuardLines(),
       buildWindowsAgentHookCurlPostCommand('muse'),
       'exit /b 0',
-      ...buildWindowsHookStdinDrainEpilogue(),
       ''
     ].join('\r\n')
   }
@@ -216,14 +217,13 @@ export class MuseHookService {
         serialized: buildMuseManagedHooksFile(command)
       }
     )
-    const nextText = serializeMuseSettings(source.text, managedHooksPath)
-    if (source.text !== nextText) {
-      writeHooksJson(configPath, source.config, { serialized: nextText })
-    }
+    writeHooksJson(configPath, source.config, {
+      serialized: serializeMuseSettings(source.text, managedHooksPath)
+    })
     return this.getStatus()
   }
 
-  async installRemote(sftp: SFTPWrapper, remoteHome: string): Promise<AgentHookInstallStatus> {
+  async installRemote(sftp: HookSftp, remoteHome: string): Promise<AgentHookInstallStatus> {
     const remoteConfigPath = getMuseRemoteConfigPath(remoteHome)
     const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/muse-hook.sh`
     const remoteManagedHooksPath = getMuseRemoteManagedHooksPath(remoteHome)
@@ -294,11 +294,12 @@ export class MuseHookService {
         detail: 'Could not read Muse settings.json'
       }
     }
-    if (source.config.managed_hooks_path === managedHooksPath) {
-      const nextText = serializeMuseSettings(source.text, undefined)
-      if (source.text !== nextText) {
-        writeHooksJson(configPath, source.config, { serialized: nextText })
-      }
+    // Builds before the env-var cleanup dropped only the pointer; finish those too.
+    const pointer = source.config.managed_hooks_path
+    if (pointer === managedHooksPath || (pointer === undefined && hasOrcaEnvVars(source.config))) {
+      writeHooksJson(configPath, source.config, {
+        serialized: serializeMuseSettings(source.text, undefined)
+      })
     }
     try {
       if (existsSync(managedHooksPath)) {

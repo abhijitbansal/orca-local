@@ -1,8 +1,8 @@
 import type { StoreRuntimeState } from '../loading-store/store-runtime-state'
-import type { SshPtyConsumerRecovery } from '../../../shared/ssh-types'
-import type { PersistedState } from '../../../shared/persisted-state-types'
-import type { ProtectedSecretPersistence } from '../../protected-secret-persistence'
-import { sshPtyOwnerLeaseSecretSlot } from '../../protected-secret-persistence'
+import type { SshPtyConsumerRecovery } from '../../../shared/remote-runtime/ssh/ssh-types'
+import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
+import type { ProtectedSecretPersistence } from '../../credentials/protected-secret-persistence'
+import { sshPtyOwnerLeaseSecretSlot } from '../../credentials/protected-secret-persistence'
 import { normalizeSshPtyConsumerRecovery } from './ssh-normalization'
 
 export type SshPtyConsumerRecoveryOperations = {

@@ -1,0 +1,70 @@
+import type { MiniMaxCredentialsStatus } from '../../../../../shared/agent-accounts/usage-credentials/minimax-credentials-status'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { USAGE_CREDENTIALS_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/account-runtime-capabilities'
+import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
+import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
+import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
+
+const HOST_CREDENTIAL_TIMEOUT_MS = 20_000
+
+/** The selected host predates saving usage keys over RPC; nothing was stored anywhere. */
+export class UsageCredentialsHostOutdatedError extends Error {
+  constructor() {
+    super('This host needs a newer Orca to save usage keys.')
+    this.name = 'UsageCredentialsHostOutdatedError'
+  }
+}
+
+async function callHost<TResult>(
+  environmentId: string,
+  method: string,
+  params?: unknown
+): Promise<TResult> {
+  // Why never local on refusal: the key belongs to the host whose poller reads it.
+  if (
+    !(await runtimeEnvironmentSupportsCapability(
+      environmentId,
+      USAGE_CREDENTIALS_RUNTIME_CAPABILITY
+    ))
+  ) {
+    throw new UsageCredentialsHostOutdatedError()
+  }
+  try {
+    return await callRuntimeRpc<TResult>({ kind: 'environment', environmentId }, method, params, {
+      timeoutMs: HOST_CREDENTIAL_TIMEOUT_MS
+    })
+  } catch (error) {
+    if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
+      throw new UsageCredentialsHostOutdatedError()
+    }
+    throw error
+  }
+}
+
+export type MiniMaxCredentialAction = 'getStatus' | 'clearApiKey' | 'clearCookie'
+
+export function callMiniMaxCredentials(
+  owner: RuntimeClientTarget,
+  action: MiniMaxCredentialAction
+): Promise<MiniMaxCredentialsStatus> {
+  if (owner.kind === 'local') {
+    const api = window.api.minimaxCredentials
+    switch (action) {
+      case 'getStatus':
+        return api.getStatus()
+      case 'clearApiKey':
+        return api.clearApiKey()
+      case 'clearCookie':
+        return api.clearCookie()
+    }
+  }
+  const { environmentId } = owner
+  switch (action) {
+    case 'getStatus':
+      return callHost(environmentId, 'accounts.minimaxCredentialsStatus')
+    case 'clearApiKey':
+      return callHost(environmentId, 'accounts.minimaxClearApiKey')
+    case 'clearCookie':
+      return callHost(environmentId, 'accounts.minimaxClearSessionCookie')
+  }
+}

@@ -1,0 +1,52 @@
+// What bots.list carries beyond each bot's record: active waits and visible
+// Needs you counts with their snapshot and refresh times.
+import { listBotWaits } from '../../../../shared/bots/bot-list-waits'
+import { BOTS_PERSISTENT_NEEDS_YOU_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import type { OrcaRuntimeService } from '../../orca-runtime'
+import type { RpcContext } from '../core'
+import type { BotNeedsYouCountOptions } from '../../../bots/bot-items-ops'
+
+export function needsLegacyBotCounts({
+  pairedDeviceId,
+  clientCapabilities
+}: Pick<RpcContext, 'pairedDeviceId' | 'clientCapabilities'>): boolean {
+  return (
+    pairedDeviceId !== undefined &&
+    !clientCapabilities?.includes(BOTS_PERSISTENT_NEEDS_YOU_CAPABILITY)
+  )
+}
+
+/** Needs you counts of the owner's own items, or with `teammate` theirs on their shared bot alone. */
+export async function listedNeedsYouFacts(
+  runtime: OrcaRuntimeService,
+  options: BotNeedsYouCountOptions = {}
+) {
+  const { teammate } = options
+  const needsYou = await runtime.botItems.needsYouCounts(Date.now(), options)
+  // A failed count says nothing, so a window keeps the counts it has.
+  return needsYou
+    ? {
+        needsYou: teammate
+          ? { [teammate.botId]: needsYou.counts[teammate.botId] ?? 0 }
+          : needsYou.counts,
+        needsYouAt: needsYou.at,
+        ...(needsYou.othersLast
+          ? {
+              needsYouOthersLast: teammate
+                ? { [teammate.botId]: needsYou.othersLast[teammate.botId] ?? 0 }
+                : needsYou.othersLast
+            }
+          : {}),
+        ...(needsYou.staleInMs !== undefined ? { needsYouStaleInMs: needsYou.staleInMs } : {})
+      }
+    : {}
+}
+
+export async function listedBotsFacts(runtime: OrcaRuntimeService, legacy: boolean) {
+  return {
+    ...(await listedNeedsYouFacts(runtime, { legacy })),
+    waits: listBotWaits(runtime.listAutomationsForScope().automations, (ids) =>
+      runtime.listAutomationRunsByAutomation(ids)
+    )
+  }
+}

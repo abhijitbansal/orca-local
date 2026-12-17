@@ -1,21 +1,26 @@
 import type {
   ComputerUsePermissionSetupResult,
   ComputerUsePermissionStatusResult
-} from '../../../../shared/computer-use-permissions-types'
+} from '../../../../shared/computer/computer-use-permissions-types'
 import {
   COMPUTER_USE_SKILL_NAME,
   ORCA_CLI_SKILL_NAME,
   ORCHESTRATION_SKILL_NAME
-} from '@/lib/agent-feature-skill-names'
-import { BROWSER_USE_ENABLED_STORAGE_KEY } from '@/lib/browser-use-setup-state'
-import { e2eConfig } from '@/lib/e2e-config'
+} from '@/lib/skills/installation/agent-feature-skill-names'
+import {
+  BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY,
+  BROWSER_USE_ENABLED_STORAGE_KEY
+} from '@/lib/browser/browser-use-setup-state'
+import { useAppStore } from '@/store/index'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { e2eConfig } from '@/app-shell/startup/e2e-config'
 import {
   ORCHESTRATION_ENABLED_STORAGE_KEY,
   ORCHESTRATION_SETUP_DISMISSED_STORAGE_KEY,
   notifyOrchestrationSetupStateChanged
-} from '@/lib/orchestration-setup-state'
-import type { EventProps } from '../../../../shared/telemetry-events'
-import type { BundledSkillInstallState } from '@/hooks/use-bundled-skill-install'
+} from '@/components/orchestration/setup/orchestration-setup-state'
+import type { EventProps } from '../../../../shared/telemetry/telemetry-event-classification'
+import type { BundledSkillInstallState } from '@/hooks/skills/installation/use-bundled-skill-install'
 
 export type OnboardingFeatureSetupId = 'browserUse' | 'computerUse' | 'orchestration'
 
@@ -67,6 +72,7 @@ export type OnboardingFeatureSetupDeps = {
   setStorageItem: (key: string, value: string) => void
   removeStorageItem: (key: string) => void
   notifyOrchestrationStateChanged: () => void
+  setBrowserUseEnabled: (enabled: boolean) => Promise<void>
 }
 
 export function hasSelectedOnboardingFeatureSetup(
@@ -156,7 +162,9 @@ export function createOnboardingFeatureSetupDeps(): OnboardingFeatureSetupDeps {
     openComputerUsePermissionSetup: () => window.api.computerUsePermissions.openSetup(),
     setStorageItem: (key, value) => localStorage.setItem(key, value),
     removeStorageItem: (key) => localStorage.removeItem(key),
-    notifyOrchestrationStateChanged: notifyOrchestrationSetupStateChanged
+    notifyOrchestrationStateChanged: notifyOrchestrationSetupStateChanged,
+    setBrowserUseEnabled: (enabled) =>
+      useAppStore.getState().updateSettingsOrThrow({ agentBrowserUseEnabled: enabled })
   }
 }
 
@@ -181,6 +189,13 @@ export async function runOnboardingFeatureSetup(
   let computerUsePermissionsOpened = false
 
   deps.setStorageItem(BROWSER_USE_ENABLED_STORAGE_KEY, selection.browserUse ? '1' : '0')
+  try {
+    await deps.setBrowserUseEnabled(selection.browserUse)
+    deps.setStorageItem(BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY, '1')
+  } catch {
+    // Why: unmarked, the startup migration re-applies an opt-out whose settings write failed.
+    deps.removeStorageItem(BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY)
+  }
   deps.setStorageItem(ORCHESTRATION_ENABLED_STORAGE_KEY, selection.orchestration ? '1' : '0')
   if (selection.orchestration) {
     deps.removeStorageItem(ORCHESTRATION_SETUP_DISMISSED_STORAGE_KEY)
@@ -194,11 +209,7 @@ export async function runOnboardingFeatureSetup(
   if (selection.computerUse) {
     try {
       const status = await deps.getComputerUsePermissionStatus()
-      // Why: when the macOS helper app is missing (e.g. dev builds without
-      // `pnpm build:computer-macos`), the status reports all permissions as
-      // not-granted alongside a helperUnavailableReason. Without this guard we
-      // would call openSetup, which throws an IPC handler error instead of
-      // degrading gracefully.
+      // A missing macOS helper reports ungranted permissions too; guard before openSetup to avoid an IPC error.
       if (status.helperUnavailableReason) {
         warnings.push({
           featureId: 'computerUse',
@@ -225,5 +236,5 @@ export async function runOnboardingFeatureSetup(
 }
 
 function formatFeatureSetupError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return readIpcErrorDetail(error) ?? String(error)
 }

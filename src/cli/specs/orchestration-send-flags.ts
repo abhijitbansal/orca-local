@@ -1,0 +1,27 @@
+// `orchestration send` flags.
+export const ORCHESTRATION_SEND_FLAGS = [
+  'to',
+  'chat',
+  'item',
+  'for',
+  'file',
+  'run',
+  'from',
+  'subject',
+  'body',
+  'body-file',
+  'type',
+  'priority',
+  'thread-id',
+  'payload',
+  'task-id',
+  'dispatch-id',
+  'dispatch-capability',
+  'retry-request',
+  'outcome',
+  'files-modified',
+  'report-path',
+  'phase',
+  'interrupt',
+  'delivery'
+] as const

@@ -2,22 +2,181 @@
 # Every entry needs a one-line justification comment above it. Keep this list short.
 
 # Help, docs and issue links: opened in the OS browser via shell.openExternal; Orca opens no connection.
-src/renderer/src/components/sidebar/SidebarSettingsHelpMenu.tsx:forbidden-host
-src/renderer/src/components/link-routing-preference-dialog.tsx:forbidden-host
-src/renderer/src/components/terminal-pane/TerminalErrorToast.tsx:forbidden-host
-src/shared/feature-wall-tiles.ts:forbidden-host
-src/shared/feature-wall-workflows.ts:forbidden-host
+src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx:forbidden-host
+src/renderer/src/components/terminal-pane/errors/TerminalErrorToast.tsx:forbidden-host
+src/shared/feature-education/explore/feature-wall-tiles.ts:forbidden-host
+src/shared/feature-education/explore/feature-wall-workflows.ts:forbidden-host
 # Share-usage card text and the x.com intent opened in the OS browser.
 src/renderer/src/components/stats/ShareUsageButton.tsx:forbidden-host
 src/renderer/src/components/stats/share-card-utils.tsx:forbidden-host
 # Strings only: CLI help examples, a code comment link, and a pasteable install command Orca never runs.
 src/cli/specs/project.ts:forbidden-host
-src/shared/tui-agent-config.ts:forbidden-host
-src/shared/agent-feature-install-commands.ts:forbidden-host
-src/renderer/src/lib/cmd-j-evaluation-fixture.ts:forbidden-host
-# Proxy resolution only: session.resolveProxy(url) classifies the URL and never connects.
-src/main/network/proxy-settings.ts:forbidden-host
+src/shared/agent-launch/catalog/tui-agent-config.ts:forbidden-host
+src/shared/skills/installation/agent-feature-install-commands.ts:forbidden-host
 # Port-scan address classification, not a listener bind.
 src/main/ports/local-workspace-port-address.ts:wildcard-bind
 # JWT claim namespace key read from a local Codex auth file, not a request URL.
-src/main/codex-accounts/codex-auth-identity.ts:forbidden-host
+src/main/codex-accounts/credentials/codex-auth-identity.ts:forbidden-host
+
+# network-call rows: every file that can open a connection, vetted by hand. All but the
+# first group reach only this machine. Add a row only after reading where the address comes from.
+# The documented I1 exceptions: user-initiated speech-model and scrcpy downloads, page traffic of the
+# embedded browser (direct or through the user's proxy), and the Local Network permission prompt.
+src/main/host/electron-speech-services.ts:network-call
+src/main/emulator/android/scrcpy-server-download.ts:network-call
+src/main/browser/network/execution-routes/browser-network-execution-route.ts:network-call
+src/main/browser/network/tunnels/http-connect-tunnel-socket.ts:network-call
+src/wsl-guest/wsl-browser-network-relay.ts:network-call
+src/main/ipc/developer-permissions/developer-permissions.ts:network-call
+src/main/speech/speech-model-http-download.ts:network-call
+# Unix socket or named pipe: CLI to runtime, shared Codex server probe, macOS helper, daemon, runtime RPC.
+src/cli/runtime/connection/runtime-listener-probe.ts:network-call
+src/cli/runtime/connection/transport.ts:network-call
+src/main/codex/configuration/shared-server/codex-shared-server-probe.ts:network-call
+src/main/computer/macos-native/macos-native-provider-socket.ts:network-call
+src/main/daemon/transport/client/daemon-client-socket-connect.ts:network-call
+src/main/daemon/endpoint/publication/daemon-endpoint-probe.ts:network-call
+src/main/daemon/health/daemon-health.ts:network-call
+src/main/daemon/launch/daemon-launch-paths.ts:network-call
+src/main/daemon/server/daemon-server-lifecycle.ts:network-call
+src/main/runtime/rpc/transports/unix-socket-transport.ts:network-call
+# Loopback hook posts and servers: agent status hooks and the plugins Orca writes for agents.
+src/main/amp/agent-status-plugin-source.ts:network-call
+src/main/antigravity/windows-hook-json-post.ts:network-call
+src/main/opencode/model-launch/opencode-launch-model-context.ts:network-call
+src/main/opencode/startup-prompts/opencode-startup-prompt-source.ts:network-call
+src/main/opencode/status-hooks/plugin-source/status-plugin-post-source.ts:network-call
+src/main/opencode2/status-plugin-tui-source.ts:network-call
+src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts:network-call
+src/shared/agent-hook-listener/transport/agent-hook-startup.ts:network-call
+# Loopback only: browser debugging proxy, simulator and emulator helpers, the page probe (loopbackOrigin
+# admits only loopback hosts) and the port-shadow check. The workspace-label proxy is loopback only when the
+# target is a loopback host; assertAllowedTarget (src/main/ipc/ports/localhost-worktree-labels.ts) also admits
+# a host a workspace port scan reported, whose advertised hostname is resolved by DNS
+# (connectableLoopbackHost only rewrites wildcard addresses, it checks nothing).
+src/main/emulator/android/scrcpy-stream-session.ts:network-call
+src/main/emulator/mjpeg-frame-stream.ts:network-call
+src/main/emulator/serve-sim-endpoint-readiness.ts:network-call
+src/main/ports/workspace-port-page-probe.ts:network-call
+src/main/browser/cdp/transport/cdp-ws-proxy.ts:network-call
+src/main/emulator/emulator-gesture-sender.ts:network-call
+src/main/emulator/serve-sim-accessibility-tree.ts:network-call
+src/renderer/src/components/emulator-pane/streaming/use-emulator-control-stream.ts:network-call
+src/main/ports/workspace-labels/localhost-worktree-label-proxy.ts:network-call
+# Page-bound fetches of blob:, data: or bundled assets; the renderer CSP connect-src admits only loopback.
+src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts:network-call
+src/renderer/src/components/native-chat/media/images/native-chat-image-copy.ts:network-call
+src/renderer/src/i18n/i18n.ts:network-call
+src/renderer/src/lib/syntax-highlighting/oniguruma.ts:network-call
+# Calls a fetcher passed in as an argument: the icon one always rejects here, the other is a git fetch.
+src/main/runtime/sidebar-inputs/repo-icons/repo-icon-remote-fetch.ts:network-call
+src/shared/git/branches/git-branch-cleanup-fetch.ts:network-call
+# Electron test probes imported only by tests.
+src/main/browser/identity/wire-probes/browser-session-ua-cdp-collector.ts:network-call
+src/main/browser/electron-fixtures/popup-identity-electron-probe.ts:network-call
+# Strings only: recognising the sign-in link the agent's own CLI prints, its token issuer, and a sign-in page's user agent.
+src/main/antigravity/antigravity-sign-in-url.ts:forbidden-host:accounts.google.com
+src/main/antigravity/native-account-test-fixtures.ts:forbidden-host:accounts.google.com
+src/main/antigravity/native-credential-codec.ts:forbidden-host:accounts.google.com
+# Help, docs and share links at their v1.4.311 places: opened in the OS browser after a click.
+src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx:forbidden-host
+src/renderer/src/components/settings/appearance/language-dropdown-groups.tsx:forbidden-host
+src/renderer/src/components/settings/repository/project/ProjectSecretsSection.tsx:forbidden-host://orca.dev
+src/renderer/src/components/settings/terminal/platform/TerminalWindowsAdministratorSection.tsx:forbidden-host
+src/renderer/src/components/onboarding/ThemeLookCarousel.tsx:forbidden-host://orca.dev
+# Host names only: classify a Git remote or pasted URL, or build a web link the user clicks. No request is made.
+src/shared/git/remotes/public-forge-host.ts:forbidden-host:dev.azure.com
+src/renderer/src/components/settings/repository/project/ProjectMemberCard.tsx:forbidden-host:dev.azure.com
+# Compares the agent's own ANTHROPIC_BASE_URL with the vendor default; Orca never calls it.
+src/main/claude/structured/startup/claude-external-auth.ts:forbidden-host:api.anthropic.com
+src/main/claude/model-catalog/claude-model-catalog-signed-out.ts:forbidden-host:api.anthropic.com
+# Proxy resolution only: classifies the URL and never connects.
+src/main/network/proxy-policy-resolution.ts:forbidden-host:api.anthropic.com
+# Page traffic of the embedded browser on the direct route (the documented I1 exception).
+src/main/browser/network/tunnels/browser-network-connected-socket.ts:network-call
+# Recognises sign-in links and errors the agent CLIs print.
+src/main/antigravity/antigravity-oauth-network-error.ts:forbidden-host
+src/main/antigravity/antigravity-sign-in-failure.ts:forbidden-host
+src/main/gemini/gemini-acp-launch-spec.ts:forbidden-host:accounts.google.com
+src/shared/agent-accounts/antigravity/antigravity-account-verification.ts:forbidden-host
+src/main/browser/identity/browser-site-user-agent.ts:forbidden-host:accounts.google.com
+# Schema identifier written into plugin files for editors; Orca validates with its bundled schema.
+src/shared/plugins/manifest/plugin-json-schema.ts:forbidden-host:raw.githubusercontent.com
+src/shared/plugins/manifest/plugin-schema-policy-notes.ts:forbidden-host
+src/cli/plugins/authoring/plugin-template-files.ts:forbidden-host
+# Git address of the community catalog, offered as a source the user may add.
+src/shared/plugins/catalog/plugin-install-link.ts:forbidden-host:github.com/stablyai/orca
+# Strings only: CLI help example, and a setup command shown for the user to run.
+src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts:forbidden-host:raw.githubusercontent.com
+# Presets for MCP servers the user may add; a hosted one is reached by the agent that reads its address, never by Orca.
+src/shared/bots/bot-mcp-apps.ts:forbidden-host:posthog.com
+# Unix socket or named pipe on this machine: backend owner watch, provider processes, Rust terminal host,
+# retired macOS daemon, Hermes gateway control socket, and the Linux session D-Bus.
+src/main/backend/backend-desktop-owner-watch.ts:network-call
+src/main/daemon/executable-host/macos/macos-retired-daemon-recovery.ts:network-call
+src/main/daemon/server/daemon-provider-spawn.ts:network-call
+src/main/hermes/hermes-gateway-plugin-currency.ts:network-call
+src/main/linux-secret-service/dbus-session-connection.ts:network-call
+src/main/provider-process/hosted-provider-launch.ts:network-call
+src/main/provider-process/provider-owner-channels.ts:network-call
+src/main/provider-process/worker-provider-owner-launch.ts:network-call
+src/main/pty/rust-pty-host/rust-pty-host-endpoint.ts:network-call
+src/main/windows/windows-job-suspended-child.ts:network-call
+src/main/worker-thread-child-process/worker-thread-provider-owner-server.ts:network-call
+# Loopback only: the GET that hands a pasted Codex MCP sign-in callback to Codex's own loopback listener
+# (matchingCodexMcpCallback accepts only http on 127.0.0.1, localhost or [::1], with the origin and path of the
+# login's redirect_uri, and redirects are not followed), and the proxy that refuses every plugin panel request.
+src/main/codex/structured/session-lifecycle/codex-mcp-sign-in-callback.ts:network-call
+src/main/plugins/panels/guest-isolation/plugin-frame-guest-sessions.ts:network-call
+# Loopback only, enforced by requireLoopbackEndpoint: the OpenCode text-task server and the simulator video stream.
+src/main/emulator/avcc-frame-stream.ts:network-call
+src/main/opencode/text-tasks/opencode-text-task-events.ts:network-call
+src/main/opencode/text-tasks/opencode-text-task-http.ts:network-call
+# Loopback only: the tool relay bots reach local MCP servers through. Its one sender refuses every address off this computer.
+src/main/bots/tool-relay/bot-tool-relay.ts:network-call
+src/main/bots/tool-relay/bot-tool-relay-loopback-fetch.ts:network-call
+src/main/daemon/tool-relay-front/daemon-tool-relay-front.ts:network-call
+src/main/daemon/transport/client/daemon-client-tool-relay-connection.ts:network-call
+# Loopback only: `orca mcp connect` dials its server through the MCP SDK's HTTP transport, and createHttpTransport
+# refuses any address that is not on this computer (requireLoopbackEndpoint) and follows redirects within one origin only.
+src/main/mcp-servers/agent-files/mcp-http-bridge-protocol.ts:network-call:@modelcontextprotocol/sdk/client/streamableHttp.js
+# Fetches of bundled assets, or of blob: and data: URLs the page already holds.
+src/main/browser/cdp/commands/cdp-page-image-content.ts:network-call
+src/renderer/src/components/bots/bot-mascot-look.ts:network-call
+src/renderer/src/components/bots/bot-outfit-art.ts:network-call
+src/renderer/src/components/editor/rich-markdown/images/rich-markdown-blob-image-paste.ts:network-call
+src/renderer/src/lib/editor/navigation/tree-sitter-runtime.ts:network-call
+src/renderer/src/lib/syntax-highlighting/pierre-highlights-loader.ts:network-call
+# Page-bound: the renderer CSP connect-src admits only loopback, so a remote image falls back to an <img> load.
+src/renderer/src/components/editor/document-images/image-png-export.ts:network-call
+# Not network calls: methods or callbacks that happen to be named fetch or listen.
+src/main/agent-hooks/observations/agent-transition-detector.ts:network-call
+src/main/bots/bot-view-change-publication.ts:network-call
+src/main/native-chat/agent-session-journal/projection/journal-reducer-transition.ts:network-call
+src/main/opencode/text-tasks/opencode-text-task-endpoint.ts:network-call
+src/main/opencode/text-tasks/opencode-text-task-session.ts:network-call
+src/main/opencode/text-tasks/opencode-text-task-target.ts:network-call
+src/main/provider-relay/provider-relay-channel.ts:network-call
+src/main/runtime/orchestration/mailbox/routing/slept-agent-waits.ts:network-call
+src/preload/browser/extensions/api/browser-extension-main-world.ts:network-call
+src/preload/browser/extensions/messaging/browser-extension-native-messaging.ts:network-call
+src/preload/browser/extensions/storage/browser-extension-storage-relay.ts:network-call
+src/preload/browser/extensions/storage/browser-extension-storage-sync.ts:network-call
+src/renderer/src/components/onboarding/AgentSurfaceStep.tsx:network-call
+src/renderer/src/components/plugins/state/plugin-preview-cache.ts:network-call
+src/renderer/src/components/right-sidebar/source-control/panel/source-control-dropdown-items.ts:network-call
+src/renderer/src/runtime/hosted-terminals/hydration/host-terminal-scrollback-reads.ts:network-call
+# Example URLs in component and test fixtures.
+src/main/workspaces/cleanup/workspace-cleanup-removal-scenario.test-fixture.ts:forbidden-host
+src/renderer/src/components/link-actions/link-routing-preference-dialog.fixture.tsx:forbidden-host
+src/renderer/src/components/native-chat/antigravity-auth/NativeChatAntigravityAuth.fixture.tsx:forbidden-host
+src/renderer/src/components/native-chat/messages/notices/NativeChatPullRequestEventLine.fixture.tsx:forbidden-host
+src/renderer/src/components/native-chat/tools/pull-requests/NativeChatOpenedPullRequestCard.fixture.tsx:forbidden-host
+src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerCard.fixture.tsx:forbidden-host
+src/renderer/src/components/plugins/catalog/PluginCatalogHighlights.fixture.tsx:forbidden-host
+src/renderer/src/components/plugins/page/PluginDetailPage.fixture.tsx:forbidden-host
+src/renderer/src/components/repo/project-peek/ProjectPeek.fixture.tsx:forbidden-host
+src/renderer/src/components/settings/mcp-servers/McpServerRows.fixture.tsx:forbidden-host
+src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardDetailsHover.fixture.tsx:forbidden-host
+src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardDetailsRow.fixture.tsx:forbidden-host
+src/renderer/src/components/status-bar/accounts/CodexSwitcherMenu.fixture.tsx:forbidden-host

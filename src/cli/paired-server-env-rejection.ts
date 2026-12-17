@@ -1,4 +1,4 @@
-import { RuntimeClientError } from './runtime/types'
+import { RuntimeClientError } from './runtime/connection/types'
 
 const PAIRED_SERVER_ENV_VARS = ['ORCA_ENVIRONMENT', 'ORCA_PAIRING_CODE', 'ORCA_REMOTE_PAIRING']
 

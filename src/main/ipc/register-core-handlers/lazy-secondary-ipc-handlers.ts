@@ -1,0 +1,79 @@
+import type { KeybindingService } from '../../keybindings/keybinding-service'
+import type { Store } from '../../persistence/loading-store/store'
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
+
+export const WORKSPACE_SPACE_IPC_CHANNELS = [
+  'workspaceSpace:analyze',
+  'workspaceSpace:getCachedAnalysis',
+  'workspaceSpace:cancel'
+] as const
+
+export const WORKSPACE_SPACE_WINDOW_IPC_CHANNELS = [
+  'workspaceSpace:openWindow',
+  'workspaceSpace:publishWindowState',
+  'workspaceSpace:requestWindowState',
+  'workspaceSpace:revealWorktree',
+  'workspaceSpace:requestWorktreeRefresh',
+  'workspaceSpace:requestIssueRefresh',
+  'workspaceSpace:publishWindowAnalysis'
+] as const
+
+export const TERMINAL_PREVIEW_IPC_CHANNELS = [
+  'terminalPreview:connect',
+  'terminalPreview:unsubscribe',
+  'terminalPreview:input',
+  'terminalPreview:ack',
+  'terminalPreview:fit'
+] as const
+
+export const TERMINAL_RENDER_DESYNC_EVIDENCE_IPC_CHANNELS = [
+  'terminal:writeRenderDesyncEvidence'
+] as const
+
+export const MEMORY_IPC_CHANNELS = [
+  'memory:getSnapshot',
+  'memory:readPerfNoticeSignals',
+  'memory:countHiddenBrowserPages',
+  'memory:resourceWindowVisible'
+] as const
+
+export const AVATAR_GENERATION_IPC_CHANNELS = [
+  'avatarGeneration:capability',
+  'avatarGeneration:generate',
+  'avatarGeneration:cancel'
+] as const
+
+export function registerLazySecondaryIpcHandlers(
+  store: Store,
+  runtime: OrcaRuntimeService,
+  keybindings?: KeybindingService
+): void {
+  registerLazyIpcHandleGroup(WORKSPACE_SPACE_IPC_CHANNELS, async (ipc) => {
+    const { registerWorkspaceSpaceHandlers } = await import('../workspace-space/workspace-space')
+    registerWorkspaceSpaceHandlers(store, ipc)
+  })
+  registerLazyIpcHandleGroup(WORKSPACE_SPACE_WINDOW_IPC_CHANNELS, async (ipc) => {
+    const { registerWorkspaceSpaceWindowHandlers } =
+      await import('../workspace-space/workspace-space-window')
+    registerWorkspaceSpaceWindowHandlers(store, keybindings, ipc)
+  })
+  registerLazyIpcHandleGroup(TERMINAL_PREVIEW_IPC_CHANNELS, async (ipc) => {
+    const { registerTerminalPreviewHandlers } = await import('../terminal-views/terminal-preview')
+    registerTerminalPreviewHandlers(runtime, ipc)
+  })
+  registerLazyIpcHandleGroup(TERMINAL_RENDER_DESYNC_EVIDENCE_IPC_CHANNELS, async (ipc) => {
+    const { registerTerminalRenderDesyncEvidenceHandler } =
+      await import('../terminal-views/terminal-render-desync-evidence')
+    registerTerminalRenderDesyncEvidenceHandler(ipc)
+  })
+  registerLazyIpcHandleGroup(MEMORY_IPC_CHANNELS, async (ipc) => {
+    const { registerMemoryHandlers } = await import('../memory')
+    registerMemoryHandlers(store, ipc)
+  })
+  registerLazyIpcHandleGroup(AVATAR_GENERATION_IPC_CHANNELS, async (ipc) => {
+    const { registerAvatarGenerationHandlers } =
+      await import('../../avatar-generation/avatar-generation-ipc')
+    registerAvatarGenerationHandlers(() => runtime.getCommitMessageAgentEnvironmentResolvers(), ipc)
+  })
+}

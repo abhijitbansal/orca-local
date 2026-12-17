@@ -1,0 +1,27 @@
+export type ReviewStepId = 'notes' | 'ship'
+
+export type ReviewStep = {
+  readonly id: ReviewStepId
+  readonly name: string
+  readonly subtitle: string
+  readonly description: string
+}
+
+export const REVIEW_STEPS: readonly ReviewStep[] = [
+  {
+    id: 'notes',
+    name: 'Notes',
+    subtitle: 'Notes & diffs',
+    description: 'Send focused review notes to an agent.'
+  },
+  {
+    id: 'ship',
+    name: 'Ship with AI',
+    subtitle: 'Ship with AI',
+    description: 'Let AI prepare commit and PR drafts for you.'
+  }
+] as const
+
+export function getReviewSteps(): readonly ReviewStep[] {
+  return REVIEW_STEPS
+}

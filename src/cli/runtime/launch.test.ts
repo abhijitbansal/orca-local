@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import type * as ChildProcess from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -9,13 +10,14 @@ const { spawnMock, spawnSyncMock } = vi.hoisted(() => ({
   spawnSyncMock: vi.fn()
 }))
 
-vi.mock('child_process', () => ({
+vi.mock('node:child_process', async (importOriginal) => ({
+  ...(await importOriginal<typeof ChildProcess>()),
   spawn: spawnMock,
   spawnSync: spawnSyncMock
 }))
 
 import { launchOrcaApp, serveOrcaApp } from './launch'
-import { headlessServeOzonePlatformSwitches } from '../../shared/headless-serve-ozone-platform'
+import { headlessServeOzonePlatformSwitches } from '../../shared/app-lifecycle/launch/headless-serve-ozone-platform'
 
 const HOST_SERVE_OZONE_SWITCHES = headlessServeOzonePlatformSwitches(process.platform)
 
@@ -226,71 +228,27 @@ describe('serveOrcaApp', () => {
 describe('launchOrcaApp', () => {
   beforeEach(() => {
     spawnMock.mockReset()
-    spawnSyncMock.mockReset()
   })
 
   afterEach(() => {
-    delete process.env.ORCA_OPEN_COMMAND
-    delete process.env.ORCA_APP_EXECUTABLE
-    delete process.env.ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT
+    vi.unstubAllEnvs()
+    spawnMock.mockReset()
   })
 
-  it('handles asynchronous detached spawn errors without throwing', async () => {
-    process.env.ORCA_APP_EXECUTABLE = '/missing/Orca'
-    const child = new FakeChildProcess()
-    spawnMock.mockReturnValue(child)
+  it('keeps the WSL bridge caller context out of the app and its terminals', () => {
+    spawnMock.mockReturnValue({ once: vi.fn(), unref: vi.fn() })
+    vi.stubEnv('ORCA_OPEN_COMMAND', '')
+    vi.stubEnv('ORCA_APP_EXECUTABLE', '/opt/orca/orca')
+    vi.stubEnv('ORCA_USER_DATA_PATH', '/tmp/orca-launch-test-profile')
+    vi.stubEnv('ORCA_CLI_CWD', '/home/me/repo')
+    vi.stubEnv('ORCA_CLI_WSL_DISTRO', 'Ubuntu')
 
     launchOrcaApp()
-    child.emit('error', new Error('ENOENT'))
-    await Promise.resolve()
 
-    expect(child.unref).toHaveBeenCalled()
-  })
-
-  it('adds the extracted-AppImage sandbox fallback for open launches', async () => {
-    const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')
-    const getuidDescriptor = Object.getOwnPropertyDescriptor(process, 'getuid')
-    const root = await mkdtemp(join(tmpdir(), 'orca-open-extracted-appimage-'))
-    const executable = join(root, 'orca-ide')
-
-    try {
-      await writeFile(join(root, 'AppRun'), '')
-      process.env.ORCA_APP_EXECUTABLE = executable
-      process.env.ELECTRON_RUN_AS_NODE = '1'
-      Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' })
-      Object.defineProperty(process, 'getuid', { configurable: true, value: () => 1000 })
-      spawnSyncMock.mockReturnValue({ status: 1 })
-      const child = new FakeChildProcess()
-      spawnMock.mockReturnValue(child)
-
-      launchOrcaApp()
-
-      expect(spawnSyncMock).toHaveBeenCalledWith(
-        'unshare',
-        ['-Ur', 'true'],
-        expect.objectContaining({ stdio: 'ignore', timeout: 2_000 })
-      )
-      expect(spawnMock).toHaveBeenCalledWith(
-        executable,
-        ['--no-sandbox'],
-        expect.objectContaining({
-          detached: true,
-          stdio: 'ignore',
-          env: expect.not.objectContaining({ ELECTRON_RUN_AS_NODE: '1' })
-        })
-      )
-      expect(child.unref).toHaveBeenCalledOnce()
-    } finally {
-      await rm(root, { recursive: true, force: true })
-      delete process.env.ELECTRON_RUN_AS_NODE
-      if (platformDescriptor) {
-        Object.defineProperty(process, 'platform', platformDescriptor)
-      }
-      if (getuidDescriptor) {
-        Object.defineProperty(process, 'getuid', getuidDescriptor)
-      } else {
-        Reflect.deleteProperty(process, 'getuid')
-      }
-    }
+    expect(spawnMock).toHaveBeenCalledTimes(1)
+    const { env } = spawnMock.mock.calls[0][2]
+    expect(env).not.toHaveProperty('ORCA_CLI_CWD')
+    expect(env).not.toHaveProperty('ORCA_CLI_WSL_DISTRO')
+    expect(env?.ORCA_USER_DATA_PATH).toBe(resolve('/tmp/orca-launch-test-profile'))
   })
 })

@@ -1,5 +1,5 @@
 import { request as httpRequest, type ClientRequest, type IncomingMessage } from 'node:http'
-import { request as httpsRequest } from 'node:https'
+import { requireLoopbackEndpoint } from '../../shared/network/require-loopback-endpoint'
 import { MjpegFrameAccumulator } from './mjpeg-frame-parser'
 
 const RECONNECT_DELAY_MS = 1_000
@@ -13,9 +13,9 @@ export type MjpegFrameStreamCallbacks = {
 }
 
 function normalizeStreamUrl(streamUrl: string, streamKey?: string): URL {
-  const url = new URL(streamUrl)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('Simulator stream must use http or https.')
+  const url = new URL(requireLoopbackEndpoint(streamUrl, 'Simulator stream'))
+  if (url.protocol !== 'http:') {
+    throw new Error('Simulator stream must use http.')
   }
   if (!url.pathname.endsWith('/stream.mjpeg')) {
     throw new Error('Simulator stream must target stream.mjpeg.')
@@ -28,7 +28,7 @@ function normalizeStreamUrl(streamUrl: string, streamKey?: string): URL {
 }
 
 function requestForUrl(url: URL, response: (res: IncomingMessage) => void): ClientRequest {
-  return (url.protocol === 'https:' ? httpsRequest : httpRequest)(
+  return httpRequest(
     url,
     {
       headers: {
@@ -85,6 +85,7 @@ export class MjpegFrameStream {
       return
     }
 
+    this.accumulator.reset()
     const req = requestForUrl(this.streamUrl, (res) => {
       if (res.statusCode && res.statusCode >= 400) {
         this.callbacks.onError(`Simulator stream returned HTTP ${res.statusCode}.`)

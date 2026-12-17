@@ -1,34 +1,41 @@
 import { Suspense } from 'react'
-import { lazyWithRetry as lazy } from '@/lib/lazy-with-retry'
-import { AgentHibernationGate } from '../components/AgentHibernationGate'
-import { AiVaultTabTitleSyncGate } from '../components/AiVaultTabTitleSyncGate'
-import RetainedAgentsSyncGate from '../components/dashboard/RetainedAgentsSyncGate'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import { AgentHibernationGate } from '../lib/agent-session/hibernation/AgentHibernationGate'
+import { AiVaultTabTitleSyncGate } from '../lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate'
+import { TerminalSessionNameSyncGate } from '../lib/agent-session/history/session-names/TerminalSessionNameSyncGate'
 import { WorkspacePortScanner } from '../components/ports/WorkspacePortScanner'
 import { MacosTccPromptNoticeHost } from '../hooks/MacosTccPromptNoticeHost'
-import { useAppStore } from '../store'
-import { StructuredAgentSessionAttentionBridge } from '../components/native-chat/StructuredAgentSessionAttentionBridge'
-import { StructuredAgentSessionStatusBridge } from '../components/native-chat/StructuredAgentSessionStatusBridge'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
+import { StructuredAgentSessionAttentionBridge } from '../components/native-chat/session/attention/StructuredAgentSessionAttentionBridge'
+import { StructuredAgentSessionStatusBridge } from '../components/native-chat/session/status/StructuredAgentSessionStatusBridge'
+import { NativeChatVisualGuestThemePublisher } from '../components/native-chat/media/visuals/NativeChatVisualGuestThemePublisher'
+import { isPairedWebClientWindow } from './chrome/desktop-window-chrome'
 
-const DashboardPopoutBridge = lazy(() => import('../components/dashboard/DashboardPopoutBridge'))
+const DashboardPopoutBridge = lazy(
+  () => import('../components/dashboard/popout-bridge/DashboardPopoutBridge')
+)
 
-/**
- * App-level gates that render nothing. Each lives here rather than inside the surface that
- * needs it so its high-churn store subscriptions stay out of the App render tree.
- */
+/** Isolate high-churn subscriptions from App rendering; services outlive their consuming surfaces. */
 export function AppBackgroundServices(): React.JSX.Element {
-  const workspaceSessionReady = useAppStore((s) => s.workspaceSessionReady)
-  const dashboardPopoutEnabled = useAppStore(
-    (s) => s.settings?.experimentalAgentDashboardPopout === true
+  const workspaceSessionReady = useAppStoreKey('workspaceSessionReady')
+  const dashboardPopoutEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentDashboardPopout === true
   )
+  const desktop = !isPairedWebClientWindow()
 
   return (
     <>
+      <NativeChatVisualGuestThemePublisher />
       <WorkspacePortScanner enabled={workspaceSessionReady} />
-      {/* Why: plugin language-pack discovery must not re-render the App shell. */}
-      <MacosTccPromptNoticeHost />
-      {/* Why: leaf-mounted retention sync keeps agent-status subscriptions out of the App render tree. */}
-      <RetainedAgentsSyncGate />
+      <ActiveWorkspaceSyncGate />
+      {desktop && window.api?.platform?.get().platform === 'darwin' ? (
+        <MacosTccPromptNoticeHost />
+      ) : null}
+      {/* Keep agent-status retention subscriptions out of the App render tree. */}
       <AiVaultTabTitleSyncGate />
+      <TerminalSessionNameSyncGate />
       {dashboardPopoutEnabled ? (
         <Suspense fallback={null}>
           <DashboardPopoutBridge />
@@ -36,8 +43,7 @@ export function AppBackgroundServices(): React.JSX.Element {
       ) : null}
       <AgentHibernationGate />
       <StructuredAgentSessionStatusBridge />
-      {/* Why here and not in the chat pane: a backgrounded chat has no mounted pane, and that is
-          exactly the completion the user needs the dot for. */}
+      {/* Background chats have no mounted pane but still need completion attention. */}
       <StructuredAgentSessionAttentionBridge />
     </>
   )

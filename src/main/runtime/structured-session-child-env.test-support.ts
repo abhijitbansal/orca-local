@@ -1,4 +1,4 @@
-import { sealStructuredSessionChild } from './structured-session-child-env'
+import { sealStructuredSessionChild } from './agent-session/environment/structured-session-child-env'
 
 export const SEALED_TEST_SPAWN_TOKEN = 'spawn-1'
 

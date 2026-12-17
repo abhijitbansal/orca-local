@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { OpenInApplicationIcon } from './open-in-app-catalog'
+import { OpenInApplicationIcon } from './files/os-open/open-in-app-catalog'
 
 describe('OpenInApplicationIcon', () => {
   it('never renders an image from a remote host', () => {

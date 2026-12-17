@@ -1,0 +1,255 @@
+import { describe, expect, it } from 'vitest'
+import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { canOfferAccountReset } from './account-card-usage'
+import { canOfferReset } from '../../status-bar/usage/usage-row-actions'
+import { getCodexResetProjection } from '../../status-bar/accounts/codex-switcher-projection'
+import { applyLocalTargetReading, isSameRateLimitTarget } from './use-accounts-pane-roster'
+
+const NOW = Date.UTC(2026, 11, 6, 12, 0, 0)
+const HOUR = 60 * 60 * 1000
+
+function reading(overrides: Partial<ProviderRateLimits> = {}): ProviderRateLimits {
+  return {
+    provider: 'codex',
+    session: {
+      usedPercent: 23,
+      windowMinutes: 300,
+      resetsAt: NOW + 2 * HOUR,
+      resetDescription: null
+    },
+    weekly: {
+      usedPercent: 18,
+      windowMinutes: 10080,
+      resetsAt: NOW + 48 * HOUR,
+      resetDescription: null
+    },
+    updatedAt: NOW - 60_000,
+    error: null,
+    status: 'ok',
+    ...overrides
+  }
+}
+
+describe('canOfferAccountReset', () => {
+  const limitedWithCredits = reading({
+    provider: 'codex',
+    session: { usedPercent: 100, windowMinutes: 300, resetsAt: NOW + HOUR, resetDescription: null },
+    rateLimitResetCredits: { availableCount: 2, nextExpiresAt: null }
+  })
+
+  it('requires active non-WSL Codex at 100% with available credits and a capable owner', () => {
+    expect(
+      canOfferAccountReset({
+        reading: limitedWithCredits,
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(true)
+
+    // Inactive account
+    expect(
+      canOfferAccountReset({
+        reading: limitedWithCredits,
+        isActive: false,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // WSL runtime
+    expect(
+      canOfferAccountReset({
+        reading: limitedWithCredits,
+        isActive: true,
+        isWsl: true,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // Older remote host / unredeemable owner
+    expect(
+      canOfferAccountReset({
+        reading: limitedWithCredits,
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: false
+      })
+    ).toBe(false)
+
+    // Not at 100%
+    expect(
+      canOfferAccountReset({
+        reading: reading({ rateLimitResetCredits: { availableCount: 2, nextExpiresAt: null } }),
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // Zero credits
+    expect(
+      canOfferAccountReset({
+        reading: {
+          ...limitedWithCredits,
+          rateLimitResetCredits: { availableCount: 0, nextExpiresAt: null }
+        },
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // Claude without matching reset grants never offers reset
+    expect(
+      canOfferAccountReset({
+        reading: { ...limitedWithCredits, provider: 'claude' },
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // Claude with a matching grant at a hit limit (including 99.6% rounding to 100%) offers reset on active host cards
+    const futureReset = Date.UTC(2099, 0, 1)
+    const claudeWithGrant = reading({
+      provider: 'claude',
+      session: {
+        usedPercent: 99.6,
+        windowMinutes: 300,
+        resetsAt: futureReset,
+        resetDescription: null
+      },
+      rateLimitResetCredits: { availableCount: 2, nextExpiresAt: futureReset + 24 * HOUR },
+      claudeResetGrants: {
+        exhausted: [],
+        grants: [
+          {
+            id: 'grant-session',
+            kind: 'session',
+            clears: ['five_hour'],
+            resetsLeft: 2,
+            endsAt: futureReset + 24 * HOUR
+          }
+        ]
+      }
+    })
+    expect(
+      canOfferAccountReset({
+        reading: claudeWithGrant,
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(true)
+    expect(
+      canOfferAccountReset({
+        reading: claudeWithGrant,
+        isActive: false,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+    expect(
+      canOfferAccountReset({
+        reading: {
+          ...claudeWithGrant,
+          session: {
+            usedPercent: 99.4,
+            windowMinutes: 300,
+            resetsAt: futureReset,
+            resetDescription: null
+          }
+        },
+        isActive: true,
+        isWsl: false,
+        canRedeemReset: true
+      })
+    ).toBe(false)
+
+    // Shared rule: Codex footer projection waits for a hit limit; Antigravity never offers a button
+    const healthyCodex = reading({
+      provider: 'codex',
+      session: {
+        usedPercent: 40,
+        windowMinutes: 300,
+        resetsAt: NOW + HOUR,
+        resetDescription: null
+      },
+      rateLimitResetCredits: { availableCount: 2, nextExpiresAt: NOW + 24 * HOUR }
+    })
+    expect(getCodexResetProjection(healthyCodex, true).canRedeemReset).toBe(false)
+    expect(getCodexResetProjection(limitedWithCredits, true).canRedeemReset).toBe(true)
+    expect(
+      canOfferReset(
+        {
+          ...limitedWithCredits,
+          provider: 'antigravity'
+        },
+        { canRedeemReset: true }
+      )
+    ).toBe(false)
+  })
+})
+
+describe('isSameRateLimitTarget and applyLocalTargetReading', () => {
+  it('matches targets case-insensitively and separates host from WSL', () => {
+    expect(
+      isSameRateLimitTarget(
+        { runtime: 'host', wslDistro: null },
+        { runtime: 'host', wslDistro: null }
+      )
+    ).toBe(true)
+    expect(
+      isSameRateLimitTarget(
+        { runtime: 'wsl', wslDistro: 'Ubuntu' },
+        { runtime: 'wsl', wslDistro: 'ubuntu' }
+      )
+    ).toBe(true)
+    expect(
+      isSameRateLimitTarget(
+        { runtime: 'host', wslDistro: null },
+        { runtime: 'wsl', wslDistro: 'Ubuntu' }
+      )
+    ).toBe(false)
+    expect(
+      isSameRateLimitTarget(
+        { runtime: 'wsl', wslDistro: 'Ubuntu' },
+        { runtime: 'wsl', wslDistro: 'Debian' }
+      )
+    ).toBe(false)
+  })
+
+  it('keeps the previous good reading when a non-live target refresh fails for the same slot', () => {
+    const slot = { accountId: 'acc-1', runtime: 'wsl' as const, wslDistro: 'Ubuntu' }
+    const okReading = reading({
+      provider: 'claude',
+      usageMetadata: { readingAccount: slot }
+    })
+    const errReading = reading({
+      provider: 'claude',
+      session: null,
+      weekly: null,
+      status: 'error',
+      error: 'timeout',
+      usageMetadata: { attemptedAccount: slot }
+    })
+    const afterOk = applyLocalTargetReading({ claude: null, codex: null }, 'claude', okReading)
+    expect(afterOk.claude).toBe(okReading)
+    const afterErr = applyLocalTargetReading(afterOk, 'claude', errReading)
+    expect(afterErr.claude).toBe(okReading)
+
+    // Auth failures must replace the stale reading instead of keeping the old gauge and Refresh button.
+    for (const failureKind of ['stale-token', 'missing-credentials'] as const) {
+      const authErr = reading({
+        provider: 'claude',
+        session: null,
+        weekly: null,
+        status: 'error',
+        error: 'sign in',
+        usageMetadata: { attemptedAccount: slot, failureKind }
+      })
+      expect(applyLocalTargetReading(afterOk, 'claude', authErr).claude).toBe(authErr)
+    }
+  })
+})

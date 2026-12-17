@@ -50,6 +50,7 @@ describe('local-only preload surface', () => {
 
   it('exposes neither an SSH nor a remote-workspace bridge', async () => {
     await import('./index')
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the preload exposes PreloadApi under this name.
     const api = exposeInMainWorld.mock.calls.find(([name]) => name === 'api')?.[1] as PreloadApi
     expect(api).toBeDefined()
     expect(api).not.toHaveProperty('ssh')

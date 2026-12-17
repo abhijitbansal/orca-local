@@ -1,105 +1,44 @@
-import { createWorktreeOnRuntimeHost } from './host-planned-agent-launch'
-import { runtimeRpcTargetForAuthorityKey } from '@/runtime/runtime-client-target'
+import { showWorktreeCreateWarningToast } from './worktree-create-warning-toast'
+import { reviewSetupTrustMismatch } from './created-worktree-setup-trust'
+import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import { repoHostId } from '../listing/worktree-host-ownership'
-import {
-  isUnresolvedOwnerHostId,
-  toRuntimeExecutionHostId
-} from '../../../../../../shared/execution-host'
-import { adoptFromEndpoint } from '../../../adopt-from-endpoint'
-import type { WorktreeSlice } from '../../worktree-helpers'
+import { isUnresolvedOwnerHostId } from '../../../../../../shared/execution-host/execution-host'
+import { adoptFromEndpoint } from '../../../host-catalog/endpoint-catalog-adoption'
+import type { WorktreeSlice } from '../worktree-slice-contract'
 import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
-import {
-  pickClientWorktreeCreateSettings,
-  type ClientWorktreeCreateSettings
-} from './client-worktree-create-settings'
+import { pickClientWorktreeCreateSettings } from './client-worktree-create-settings'
 import {
   CLIENT_WORKTREE_CREATE_MAX_ATTEMPTS,
   getClientWorktreeCreateCandidate,
   getGeneratedWorktreeCreateRetryCandidate,
   isRetryableWorktreeCreateConflict
 } from '../../../../../../shared/new-workspace/worktree-create-retry-policy'
-import { assertRuntimeEnvironmentCapability } from '../../../../runtime/runtime-rpc-client'
-import type { RuntimeClientTarget } from '../../../../../../shared/runtime-client-target'
-import { runtimeTargetForRepoOwner } from '@/lib/repo-runtime-owner'
-import { WORKTREE_LINKED_WORK_ITEM_CONTEXT_RUNTIME_CAPABILITY } from '../../../../../../shared/protocol-version'
-import { showLocalBaseRefUpdateSuggestionToast } from '@/components/sidebar/local-base-ref-suggestion-toast'
-import { requestWorktreeBaseFallbackNotice } from '@/components/worktree-base-fallback-notice'
-import { showLocalBaseRefRefreshToast } from './local-base-ref-refresh-toast'
+import { assertRuntimeEnvironmentCapability } from '../../../../runtime/rpc/compatibility/runtime-capability-proof'
+import { runtimeTargetSupportsCapability } from '../../../../runtime/rpc/compatibility/runtime-target-capability'
+import { runtimeTargetForRepoOwner } from '@/lib/workspace/ownership/repo-runtime-owner'
+import {
+  WORKTREE_LINKED_WORK_ITEM_CONTEXT_RUNTIME_CAPABILITY,
+  WORKTREE_OPEN_EXISTING_BRANCH_RUNTIME_CAPABILITY,
+  WORKTREE_OPEN_EXISTING_BRANCH_V2_RUNTIME_CAPABILITY,
+  WORKTREE_OPEN_EXISTING_BRANCH_V2_REQUEST_RUNTIME_CAPABILITY
+} from '../../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import { showCreatedWorktreeBaseRefNotices } from './created-worktree-base-ref-notices'
 import { applyCreatedWorktree } from './created-worktree-state-merge'
-import { isRuntimeLineageParentMissingError } from '../listing/runtime-worktree-rpc-errors'
+import type { WorktreeCreateRequest } from './worktree-create-payload'
+import { holdCreatedSidebarWorkspace } from '@/components/sidebar/sidebar-feed/sidebar-pending-layer'
+import { resolveCreateCrossStoreParent } from './worktree-create-cross-store-parent'
+import { runCreateAttempt } from './worktree-create-attempt'
+import type { RuntimeStatuses } from '../../runtime-status/views/runtime-status-owner'
 import {
-  buildLocalWorktreeCreateArgs,
-  type CreatedWorktreeResult,
-  type WorktreeCreateAttempt,
-  type WorktreeCreateRequest
-} from './worktree-create-payload'
-import { holdCreatedSidebarWorkspace } from '@/lib/sidebar-pending-layer'
-import {
+  lostRequestedParent,
   notifyWorktreeParentDropped,
-  resolveWorktreeCreateParent,
-  type WorktreeCreateParentPick
+  resolveWorktreeCreateParent
 } from './worktree-create-parent-pick'
-
-type RuntimeTarget = RuntimeClientTarget
-
-type CreateAttemptOutcome = {
-  result: CreatedWorktreeResult
-  /** The host had no such parent, so this attempt was retried unattached. */
-  droppedParent: boolean
-}
-
-async function runCreateAttempt(
-  request: WorktreeCreateRequest,
-  attempt: WorktreeCreateAttempt,
-  target: RuntimeTarget,
-  clientCreateSettings: ClientWorktreeCreateSettings = {}
-): Promise<CreateAttemptOutcome> {
-  const create = async (
-    parentWorkspace: WorktreeCreateAttempt['parentWorkspace']
-  ): Promise<CreatedWorktreeResult> =>
-    target.kind === 'local'
-      ? // Why local can still reject on the parent: paired web clients route this API to their host.
-        await window.api.worktrees.create(
-          buildLocalWorktreeCreateArgs(request, { ...attempt, parentWorkspace })
-        )
-      : await createWorktreeOnRuntimeHost(
-          target.environmentId,
-          request,
-          { ...attempt, parentWorkspace },
-          clientCreateSettings
-        )
-  try {
-    return { result: await create(attempt.parentWorkspace), droppedParent: false }
-  } catch (error) {
-    if (!attempt.parentWorkspace || !isRuntimeLineageParentMissingError(error)) {
-      throw error
-    }
-    return { result: await create(undefined), droppedParent: true }
-  }
-}
-
-/** True when the create landed without the nesting the caller asked for. */
-function lostRequestedParent(
-  outcome: CreateAttemptOutcome,
-  parent: WorktreeCreateParentPick,
-  target: RuntimeTarget
-): boolean {
-  if (outcome.droppedParent) {
-    return true
-  }
-  if (parent.pickedParentWorktreeId) {
-    return !outcome.result.lineage
-  }
-  // Why local-only: older hosts predate the top-level workspace lineage field, so its absence
-  // over RPC would warn about a nesting that actually landed.
-  return (
-    target.kind === 'local' && Boolean(parent.parentWorkspace) && !outcome.result.workspaceLineage
-  )
-}
 
 export function createCreateWorktree(
   set: WorktreeSliceSet,
-  get: WorktreeSliceGet
+  get: WorktreeSliceGet,
+  readStatuses: () => RuntimeStatuses
 ): WorktreeSlice['createWorktree'] {
   return async (
     repoId,
@@ -176,6 +115,23 @@ export function createCreateWorktree(
         requestedHostId: options?.executionHostId,
         resolveOwnHostId: () => repoHostId(get(), repoId)
       })
+      if (options?.branchIntent === 'create-exact') {
+        // The caller checked this host's capability; another await here would let the active parent drift.
+        request.branchIntent = 'create-exact'
+      } else if (options?.branchIntent) {
+        const capability =
+          options.branchIntent === 'open-existing-v2'
+            ? WORKTREE_OPEN_EXISTING_BRANCH_V2_REQUEST_RUNTIME_CAPABILITY
+            : options.branchIntent === 'create-new'
+              ? WORKTREE_OPEN_EXISTING_BRANCH_V2_RUNTIME_CAPABILITY
+              : WORKTREE_OPEN_EXISTING_BRANCH_RUNTIME_CAPABILITY
+        if (!(await runtimeTargetSupportsCapability(target, capability))) {
+          throw new Error(
+            'Update Orca on the workspace host to reuse a branch or explicitly create a separate branch.'
+          )
+        }
+        request.branchIntent = options.branchIntent
+      }
       // Why outside the retry loop: a branch-name conflict retry must not re-warn about the same dropped pick.
       const parent = resolveWorktreeCreateParent(get(), options?.parentWorktreeId, creationHostId)
       let warnedParentDropped = false
@@ -189,6 +145,12 @@ export function createCreateWorktree(
       if (parent.staleBeforeCreate) {
         warnParentDroppedOnce()
       }
+      const crossStoreParent = await resolveCreateCrossStoreParent(get(), readStatuses(), target, {
+        pick: parent,
+        requestedParentWorktreeId: options?.parentWorktreeId,
+        note: options?.note,
+        warnParentDropped: warnParentDroppedOnce
+      })
       if (
         target.kind === 'environment' &&
         (options?.linkedWorkItem?.provider === 'jira' ||
@@ -199,13 +161,6 @@ export function createCreateWorktree(
           WORKTREE_LINKED_WORK_ITEM_CONTEXT_RUNTIME_CAPABILITY,
           'Update the remote runtime to link Jira'
         )
-      }
-      if (
-        options?.provisionedRoot &&
-        target.kind === 'environment' &&
-        options.provisionedRoot.executionHostId !== toRuntimeExecutionHostId(target.environmentId)
-      ) {
-        throw new Error("The provisioned root's host does not match the workspace host.")
       }
       for (let attempt = 0; attempt < CLIENT_WORKTREE_CREATE_MAX_ATTEMPTS; attempt += 1) {
         try {
@@ -220,6 +175,7 @@ export function createCreateWorktree(
                 ? getClientWorktreeCreateCandidate(branchNameOverride, attempt)
                 : undefined,
               parentWorkspace: parent.parentWorkspace,
+              ...crossStoreParent,
               manualOrder
             },
             target,
@@ -234,20 +190,16 @@ export function createCreateWorktree(
             holdCreatedSidebarWorkspace({ worktree: created })
           }
           const { result } = outcome
-          showLocalBaseRefRefreshToast(result.localBaseRefRefresh, result.worktree)
-          if (result.baseFallback) {
-            requestWorktreeBaseFallbackNotice(result.baseFallback)
-          }
-          showLocalBaseRefUpdateSuggestionToast(result.localBaseRefUpdateSuggestion, {
-            updateSettings: get().updateSettings,
-            getSettings: () => get().settings,
-            openSettingsPage: get().openSettingsPage,
-            openSettingsTarget: get().openSettingsTarget
-          })
+          showWorktreeCreateWarningToast(result.warning)
+          reviewSetupTrustMismatch(get, repoId, creationHostId, result, target)
+          showCreatedWorktreeBaseRefNotices(result, target, creationHostId, get)
           return result
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
-          const shouldRetry = isRetryableWorktreeCreateConflict(message)
+          const shouldRetry =
+            request.branchIntent !== 'open-existing-v2' &&
+            request.branchIntent !== 'create-exact' &&
+            isRetryableWorktreeCreateConflict(message)
           if (!shouldRetry || attempt === CLIENT_WORKTREE_CREATE_MAX_ATTEMPTS - 1) {
             throw error
           }

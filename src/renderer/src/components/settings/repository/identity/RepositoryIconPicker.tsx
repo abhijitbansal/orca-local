@@ -1,74 +1,86 @@
-import { useMemo, useState } from 'react'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { RepoIcon } from '../../../../../../shared/repository/appearance/repo-icon'
 import { RotateCcw } from 'lucide-react'
-import type { Repo } from '../../../../../../shared/repo-types'
-import type { RepoIcon } from '../../../../../../shared/repo-icon'
-import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../../shared/constants'
-import { normalizeRepoBadgeColor } from '../../../../../../shared/repo-badge-color'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
-import { RepoIconGlyph, getRepoLucideIconOptions } from '../../../repo/repo-icon'
-import { useMountedRef } from '@/hooks/useMountedRef'
+import { getRepoLucideIconOptions } from '../../../repo/repo-icon'
+import { RepoMarkTile, useRepoMarkAppearance } from '../../../repo/RepoMark'
 import { RepositoryIconColorSection } from './RepositoryIconColorSection'
 import { RepositoryIconTabs } from './RepositoryIconTabs'
-import { translate } from '@/i18n/i18n'
+import { LettersPanel } from '../../../repo/project-peek/ProjectIconStylePanels'
+import { useRepositoryIconActions, type RepoAppearanceUpdate } from './use-repository-icon-actions'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
+
+function getRepositoryIconLabel(repoIcon: RepoIcon | null | undefined, t: Translate): string {
+  if (repoIcon?.type === 'image') {
+    if (repoIcon.source === 'github') {
+      return t('auto.components.settings.RepositoryIconPicker.githubAvatar', 'GitHub avatar')
+    }
+    return (
+      repoIcon.label ??
+      t('auto.components.settings.RepositoryIconPicker.customImage', 'Custom image')
+    )
+  }
+  if (repoIcon?.type === 'letters') {
+    return t(
+      'auto.components.settings.RepositoryIconPicker.lettersDescription',
+      'Letters “{{text}}”',
+      {
+        text: repoIcon.text
+      }
+    )
+  }
+  if (repoIcon?.type === 'emoji') {
+    return t('auto.components.settings.RepositoryIconPicker.emojiDescription', '{{emoji}} emoji', {
+      emoji: repoIcon.emoji
+    })
+  }
+  if (repoIcon?.type === 'lucide') {
+    const label =
+      getRepoLucideIconOptions().find((option) => option.name === repoIcon.name)?.label ??
+      t('auto.components.repo.repo.icon.bed2674f9d', 'Folder')
+    return t(
+      'auto.components.settings.RepositoryIconPicker.lucideDescription',
+      '{{label}} icon with repo color',
+      { label }
+    )
+  }
+  return t('auto.components.settings.RepositoryIconPicker.defaultIcon', 'Default')
+}
 
 export function RepositoryIconPicker({
   repo,
   updateRepo
 }: {
   repo: Repo
-  updateRepo: (repoId: string, updates: Partial<Repo>) => void
+  updateRepo: (repoId: string, updates: RepoAppearanceUpdate) => void
 }): React.JSX.Element {
-  const [resetting, setResetting] = useState(false)
-  const mountedRef = useMountedRef()
+  const t = useTranslate()
+  const actions = useRepositoryIconActions(repo, updateRepo)
+  const appearance = useRepoMarkAppearance(repo)
   const selectedLucideName = repo.repoIcon?.type === 'lucide' ? repo.repoIcon.name : null
   const selectedEmoji = repo.repoIcon?.type === 'emoji' ? repo.repoIcon.emoji : ''
-  const selectedBadgeColor = normalizeRepoBadgeColor(repo.badgeColor) ?? DEFAULT_REPO_BADGE_COLOR
   const initialTab =
-    repo.repoIcon?.type === 'emoji' ? 'emoji' : repo.repoIcon?.type === 'lucide' ? 'icon' : 'avatar'
-
-  const currentIconLabel = useMemo(() => {
-    if (repo.repoIcon?.type === 'image') {
-      return repo.repoIcon.label ?? 'Custom image'
-    }
-    if (repo.repoIcon?.type === 'emoji') {
-      return `${repo.repoIcon.emoji} emoji`
-    }
-    if (repo.repoIcon?.type === 'lucide') {
-      const label =
-        getRepoLucideIconOptions().find((option) => option.name === selectedLucideName)?.label ??
-        'Folder'
-      return `${label} icon with repo color`
-    }
-    return 'Default'
-  }, [repo.repoIcon, selectedLucideName])
+    repo.repoIcon == null || repo.repoIcon.type === 'letters'
+      ? 'letters'
+      : repo.repoIcon?.type === 'emoji'
+        ? 'emoji'
+        : repo.repoIcon?.type === 'lucide'
+          ? 'icon'
+          : 'avatar'
+  const currentIconLabel = getRepositoryIconLabel(appearance.icon, t)
 
   const setIcon = (repoIcon: RepoIcon | null) => updateRepo(repo.id, { repoIcon })
   const setBadgeColor = (badgeColor: string) => updateRepo(repo.id, { badgeColor })
 
-  const handleResetToDefault = async () => {
-    setResetting(true)
-    try {
-      updateRepo(repo.id, { repoIcon: null })
-    } finally {
-      if (mountedRef.current) {
-        setResetting(false)
-      }
-    }
-  }
-
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <RepoIconGlyph
-          repoIcon={repo.repoIcon}
-          color={selectedBadgeColor}
-          className="size-10 shrink-0 rounded-md border border-border/70 bg-muted/30"
-          iconClassName="size-5"
-        />
+        {/* Preview the resolved sidebar mark so auto colors and clash boxes match the cards. */}
+        <RepoMarkTile appearance={appearance} />
         <div className="min-w-0 flex-1">
           <Label className="text-sm font-semibold">
-            {translate('auto.components.settings.RepositoryIconPicker.4e2a14f967', 'Repo Icon')}
+            {t('auto.components.settings.RepositoryIconPicker.43bf3709dd', 'Project icon')}
           </Label>
           <div className="mt-1 truncate text-xs text-muted-foreground">{currentIconLabel}</div>
         </div>
@@ -77,11 +89,10 @@ export function RepositoryIconPicker({
           variant="outline"
           size="sm"
           className="gap-2"
-          disabled={resetting}
-          onClick={() => void handleResetToDefault()}
+          onClick={actions.resetToDefault}
         >
           <RotateCcw className="size-3.5" />
-          {translate('auto.components.settings.RepositoryIconPicker.549d126081', 'Reset')}
+          {t('auto.components.settings.RepositoryIconPicker.549d126081', 'Reset')}
         </Button>
       </div>
 
@@ -89,6 +100,7 @@ export function RepositoryIconPicker({
 
       <RepositoryIconTabs
         initialTab={initialTab}
+        lettersPanel={<LettersPanel repo={repo} color={appearance.color} onSetIcon={setIcon} />}
         selectedLucideName={selectedLucideName}
         selectedEmoji={selectedEmoji}
         onSetIcon={setIcon}

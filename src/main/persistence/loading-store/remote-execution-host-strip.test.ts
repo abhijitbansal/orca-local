@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { getDefaultPersistedState } from '../../../shared/constants'
-import type { PersistedState } from '../../../shared/persisted-state-types'
-import type { Repo } from '../../../shared/repo-types'
+import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
+import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
+import type { Automation } from '../../../shared/automations/automation-definition'
+import type { Repo } from '../../../shared/repository/repo-types'
 import {
   isRemoteExecutionHostRow,
   STRIPPED_REMOTE_STATE_KEYS,
@@ -225,6 +226,196 @@ describe('stripRemoteExecutionHostState', () => {
   it('does not report a change for a profile that only carries the empty inert keys', () => {
     const state = getDefaultPersistedState('/home/test')
     state.removedSshTargetTombstones = undefined
+    expect(stripRemoteExecutionHostState(state).changed).toBe(false)
+  })
+})
+
+describe('a local repo that shares its id with a stripped remote repo', () => {
+  const TWIN_LOCAL_WT = 'repo-twin::/w/twin'
+  const TWIN_LOCAL_WT_UNTAGGED = 'repo-twin::/w/twin-other'
+  const TWIN_REMOTE_WT = 'repo-twin::/srv/twin'
+
+  function twinProfile(): PersistedState {
+    const state = getDefaultPersistedState('/home/test')
+    state.repos = [
+      repo({ id: 'repo-twin', path: '/w/twin' }),
+      repo({ id: 'repo-twin', path: '/srv/twin', connectionId: 'build-host' })
+    ]
+    state.worktreeMeta = {
+      [TWIN_LOCAL_WT]: fixture({ hostId: 'local', lastActivityAt: 1, createdAt: 1 }),
+      [TWIN_LOCAL_WT_UNTAGGED]: fixture({ lastActivityAt: 1, createdAt: 1 }),
+      [TWIN_REMOTE_WT]: fixture({ hostId: 'ssh:build-host', lastActivityAt: 1, createdAt: 1 })
+    }
+    state.worktreeLineageById = {
+      [TWIN_LOCAL_WT_UNTAGGED]: fixture({ parentWorktreeId: TWIN_LOCAL_WT })
+    }
+    state.workspaceLineageByChildKey = {
+      [`worktree:${TWIN_LOCAL_WT_UNTAGGED}`]: fixture({
+        parentWorkspaceKey: `worktree:${TWIN_LOCAL_WT}`
+      })
+    }
+    state.worktreeMetaByIdentity = {
+      'wt2:local:instance-local': fixture({ hostId: 'local' }),
+      'wt2:ssh%3Abuild-host:instance-ssh': fixture({ hostId: 'ssh:build-host' })
+    }
+    state.worktreeIdentityAliases = {
+      [`local|${TWIN_LOCAL_WT}`]: ['wt2:local:instance-local'],
+      [`ssh:build-host|${TWIN_REMOTE_WT}`]: ['wt2:ssh%3Abuild-host:instance-ssh']
+    }
+    state.retiredWorktreeNamesByRepo = { 'repo-twin': fixture({ 'old-name': 1 }) }
+    state.sparsePresetsByRepo = { 'repo-twin': fixture([{ id: 'preset' }]) }
+    return state
+  }
+
+  it('keeps its metadata, lineage, aliases, retired names and sparse presets', () => {
+    const state = twinProfile()
+    stripRemoteExecutionHostState(state)
+    expect(state.repos.map((r) => r.path)).toEqual(['/w/twin'])
+    expect(Object.keys(state.worktreeMeta).sort()).toEqual(
+      [TWIN_LOCAL_WT, TWIN_LOCAL_WT_UNTAGGED].sort()
+    )
+    expect(Object.keys(state.worktreeLineageById)).toEqual([TWIN_LOCAL_WT_UNTAGGED])
+    expect(Object.keys(state.workspaceLineageByChildKey)).toEqual([
+      `worktree:${TWIN_LOCAL_WT_UNTAGGED}`
+    ])
+    expect(state.worktreeIdentityAliases).toEqual({
+      [`local|${TWIN_LOCAL_WT}`]: ['wt2:local:instance-local']
+    })
+    expect(Object.keys(state.retiredWorktreeNamesByRepo ?? {})).toEqual(['repo-twin'])
+    expect(Object.keys(state.sparsePresetsByRepo)).toEqual(['repo-twin'])
+  })
+
+  it('still reports the remote twin as stripped', () => {
+    expect(stripRemoteExecutionHostState(twinProfile()).strippedRepoIds).toEqual(['repo-twin'])
+  })
+
+  describe('when the shared worktree key was last written by the remote row', () => {
+    const SHARED_WT = 'repo-twin::/w/shared'
+    const PARENT_WT = 'repo-twin::/w/parent'
+
+    function sharedKeyProfile(withLocalIdentity: boolean): PersistedState {
+      const state = twinProfile()
+      state.worktreeMeta[SHARED_WT] = fixture({
+        hostId: 'ssh:build-host',
+        instanceId: 'instance-ssh',
+        comment: 'remote note',
+        lastActivityAt: 2,
+        createdAt: 2
+      })
+      state.worktreeLineageById[SHARED_WT] = fixture({ parentWorktreeId: PARENT_WT })
+      state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`] = fixture({
+        parentWorkspaceKey: `worktree:${PARENT_WT}`
+      })
+      state.worktreeMetaByIdentity = {
+        ...state.worktreeMetaByIdentity,
+        'wt2:ssh%3Abuild-host:instance-ssh': fixture({
+          hostId: 'ssh:build-host',
+          instanceId: 'instance-ssh',
+          comment: 'remote note'
+        }),
+        ...(withLocalIdentity
+          ? {
+              'wt2:local:instance-shared': fixture({
+                hostId: 'local',
+                instanceId: 'instance-shared',
+                comment: 'local note',
+                lastActivityAt: 1,
+                createdAt: 1
+              })
+            }
+          : {})
+      }
+      state.worktreeIdentityAliases = {
+        ...state.worktreeIdentityAliases,
+        [`ssh:build-host|${SHARED_WT}`]: ['wt2:ssh%3Abuild-host:instance-ssh'],
+        ...(withLocalIdentity ? { [`local|${SHARED_WT}`]: ['wt2:local:instance-shared'] } : {})
+      }
+      return state
+    }
+
+    it('restores the local metadata and keeps the local lineage', () => {
+      const state = sharedKeyProfile(true)
+      stripRemoteExecutionHostState(state)
+      expect(state.worktreeMeta[SHARED_WT]).toMatchObject({
+        hostId: 'local',
+        instanceId: 'instance-shared',
+        comment: 'local note'
+      })
+      expect(state.worktreeLineageById[SHARED_WT]).toEqual({ parentWorktreeId: PARENT_WT })
+      expect(state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`]).toEqual({
+        parentWorkspaceKey: `worktree:${PARENT_WT}`
+      })
+      expect(JSON.stringify(state)).not.toContain('remote note')
+    })
+
+    it('drops the row and its lineage when no local identity row exists', () => {
+      const state = sharedKeyProfile(false)
+      stripRemoteExecutionHostState(state)
+      expect(state.worktreeMeta[SHARED_WT]).toBeUndefined()
+      expect(state.worktreeLineageById[SHARED_WT]).toBeUndefined()
+      expect(state.workspaceLineageByChildKey[`worktree:${SHARED_WT}`]).toBeUndefined()
+    })
+  })
+
+  function legacyAutomation(overrides: Record<string, unknown>): Automation {
+    return fixture({
+      id: 'a',
+      projectId: 'repo-twin',
+      executionTargetType: 'local',
+      enabled: true,
+      ...overrides
+    })
+  }
+
+  it('pauses a legacy automation of that repo so it cannot start running here, and keeps the record', () => {
+    const state = twinProfile()
+    state.automations = [
+      legacyAutomation({ id: 'legacy' }),
+      legacyAutomation({ id: 'captured', runContext: { hostId: 'local', repoId: 'repo-twin' } }),
+      legacyAutomation({ id: 'bot', bot: { botId: 'b' } }),
+      legacyAutomation({ id: 'other-repo', projectId: 'repo-local' })
+    ]
+    const result = stripRemoteExecutionHostState(state)
+    expect(result.changed).toBe(true)
+    expect(state.automations.map((a) => [a.id, a.enabled])).toEqual([
+      ['legacy', false],
+      ['captured', true],
+      ['bot', true],
+      ['other-repo', true]
+    ])
+  })
+
+  it('marks every legacy automation of that repo, an already paused one too, and no other', () => {
+    const state = twinProfile()
+    state.automations = [
+      legacyAutomation({ id: 'on' }),
+      legacyAutomation({ id: 'off', enabled: false }),
+      legacyAutomation({ id: 'captured', runContext: { hostId: 'local', repoId: 'repo-twin' } }),
+      legacyAutomation({ id: 'bot', bot: { botId: 'b' } }),
+      legacyAutomation({ id: 'other-repo', projectId: 'repo-local' })
+    ]
+    stripRemoteExecutionHostState(state)
+    expect(state.automations.map((a) => [a.id, a.hostNeedsChoosing === true])).toEqual([
+      ['on', true],
+      ['off', true],
+      ['captured', false],
+      ['bot', false],
+      ['other-repo', false]
+    ])
+  })
+
+  it('leaves a legacy automation alone when its repo had no remote twin', () => {
+    const state = getDefaultPersistedState('/home/test')
+    state.repos = [repo({})]
+    state.automations = [legacyAutomation({ projectId: 'repo-local' })]
+    expect(stripRemoteExecutionHostState(state).changed).toBe(false)
+    expect(state.automations[0]?.enabled).toBe(true)
+  })
+
+  it('is idempotent', () => {
+    const state = twinProfile()
+    state.automations = [legacyAutomation({})]
+    stripRemoteExecutionHostState(state)
     expect(stripRemoteExecutionHostState(state).changed).toBe(false)
   })
 })

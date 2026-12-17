@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { OrcaRuntimeService } from './orca-runtime'
-import { OrcaRuntimeRpcServer } from './runtime-rpc'
-import { readRuntimeMetadata } from './runtime-metadata'
+import { OrcaRuntimeRpcServer } from './rpc/server/runtime-rpc'
+import { readRuntimeMetadata } from './rpc/server/runtime-metadata'
 
 describe('OrcaRuntimeRpcServer (local-only)', () => {
   const servers: OrcaRuntimeRpcServer[] = []
