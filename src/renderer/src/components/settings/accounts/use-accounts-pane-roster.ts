@@ -19,45 +19,6 @@ import type {
 import { isSameUsageSlot } from '../../../../../shared/agent-usage/rate-limits/account-usage-observations'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
-export type RemoteMergedUsageProvider = 'claude' | 'codex' | 'grok' | 'cursor' | 'copilot'
-
-/** Apply only the refreshed provider's fields so overlapping refreshes never revert each other. */
-export function mergeRemoteProviderUsage(
-  current: RateLimitState | null,
-  provider: RemoteMergedUsageProvider,
-  next: RateLimitState | null
-): RateLimitState | null {
-  if (!next) {
-    return current
-  }
-  if (!current) {
-    return next
-  }
-  if (provider === 'claude') {
-    return {
-      ...current,
-      claude: next.claude,
-      claudeTarget: next.claudeTarget,
-      inactiveClaudeAccounts: next.inactiveClaudeAccounts
-    }
-  }
-  if (provider === 'codex') {
-    return {
-      ...current,
-      codex: next.codex,
-      codexTarget: next.codexTarget,
-      inactiveCodexAccounts: next.inactiveCodexAccounts
-    }
-  }
-  if (provider === 'grok') {
-    return { ...current, grok: next.grok, grokAuthConfigured: next.grokAuthConfigured }
-  }
-  if (provider === 'cursor') {
-    return { ...current, cursor: next.cursor, cursorAuthConfigured: next.cursorAuthConfigured }
-  }
-  return { ...current, copilot: next.copilot, copilotAuthConfigured: next.copilotAuthConfigured }
-}
-
 export type LocalTargetUsageState = {
   claude: ProviderRateLimits | null
   codex: ProviderRateLimits | null
@@ -185,23 +146,6 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     }
   }, [scopeEnvironmentId, rosterRevision])
 
-  const applyRemoteUsageSnapshot = (
-    environmentId: string,
-    provider: RemoteMergedUsageProvider,
-    rateLimits: RateLimitState | null
-  ): void => {
-    if (scopeEnvironmentId !== environmentId || !rateLimits) {
-      return
-    }
-    setOwnerUsage((current) => {
-      const base = current?.environmentId === environmentId ? current.rateLimits : null
-      return {
-        environmentId,
-        rateLimits: mergeRemoteProviderUsage(base, provider, rateLimits)
-      }
-    })
-  }
-
   const applyLocalTargetUsage = (
     provider: 'claude' | 'codex',
     reading: ProviderRateLimits
@@ -220,7 +164,6 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     setClaudeAccounts,
     ownerUsage,
     localTargetUsage,
-    applyRemoteUsageSnapshot,
     applyLocalTargetUsage,
     rosterFailed,
     reloadRoster: () => {

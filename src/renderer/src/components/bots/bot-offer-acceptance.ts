@@ -17,6 +17,14 @@ export function thisComputerOfferRoute(): BotOfferRoute {
   }
 }
 
+/** An offer naming a computer is accepted here only when that computer is this installation. */
+export function isBotOfferDestinationThisComputer(
+  destination: { installationId: string },
+  ownInstallationId: string | undefined
+): boolean {
+  return ownInstallationId !== undefined && destination.installationId === ownInstallationId
+}
+
 export function botOfferDestinationUnsupportedError(): Error {
   return new Error(
     translate(

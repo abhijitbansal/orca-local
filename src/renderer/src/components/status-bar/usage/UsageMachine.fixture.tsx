@@ -96,8 +96,6 @@ function Harness({ follow }: { follow: ExecutionHostId }): React.JSX.Element {
             display="used"
             machine={machine}
             statusBarUsageMode={mode}
-            isRefreshing={false}
-            onRefresh={noop}
             onOpenProvider={noop}
             onSignIn={noop}
             canSignIn={() => false}

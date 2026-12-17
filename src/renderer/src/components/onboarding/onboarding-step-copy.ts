@@ -68,19 +68,12 @@ export const stepCopy = {
       )
     }
   },
+  // Why: the step is always skipped here, so no page ever shows this copy.
   integrations: {
     get title() {
-      return translate(
-        'auto.components.onboarding.OnboardingFlow.ae3b00ca82',
-        'Set up GitHub tasks'
-      )
+      return translate('components.onboarding.flow.stepTooltip.integrations', 'Integrations')
     },
-    get subtitle() {
-      return translate(
-        'auto.components.onboarding.OnboardingFlow.97c42cda00',
-        'Install the GitHub CLI to:'
-      )
-    }
+    subtitle: ''
   },
   windows_terminal: {
     get title() {

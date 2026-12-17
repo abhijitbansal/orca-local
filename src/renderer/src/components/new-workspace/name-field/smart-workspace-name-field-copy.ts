@@ -5,7 +5,6 @@ import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-wo
 export function getSmartWorkspaceNameFieldCopy(
   {
     repoBackedSourcesDisabled,
-    linearAvailable,
     branchesEnabled,
     crossRepoSwitchTarget,
     disabled,
@@ -13,7 +12,6 @@ export function getSmartWorkspaceNameFieldCopy(
     mode
   }: {
     repoBackedSourcesDisabled: boolean
-    linearAvailable: boolean
     branchesEnabled: boolean
     crossRepoSwitchTarget: 'project' | 'task-source'
     disabled: boolean
@@ -22,35 +20,16 @@ export function getSmartWorkspaceNameFieldCopy(
   },
   t: Translate = translate
 ) {
-  const smartPlaceholder = repoBackedSourcesDisabled
-    ? linearAvailable
+  const smartPlaceholder =
+    repoBackedSourcesDisabled || !branchesEnabled
       ? t(
-          'auto.components.new.workspace.SmartWorkspaceNameField.placeholderNameOrLinearUrl',
-          'Type a name, Linear URL, or Jira URL'
-        )
-      : t(
           'auto.components.new.workspace.SmartWorkspaceNameField.placeholderWorkspaceName',
           'Type a workspace name'
         )
-    : linearAvailable
-      ? branchesEnabled
-        ? t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.placeholderSmartWithBranchGitLabLinear',
-            'Type a name, #1234, branch, GitHub/GitLab, Linear, or Jira URL'
-          )
-        : t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.placeholderSmartGitLabLinear',
-            'Type a name, #1234, GitHub/GitLab, Linear, or Jira URL'
-          )
-      : branchesEnabled
-        ? t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.placeholderSmartWithBranchGitLab',
-            'Type a name, #1234, branch, GitHub, GitLab, or Jira URL'
-          )
-        : t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.placeholderSmartGitLab',
-            'Type a name, #1234, GitHub, GitLab, or Jira URL'
-          )
+      : t(
+          'auto.components.new.workspace.SmartWorkspaceNameField.placeholderNameOrBranchLocal',
+          'Type a name or branch'
+        )
   const crossRepoSwitchIsTaskSource = crossRepoSwitchTarget === 'task-source'
   const crossRepoSwitchTitle = crossRepoSwitchIsTaskSource
     ? t(

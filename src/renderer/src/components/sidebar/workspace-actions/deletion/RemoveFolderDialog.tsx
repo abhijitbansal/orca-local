@@ -121,8 +121,8 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       )
     : sshHostLabel
       ? t(
-          'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh',
-          'This only removes {{name}} from Orca. Its files stay on {{host}} — re-add that SSH host to recover it.',
+          'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSshLocal',
+          'This only removes {{name}} from Orca. Its files stay on {{host}}.',
           { name: NAME_TOKEN, host: sshHostLabel }
         )
       : t(

@@ -102,9 +102,7 @@ export type CursorAccountsApi = {
 export type MinimaxCredentialsApi = {
   // configured remains cookie OR API key for existing callers.
   getStatus: () => Promise<MiniMaxCredentialsStatus>
-  saveCookie: (cookie: string) => Promise<MiniMaxCredentialsStatus>
   clearCookie: () => Promise<MiniMaxCredentialsStatus>
-  saveApiKey: (key: string) => Promise<MiniMaxCredentialsStatus>
   clearApiKey: () => Promise<MiniMaxCredentialsStatus>
 }
 

@@ -1,4 +1,4 @@
-export type ReviewStepId = 'notes' | 'pr-view' | 'ship'
+export type ReviewStepId = 'notes' | 'ship'
 
 export type ReviewStep = {
   readonly id: ReviewStepId
@@ -13,12 +13,6 @@ export const REVIEW_STEPS: readonly ReviewStep[] = [
     name: 'Notes',
     subtitle: 'Notes & diffs',
     description: 'Send focused review notes to an agent.'
-  },
-  {
-    id: 'pr-view',
-    name: 'PR checks',
-    subtitle: 'PR checks & comments',
-    description: 'See PR status in the Checks tab.'
   },
   {
     id: 'ship',

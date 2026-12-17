@@ -6,7 +6,6 @@ export const FEATURE_EDUCATION_CONTEXTUAL_TOUR_IDS = [
   'browser',
   'browser-extensions',
   'client-hosted-browser',
-  'tasks',
   'automations',
   'floating-workspace',
   'workspace-creation',

@@ -147,8 +147,6 @@ function RosterHarness({
             providers={providers}
             display={display}
             statusBarUsageMode={mode}
-            isRefreshing={false}
-            onRefresh={noop}
             onOpenProvider={noop}
             onSignIn={noop}
             canSignIn={() => false}

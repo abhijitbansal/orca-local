@@ -12,7 +12,7 @@ import { appStoreActions } from '@/store/actions'
 
 export type MiniMaxCredentialsModel = ReturnType<typeof useMiniMaxCredentials>
 
-/** Key by owner so switching credential hosts resets drafts. */
+/** Key by owner so switching credential hosts resets the status. */
 export function useMiniMaxCredentials(owner: RuntimeClientTarget) {
   const t = useTranslate()
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
@@ -20,8 +20,6 @@ export function useMiniMaxCredentials(owner: RuntimeClientTarget) {
   const [access, setAccess] = useState<UsageCredentialAccess>(
     owner.kind === 'local' ? 'ready' : 'checking'
   )
-  const [miniMaxCookieDraft, setMiniMaxCookieDraft] = useState('')
-  const [miniMaxApiKeyDraft, setMiniMaxApiKeyDraft] = useState('')
   const [miniMaxCredentialBusy, setMiniMaxCredentialBusy] = useState(false)
 
   const ownerEnvironmentId = owner.kind === 'environment' ? owner.environmentId : null
@@ -53,10 +51,6 @@ export function useMiniMaxCredentials(owner: RuntimeClientTarget) {
   const actions = createMiniMaxCredentialActions(
     {
       owner,
-      miniMaxApiKeyDraft,
-      setMiniMaxApiKeyDraft,
-      miniMaxCookieDraft,
-      setMiniMaxCookieDraft,
       setStatus,
       setAccess,
       setMiniMaxCredentialBusy,
@@ -70,17 +64,7 @@ export function useMiniMaxCredentials(owner: RuntimeClientTarget) {
     // Only write to a host that answered; never substitute local storage.
     editable: access === 'ready',
     miniMaxConfigured: status?.cookieConfigured === true,
-    miniMaxCookieProtection: status?.cookieProtection ?? null,
     miniMaxApiKeyConfigured: status?.apiKeyConfigured === true,
-    miniMaxApiKeyProtection: status?.apiKeyProtection ?? null,
-    // Older hosts omit this capability; only explicit false forbids session cookies.
-    sessionCookieSupported: status?.sessionCookieSupported !== false,
-    miniMaxCookieUnreadable: status?.cookieUnreadable,
-    miniMaxApiKeyUnreadable: status?.apiKeyUnreadable,
-    miniMaxCookieDraft,
-    setMiniMaxCookieDraft,
-    miniMaxApiKeyDraft,
-    setMiniMaxApiKeyDraft,
     miniMaxCredentialBusy,
     ...actions
   }

@@ -13,10 +13,12 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import type { BotCreateParams } from '../../../../shared/rpc-contract/bots-params'
 import {
   botOfferDestinationUnsupportedError,
+  isBotOfferDestinationThisComputer,
   thisComputerOfferRoute,
   type BotOfferRoute
 } from './bot-offer-acceptance'
 import { botErrorMessage } from './bot-presentation'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BotOfferDialogAcceptance } from './use-bot-offer-host-choice'
 
 type OfferState = ReturnType<typeof botCreateOfferState>
@@ -40,10 +42,14 @@ export function useBotOfferCard({
   creating: [boolean, (creating: boolean) => void, () => boolean]
 }) {
   const explicit = offer.proposal.destination
+  const ownInstallationId = useAppStoreKey('ownLineageInstallationId')
+  const elsewhere = Boolean(
+    explicit && !isBotOfferDestinationThisComputer(explicit, ownInstallationId)
+  )
   const { botId, offerId } = offer
   const fromOffer = useMemo(() => ({ botId, offerId }), [botId, offerId])
-  // A named destination computer cannot be reached in this build, so such an offer is never accepted.
-  const destinationUnsupported = !teammate && Boolean(explicit)
+  // A named destination other than this installation cannot be reached in this build.
+  const destinationUnsupported = !teammate && elsewhere
   const blockedHint = destinationUnsupported ? botOfferDestinationUnsupportedError().message : null
   const state = legacyState
   const createdRef =
@@ -58,7 +64,7 @@ export function useBotOfferCard({
   }
   const submit = (target: BotOfferRoute | undefined, params: BotCreateParams) =>
     runCreate(async () => {
-      if (explicit || (target && target.hostId !== proposer.hostId)) {
+      if (elsewhere || (target && target.hostId !== proposer.hostId)) {
         throw botOfferDestinationUnsupportedError()
       }
       return createBot(proposer.hostId, { ...params, fromOffer })

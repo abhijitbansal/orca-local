@@ -291,8 +291,8 @@ export function AppearanceWindowSidebarSection({
                   )}
                   // This opt-in duplicates pinned worktrees into natural groups while preserving Pinned.
                   description={t(
-                    'auto.components.settings.AppearancePane.showPinnedWorktreesInGroups.description',
-                    'Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR.'
+                    'auto.components.settings.AppearancePane.showPinnedWorktreesInGroups.descriptionLocal',
+                    'Pinned worktrees stay in Pinned and also appear in All, Project, and Status.'
                   )}
                   checked={settings.showPinnedWorktreesInGroups === true}
                   onChange={() =>

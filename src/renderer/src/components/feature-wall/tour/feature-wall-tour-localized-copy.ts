@@ -103,14 +103,6 @@ const getStepCopyById = createLocalizedCatalog(
         'Send focused review notes to an agent.'
       )
     },
-    'pr-view': {
-      name: translate('featureWall.steps.prView.name', 'PR checks'),
-      subtitle: translate('featureWall.steps.prView.subtitle', 'PR checks & comments'),
-      description: translate(
-        'featureWall.steps.prView.description',
-        'See PR status in the Checks tab.'
-      )
-    },
     ship: {
       name: translate('featureWall.steps.ship.name', 'Ship with AI'),
       subtitle: translate('featureWall.steps.ship.name', 'Ship with AI'),

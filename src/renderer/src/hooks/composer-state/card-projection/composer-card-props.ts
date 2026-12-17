@@ -97,7 +97,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     selectedRepoIsGit,
     selectedRepoProjectId,
     selectedRepoRequiresConnection,
-    sourceIntentBlocksCreate,
     sparseError,
     selectedRepoSshStatus,
     setAdvancedOpen,
@@ -123,7 +122,6 @@ export function buildComposerCardProps(state: ComposerModel) {
     repoId,
     workspaceSeedName,
     creating,
-    sourceIntentBlocksCreate,
     selectedRepoRequiresConnection,
     sparseError
   })

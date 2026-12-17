@@ -1861,26 +1861,14 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Mostra o uso de tokens e custo do Claude para o espaço de trabalho ativo.",
-        "codexToggleDescription": "Mostra o uso de tokens e custo do Codex para o espaço de trabalho ativo.",
-        "geminiToggleDescription": "Mostra o uso de tokens e custo do Gemini para o espaço de trabalho ativo.",
-        "opencodeGoToggleDescription": "Mostra o uso de tokens e custo do OpenCode Go para o espaço de trabalho ativo.",
-        "kimiToggleDescription": "Mostra o uso da assinatura do Kimi para o espaço de trabalho ativo.",
-        "minimaxToggleDescription": "Mostra o uso da assinatura do MiniMax para o espaço de trabalho ativo.",
         "resourceUsageToggleDescription": "Mostra o Gerenciador de Recursos. Clique para ver CPU, memória, sessões, controles do daemon e varreduras de disco do espaço de trabalho.",
         "portsToggleDescription": "Mostra as portas ativas do espaço de trabalho. Clique para ver portas específicas do espaço de trabalho e listeners externos.",
-        "grokToggleDescription": "Mostra o uso de créditos da assinatura do Grok quando conectado via Grok CLI.",
-        "cursorToggleDescription": "Mostrar o uso do plano Cursor quando você estiver conectado via cursor-agent ou Cursor IDE.",
-        "zcodeToggleDescription": "Mostrar o uso da cota do ZCode Coding Plan.",
-        "museToggleDescription": "Mostrar a cota da assinatura Muse pela Muse CLI.",
         "gitBlameTitle": "Git blame",
         "gitBlameDescription": "Mostrar na barra de status quem alterou por último a linha do cursor.",
         "gitBlameKeywordBlame": "blame",
         "gitBlameKeywordAuthor": "autor",
         "gitBlameKeywordCommit": "commit",
-        "gitBlameToggleDescription": "Mostrar o autor e a idade da linha do cursor. Clique para abrir o commit.",
-        "antigravityToggleDescription": "Mostra o uso da assinatura do Antigravity para o espaço de trabalho ativo.",
-        "copilotToggleDescription": "Mostra os créditos de IA restantes na sua conta do GitHub Copilot CLI.",
-        "deepseekToggleDescription": "Mostra o saldo pré-pago da API DeepSeek."
+        "gitBlameToggleDescription": "Mostrar o autor e a idade da linha do cursor. Clique para abrir o commit."
       },
       "menuBarIcon": {
         "description": "Mantém um atalho do Orca e um indicador de atividade na barra de menus do macOS.",
@@ -2427,11 +2415,7 @@
     "followSymlinkedDirectoriesDescription": "Busque em pastas vinculadas na Abertura rápida e expanda pastas vinculadas locais no Explorador de arquivos.",
     "accounts": {
       "codexRemoveHome": "O Orca exclui a pasta do Codex desta conta em {{host}}, incluindo o login e os logins de MCP. Isso não pode ser desfeito. Se ela estiver selecionada, o próximo Codex que você iniciar usará o Padrão do sistema.",
-      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Padrão do sistema e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o Padrão do sistema.",
-      "search": {
-        "region": "região",
-        "group": "grupo"
-      }
+      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Padrão do sistema e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o Padrão do sistema."
     },
     "sourceControl": {
       "gitOperationInAnotherWorkspace": "Operação do Git em outro lugar",
@@ -3518,8 +3502,6 @@
         "addMenu": "Adicionar",
         "addPlainFolder": "Adicionar repositório ou pasta do disco…",
         "refreshFolderRepos": "Procurar repositórios na pasta…",
-        "connectGitHubRepo": "Conectar repositório do GitHub…",
-        "connectGitHubRepoSoon": "GitHub App · Em breve com o Cloud",
         "linkExistingSubmenu": "Vincular repositório existente",
         "refreshAdded_many": "{{count}} repositórios adicionados da pasta"
       },
@@ -4830,8 +4812,6 @@
           "adaa0aa627": "Ir para a etapa {{value0}} da introdução: {{value1}}",
           "a249f81538": "Orca",
           "277ba45540": "Introdução do Orca",
-          "97c42cda00": "Instale a CLI do GitHub para:",
-          "ae3b00ca82": "Configurar tarefas do GitHub",
           "ff92d15436": "O Orca vai avisá-lo quando os agentes terminarem ou precisarem de ajuda.",
           "b054332836": "Configurar notificações",
           "f396db9f20": "Deixe com a sua cara",
@@ -5002,12 +4982,7 @@
           "StatusBar": {
             "9659e38343": "Portas",
             "d1e1a7a6bf": "Gerenciador de Recursos",
-            "5e59007df4": "Uso do Kimi",
-            "8c86cd77b0": "Uso do OpenCode Go",
-            "c1df0d67ec": "Uso do Gemini",
-            "c0909c686e": "Uso do Codex",
             "3885eb74d8": "Uso do Claude",
-            "c8857b40f7": "Atualizar dados de uso",
             "75ded02687": "Gerenciar Contas…",
             "ff0fbe9311": "Ativo",
             "38b5647724": "Runtime de uso do Codex",
@@ -5021,7 +4996,6 @@
             "3dd7ddfae1": "Abrir detalhes do Claude e alternador de conta",
             "59c6e7b4e0": "As sessões visíveis reiniciam agora. As outras reiniciam quando sua worktree se tornar ativa.",
             "c676918adc": "Padrão do sistema",
-            "3325d996cb": "Atualizar limites de taxa",
             "cd9d7b40ff": "Reiniciar {{value0}} Sessões",
             "6cd6650b4c": "Reiniciar Sessão",
             "25d8bbde69": "Usando redefinição…",
@@ -5030,9 +5004,7 @@
             "6d1042aa6f": "Isso usa um crédito de redefinição do limite de taxa do Codex para a conta ativa e redefine imediatamente o limite de uso atual da conta.",
             "f077f586db": "Não perguntar novamente",
             "c0e972d726": "Cancelar",
-            "3bbf140864": "Uso do MiniMax",
             "remoteServerLabel": "Servidor remoto",
-            "grokUsageMenu": "Uso do Grok",
             "floatingTerminalNewActivity": "{{label}}, nova atividade",
             "codexSignInSuccess": "Login realizado no Codex",
             "codexSignInError": "Falha no login do Codex. Tente novamente.",
@@ -5044,9 +5016,7 @@
             "a95969101f_one": "{{value0}} crédito",
             "a95969101f_many": "{{value0}} créditos",
             "a95969101f_other": "{{value0}} créditos",
-            "cursorUsageMenu": "Uso do Cursor",
             "hiddenUsageProviders": "Também: {{value0}}",
-            "zcodeUsageMenu": "Uso do ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} redefinição disponível · ainda não no WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} redefinições disponíveis · ainda não no WSL",
             "rateLimitResetsUnsupportedWsl_many": "{{count}} redefinições disponíveis · ainda não no WSL",
@@ -5060,9 +5030,6 @@
             "addAnotherAccount": "Adicionar outra conta…",
             "confirmHostReset": "Isso usa um crédito de redefinição do limite de taxa do Codex para {{account}} em {{host}} e redefine imediatamente o limite de uso atual da conta.",
             "windowWeeks": "{{value0}}sem",
-            "museUsageMenu": "Uso do Muse",
-            "antigravityUsageMenu": "Uso do Antigravity",
-            "deepseekUsageMenu": "Saldo do DeepSeek",
             "retryReset": "Tentar novamente",
             "retryResetTooltip": "A redefinição não foi concluída. Tentar novamente não vai consumir uma segunda redefinição",
             "useResetTooltip_one": "Usa 1 de {{count}} redefinição",
@@ -5363,8 +5330,6 @@
             "modelWeeklyLimit": "Limite semanal do {{model}}: {{usage}}",
             "resetsIn": "Redefinição em {{duration}}",
             "resetsNow": "Redefinição agora",
-            "refreshProvider": "Atualizar uso de {{provider}}",
-            "refreshing": "Atualizando…",
             "apiSpendTokens": "{{tokens}} tok",
             "apiKeyEstimate": "Chave de API · est.",
             "apiSpendToday": "hoje {{value}}"
@@ -6024,22 +5989,7 @@
           "dbb9626ed1": "Cancelar",
           "63843e37e2": "Remover Conta do Claude?",
           "0d47394635": "Remover Conta do Codex?",
-          "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
-          "51c9104e13": "Encontre isso na URL depois de fazer login em opencode.ai (ex.:",
-          "b398b834c9": "Limpar",
-          "316ca4e610": "Esquecer cookie",
-          "a122332371": "wrk_… (deixe em branco para busca automática)",
-          "dbdb0b0bd8": "Substituição do ID do Espaço de Trabalho",
-          "d70a5287a4": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
-          "67e3c33670": "Cookie de sessão do OpenCode Go",
-          "ea631977b5": "Configure as opções do provedor OpenCode Go.",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google em {{value0}}. Isso usa credenciais emitidas para o app Gemini CLI, não para o Orca. Pode deixar de funcionar se o Google atualizar a CLI. Use por sua conta e risco.",
-          "96f3649526": "Usar credenciais da Gemini CLI (experimental)",
-          "d676c41fc6": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google. Isso usa credenciais emitidas para o app Gemini CLI, não para o Orca. Pode deixar de funcionar se o Google atualizar a CLI. Use por sua conta e risco.",
-          "0c7f915b01": "Usar credenciais da Gemini CLI",
-          "973741a871": "Mantenha as sessões existentes da Gemini CLI disponíveis. As credenciais do Gemini não permitem entrar no Antigravity.",
-          "0c64dc2a64": "Gemini CLI (versão legada)",
           "3d245ef7d9": "O Codex informou que este login está desatualizado",
           "589eba1eee": "Precisa reautenticar",
           "b4c9450319": "Nenhuma conta gerenciada do Codex para {{value0}}. O Orca usará o login padrão do sistema do Codex nesse ambiente até que você adicione uma aqui.",
@@ -6065,38 +6015,8 @@
           "e4a28e8894": "Faça login novamente no Codex em {{value0}} antes de iniciar novas sessões.",
           "75ca9b718e": "O Codex informou que a conta ativa precisa de um novo login. Reautentique-a antes de iniciar novas sessões do Codex.",
           "e05d0ff737": "Usar o login do Claude em {{value0}}.",
-          "2f24f244a4": "O cookie do MiniMax é obrigatório.",
-          "8e6f0cb1d8": "O cookie do MiniMax não foi salvo.",
-          "8d61637a77": "Cookie do MiniMax salvo.",
           "b43e761fe5": "Falha ao atualizar o cookie do MiniMax.",
           "5d63bbfbec": "MiniMax",
-          "33bba5ad83": "Cole seu cookie de sessão do MiniMax para obter o limite de taxa localmente.",
-          "73ea15f24b": "Salvo",
-          "23afe8f226": "Não salvo",
-          "f38b9cc4bd": "Substituir",
-          "590a3130f9": "Salvar",
-          "9dd50d3f75": "Avançado",
-          "174fb408f9": "Deixe estes padrões como estão, a menos que a atualização de uso do MiniMax aponte para o espaço de trabalho ou modelo errado.",
-          "bf160bb6c0": "Substituição do ID do Grupo",
-          "b1e2743313": "Opcional. Deixe em branco para usar o minimax_group_id_v2 do cookie.",
-          "0747d6391a": "Usar ID do grupo do cookie",
-          "4ff2af7524": "Nomes de modelo para uso",
-          "5cf4b0f85f": "Nomes de modelo opcionais separados por vírgula. Deixe como general, a menos que o MiniMax retorne um erro específico de modelo.",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "Abrir console",
-          "0b8c1c7e02": "Armazenado localmente",
-          "43d7a45b97": "Como copiar",
-          "b8a4f21c3e": "Cole o cabeçalho Cookie do DevTools",
-          "53f7b8c7a2": "Última atualização: {{value0}}",
-          "31d24a4e87": "O cookie expira quando você sai no navegador.",
-          "3a30aaf526": "agora mesmo",
-          "24560fe830": "Abra o DevTools.",
-          "4cab0fa42d": "Vá para a aba Network e ative Preserve log.",
-          "bee4e63e1c": "Recarregue a página.",
-          "87f814af6f": "Filtre por remains e selecione a requisição coding_plan/remains.",
-          "435df0ee51": "Em Request Headers, copie o valor de Cookie.",
-          "7492fb3bba": "Cole aqui e clique em Salvar.",
-          "9fec52de4b": "Como copiar o cookie",
           "remoteServerFallback": "o servidor remoto",
           "loadAccountsFailed": "Não foi possível carregar as contas de provedor.",
           "accountScopeRemoteServerUnnamed": "Servidor remoto",
@@ -6113,45 +6033,11 @@
           "codexLoginLinkCopy": "Copiar link",
           "codexLoginLinkOpen": "Abrir",
           "codexLoginLinkCopyFailed": "Não foi possível copiar o link.",
-          "d6f1b9b6a2": "A chave de API do MiniMax é obrigatória.",
-          "7c5d8a4e1b": "A chave de API do MiniMax não foi salva.",
-          "4d2c7b9e83": "Chave de API do MiniMax salva.",
-          "f8a4b9d210": "Endpoint do MiniMax",
-          "0b3a9f6c2e": "Escolha o host que corresponde à sua conta. Tanto o internacional (platform.minimax.io) quanto o da China (platform.minimaxi.com) aceitam um cookie de sessão ou uma chave de API.",
-          "83b6a1f7c4": "Chave de API do MiniMax",
-          "4f2c8a7e1b": "Cole sua chave de API do MiniMax",
-          "a7b1e3c5d2": "Esquecer chave",
-          "usageTracking": "Configure o acompanhamento de uso do MiniMax para sua conta.",
-          "credentialsNotSet": "Credenciais não definidas",
-          "selectedEndpointStorage": "Armazenado localmente e enviado ao endpoint do MiniMax selecionado para atualizações de uso.",
-          "endpointOverseas": "Internacional (platform.minimax.io)",
-          "endpointChina": "China (platform.minimaxi.com)",
-          "openSelectedConsole": "Abra {{url}} no seu navegador e entre.",
-          "cookieSelectedEndpoint": "Armazenado localmente e enviado ao endpoint do MiniMax selecionado para atualizações de uso.",
-          "copySelectedConsoleCookie": "Abra o console selecionado, entre e depois copie o cabeçalho de requisição Cookie do DevTools (Network → qualquer requisição remains → Cookie).",
-          "apiKeySelectedEndpoint": "Cole a chave de API do seu console do MiniMax → API keys. Armazenada localmente e enviada ao endpoint do MiniMax selecionado para atualizações de uso. A chave de API tem prioridade sobre o cookie.",
-          "apiKeyInstructions": "Copie a chave de API do seu console do MiniMax → API keys. Uma chave de API salva tem prioridade sobre o cookie; use Esquecer chave para voltar a usar o cookie.",
-          "d5267cce63": "). O cookie auth ainda permite a descoberta de espaços de trabalho; auth sozinho não é suficiente para o uso. A autenticação do OpenCode Go é feita pela web e compartilhada entre terminais Windows e WSL.",
-          "62ab430f94": "Cole o cabeçalho Cookie completo de DevTools → Network → qualquer solicitação a opencode.ai no seu navegador, incluindo __Host-console_session (por exemplo,",
-          "37b4b4a3f7": "auth=…; __Host-console_session=…",
-          "0335bd31d5": "Cole o cabeçalho Cookie completo de opencode.ai, incluindo __Host-console_session, para consultar os limites de uso.",
-          "opencodeGo": {
-            "apiKey": {
-              "description": "Substituição opcional. Caso contrário, o Orca usa a chave que o OpenCode salvou quando você executou /connect e, em seguida, OPENCODE_API_KEY.",
-              "label": "Chave de API do OpenCode Go",
-              "placeholder": "Deixe em branco para usar a chave salva por /connect ou OPENCODE_API_KEY",
-              "help": "Usada para exibir o uso do OpenCode Go na barra de status. O cookie de sessão abaixo só é necessário para contas do console antigo (OpenCode Black).",
-              "9447604f08": "Chave de API do OpenCode Go"
-            }
-          },
           "apiKeyUpdateFailed": "Falha ao atualizar a chave de API do MiniMax.",
           "91a1b78e67": "Local da Conta",
           "699680a328": "Remover Conta",
           "89b9a151c3": "Contas do Claude",
           "bd16d363ed": "Contas do Codex",
-          "4d274a02f0": "Cookie de Sessão do OpenCode Go",
-          "4d41177f74": "Cookie de Sessão do MiniMax",
-          "109431f707": "ID do Espaço de Trabalho do OpenCode Go",
           "340d6f7a85": "Cada conta mantém seu próprio contexto de login local no Orca. A autenticação da conta permanece neste dispositivo."
         },
         "appearance": {
@@ -6215,23 +6101,9 @@
             "c690a15849": "recurso",
             "81ef5abc2f": "Abra o Gerenciador de Recursos pela barra de status para ver o uso de CPU, memória e disco do espaço de trabalho, além das sessões de terminal.",
             "fe192b060e": "host",
-            "35565867cb": "moonshot",
-            "de586def95": "assinatura",
             "00a028f25f": "uso",
-            "40e5c3c285": "kimi",
-            "c927a155d5": "Mostra o uso da assinatura do Kimi na barra de status.",
-            "25e51b62ee": "limite de taxa",
-            "d9e7cef86f": "cookie",
-            "d16378a88f": "minimax",
-            "e46178eb1b": "Mostra o uso da assinatura do MiniMax na barra de status.",
             "edbf0f63a0": "custo",
             "afbb6a3767": "tokens",
-            "d77537b580": "opencode-go",
-            "a9d56852eb": "opencode",
-            "7f72de7cbe": "Mostra o uso de tokens e custo do OpenCode Go na barra de status.",
-            "97957e374e": "openai",
-            "8dfd676c28": "codex",
-            "e9e4412545": "Mostra o uso de tokens e custo do Codex na barra de status.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Mostra o uso de tokens e custo do Claude na barra de status.",
@@ -6270,9 +6142,6 @@
               "pr": "pr",
               "duplicate": "duplicado"
             },
-            "e7d1b0f3a5": "Mostra o uso semanal de créditos do Grok via OAuth da Grok CLI.",
-            "d6c0a9e2f4": "grok",
-            "c5b9f8d1e3": "xai",
             "usagePercentageDisplayTitle": "Porcentagens de uso",
             "usagePercentageDisplayDescription": "Escolha se os limites do provedor mostram a porcentagem usada ou restante.",
             "tray": {
@@ -6283,37 +6152,15 @@
               "notification": "área de notificação",
               "background": "segundo plano"
             },
-            "zcodeUsageDescription": "Mostrar o uso da cota do ZCode Coding Plan na barra de status.",
-            "zcode": "zcode",
-            "zai": "zai",
-            "glm": "glm",
-            "cursor": {
-              "description": "Mostrar o uso do plano Cursor pela sessão conectada neste computador.",
-              "kw": {
-                "cursor": "cursor"
-              },
-              "34f2b8c539": "Uso do Cursor"
-            },
             "matchTerminal": "Combinar com o Terminal",
-            "museUsageDescription": "Mostrar a cota da assinatura Muse na barra de status.",
-            "muse": "muse",
-            "meta": "meta",
             "37e6b58b0e": "Zoom da Interface",
             "931c53cd16": "Uso do Claude",
-            "183e6b8ef9": "Uso do ZCode",
             "d408ece868": "Minimizar para a Bandeja ao Fechar",
-            "585be839e9": "Uso do Gemini",
-            "20e7d30150": "Uso do OpenCode Go",
-            "ca64c95969": "Uso do Grok",
             "7f5d534f81": "Mostrar Botão de Automações",
             "fb2353b8dd": "Nome do App na Barra de Título",
             "4af9002a0c": "Mostrar Arquivos Ignorados pelo Git",
             "b8dc238d07": "Gerenciador de Recursos",
-            "40c10c4deb": "Uso do Codex",
             "19aa904233": "Ícone do App",
-            "c29089716e": "Uso do Kimi",
-            "96e32c1118": "Uso do MiniMax",
-            "e8d2710689": "Uso do Muse",
             "aff6e6afdf": "Fonte do IDE",
             "statusBarUsageFormat": {
               "title": "Formato de uso",
@@ -6321,26 +6168,7 @@
               "format": "formato",
               "template": "modelo",
               "placeholder": "marcador"
-            },
-            "ba1f9d39a6": "Uso do Antigravity",
-            "antigravityUsageDescription": "Mostra o uso da assinatura do Antigravity na barra de status.",
-            "antigravityKeyword": "antigravity",
-            "51b0ccd6a2": "google",
-            "2804a920ad": "gemini",
-            "9660c5b2f1": "Mostra o uso de tokens e custo do Gemini na barra de status.",
-            "copilot": {
-              "description": "Mostrar os créditos de IA do GitHub Copilot CLI na barra de status.",
-              "title": "Uso do GitHub Copilot",
-              "kw": {
-                "copilot": "copilot",
-                "github": "github",
-                "aic": "créditos de ia"
-              }
-            },
-            "deepseekTitle": "Saldo do DeepSeek",
-            "deepseekDescription": "Mostra seu saldo pré-pago da API do DeepSeek na barra de status.",
-            "deepseek": "deepseek",
-            "balance": "saldo"
+            }
           }
         },
         "repository": {
@@ -7165,20 +6993,11 @@
           "search": {
             "86edc96bc9": "barra de status",
             "e949b08ffb": "limite de taxa",
-            "7e67d7d1b6": "wrk",
-            "421c6be25e": "id",
             "be8b621bdc": "espaço de trabalho",
             "8dcbef1856": "opencode",
-            "38d22ff8d6": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
             "9c4e40cf6b": "sessão",
             "61f7d1fcbe": "cookie",
-            "b7c2cee442": "experimental",
             "7118d2f908": "credenciais",
-            "933deaf732": "oauth",
-            "8630464352": "cli",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "Extrai as credenciais OAuth da sua instalação local da Gemini CLI para autenticar com o Google.",
-            "d819755b02": "Usar credenciais da Gemini CLI",
             "35b461d817": "entrar",
             "f2d666a886": "opcional",
             "8b06729e0f": "ativo",
@@ -7200,38 +7019,21 @@
             "bdbd1e668e": "windows",
             "593720c17f": "local",
             "b84a5b0c8a": "Escolha se as contas de provedor são inspecionadas e adicionadas neste dispositivo ou no WSL.",
-            "f8374c3151": "Configure o acompanhamento de uso do MiniMax. Escolha o endpoint internacional ou da China e depois cole um cookie de sessão ou salve uma chave de API que funcione em qualquer um dos hosts.",
-            "f4a8c2e1b7": "Uso do Grok (xAI)",
-            "e3b7d1f9a2": "Login OAuth via Grok CLI (grok login) para uso semanal de créditos.",
             "d2c6a0e8f1": "grok",
             "c1b5f9d7e0": "xai",
             "b0a4e8c6d9": "oauth",
             "a9f3d7b5c8": "login",
             "d16378a88f": "minimax",
-            "b2c4e7f1a8": "endpoint",
             "3a9b6d2c4e": "chave de api",
-            "5d8f1a3b7c": "china",
-            "7e2a4b8c1d": "internacional",
-            "37020a02c2": "console",
-            "25591bf95b": "Cole o cabeçalho Cookie completo de opencode.ai, incluindo __Host-console_session, para consultar os limites de uso.",
             "cursor": {
-              "description": "Uso do plano consultado pela sessão do Cursor já conectada neste computador (cursor-agent login).",
               "kw": {
-                "cursor": "cursor",
-                "usage": "uso",
-                "spend": "gastos",
-                "rateLimit": "limite de uso",
-                "statusBar": "barra de status"
-              },
-              "39bbdebe13": "Uso do Cursor"
+                "cursor": "cursor"
+              }
             },
             "5e2101f61f": "Local da Conta",
-            "f0e6678f99": "Cookie de Sessão do OpenCode Go",
-            "8eef999193": "ID do Espaço de Trabalho do OpenCode Go",
             "54c541fc6e": "Contas do Codex",
             "4518496456": "Conta Ativa do Codex",
-            "be3a748ebb": "Contas do Claude",
-            "9b6ce52c36": "Uso do MiniMax"
+            "be3a748ebb": "Contas do Claude"
           }
         },
         "AppearancePane": {
@@ -7260,8 +7062,7 @@
           "gitIgnoredGlossary": "Arquivos correspondentes ao .gitignore.",
           "statusBarDescription": "Escolha quais indicadores aparecem na barra de status.",
           "showPinnedWorktreesInGroups": {
-            "title": "Também mostrar worktrees fixadas em suas listas originais",
-            "description": "As worktrees fixadas permanecem em Fixadas e também aparecem em Tudo, Projeto, Status e PR."
+            "title": "Também mostrar worktrees fixadas em suas listas originais"
           },
           "7e958ee950": "Mostrar Arquivos Ignorados pelo Git",
           "173edfb768": "Zoom da Interface",
@@ -7507,7 +7308,6 @@
             "72539aede4": "sistema",
             "51ae2183e1": "desktop",
             "0534c76311": "Interruptor principal das notificações de desktop do Orca.",
-            "host": "host",
             "c9b2b656e0": "Notifique quando um agente de codificação pedir permissão ou tiver alguma dúvida.",
             "b8bf5471d1": "permissão",
             "5b9dafd570": "pergunta",
@@ -7621,11 +7421,6 @@
           "53a0daed73": "Ordem dos Grupos de Controle de Versão",
           "7826f35f63": "Prefixo da Branch",
           "074f7aa0d6": "Base de Comparação Padrão"
-        },
-        "integrations": {
-          "search": {
-            "3c3d3d8ffa": "conectar"
-          }
         },
         "DevToolsPane": {
           "nativeActionLayoutCheck": "Verificação de layout de ação nativa",
@@ -8262,19 +8057,10 @@
         },
         "GrokAccountsSection": {
           "a1b2c3d4e5": "Grok (xAI)",
-          "f6e5d4c3b2": "Mostra o uso semanal de créditos a partir do seu login na Grok CLI (arquivo de sessão ~/.grok/auth.json).",
           "0d8e77bc40": "Documentação da Grok CLI",
           "ad47a33f72": "Carregando…",
           "b2c3d4e5f6": "Conectado",
-          "e5f6a7b8c9": "Não conectado à Grok CLI",
-          "a8f3e2c1b4": "Créditos semanais",
-          "b7e2d9f0a3": "Mesma % de créditos semanais da tela grok /usage no terminal.",
-          "c6d1a8f4e2": "Reinicia {{when}}",
-          "e6dadc1e2b": "Uso mensal",
-          "75e396bf42": "Uso mensal incluído para contas Grok com cobrança unificada.",
-          "b36fa2c908": "Conectado. O Orca lê a sessão da Grok CLI armazenada no disco.",
-          "0bb18642b7": "Uso",
-          "a8f4139350": "O Grok não relatou uma porcentagem de uso para esta conta."
+          "e5f6a7b8c9": "Não conectado à Grok CLI"
         },
         "PluginInstallDialog": {
           "localRequired": "Digite o caminho da pasta do plugin.",
@@ -9359,20 +9145,9 @@
             "desktop": "Cursor IDE"
           },
           "title": "Cursor",
-          "subtitle": "Mostra o uso do seu plano Cursor pela sessão já conectada neste computador. O Orca apenas a lê — nunca altera seu login no Cursor.",
-          "dashboardLink": "Painel do Cursor",
           "loading": "Carregando…",
           "signedIn": "Conectado",
-          "signedInFrom": "Conectado. O Orca lê a sessão armazenada em {{source}}.",
-          "signedInGeneric": "Conectado. O Orca lê a sessão do Cursor armazenada neste computador.",
-          "signedOut": "Nenhuma sessão do Cursor encontrada neste computador",
-          "usageTitle": "Uso do plano",
-          "usageDescription": "O Cursor cobra dois saldos que são renovados a cada ciclo de cobrança, além de gastos sob demanda quando eles se esgotam.",
-          "planTotal": "Plano",
-          "resets": "Renova {{when}}",
-          "usageLabel": "Uso",
-          "noAllowance": "O Cursor não informou uma franquia de uso para esta conta.",
-          "staleUsage": "Último uso conhecido — a atualização mais recente falhou: {{reason}}"
+          "signedOut": "Nenhuma sessão do Cursor encontrada neste computador"
         },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} está armazenado sem criptografia — este sistema não tem um chaveiro do sistema operacional que o Orca possa usar. Qualquer pessoa que consiga ler seu disco ou um backup dele pode ler a credencial. Instale e desbloqueie o gnome-keyring ou kwallet e salve a credencial novamente para protegê-la."
@@ -9382,31 +9157,6 @@
           "unavailable": "{{value0}} (indisponível)",
           "unavailableNotice": "Este servidor não está mais salvo, então não há informações a exibir. Escolha outro host no topo das Configurações.",
           "loading": "Carregando hosts…"
-        },
-        "usageCredentialHost": {
-          "outdated": "Atualize o Orca em {{host}} para salvar esta chave lá.",
-          "unreachable": "Não foi possível acessar {{host}}, então não se sabe se há uma chave salva lá.",
-          "storedOnHost": "Armazenada em {{host}}",
-          "miniMaxStorage": "Armazenada em {{host}} e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso.",
-          "cookieNeedsDesktop": "{{host}} não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
-          "checking": "Verificando {{host}}…",
-          "sealedElsewhereForgettable": "Salva por outro aplicativo Orca em {{host}}, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
-          "unreadableKey": "O Orca em {{host}} não consegue ler a chave salva. Substitua-a ou esqueça-a.",
-          "checkingNoName": "Verificando o servidor remoto…",
-          "outdatedNoName": "Atualize o Orca no servidor remoto para salvar esta chave lá.",
-          "unreachableNoName": "Não foi possível acessar o servidor remoto, então não se sabe se há uma chave salva lá.",
-          "sealedElsewhereForgettableNoName": "Salva por outro aplicativo Orca no servidor remoto, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
-          "unreadableKeyNoName": "O Orca no servidor remoto não consegue ler a chave salva. Substitua-a ou esqueça-a.",
-          "miniMaxApiKeyDescription": "Cole a chave de API do seu console MiniMax → API keys. Armazenada em {{host}} e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso. A chave de API tem prioridade sobre o cookie.",
-          "storedOnHostNoName": "Armazenada no servidor remoto",
-          "miniMaxStorageNoName": "Armazenada no servidor remoto e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso.",
-          "cookieNeedsDesktopNoName": "O servidor remoto não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
-          "cookieNeedsDesktopLocal": "Cookies de sessão só podem ser enviados pelo aplicativo Orca para desktop. Salve uma chave de API.",
-          "miniMaxApiKeyDescriptionNoName": "Cole a chave de API do seu console MiniMax → API keys. Armazenada no servidor remoto e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso. A chave de API tem prioridade sobre o cookie."
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "Não foi possível atualizar a configuração em {{host}}.",
-          "updateFailedNoName": "Não foi possível atualizar a configuração no servidor remoto."
         },
         "BundledSkillInstallStatus": {
           "updateServer": "Atualize o Orca no servidor para instalar as skills dele.",
@@ -11850,7 +11600,6 @@
           "4dc5b5065b": "Remover",
           "d36883e046": "Cancelar",
           "b79b39d865": "Remover Projeto",
-          "removeDescriptionSsh": "Isso remove {{name}} apenas do Orca. Seus arquivos permanecem em {{host}} — adicione novamente esse host SSH para recuperá-lo.",
           "removeDescriptionLocal": "Isso remove {{name}} apenas do Orca. Ele ainda está no seu disco.",
           "removeDescriptionVmRecipe": "Isso remove {{name}} do Orca. A receita de VM determina se o ambiente e seus arquivos são excluídos permanentemente.",
           "linkedWorkspaceWarning_one": "{{count}} espaço de trabalho deste projeto também será removido do Orca.",
@@ -14028,29 +13777,6 @@
             "0bc9ad0cd1": "Mesmo painel:",
             "fc84f17fe7": "Sessão do Codex iniciada"
           },
-          "ReviewPRViewAnimatedVisual": {
-            "7c2808ecff": "truncamento antes do merge.",
-            "c2062da7ec": "stderr",
-            "6f4c2d7cb7": "Adicionar um caso de cobertura para",
-            "71828fba75": "Podemos incluir o comando com falha no payload de diagnóstico?",
-            "fb1a856b6d": "aberto",
-            "7a8b896e11": "Comentários",
-            "ca36f7b27c": "Aprovado",
-            "25f6838e43": "lint",
-            "2ef0b97954": "typecheck",
-            "8ed213397c": "Executando",
-            "d340c052fb": "verify",
-            "9a097cae12": "1 pendente",
-            "2f37142229": "Squash e merge",
-            "0aab7ab84a": "Adicionar rastreamento de erros de diagnóstico local",
-            "dfe313e0c9": "ABERTO",
-            "6e3f5223c5": "Explorador",
-            "ab2901bce6": "Verificações",
-            "d7f80060ca": "Controle de Código-Fonte",
-            "8e715588e4": "Buscar",
-            "a6c8b9e32f": "Verificações aprovadas",
-            "f4d5e1a7b2": "3 verificações"
-          },
           "BrowserAnimatedVisual": {
             "46df009982": "Comece seu teste gratuito",
             "25f15c2219": "Pro",
@@ -15673,15 +15399,9 @@
             "2319d87718": "Mergeado",
             "622864b52a": "Aberto",
             "fda67f0b61": "projeto atual",
-            "3e8bb1176a": "Conecte o Linear em Configurações para buscar issues.",
             "switchTaskSourceTitle": "Mudar a origem da tarefa?",
             "currentTaskSource": "origem de tarefa atual",
-            "placeholderNameOrLinearUrl": "Digite um nome, URL do Linear, ou URL do Jira",
             "placeholderWorkspaceName": "Digite um nome de espaço de trabalho",
-            "placeholderSmartWithBranchGitLabLinear": "Digite um nome, #1234, branch, URL do GitHub/GitLab, Linear, ou Jira",
-            "placeholderSmartGitLabLinear": "Digite um nome, #1234, URL do GitHub/GitLab, Linear, ou Jira",
-            "placeholderSmartWithBranchGitLab": "Digite um nome, #1234, branch, URL do GitHub, GitLab, ou Jira",
-            "placeholderSmartGitLab": "Digite um nome, #1234, URL do GitHub, GitLab, ou Jira",
             "unavailable": "Indisponível",
             "searchGitHub": "Buscar PRs e issues do GitHub",
             "searchGitLab": "Buscar MRs e issues do GitLab",
@@ -16501,20 +16221,6 @@
                         "action": "Abrir Web Store",
                         "secondaryAction": "Entendi"
                       }
-                    }
-                  },
-                  "tasks": {
-                    "source": {
-                      "title": "Escolha a origem do trabalho",
-                      "body": "Alterne entre provedores conectados e filtros de projeto sem mudar de página."
-                    },
-                    "filter": {
-                      "title": "Filtre o trabalho de que você precisa",
-                      "body": "Use predefinições e a busca para restringir issues, revisões, merge requests ou tarefas."
-                    },
-                    "start": {
-                      "title": "Comece a partir dos itens de trabalho",
-                      "body": "Use Iniciar ou Abrir em uma tarefa, issue, revisão ou merge request para levar o contexto dela a um espaço de trabalho."
                     }
                   },
                   "floating": {
@@ -21768,12 +21474,6 @@
       "seenIn": "Visto em {{label}}",
       "unavailableTab": "Aba indisponível",
       "sessions": "Sessões e terminais",
-      "jiraModeRequired": "Selecione Inteligente ou Jira para carregar esta issue.",
-      "linearModeRequired": "Selecione Inteligente ou Linear para carregar esta issue.",
-      "loadingLinear": "Carregando issue do Linear…",
-      "linearConnectRequired": "Conecte o Linear nas Configurações para vincular esta issue.",
-      "linearReadFailed": "Não foi possível carregar esta issue do Linear. Verifique a URL e o espaço de trabalho conectado.",
-      "retrySource": "Tentar novamente",
       "lastKnownStatus": "Último status conhecido",
       "reviewTarget": "Destino: {{branch}}",
       "reviewUrlRequired": "Cole a URL da revisão para verificar seu repositório e provedor.",
@@ -22746,11 +22446,6 @@
         "name": "Notas",
         "subtitle": "Notas e diffs",
         "description": "Envie notas de revisão específicas a um agente."
-      },
-      "prView": {
-        "name": "Verificações de PR",
-        "subtitle": "Verificações e comentários de PR",
-        "description": "Veja o status do PR na aba Verificações."
       },
       "ship": {
         "name": "Entregue com IA",
@@ -24112,7 +23807,6 @@
       "onHost": "em {{host}}",
       "title": "Chats",
       "search": "Buscar chats e workers",
-      "empty": "Chats laterais, threads do Slack e Linear e execuções de automação aparecem aqui, cada um com os workers que inicia.",
       "handedOverInline": "transferido",
       "fromClosedChatInline": "de chat fechado",
       "newTag": "Novo",
@@ -24939,7 +24633,6 @@
       "queueTitle": "Esperar até terminar",
       "queueTag": "Anterior",
       "queueDescription": "O trabalho atual continua sem interrupções e sua mensagem aguarda na fila.",
-      "footnote": "As mensagens do Slack não são afetadas. Você pode alterar isso a qualquer momento em Configurações › Bots.",
       "usePrevious": "Usar opção anterior",
       "keepNew": "Manter novo padrão"
     },

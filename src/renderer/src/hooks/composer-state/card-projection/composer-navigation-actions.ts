@@ -10,7 +10,6 @@ type ComposerNavigationActionsInput = Pick<
   | 'openSettingsTarget'
   | 'selectedProjectGroup'
   | 'setActiveRuntimeEnvironmentPreference'
-  | 'sourceIntentBlocksCreate'
 >
 
 import { useCallback } from 'react'
@@ -23,8 +22,7 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
     folderTargetRequiresConnection,
     openSettingsPage,
     openSettingsTarget,
-    selectedProjectGroup,
-    sourceIntentBlocksCreate
+    selectedProjectGroup
   } = input
 
   const handleOpenAgentSettings = useCallback((): void => {
@@ -35,7 +33,6 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
 
   const folderCreateDisabled =
     creating ||
-    sourceIntentBlocksCreate ||
     !selectedProjectGroup?.parentPath ||
     folderPathStatusBlocksCreate ||
     folderTargetRequiresConnection

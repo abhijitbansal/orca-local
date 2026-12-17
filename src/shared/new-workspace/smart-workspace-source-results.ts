@@ -5,7 +5,6 @@ import type { LinearIssue } from '../linear/issue-types'
 import type { LinearCollectionResult } from '../linear/workspace-types'
 import type { BaseRefSearchResult } from '../repository/repo-types'
 import { branchRefLabel, branchRefLabels } from '../git/refs/branch-ref-label'
-import { parseJiraIssueUrl } from '../jira/jira-issue-url'
 import { buildJiraTextMatchJql } from '../jira/jira-search-input-jql'
 import type { GitHubIssueOrPRLink } from '../github/repositories/links'
 import {
@@ -52,10 +51,6 @@ export function getJiraIssueSearchQuery(query: string): string | null {
   return isSmartWorkspaceSourceQueryWithinLimit(trimmed) && buildJiraTextMatchJql(trimmed)
     ? trimmed
     : null
-}
-
-export function isBlockingJiraUrlIntent(mode: SmartNameMode, value: string): boolean {
-  return (mode === 'smart' || mode === 'jira') && parseJiraIssueUrl(value) !== null
 }
 
 export function isBlockingTaskUrlResolution({

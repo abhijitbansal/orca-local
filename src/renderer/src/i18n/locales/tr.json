@@ -1141,26 +1141,14 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Etkin çalışma alanı için Claude token ve maliyet kullanımını göster.",
-        "codexToggleDescription": "Etkin çalışma alanı için Codex token ve maliyet kullanımını göster.",
-        "geminiToggleDescription": "Etkin çalışma alanı için Gemini token ve maliyet kullanımını göster.",
-        "opencodeGoToggleDescription": "Etkin çalışma alanı için OpenCode Go token ve maliyet kullanımını göster.",
-        "kimiToggleDescription": "Etkin çalışma alanı için Kimi abonelik kullanımını göster.",
-        "minimaxToggleDescription": "Etkin çalışma alanı için MiniMax abonelik kullanımını göster.",
         "resourceUsageToggleDescription": "Kaynak Yöneticisini göster. CPU, bellek, oturumlar, arka plan hizmeti kontrolleri ve çalışma alanı disk taramaları için tıklayın.",
         "portsToggleDescription": "Canlı çalışma alanı portlarını göster. Çalışma alanı kapsamındaki portlar ve dış dinleyiciler için tıklayın.",
-        "grokToggleDescription": "Grok CLI üzerinden oturum açıldığında Grok abonelik kredisi kullanımını göster.",
-        "cursorToggleDescription": "cursor-agent veya Cursor IDE üzerinden oturum açıldığında Cursor plan kullanımını göster.",
-        "zcodeToggleDescription": "ZCode Coding Plan kota kullanımını göster.",
-        "museToggleDescription": "Muse abonelik kotasını Muse CLI üzerinden göster.",
         "gitBlameTitle": "Git blame",
         "gitBlameDescription": "İmlecin bulunduğu satırı en son kimin değiştirdiğini durum çubuğunda göster.",
         "gitBlameKeywordBlame": "blame",
         "gitBlameKeywordAuthor": "yazar",
         "gitBlameKeywordCommit": "commit",
-        "gitBlameToggleDescription": "İmlecin bulunduğu satırı kimin, ne zaman değiştirdiğini göster. Commit’i açmak için bilgiye tıklayın.",
-        "antigravityToggleDescription": "Etkin çalışma alanı için Antigravity abonelik kullanımını göster.",
-        "copilotToggleDescription": "GitHub Copilot CLI hesabınızın kalan yapay zekâ kredilerini gösterin.",
-        "deepseekToggleDescription": "DeepSeek API ön ödemeli bakiyesini gösterin."
+        "gitBlameToggleDescription": "İmlecin bulunduğu satırı kimin, ne zaman değiştirdiğini göster. Commit’i açmak için bilgiye tıklayın."
       },
       "menuBarIcon": {
         "description": "macOS menü çubuğunda bir Orca kısayolu ve etkinlik göstergesi tutun.",
@@ -2302,11 +2290,7 @@
     },
     "accounts": {
       "codexRemoveHome": "Orca, bu hesaba ait Codex klasörünü {{host}} üzerinden siler. Kayıtlı oturum açma bilgileri ve MCP oturumları da silinir. Bu işlem geri alınamaz. Bu hesap seçiliyse bir sonraki Codex oturumu sistem varsayılanıyla açılır.",
-      "claudeRemoveProfile": "Orca, bu hesaba ait Claude klasörünü ve klasörde saklanan oturum açma bilgilerini {{host}} üzerinden siler. Sistem varsayılanı oturumu ve onunla paylaşılan sohbet geçmişi korunur. Bu hesap seçiliyse bir sonraki Claude oturumu sistem varsayılanıyla açılır.",
-      "search": {
-        "region": "bölge",
-        "group": "grup"
-      }
+      "claudeRemoveProfile": "Orca, bu hesaba ait Claude klasörünü ve klasörde saklanan oturum açma bilgilerini {{host}} üzerinden siler. Sistem varsayılanı oturumu ve onunla paylaşılan sohbet geçmişi korunur. Bu hesap seçiliyse bir sonraki Claude oturumu sistem varsayılanıyla açılır."
     },
     "openInApp": {
       "preset": {
@@ -2636,8 +2620,6 @@
         "addMenu": "Ekle",
         "addPlainFolder": "Diskten repository veya klasör ekle…",
         "refreshFolderRepos": "Klasördeki repository'leri tara…",
-        "connectGitHubRepo": "GitHub repository'si bağla…",
-        "connectGitHubRepoSoon": "GitHub App · Cloud ile birlikte gelecek",
         "linkExistingSubmenu": "Mevcut repository'yi bağla"
       },
       "secrets": {
@@ -4984,12 +4966,7 @@
           "StatusBar": {
             "9659e38343": "Bağlantı Noktaları",
             "d1e1a7a6bf": "Kaynak Yöneticisi",
-            "5e59007df4": "Kimi Kullanımı",
-            "8c86cd77b0": "OpenCode Go Kullanımı",
-            "c1df0d67ec": "Gemini Kullanımı",
-            "c0909c686e": "Codex Kullanımı",
             "3885eb74d8": "Claude Kullanımı",
-            "c8857b40f7": "Kullanım verilerini yenile",
             "75ded02687": "Hesapları Yönet…",
             "ff0fbe9311": "Etkin",
             "38b5647724": "Codex kullanım çalışma zamanı",
@@ -5003,7 +4980,6 @@
             "3dd7ddfae1": "Claude ayrıntılarını ve hesap değiştiriciyi aç",
             "59c6e7b4e0": "Görünür oturumlar şimdi yeniden başlar. Diğerleri, worktree'leri etkin hale geldiğinde yeniden başlar.",
             "c676918adc": "Sistem varsayılanı",
-            "3325d996cb": "Hız sınırlarını yenile",
             "cd9d7b40ff": "{{value0}} Oturumu Yeniden Başlat",
             "6cd6650b4c": "Oturumu Yeniden Başlat",
             "25d8bbde69": "Sıfırlama kullanılıyor…",
@@ -5012,9 +4988,7 @@
             "6d1042aa6f": "Etkin hesap için bir Codex hız sınırı sıfırlama kredisi kullanılır ve hesabın mevcut kullanım sınırı hemen sıfırlanır.",
             "f077f586db": "Tekrar sorma",
             "c0e972d726": "İptal",
-            "3bbf140864": "MiniMax Kullanımı",
             "remoteServerLabel": "Uzak sunucu",
-            "grokUsageMenu": "Grok Kullanımı",
             "floatingTerminalNewActivity": "{{label}}, yeni etkinlik",
             "4fba7dc1e7": "{{value0}} bakiye",
             "4025a6f62f": "Sınırsız",
@@ -5024,9 +4998,7 @@
             "codexSignInError": "Codex'te oturum açılamadı. Lütfen tekrar deneyin.",
             "codexSignInSuccessOnRuntime": "Codex'te {{runtime}} üzerinde oturum açıldı",
             "codexSignInFailedOnRuntime": "Codex'te {{runtime}} üzerinde oturum açılamadı.",
-            "cursorUsageMenu": "Cursor Kullanımı",
             "hiddenUsageProviders": "Ayrıca: {{value0}}",
-            "zcodeUsageMenu": "ZCode Kullanımı",
             "rateLimitResetsAvailable_other": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
             "rateLimitResetsAvailable_one": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
             "staleCodexSessions_other": "{{count}} Codex oturumu hâlâ eski hesapta.",
@@ -5037,9 +5009,6 @@
             "signedOutAccounts": "Oturum kapalı",
             "addAnotherAccount": "Başka hesap ekle…",
             "windowWeeks": "{{value0}} hf",
-            "museUsageMenu": "Muse kullanımı",
-            "antigravityUsageMenu": "Antigravity Kullanımı",
-            "deepseekUsageMenu": "DeepSeek bakiyesi",
             "retryReset": "Yeniden dene",
             "retryResetTooltip": "Sıfırlama tamamlanmadı. Yeniden denemek ikinci bir sıfırlama hakkı kullanmaz",
             "useResetTooltip_one": "{{count}} sıfırlama hakkından 1 tanesini kullanır",
@@ -5335,8 +5304,6 @@
             "modelWeeklyLimit": "{{model}} haftalık sınırı: {{usage}}",
             "resetsIn": "{{duration}} içinde sıfırlanır",
             "resetsNow": "Şimdi sıfırlanır",
-            "refreshProvider": "{{provider}} kullanımını yenile",
-            "refreshing": "Yenileniyor…",
             "apiSpendTokens": "{{tokens}} tok",
             "apiKeyEstimate": "API anahtarı · tahm.",
             "apiSpendToday": "bugün {{value}}"
@@ -6348,7 +6315,6 @@
           "4dc5b5065b": "Kaldır",
           "d36883e046": "İptal",
           "b79b39d865": "Projeyi Kaldır",
-          "removeDescriptionSsh": "Bu işlem yalnızca {{name}} öğesini Orca'dan kaldırır. Dosyaları {{host}} üzerinde kalır, geri almak için o SSH sunucusunu yeniden ekleyin.",
           "removeDescriptionLocal": "Bu işlem yalnızca {{name}} öğesini Orca'dan kaldırır. Hâlâ diskinizde bulunur.",
           "removeDescriptionVmRecipe": "Bu işlem {{name}} öğesini Orca'dan kaldırır. Ortamın ve dosyalarının kalıcı olarak silinip silinmeyeceğini VM tarifi belirler.",
           "linkedWorkspaceWarning_one": "Bu projedeki {{count}} çalışma alanı da Orca'dan kaldırılacak.",
@@ -7347,26 +7313,7 @@
           "dbb9626ed1": "İptal",
           "63843e37e2": "Claude Hesabı Kaldırılsın mı?",
           "0d47394635": "Codex Hesabı Kaldırılsın mı?",
-          "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
-          "51c9104e13": "opencode.ai'ye giriş yaptıktan sonra bunu URL'de bulun (örn.",
-          "b398b834c9": "Temizle",
-          "316ca4e610": "Çerezi unut",
-          "a122332371": "wrk_… (otomatik arama için boş bırakın)",
-          "dbdb0b0bd8": "Çalışma alanı kimliği geçersiz kılma",
-          "d70a5287a4": "Otomatik arama başarısız olursa isteğe bağlı çalışma alanı kimliği geçersiz kılma.",
-          "d5267cce63": "). Auth çerezi çalışma alanı keşfini hâlâ kapsar; yalnızca auth kullanım için yeterli değildir. OpenCode Go kimlik doğrulaması web tabanlıdır ve Windows ile WSL terminalleri arasında paylaşılır.",
-          "62ab430f94": "Tarayıcınızın DevTools → Network → herhangi bir opencode.ai isteğinden, __Host-console_session dahil tam Cookie başlığını yapıştırın (örn.",
-          "37b4b4a3f7": "auth=…; __Host-console_session=…",
-          "67e3c33670": "OpenCode Go oturum çerezi",
-          "0335bd31d5": "Oran sınırı verilerini almak için __Host-console_session dahil tam opencode.ai Cookie başlığını yapıştırın.",
-          "ea631977b5": "OpenCode Go sağlayıcı ayarlarını yapılandırın.",
           "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "{{value0}} için Google ile kimlik doğrulaması yapmak amacıyla yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır. Bu, Orca'ya değil Gemini CLI uygulamasına verilen kimlik bilgilerini kullanır. Google, CLI'yi güncellerse bozulabilir. Kendi sorumluluğunuzda kullanın.",
-          "96f3649526": "Gemini CLI kimlik bilgilerini kullan (deneysel)",
-          "d676c41fc6": "Google ile kimlik doğrulaması yapmak amacıyla yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır. Bu, Orca'ya değil Gemini CLI uygulamasına verilen kimlik bilgilerini kullanır. Google, CLI'yi güncellerse bozulabilir. Kendi sorumluluğunuzda kullanın.",
-          "0c7f915b01": "Gemini CLI kimlik bilgilerini kullan",
-          "973741a871": "Mevcut Gemini CLI oturumlarını kullanılabilir tutun. Gemini kimlik bilgileri Antigravity'de oturum açmanızı sağlamaz.",
-          "0c64dc2a64": "Gemini CLI (eski)",
           "3d245ef7d9": "Codex, bu girişin güncel olmadığını bildirdi",
           "589eba1eee": "Yeniden kimlik doğrulama gerekli",
           "b4c9450319": "{{value0}} için yönetilen Codex hesabı yok. Siz burada bir hesap ekleyene kadar Orca, o ortamın sistem varsayılan Codex girişini kullanacak.",
@@ -7392,38 +7339,8 @@
           "e4a28e8894": "Yeni oturumlar başlatmadan önce {{value0}} üzerinde Codex’te yeniden oturum açın.",
           "75ca9b718e": "Codex, etkin hesabın yeni bir oturum açma gerektirdiğini bildirdi. Yeni Codex oturumları başlatmadan önce yeniden kimlik doğrulaması yapın.",
           "e05d0ff737": "{{value0}} üzerindeki Claude oturumunu kullanın.",
-          "2f24f244a4": "MiniMax çerezi gereklidir.",
-          "8e6f0cb1d8": "MiniMax çerezi kaydedilmedi.",
-          "8d61637a77": "MiniMax çerezi kaydedildi.",
           "b43e761fe5": "MiniMax çerezi güncellemesi başarısız oldu.",
           "5d63bbfbec": "MiniMax",
-          "33bba5ad83": "Yerel oran sınırı verilerini almak için MiniMax oturum çerezinizi yapıştırın.",
-          "73ea15f24b": "Kaydedildi",
-          "23afe8f226": "Kaydedilmedi",
-          "f38b9cc4bd": "Değiştir",
-          "590a3130f9": "Kaydet",
-          "9dd50d3f75": "Gelişmiş",
-          "174fb408f9": "MiniMax kullanım yenilemesi yanlış çalışma alanını veya modeli hedeflemedikçe bu varsayılanlara dokunmayın.",
-          "bf160bb6c0": "Grup kimliği geçersiz kılma",
-          "b1e2743313": "İsteğe bağlı. Çerezdeki minimax_group_id_v2 değerini kullanmak için boş bırakın.",
-          "0747d6391a": "Çerezdeki grup kimliğini kullan",
-          "4ff2af7524": "Kullanım model adları",
-          "5cf4b0f85f": "İsteğe bağlı, virgülle ayrılmış model adları. MiniMax modele özgü bir hata döndürmedikçe general olarak bırakın.",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "Konsolu aç",
-          "0b8c1c7e02": "Yerel olarak depolanır",
-          "43d7a45b97": "Nasıl kopyalanır",
-          "b8a4f21c3e": "DevTools'tan Cookie başlığını yapıştırın",
-          "53f7b8c7a2": "Son yenileme: {{value0}}",
-          "31d24a4e87": "Tarayıcıda oturumu kapattığınızda çerezin süresi dolar.",
-          "3a30aaf526": "az önce",
-          "24560fe830": "DevTools'u açın.",
-          "4cab0fa42d": "Network sekmesine gidin ve Preserve log seçeneğini etkinleştirin.",
-          "bee4e63e1c": "Sayfayı yeniden yükleyin.",
-          "87f814af6f": "remains için filtreleyin ve coding_plan/remains isteğini seçin.",
-          "435df0ee51": "Request Headers altında Cookie değerini kopyalayın.",
-          "7492fb3bba": "Buraya yapıştırın ve Kaydet'e tıklayın.",
-          "9fec52de4b": "Çerez nasıl kopyalanır",
           "remoteServerFallback": "uzak sunucu",
           "loadAccountsFailed": "Sağlayıcı hesapları yüklenemedi.",
           "accountScopeRemoteServerUnnamed": "Uzak sunucu",
@@ -7440,41 +7357,11 @@
           "codexLoginLinkCopy": "Bağlantıyı kopyala",
           "codexLoginLinkOpen": "Aç",
           "codexLoginLinkCopyFailed": "Bağlantı kopyalanamadı.",
-          "d6f1b9b6a2": "MiniMax API anahtarı gereklidir.",
-          "7c5d8a4e1b": "MiniMax API anahtarı kaydedilmedi.",
-          "4d2c7b9e83": "MiniMax API anahtarı kaydedildi.",
-          "f8a4b9d210": "MiniMax uç noktası",
-          "0b3a9f6c2e": "Hesabınıza uyan sunucuyu seçin. Hem yurt dışı (platform.minimax.io) hem de Çin (platform.minimaxi.com) sunucuları, oturum çerezi veya API anahtarı kabul eder.",
-          "83b6a1f7c4": "MiniMax API anahtarı",
-          "4f2c8a7e1b": "MiniMax API anahtarınızı yapıştırın",
-          "a7b1e3c5d2": "Anahtarı unut",
-          "usageTracking": "Hesabınız için MiniMax kullanım izlemesini yapılandırın.",
-          "credentialsNotSet": "Kimlik bilgileri ayarlanmadı",
-          "selectedEndpointStorage": "Yerel olarak depolanır ve kullanım yenilemeleri için seçilen MiniMax uç noktasına gönderilir.",
-          "endpointOverseas": "Yurt dışı (platform.minimax.io)",
-          "endpointChina": "Çin (platform.minimaxi.com)",
-          "openSelectedConsole": "{{url}} adresini tarayıcınızda açın ve giriş yapın.",
-          "cookieSelectedEndpoint": "Yerel olarak depolanır ve kullanım yenilemeleri için seçilen MiniMax uç noktasına gönderilir.",
-          "copySelectedConsoleCookie": "Seçilen konsolu açın, giriş yapın, ardından DevTools'tan (Network → herhangi bir remains isteği → Cookie) Cookie istek başlığını kopyalayın.",
-          "apiKeySelectedEndpoint": "MiniMax konsolunuzdaki API keys bölümünden API anahtarını yapıştırın. Yerel olarak depolanır ve kullanım yenilemeleri için seçilen MiniMax uç noktasına gönderilir. API anahtarı çerezden önceliklidir.",
-          "apiKeyInstructions": "MiniMax konsolunuzdaki API keys bölümünden API anahtarını kopyalayın. Kaydedilmiş bir API anahtarı çerezden önceliklidir; çereze geri dönmek için Anahtarı unut seçeneğini kullanın.",
-          "opencodeGo": {
-            "apiKey": {
-              "description": "İsteğe bağlı geçersiz kılma. Aksi durumda Orca önce /connect çalıştırdığınızda OpenCode'un kaydettiği anahtarı, ardından OPENCODE_API_KEY değerini kullanır.",
-              "label": "OpenCode Go API anahtarı",
-              "placeholder": "/connect ile kaydedilen anahtarı veya OPENCODE_API_KEY değerini kullanmak için boş bırakın",
-              "help": "Durum çubuğundaki OpenCode Go kullanımı için kullanılır. Aşağıdaki oturum çerezi yalnızca eski konsol (OpenCode Black) hesapları için gereklidir.",
-              "9447604f08": "OpenCode Go API Anahtarı"
-            }
-          },
           "apiKeyUpdateFailed": "MiniMax API anahtarı güncellenemedi.",
           "91a1b78e67": "Hesap Konumu",
           "699680a328": "Hesabı Kaldır",
           "89b9a151c3": "Claude Hesapları",
           "bd16d363ed": "Codex Hesapları",
-          "4d274a02f0": "OpenCode Go Oturum Çerezi",
-          "4d41177f74": "MiniMax Oturum Çerezi",
-          "109431f707": "OpenCode Go Çalışma Alanı Kimliği",
           "340d6f7a85": "Her hesap, Orca içinde kendi yerel giriş bağlamını korur. Hesap kimlik doğrulaması bu cihazda kalır."
         },
         "AdvancedPane": {
@@ -7571,8 +7458,7 @@
           "gitIgnoredGlossary": ".gitignore ile eşleşen dosyalar.",
           "statusBarDescription": "Durum çubuğunda hangi göstergelerin görüneceğini seçin.",
           "showPinnedWorktreesInGroups": {
-            "title": "Sabitlenmiş worktree'leri orijinal listelerinde de göster",
-            "description": "Sabitlenmiş worktree'ler Sabitlenenler'de kalır ve ayrıca Tümü, Proje, Durum ve PR listelerinde de görünür."
+            "title": "Sabitlenmiş worktree'leri orijinal listelerinde de göster"
           },
           "7e958ee950": "Git Tarafından Yok Sayılan Dosyaları Göster",
           "173edfb768": "Arayüz Yakınlaştırma",
@@ -8944,22 +8830,11 @@
           "search": {
             "86edc96bc9": "durum çubuğu",
             "e949b08ffb": "hız sınırı",
-            "7e67d7d1b6": "wrk",
-            "421c6be25e": "id",
             "be8b621bdc": "çalışma alanı",
             "8dcbef1856": "opencode",
-            "38d22ff8d6": "Otomatik arama sonuç vermezse çalışma alanı kimliğini isteğe bağlı olarak elle belirleyin.",
             "9c4e40cf6b": "oturum",
             "61f7d1fcbe": "çerez",
-            "37020a02c2": "konsol",
-            "25591bf95b": "Hız sınırı bilgisi almak için __Host-console_session dahil tam opencode.ai Cookie başlığını yapıştırın.",
-            "b7c2cee442": "deneysel",
             "7118d2f908": "kimlik bilgileri",
-            "933deaf732": "oauth",
-            "8630464352": "cli",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "Google ile kimlik doğrulamak için yerel Gemini CLI kurulumunuzdan OAuth kimlik bilgilerini çıkarır.",
-            "d819755b02": "Gemini CLI kimlik bilgilerini kullan",
             "35b461d817": "giriş yap",
             "f2d666a886": "opsiyonel",
             "8b06729e0f": "etkin",
@@ -8981,36 +8856,21 @@
             "bdbd1e668e": "windows",
             "593720c17f": "konum",
             "b84a5b0c8a": "Sağlayıcı hesaplarının bu cihazda mı yoksa WSL'de mi incelenip ekleneceğini seçin.",
-            "f8374c3151": "MiniMax kullanım takibini yapılandırın. Yurt dışı veya Çin uç noktasını seçin, ardından bir oturum çerezi yapıştırın veya her iki sunucuda da çalışan bir API anahtarı kaydedin.",
-            "f4a8c2e1b7": "Grok (xAI) Kullanımı",
-            "e3b7d1f9a2": "Haftalık kredi kullanımı için Grok CLI (grok login) üzerinden OAuth ile giriş.",
             "d2c6a0e8f1": "grok",
             "c1b5f9d7e0": "xai",
             "b0a4e8c6d9": "oauth",
             "a9f3d7b5c8": "giriş",
             "d16378a88f": "minimax",
-            "b2c4e7f1a8": "uç nokta",
             "3a9b6d2c4e": "api anahtarı",
-            "5d8f1a3b7c": "çin",
-            "7e2a4b8c1d": "yurt dışı",
             "cursor": {
-              "description": "Bu bilgisayardaki mevcut Cursor oturumundan okunan plan kullanımı (cursor-agent login).",
               "kw": {
-                "cursor": "cursor",
-                "usage": "kullanım",
-                "spend": "harcama",
-                "rateLimit": "kullanım sınırı",
-                "statusBar": "durum çubuğu"
-              },
-              "39bbdebe13": "Cursor Kullanımı"
+                "cursor": "cursor"
+              }
             },
             "5e2101f61f": "Hesap Konumu",
-            "f0e6678f99": "OpenCode Go Oturum Çerezi",
-            "8eef999193": "OpenCode Go Çalışma Alanı Kimliği",
             "54c541fc6e": "Codex Hesapları",
             "4518496456": "Etkin Codex Hesabı",
-            "be3a748ebb": "Claude Hesapları",
-            "9b6ce52c36": "MiniMax Kullanımı"
+            "be3a748ebb": "Claude Hesapları"
           }
         },
         "advanced": {
@@ -9165,23 +9025,9 @@
             "c690a15849": "kaynak",
             "81ef5abc2f": "CPU ve bellek kullanımını, terminal oturumlarını ve çalışma alanı disk kullanımını görmek için durum çubuğundan Kaynak Yöneticisini açın.",
             "fe192b060e": "sunucu",
-            "35565867cb": "moonshot",
-            "de586def95": "abonelik",
             "00a028f25f": "kullanım",
-            "40e5c3c285": "kimi",
-            "c927a155d5": "Durum çubuğunda Kimi abonelik kullanımını gösterin.",
-            "25e51b62ee": "hız sınırı",
-            "d9e7cef86f": "çerez",
-            "d16378a88f": "minimax",
-            "e46178eb1b": "Durum çubuğunda MiniMax abonelik kullanımını gösterin.",
             "edbf0f63a0": "maliyet",
             "afbb6a3767": "token'lar",
-            "d77537b580": "opencode-go",
-            "a9d56852eb": "opencode",
-            "7f72de7cbe": "Durum çubuğunda OpenCode Go token ve maliyet kullanımını gösterin.",
-            "97957e374e": "openai",
-            "8dfd676c28": "codex",
-            "e9e4412545": "Durum çubuğunda Codex token ve maliyet kullanımını gösterin.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Durum çubuğunda Claude token ve maliyet kullanımını gösterin.",
@@ -9220,15 +9066,8 @@
               "pr": "pr",
               "duplicate": "yinelenen"
             },
-            "e7d1b0f3a5": "Grok CLI OAuth'tan haftalık kredi kullanımını gösterin.",
-            "d6c0a9e2f4": "grok",
-            "c5b9f8d1e3": "xai",
             "usagePercentageDisplayTitle": "Kullanım yüzdeleri",
             "usagePercentageDisplayDescription": "Sağlayıcı sınırlarında kullanım yüzdesinin mi yoksa kalan yüzdenin mi gösterileceğini seçin.",
-            "zcodeUsageDescription": "Durum çubuğunda ZCode Coding Plan kota kullanımını gösterin.",
-            "zcode": "zcode",
-            "zai": "zai",
-            "glm": "glm",
             "tray": {
               "tray": "tepsi",
               "system": "sistem tepsisi",
@@ -9237,60 +9076,23 @@
               "notification": "bildirim alanı",
               "background": "arka plan"
             },
-            "cursor": {
-              "description": "Bu bilgisayardaki Cursor oturumundan Cursor plan kullanımını gösterin.",
-              "kw": {
-                "cursor": "cursor"
-              },
-              "34f2b8c539": "Cursor Kullanımı"
-            },
             "matchTerminal": "Terminalle Eşleştir",
             "37e6b58b0e": "UI Yakınlaştırma",
             "931c53cd16": "Claude Kullanımı",
-            "183e6b8ef9": "ZCode Kullanımı",
             "d408ece868": "Kapatınca Sistem Tepsisine Küçült",
-            "585be839e9": "Gemini Kullanımı",
-            "20e7d30150": "OpenCode Go Kullanımı",
-            "ca64c95969": "Grok Kullanımı",
             "7f5d534f81": "Otomasyonlar Düğmesini Göster",
             "fb2353b8dd": "Başlık Çubuğu Uygulama Adı",
             "4af9002a0c": "Git Tarafından Yok Sayılan Dosyaları Göster",
             "b8dc238d07": "Kaynak Yöneticisi",
-            "40c10c4deb": "Codex Kullanımı",
             "19aa904233": "Uygulama Simgesi",
-            "c29089716e": "Kimi Kullanımı",
-            "96e32c1118": "MiniMax Kullanımı",
             "aff6e6afdf": "IDE Yazı Tipi",
-            "museUsageDescription": "Muse abonelik kotasını durum çubuğunda göster.",
-            "muse": "muse",
-            "meta": "meta",
             "statusBarUsageFormat": {
               "title": "Kullanım biçimi",
               "description": "Her sağlayıcının kullanım bilgisinin durum çubuğunda nasıl gösterileceğini yer tutucularla özelleştirin.",
               "format": "biçim",
               "template": "şablon",
               "placeholder": "yer tutucu"
-            },
-            "e8d2710689": "Muse kullanımı",
-            "ba1f9d39a6": "Antigravity kullanımı",
-            "antigravityUsageDescription": "Durum çubuğunda Antigravity abonelik kullanımını gösterin.",
-            "antigravityKeyword": "antigravity",
-            "51b0ccd6a2": "google",
-            "2804a920ad": "gemini",
-            "9660c5b2f1": "Durum çubuğunda Gemini token ve maliyet kullanımını gösterin.",
-            "copilot": {
-              "description": "GitHub Copilot CLI yapay zekâ kredilerini durum çubuğunda göster.",
-              "title": "GitHub Copilot kullanımı",
-              "kw": {
-                "copilot": "copilot",
-                "github": "github",
-                "aic": "yapay zekâ kredileri"
-              }
-            },
-            "deepseekTitle": "DeepSeek bakiyesi",
-            "deepseekDescription": "DeepSeek API ön ödemeli bakiyenizi durum çubuğunda gösterin.",
-            "deepseek": "deepseek",
-            "balance": "bakiye"
+            }
           }
         },
         "auto": {
@@ -9835,11 +9637,6 @@
             "0e98af0293": "Seçimden Orta Tıkla Yapıştırma"
           }
         },
-        "integrations": {
-          "search": {
-            "3c3d3d8ffa": "bağlan"
-          }
-        },
         "mobile": {
           "emulator": {
             "search": {
@@ -9918,7 +9715,6 @@
             "72539aede4": "sistem",
             "51ae2183e1": "masaüstü",
             "0534c76311": "Orca masaüstü bildirimleri için ana anahtar.",
-            "host": "sunucu",
             "55ecae5b7e": "Test Bildirimi Gönder",
             "25f58f061f": "Bildirimleri Etkinleştir",
             "fe11c91724": "Bildirim Ses Düzeyi",
@@ -10751,19 +10547,10 @@
         },
         "GrokAccountsSection": {
           "a1b2c3d4e5": "Grok (xAI)",
-          "f6e5d4c3b2": "Grok CLI oturumunuzdan (oturum dosyası ~/.grok/auth.json) haftalık kredi kullanımını gösterir.",
           "0d8e77bc40": "Grok CLI belgeleri",
           "ad47a33f72": "Yükleniyor…",
           "b2c3d4e5f6": "Oturum açıldı",
-          "e5f6a7b8c9": "Grok CLI'de oturum açılmadı",
-          "a8f3e2c1b4": "Haftalık krediler",
-          "b7e2d9f0a3": "Terminaldeki grok /usage ekranıyla aynı haftalık kredi yüzdesi.",
-          "c6d1a8f4e2": "Sıfırlanma: {{when}}",
-          "e6dadc1e2b": "Aylık kullanım",
-          "75e396bf42": "Grok birleşik faturalandırma hesapları için dahil aylık kullanım.",
-          "b36fa2c908": "Oturum açıldı. Orca, diskte saklanan Grok CLI oturumunu okur.",
-          "0bb18642b7": "Kullanım",
-          "a8f4139350": "Grok bu hesap için kullanım yüzdesi bildirmedi."
+          "e5f6a7b8c9": "Grok CLI'de oturum açılmadı"
         },
         "AppearanceWindowSidebarSection": {
           "usagePercentageDisplayUsed": "Kullanılan",
@@ -11109,20 +10896,9 @@
             "desktop": "Cursor IDE"
           },
           "title": "Cursor",
-          "subtitle": "Bu bilgisayardaki mevcut oturumdan Cursor plan kullanımınızı gösterir. Orca bu bilgiyi yalnızca okur — Cursor oturumunuzu asla değiştirmez.",
-          "dashboardLink": "Cursor panosu",
           "loading": "Yükleniyor…",
           "signedIn": "Oturum açıldı",
-          "signedInFrom": "Oturum açıldı. Orca, {{source}} içinde saklanan oturumu okur.",
-          "signedInGeneric": "Oturum açıldı. Orca, bu bilgisayarda saklanan Cursor oturumunu okur.",
-          "signedOut": "Bu bilgisayarda Cursor oturumu bulunamadı",
-          "usageTitle": "Plan kullanımı",
-          "usageDescription": "Cursor, fatura döneminizde sıfırlanan iki kullanım havuzunu ve bunlar tükendikten sonraki kullandıkça ödeme harcamalarını faturalandırır.",
-          "planTotal": "Plan",
-          "resets": "Sıfırlanma: {{when}}",
-          "usageLabel": "Kullanım",
-          "noAllowance": "Cursor bu hesap için kullanım hakkı bildirmedi.",
-          "staleUsage": "Son bilinen kullanım — en son yenileme başarısız: {{reason}}"
+          "signedOut": "Bu bilgisayarda Cursor oturumu bulunamadı"
         },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} şifrelenmeden saklanıyor — bu sistemde Orca'nın kullanabileceği bir işletim sistemi anahtarlığı yok. Diskinizi veya yedeğini okuyabilen herkes bu kimlik bilgisini okuyabilir. Şifrelemek için gnome-keyring veya kwallet yükleyip kilidini açın, ardından yeniden kaydedin."
@@ -11132,31 +10908,6 @@
           "unavailable": "{{value0}} (kullanılamıyor)",
           "unavailableNotice": "Bu sunucu artık kayıtlı olmadığı için onunla ilgili hiçbir şey gösterilemiyor. Ayarlar'ın üst kısmından başka bir ana makine seçin.",
           "loading": "Cihazlar yükleniyor…"
-        },
-        "usageCredentialHost": {
-          "outdated": "Bu anahtarı oraya kaydetmek için {{host}} üzerindeki Orca'yı güncelleyin.",
-          "unreachable": "{{host}} ana makinesine ulaşılamadığı için orada kayıtlı bir anahtar olup olmadığı bilinmiyor.",
-          "storedOnHost": "{{host}} üzerinde saklanıyor",
-          "miniMaxStorage": "{{host}} üzerinde saklanır ve kullanım bilgilerini yenilemek için seçilen MiniMax uç noktasına buradan gönderilir.",
-          "cookieNeedsDesktop": "{{host}} üzerinde oturum çerezi gönderebilecek bir Orca masaüstü uygulaması yok. Bunun yerine bir API anahtarı kaydedin.",
-          "checking": "{{host}} denetleniyor…",
-          "sealedElsewhereForgettable": "{{host}} üzerindeki başka bir Orca uygulamasında kaydedilmiş; bu uygulama okuyamıyor. İlgili uygulamada değiştirin veya buradan unutun.",
-          "unreadableKey": "{{host}} üzerindeki Orca kayıtlı anahtarı okuyamıyor. Anahtarı değiştirin veya unutun.",
-          "checkingNoName": "Uzak sunucu denetleniyor…",
-          "outdatedNoName": "Bu anahtarı oraya kaydetmek için uzak sunucudaki Orca'yı güncelleyin.",
-          "unreachableNoName": "Uzak sunucuya ulaşılamadığı için orada kayıtlı bir anahtar olup olmadığı bilinmiyor.",
-          "sealedElsewhereForgettableNoName": "Uzak sunucudaki başka bir Orca uygulamasında kaydedilmiş; bu uygulama okuyamıyor. İlgili uygulamada değiştirin veya buradan unutun.",
-          "unreadableKeyNoName": "Uzak sunucudaki Orca kayıtlı anahtarı okuyamıyor. Anahtarı değiştirin veya unutun.",
-          "miniMaxApiKeyDescription": "MiniMax konsolunuzun API keys bölümündeki API anahtarını yapıştırın. {{host}} üzerinde saklanır ve kullanım bilgilerini yenilemek için seçilen MiniMax uç noktasına buradan gönderilir. API anahtarı çerezden önceliklidir.",
-          "storedOnHostNoName": "Uzak sunucuda saklanıyor",
-          "miniMaxStorageNoName": "Uzak sunucuda saklanır ve kullanım bilgilerini yenilemek için seçilen MiniMax uç noktasına oradan gönderilir.",
-          "cookieNeedsDesktopNoName": "Uzak sunucuda oturum çerezi gönderebilecek bir Orca masaüstü uygulaması yok. Bunun yerine bir API anahtarı kaydedin.",
-          "cookieNeedsDesktopLocal": "Oturum çerezleri yalnızca Orca masaüstü uygulamasından gönderilebilir. Bunun yerine bir API anahtarı kaydedin.",
-          "miniMaxApiKeyDescriptionNoName": "MiniMax konsolunuz → API keys bölümündeki API anahtarını yapıştırın. Uzak sunucuda saklanır ve kullanım bilgilerini yenilemek için seçilen MiniMax uç noktasına oradan gönderilir. API anahtarı çerezden önceliklidir."
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "{{host}} üzerindeki ayar güncellenemedi.",
-          "updateFailedNoName": "Uzak sunucudaki ayar güncellenemedi."
         },
         "BundledSkillInstallStatus": {
           "updateServer": "Becerilerini yüklemek için sunucudaki Orca'yı güncelleyin.",
@@ -12831,8 +12582,6 @@
           "adaa0aa627": "Onboarding adımı {{value0}}'a git: {{value1}}",
           "a249f81538": "Orca",
           "277ba45540": "Orca onboarding",
-          "97c42cda00": "Şunlar için GitHub CLI'yi kurun:",
-          "ae3b00ca82": "GitHub görevlerini ayarla",
           "ff92d15436": "Orca, ajanlar işlerini bitirdiğinde veya yardıma ihtiyaç duyduğunda size bildirim gönderecek.",
           "b054332836": "Bildirimleri ayarla",
           "f396db9f20": "Kendi evinizdeymiş gibi hissettirin",
@@ -12939,15 +12688,9 @@
             "2319d87718": "Merge edildi",
             "622864b52a": "Açık",
             "fda67f0b61": "mevcut proje",
-            "3e8bb1176a": "Sorunları aramak için Ayarlar'da Linear'ı bağlayın.",
             "switchTaskSourceTitle": "Görev kaynağı değiştirilsin mi?",
             "currentTaskSource": "mevcut görev kaynağı",
-            "placeholderNameOrLinearUrl": "Bir ad, Linear URL'si veya Jira URL'si yazın",
             "placeholderWorkspaceName": "Bir çalışma alanı adı yazın",
-            "placeholderSmartWithBranchGitLabLinear": "Bir ad, #1234, branch, GitHub/GitLab, Linear veya Jira URL'si yazın",
-            "placeholderSmartGitLabLinear": "Bir ad, #1234, GitHub/GitLab, Linear veya Jira URL'si yazın",
-            "placeholderSmartWithBranchGitLab": "Bir ad, #1234, branch, GitHub, GitLab veya Jira URL'si yazın",
-            "placeholderSmartGitLab": "Bir ad, #1234, GitHub, GitLab veya Jira URL'si yazın",
             "unavailable": "Kullanılamıyor",
             "searchGitHub": "GitHub PR'larında ve sorunlarında ara",
             "searchGitLab": "GitLab MR'larında ve sorunlarında ara",
@@ -13174,29 +12917,6 @@
             "a7a89d8f94": "Satır",
             "5cb213f967": "AI notları",
             "1eee3a397e": "src/server/migrate.ts (diff)"
-          },
-          "ReviewPRViewAnimatedVisual": {
-            "7c2808ecff": "merge öncesi kırpma.",
-            "c2062da7ec": "stderr",
-            "6f4c2d7cb7": "Şunun için bir kapsama durumu ekle:",
-            "71828fba75": "Başarısız olan komutu tanılama yüküne dahil edebilir miyiz?",
-            "fb1a856b6d": "açık",
-            "7a8b896e11": "Yorumlar",
-            "ca36f7b27c": "Geçti",
-            "25f6838e43": "lint",
-            "2ef0b97954": "typecheck",
-            "8ed213397c": "Çalışıyor",
-            "d340c052fb": "verify",
-            "9a097cae12": "1 beklemede",
-            "2f37142229": "Squash and merge",
-            "0aab7ab84a": "Yerel tanılama hata izlemesini ekle",
-            "dfe313e0c9": "AÇIK",
-            "6e3f5223c5": "Gezgin",
-            "ab2901bce6": "Kontroller",
-            "d7f80060ca": "Kaynak Kontrolü",
-            "8e715588e4": "Ara",
-            "a6c8b9e32f": "Kontroller geçti",
-            "f4d5e1a7b2": "3 kontrol"
           },
           "ReviewShipAnimatedVisual": {
             "4d99496b8c": "PR Oluştur",
@@ -14608,20 +14328,6 @@
                         "action": "Chrome Web Store’u aç",
                         "secondaryAction": "Anladım"
                       }
-                    }
-                  },
-                  "tasks": {
-                    "source": {
-                      "title": "İş kaynağını seçin",
-                      "body": "Sayfa değiştirmeden bağlı sağlayıcılar ve proje filtreleri arasında geçiş yapın."
-                    },
-                    "filter": {
-                      "title": "İhtiyacınız olan işleri filtreleyin",
-                      "body": "Sorun, inceleme, merge request veya görev listesini daraltmak için hazır filtreleri ve aramayı kullanın."
-                    },
-                    "start": {
-                      "title": "İş öğelerinden başlayın",
-                      "body": "Bir görev, sorun, inceleme veya merge request üzerindeki Başlat ya da Aç seçeneğini kullanarak bağlamını bir çalışma alanına taşıyın."
                     }
                   },
                   "floating": {
@@ -21310,12 +21016,6 @@
       "seenIn": "{{label}} içinde görüldü",
       "unavailableTab": "Sekme kullanılamıyor",
       "sessions": "Oturumlar ve terminaller",
-      "jiraModeRequired": "Bu sorunu yüklemek için Akıllı veya Jira seçeneğini seçin.",
-      "linearModeRequired": "Bu sorunu yüklemek için Akıllı veya Linear seçeneğini seçin.",
-      "loadingLinear": "Linear sorunu yükleniyor…",
-      "linearConnectRequired": "Bu sorunu bağlamak için Ayarlar'dan Linear'ı bağlayın.",
-      "linearReadFailed": "Bu Linear sorunu yüklenemedi. URL'yi ve bağlı çalışma alanını kontrol edin.",
-      "retrySource": "Yeniden dene",
       "lastKnownStatus": "Bilinen son durum",
       "reviewTarget": "Hedef: {{branch}}",
       "reviewUrlRequired": "Repo'sunu ve sağlayıcısını doğrulamak için inceleme URL'sini yapıştırın.",
@@ -22217,11 +21917,6 @@
         "name": "Notlar",
         "subtitle": "Notlar ve diff'ler",
         "description": "Bir ajana belirli noktalara yönelik inceleme notları gönderin."
-      },
-      "prView": {
-        "name": "PR kontrolleri",
-        "subtitle": "PR kontrolleri ve yorumları",
-        "description": "PR durumunu Kontroller sekmesinde görün."
       },
       "ship": {
         "name": "Yapay zekâyla yayınla",
@@ -23458,7 +23153,6 @@
       "onHost": "{{host}} üzerinde",
       "title": "Sohbetler",
       "search": "Sohbetlerde ve çalışanlarda ara",
-      "empty": "Yan sohbetler, Slack ve Linear yazışmaları ve otomasyon çalıştırmaları burada listelenir. Her birinin altında başlattığı çalışanları görebilirsiniz.",
       "handedOverInline": "devredildi",
       "fromClosedChatInline": "kapalı sohbetten",
       "newTag": "Yeni",
@@ -24316,7 +24010,6 @@
       "queueTitle": "Bitene kadar bekle",
       "queueTag": "Önceki",
       "queueDescription": "Mevcut iş kesintiye uğramaz ve mesajınız sırasını bekler.",
-      "footnote": "Slack mesajları etkilenmez. Bunu istediğiniz zaman Ayarlar › Botlar bölümünden değiştirebilirsiniz.",
       "usePrevious": "Önceki ayarı kullan",
       "keepNew": "Yeni varsayılanı koru"
     },

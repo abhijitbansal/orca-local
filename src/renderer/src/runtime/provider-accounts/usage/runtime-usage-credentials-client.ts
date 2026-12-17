@@ -41,29 +41,19 @@ async function callHost<TResult>(
   }
 }
 
-export type MiniMaxCredentialAction =
-  | 'getStatus'
-  | 'saveApiKey'
-  | 'clearApiKey'
-  | 'saveCookie'
-  | 'clearCookie'
+export type MiniMaxCredentialAction = 'getStatus' | 'clearApiKey' | 'clearCookie'
 
 export function callMiniMaxCredentials(
   owner: RuntimeClientTarget,
-  action: MiniMaxCredentialAction,
-  value = ''
+  action: MiniMaxCredentialAction
 ): Promise<MiniMaxCredentialsStatus> {
   if (owner.kind === 'local') {
     const api = window.api.minimaxCredentials
     switch (action) {
       case 'getStatus':
         return api.getStatus()
-      case 'saveApiKey':
-        return api.saveApiKey(value)
       case 'clearApiKey':
         return api.clearApiKey()
-      case 'saveCookie':
-        return api.saveCookie(value)
       case 'clearCookie':
         return api.clearCookie()
     }
@@ -72,12 +62,8 @@ export function callMiniMaxCredentials(
   switch (action) {
     case 'getStatus':
       return callHost(environmentId, 'accounts.minimaxCredentialsStatus')
-    case 'saveApiKey':
-      return callHost(environmentId, 'accounts.minimaxSaveApiKey', { apiKey: value })
     case 'clearApiKey':
       return callHost(environmentId, 'accounts.minimaxClearApiKey')
-    case 'saveCookie':
-      return callHost(environmentId, 'accounts.minimaxSaveSessionCookie', { cookie: value })
     case 'clearCookie':
       return callHost(environmentId, 'accounts.minimaxClearSessionCookie')
   }

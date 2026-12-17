@@ -6,7 +6,6 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
-import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
 import {
   getAccountsCodexSearchEntries,
   getAccountsGrokSearchEntries,
@@ -39,9 +38,7 @@ import { renderAccountsLocationSection } from './scope/accounts-pane-location-se
 import { isSystemDefaultActive } from './scope/system-default-lanes'
 import { renderClaudeAccountsSection } from './claude/accounts-pane-claude-section'
 import { renderCodexAccountsSection } from './codex/accounts-pane-codex-section'
-import { renderGeminiAccountsSection } from './providers/accounts-pane-gemini-section'
 import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencode-section'
-import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
@@ -72,12 +69,8 @@ export function AccountsPane({
   const searchQuery = useAppStoreKey('settingsSearchQuery')
   const codexRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.codex)
   const codexRateLimitTarget = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.codexTarget)
-  const miniMaxRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.minimax)
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
-  const recordedOpenCodeSettingEditsRef = useRef<Set<'cookie' | 'workspaceId' | 'apiKey'>>(
-    new Set()
-  )
   const localAccountRuntime = getSelectedAccountRuntime(
     nativeAccounts ? { ...settings, localAccountRuntime: 'host' } : settings,
     wslSupportedPlatform,
@@ -189,22 +182,9 @@ export function AccountsPane({
   const accountRuntimeUnavailable =
     accountRuntime.runtime === 'wsl' && !wslAvailable && !wslCapabilitiesLoading
 
-  const recordOpenCodeSettingEdit = (field: 'cookie' | 'workspaceId' | 'apiKey'): void => {
-    if (!recordedOpenCodeSettingEditsRef.current.has(field)) {
-      recordedOpenCodeSettingEditsRef.current.add(field)
-      recordFeatureInteraction('usage-tracking')
-    }
-  }
   // Usage credentials belong beside the selected host’s poller.
   const usageCredentialHost = { owner: accountOwner, label: remoteServerLabel }
   const usageCredentialHostNamed = Boolean(remoteServerName?.trim())
-  const usageHostSettings = useUsageHostSettings(
-    accountOwner,
-    remoteServerLabel,
-    usageCredentialHostNamed,
-    settings,
-    updateSettings
-  )
 
   // One construction site: each runner reads the owner ref only when its action settles.
   const { runCodexAccountAction, runClaudeAccountAction, renameAccount } =
@@ -287,14 +267,12 @@ export function AccountsPane({
     claudeAccountsLoaded: roster.claudeAccountsLoaded,
     rosterFailed: roster.rosterFailed,
     reloadRoster: roster.reloadRoster,
-    ...usage.credentials,
     codexRateLimits,
     codexRateLimitTarget,
     claudeAccountUsage,
     codexAccountUsage,
     setRemoveCodexTarget,
-    runCodexAccountAction,
-    recordOpenCodeSettingEdit
+    runCodexAccountAction
   }
   const { usageActions, resetDialogProps } = useAccountsPaneUsageActions(baseModel, {
     wslHostDistro,
@@ -306,10 +284,6 @@ export function AccountsPane({
   const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
   const matches = (entries: ReturnType<typeof getAccountsLocationSearchEntries>): boolean =>
     matchesSettingsSearch(searchQuery, entries)
-  const localSection = (
-    entries: ReturnType<typeof getAccountsLocationSearchEntries>,
-    node: React.JSX.Element
-  ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const location =
     wslSupportedPlatform &&
     !isRemoteAccountScope &&
@@ -338,10 +312,6 @@ export function AccountsPane({
         />
       </SettingsSearchScope>
     ) : null,
-    // A paired web client can't change its server's setting yet.
-    !isWebClientLocation()
-      ? localSection(getAccountsGeminiSearchEntries(), renderGeminiAccountsSection(model, t))
-      : null,
     matches(getAccountsGrokSearchEntries()) ? (
       readsOwnerLocalAccounts ? (
         <SettingsSearchScope key="grok" entries={getAccountsGrokSearchEntries()}>
@@ -361,13 +331,7 @@ export function AccountsPane({
         key={`minimax:${accountOwnerKey}`}
         entries={getAccountsMiniMaxSearchEntries()}
       >
-        <MiniMaxAccountsSection
-          host={usageCredentialHost}
-          hostNamed={usageCredentialHostNamed}
-          usageSettings={usageHostSettings}
-          miniMaxRateLimits={isRemoteAccountScope ? null : miniMaxRateLimits}
-          recordFeatureInteraction={recordFeatureInteraction}
-        />
+        <MiniMaxAccountsSection host={usageCredentialHost} />
       </SettingsSearchScope>
     ) : null,
     readsOwnerLocalAccounts && matches(getAccountsCursorSearchEntries()) ? (
