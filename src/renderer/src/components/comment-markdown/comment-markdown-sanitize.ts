@@ -13,11 +13,27 @@ export function isTrustedCompactImageSrc(src: string | undefined): src is string
   )
 }
 
+/** Resolves the way the packaged file: window does, where a scheme-less //host path opens that computer's share. */
+function namesFileShare(src: string): boolean {
+  try {
+    const resolved = new URL(src, 'file:///')
+    return (
+      resolved.protocol === 'file:' &&
+      (resolved.hostname !== '' || resolved.pathname.startsWith('//'))
+    )
+  } catch {
+    return true
+  }
+}
+
 type UrlTransform = NonNullable<MarkdownOptions['urlTransform']>
 
 export const commentMarkdownUrlTransform: UrlTransform = (value, key, node) => {
   if (key === 'src' && node?.tagName === 'img' && isTrustedCompactImageSrc(value)) {
     return value
+  }
+  if (key === 'src' && namesFileShare(value)) {
+    return ''
   }
   return defaultUrlTransform(value)
 }
