@@ -87,6 +87,13 @@ on pristine upstream too.
 If step 6 fails on an import of a deleted module, upstream added a new caller of a
 removed feature. Delete the caller (see "Classifying a new upstream feature").
 
+`pnpm lint` leaves out three checks that CI runs, so run them before the push too, with the same variable set:
+`node config/scripts/static-analysis/ratchet-runner/run-ratchets.mjs` (removed code leaves stale baseline
+rows: `--prune` each ratchet it names), `pnpm run check:react-doctor:changed`, and
+`node .github/scripts/check-root-directory-entries.mjs origin/main HEAD`.
+
+Never run `config/scripts` tests on an Electron runtime: the launcher tests then open real Electron apps.
+
 Merge the sync PR with a merge commit (`gh pr merge <N> --merge`), never a squash or a rebase. Git finds
 the next sync's base through that commit's second parent; without it every conflict comes back. Pass
 `-R <owner>/<fork>` to every `gh` command: in a clone with an `upstream` remote, `gh` may pick upstream's repo.
