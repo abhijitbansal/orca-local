@@ -102,18 +102,7 @@ export function hasUsageProviderSettingsForProvider(
   if (providerId === 'claude') {
     return (settings.claudeManagedAccounts?.length ?? 0) > 0
   }
-  if (providerId === 'codex') {
-    return (settings.codexManagedAccounts?.length ?? 0) > 0
-  }
-  if (providerId === 'gemini') {
-    return settings.geminiCliOAuthEnabled === true
-  }
-  if (providerId === 'opencode-go') {
-    return (
-      Boolean(settings.opencodeSessionCookie?.trim()) ||
-      settings.opencodeGoApiKeyConfigured === true
-    )
-  }
+  // This build never reads Codex, Gemini or OpenCode Go usage, so their saved settings must not pin a loading chip.
   if (providerId === 'minimax') {
     return settings.minimaxCookieConfigured === true || settings.minimaxApiKeyConfigured === true
   }
