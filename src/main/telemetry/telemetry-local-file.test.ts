@@ -1,15 +1,32 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Store } from '../persistence/loading-store/store'
 import { createLocalFileSink, type LocalFileSink } from '../observability/local-file-sink'
 import { _setCommonPropsForTests, _setSinkForTests, _setStoreForTests, track } from './client'
+
+// Each of these turns consent off, so a CI runner would otherwise write nothing.
+const CONSENT_OVERRIDES = [
+  'CI',
+  'GITHUB_ACTIONS',
+  'GITLAB_CI',
+  'CIRCLECI',
+  'TRAVIS',
+  'BUILDKITE',
+  'JENKINS_URL',
+  'TEAMCITY_VERSION',
+  'DO_NOT_TRACK',
+  'ORCA_TELEMETRY_DISABLED'
+]
 
 let dir = ''
 let sink: LocalFileSink
 
 beforeEach(() => {
+  for (const name of CONSENT_OVERRIDES) {
+    vi.stubEnv(name, '')
+  }
   dir = mkdtempSync(join(tmpdir(), 'orca-telemetry-'))
   sink = createLocalFileSink({ filePath: join(dir, 'telemetry.ndjson') })
   _setSinkForTests(sink)
@@ -25,6 +42,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   sink.close()
   _setSinkForTests(null)
   _setCommonPropsForTests(null)
