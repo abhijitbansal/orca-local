@@ -1,6 +1,7 @@
 import { formatAgentImagePath } from './agent-image-paste'
 import {
   formatImageDropPasteText,
+  hasControlByte,
   isTerminalDropWindowsPathLike
 } from '../../../terminal/input/image-path-paste'
 
@@ -11,5 +12,10 @@ export function agentImagePastePath(agent: string | null | undefined, path: stri
     return formatted
   }
   const targetShell = isTerminalDropWindowsPathLike(path) ? 'windows' : 'posix'
-  return formatImageDropPasteText(path, targetShell) ?? path
+  const pasted = formatImageDropPasteText(path, targetShell)
+  if (pasted !== null) {
+    return pasted
+  }
+  // A name no shell quoting keeps literal still reaches the agent quoted, never raw before its Enter.
+  return targetShell === 'windows' && !hasControlByte(path) ? `"${path.replace(/"/g, '""')}"` : path
 }

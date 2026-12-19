@@ -28,6 +28,11 @@ describe('shellEscapePath', () => {
     expect(shellEscapePath(path, 'windows')).toBeNull()
   })
 
+  it('doubles a trailing backslash so Git Bash cannot read it as an escaped closing quote', () => {
+    expect(shellEscapePath('C:\\My Dir\\', 'windows')).toBe('"C:\\My Dir\\\\"')
+    expect(shellEscapePath('C:\\', 'windows')).toBe('C:\\')
+  })
+
   it('still POSIX-quotes the same names', () => {
     expect(shellEscapePath('/repo/notes $(calc).txt', 'posix')).toBe("'/repo/notes $(calc).txt'")
   })
