@@ -213,7 +213,7 @@ type BotAgentLaunchPickerProps = {
   disabled?: boolean
   /** Offered under the card; while chosen, the field shows it instead of `value`. */
   inherit?: BotAgentLaunchInherit
-  /** A bot from a link: the owner's permission, which another agent opens with in place of the one
+  /** A new bot's permission, kept apart from the agent: another agent opens with it in place of the one
    *  shown (the shown one may be this agent's fallback for it). */
   keptPermission?: BotPermissionIntent
   /** `permissionPicked` when the owner chose its permission (or cleared it), not only kept the shown one. */

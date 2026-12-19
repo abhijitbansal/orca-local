@@ -35,7 +35,7 @@ export function BotNewAgentField({
   /** The agents that computer has. */
   choices: readonly BotAgent[]
   onSetupChange: (setup: BotAgentSetup, permissionPicked?: boolean) => void
-  /** A bot from a link: the owner's permission, kept apart from the agent (`useBotAgentSetup`). */
+  /** The owner's permission, kept apart from the agent (`useBotAgentSetup`). */
   keptPermission?: BotPermissionIntent
   showSubmitFeedback?: boolean
   /** Chat default as the Agent menu's first choice (`useBotAgentSetup`). */
