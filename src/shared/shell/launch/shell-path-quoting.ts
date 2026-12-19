@@ -1,7 +1,7 @@
 import { quotePosixShellUnlessPlain } from './shell-argument-quoting'
 
 // Backticks, `$(`/`${`/`$[` expansions, bash history `!word`, and `"` plus PowerShell's curly double quotes (which also close a "..." string).
-const WINDOWS_DOUBLE_QUOTE_LIVE_RE = /[`"“”„]|\$[({[]|![^ \t\r\n=(]/
+const WINDOWS_DOUBLE_QUOTE_LIVE_RE = /[`"“”„]|\$[({[]|![^ \t\r\n=]/
 
 // Quote for the receiving shell, not client OS; Windows-to-Linux SSH drops need POSIX escaping.
 // Returns null when no quoting keeps the path literal in the target shell.

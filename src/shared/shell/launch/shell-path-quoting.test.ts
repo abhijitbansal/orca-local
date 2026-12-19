@@ -21,6 +21,8 @@ describe('shellEscapePath', () => {
     'C:\\repo\\a $[1+1].txt',
     'C:\\repo\\a `calc`.txt',
     'C:\\repo\\a!#;calc;#.txt',
+    'C:\\repo\\a !(calc).txt',
+    'C:\\repo\\a !\u00A0x.txt',
     'C:\\repo\\a\u201D; calc; \u201Cb.txt',
     'C:\\repo\\a\u201E.txt',
     'C:\\repo\\a" & calc & ".txt'

@@ -9,8 +9,8 @@ type TerminalTargetShell = 'posix' | 'windows'
 const IMAGE_DROP_EXTENSIONS = new Set(IMAGE_FILE_EXTENSIONS)
 // Why: an ASCII space is unsafe because Codex shlex-splits a raw spaced path into several tokens.
 const POSIX_RAW_IMAGE_DROP_UNSAFE_RE = /[ "'`$;&|<>(){}[\]*?!#\\]/
-// PowerShell also reads curly quotes as quotes, so one in a raw path could rebalance a later quoted one.
-const WINDOWS_RAW_IMAGE_DROP_UNSAFE_RE = /[ "'`$;&|<>(){}[\]*?!#^%\u2018-\u201E]/
+// PowerShell also reads curly quotes as quotes and Unicode spaces as separators, so a raw path must carry neither.
+const WINDOWS_RAW_IMAGE_DROP_UNSAFE_RE = /[\s"'`$;&|<>(){}[\]*?!#^%\u2018-\u201E]/
 
 /** Match image extensions case-insensitively within POSIX/Windows basenames; dots in parent directories do not count. */
 export function isImageDropPath(path: string): boolean {
