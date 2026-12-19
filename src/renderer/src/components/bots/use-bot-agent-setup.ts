@@ -16,8 +16,8 @@ export type BotPermissionIntent = AgentChatPermissionMode | 'inherit'
 /** A new bot asks before it acts until its owner picks more access: it often runs with nobody watching. */
 export const NEW_BOT_PERMISSION: AgentChatPermissionMode = 'ask'
 
-/** The permission Create saves: the owner's, even on an agent that can't offer it yet, so a later
- *  move to one that does keeps it. None when the bot follows the chats' own. */
+/** The owner's permission for Create, under the agent's own mode: it is what an agent without
+ *  permission modes saves, so a later move to one that has them keeps it. None for the chats' own. */
 export function createPermission(intent: BotPermissionIntent | undefined): {
   permissionMode?: AgentChatPermissionMode
 } {
