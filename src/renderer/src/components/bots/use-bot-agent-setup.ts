@@ -13,6 +13,9 @@ import type { BotAgentMenu } from './use-bot-agent-choices'
 /** The owner's permission for the bot, whichever agent it ends up on: a mode, or the chats' own. */
 export type BotPermissionIntent = AgentChatPermissionMode | 'inherit'
 
+/** A new bot asks before it acts until its owner picks more access: it often runs with nobody watching. */
+export const NEW_BOT_PERMISSION: AgentChatPermissionMode = 'ask'
+
 function offersPermissions(agent: BotAgent): boolean {
   return Boolean(agentChatPermissionModes(agent)?.modes.length)
 }

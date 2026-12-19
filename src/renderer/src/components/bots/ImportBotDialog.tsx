@@ -39,7 +39,7 @@ import { importPickKey, ImportBotSourceTitle } from './ImportBotSourceTitle'
 import { NewBotPictureButton } from './NewBotPictureButton'
 import { useBotAgentMenu } from './use-bot-agent-choices'
 import { useBotCreateHost } from './bot-create-hosts'
-import { useBotAgentSetup } from './use-bot-agent-setup'
+import { NEW_BOT_PERMISSION, useBotAgentSetup } from './use-bot-agent-setup'
 import { useNewBotHostLooks, useNewBotPicture } from './use-new-bot-picture'
 import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generate-face'
 
@@ -68,7 +68,7 @@ export function ImportBotDialog({
   const [typedName, setTypedName] = useState<string | null>(null)
   const menu = useBotAgentMenu(hostId, open)
   const { choices } = menu
-  const agentSetup = useBotAgentSetup(menu, hostId)
+  const agentSetup = useBotAgentSetup(menu, hostId, undefined, NEW_BOT_PERMISSION)
   const picture = useNewBotPicture(useNewBotHostLooks(hostId))
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
