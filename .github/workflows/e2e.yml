@@ -247,12 +247,36 @@ jobs:
         run: |
           mapfile -t TEST_FILES < <(jq -r '.[]' <<<"$TEST_FILES_JSON")
           E2E_ENV=(SKIP_BUILD=1 ORCA_E2E_FORWARD_APP_LOGS=1)
-          E2E_PROJECT_ARGS=()
-          if grep -l '@headful' "${TEST_FILES[@]}" >/dev/null; then
-            E2E_PROJECT_ARGS+=(--project=electron-headful)
+          # Layout-owner specs sit outside tests/playwright.config.ts's testDir, so they run on their own config.
+          STANDARD_SPECS=()
+          LAYOUT_SPECS=()
+          for spec in "${TEST_FILES[@]}"; do
+            if [[ "$spec" == tests/layout-owner-e2e/* ]]; then
+              LAYOUT_SPECS+=("$spec")
+            else
+              STANDARD_SPECS+=("$spec")
+            fi
+          done
+          set_project_args() {
+            PROJECT_ARGS=()
+            if grep -l '@headful' "$@" >/dev/null; then
+              PROJECT_ARGS+=(--project=electron-headful)
+            fi
+          }
+          status=0
+          if [ "${#STANDARD_SPECS[@]}" -gt 0 ]; then
+            set_project_args "${STANDARD_SPECS[@]}"
+            xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env "${E2E_ENV[@]}" \
+              pnpm run test:e2e "${STANDARD_SPECS[@]}" --workers=1 "${PROJECT_ARGS[@]}" || status=1
           fi
-          xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env "${E2E_ENV[@]}" \
-            pnpm run test:e2e "${TEST_FILES[@]}" --workers=1 "${E2E_PROJECT_ARGS[@]}"
+          if [ "${#LAYOUT_SPECS[@]}" -gt 0 ]; then
+            set_project_args "${LAYOUT_SPECS[@]}"
+            pnpm run ensure:electron-runtime
+            xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env "${E2E_ENV[@]}" \
+              npx playwright test --config tests/layout-owner-playwright.config.ts --project=electron-headless \
+              "${LAYOUT_SPECS[@]}" --workers=1 "${PROJECT_ARGS[@]}" || status=1
+          fi
+          exit "$status"
 
       - name: Upload Playwright traces
         if: failure()

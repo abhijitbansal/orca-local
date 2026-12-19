@@ -100,9 +100,7 @@ describe('workspace file drag authentication boundary', () => {
     })
   })
 
-  it('escapes embedded double quotes for Windows shell paths', () => {
-    expect(shellEscapePath('C:\\repo\\a" && calc.exe', 'windows')).toBe(
-      '"C:\\repo\\a"" && calc.exe"'
-    )
+  it('refuses Windows shell paths with embedded double quotes', () => {
+    expect(shellEscapePath('C:\\repo\\a" && calc.exe', 'windows')).toBeNull()
   })
 })
