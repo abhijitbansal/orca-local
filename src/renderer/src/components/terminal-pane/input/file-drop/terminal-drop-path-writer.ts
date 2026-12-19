@@ -33,7 +33,8 @@ function hasAsciiControlByte(value: string): boolean {
 }
 
 // Never emit raw control bytes (e.g. ^C, CR, LF, ESC) unbracketed to a PTY.
-function formatDroppedPathForShell(path: string, targetShell: TerminalTargetShell): string {
+// Returns null when the shell cannot be made to keep the path literal.
+function formatDroppedPathForShell(path: string, targetShell: TerminalTargetShell): string | null {
   if (!hasAsciiControlByte(path)) {
     return shellEscapePath(path, targetShell)
   }
@@ -110,13 +111,18 @@ export async function writeTerminalDropPathsToCapturedTarget({
       canPasteImageDropPathRaw(nextPath, targetShell)
     const needsSeparatorAfterImage =
       nextPath !== undefined && !(pathIsRawPasteImage && nextPathIsRawPasteImage)
+    const typedPath = imagePasteText === null ? formatDroppedPathForShell(path, targetShell) : null
+    if (imagePasteText === null && typedPath === null) {
+      // Typing a path no quoting keeps literal would let the shell run its name.
+      return { sentAnyPath, targetCurrent: true, pathsWritten, failureReason: 'write-rejected' }
+    }
     const payload =
       imagePasteText !== null
         ? separateImagePasteFromFollowingText(
             wrapTerminalBracketedPasteText(imagePasteText),
             needsSeparatorAfterImage
           )
-        : `${formatDroppedPathForShell(path, targetShell)} `
+        : `${typedPath} `
     const writeResult = await runTerminalPasteOperationWithTimeout(
       (signal) => writeTerminalPastePtyInput(liveTransport, payload, 'driving', signal),
       operationTimeoutMs
