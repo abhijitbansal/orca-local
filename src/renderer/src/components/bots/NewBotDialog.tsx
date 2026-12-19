@@ -29,7 +29,7 @@ import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generat
 import { useNewBotAgentMenu } from './use-bot-agent-choices'
 import { useBotOfferHostChoice } from './use-bot-offer-host-choice'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { NEW_BOT_PERMISSION, useBotAgentSetup } from './use-bot-agent-setup'
+import { createPermission, NEW_BOT_PERMISSION, useBotAgentSetup } from './use-bot-agent-setup'
 import { botAgentChoices } from '../../../../shared/bots/bot-agent-choices'
 import { proposalCreateParams } from '../../../../shared/bots/bot-proposal'
 import { BOTS_TEMPLATES_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
@@ -186,6 +186,7 @@ export function NewBotDialog({
                 }
               )
             : { name: trimmedName }),
+          ...createPermission(agentSetup.intent),
           ...agentSetup.setup,
           launch: agentSetup.setup.launch,
           avatar: picture.avatar,

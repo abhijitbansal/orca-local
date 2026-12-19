@@ -39,7 +39,7 @@ import { importPickKey, ImportBotSourceTitle } from './ImportBotSourceTitle'
 import { NewBotPictureButton } from './NewBotPictureButton'
 import { useBotAgentMenu } from './use-bot-agent-choices'
 import { useBotCreateHost } from './bot-create-hosts'
-import { NEW_BOT_PERMISSION, useBotAgentSetup } from './use-bot-agent-setup'
+import { createPermission, NEW_BOT_PERMISSION, useBotAgentSetup } from './use-bot-agent-setup'
 import { useNewBotHostLooks, useNewBotPicture } from './use-new-bot-picture'
 import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generate-face'
 
@@ -175,6 +175,7 @@ export function ImportBotDialog({
       const bot = await follow(
         createBot(hostId, {
           name: trimmedName,
+          ...createPermission(agentSetup.intent),
           ...agentSetup.setup,
           avatar: picture.avatar,
           avatarColor: picture.avatarColor,

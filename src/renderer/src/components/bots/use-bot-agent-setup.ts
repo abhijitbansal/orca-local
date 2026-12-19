@@ -16,6 +16,14 @@ export type BotPermissionIntent = AgentChatPermissionMode | 'inherit'
 /** A new bot asks before it acts until its owner picks more access: it often runs with nobody watching. */
 export const NEW_BOT_PERMISSION: AgentChatPermissionMode = 'ask'
 
+/** The permission Create saves: the owner's, even on an agent that can't offer it yet, so a later
+ *  move to one that does keeps it. None when the bot follows the chats' own. */
+export function createPermission(intent: BotPermissionIntent | undefined): {
+  permissionMode?: AgentChatPermissionMode
+} {
+  return intent && intent !== 'inherit' ? { permissionMode: intent } : {}
+}
+
 function offersPermissions(agent: BotAgent): boolean {
   return Boolean(agentChatPermissionModes(agent)?.modes.length)
 }
@@ -71,7 +79,7 @@ function nextIntent(
 /** A new bot's agent, model and permissions on `hostId`. Follows that computer's default agent (else
  *  by priority) on its defaults, until the owner picks one it has; a pick made for another computer
  *  starts over, since its model and options may not be offered there.
- *  With `keptPermission` (a bot from a link), the owner's permission is kept apart from the agent:
+ *  With `keptPermission` (a new bot's starting one, or a bot from a link), the owner's permission is kept apart from the agent:
  *  it starts there and follows every agent that offers it, until the owner picks another. */
 export function useBotAgentSetup(
   { choices, defaultAgent }: Pick<BotAgentMenu, 'choices' | 'defaultAgent'>,

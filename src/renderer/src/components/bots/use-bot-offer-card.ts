@@ -18,6 +18,7 @@ import {
   type BotOfferRoute
 } from './bot-offer-acceptance'
 import { botErrorMessage } from './bot-presentation'
+import { NEW_BOT_PERMISSION } from './use-bot-agent-setup'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BotOfferDialogAcceptance } from './use-bot-offer-host-choice'
 
@@ -108,7 +109,11 @@ export function useBotOfferCard({
         setEditing(true)
       }
     },
-    accept: () => submit(undefined, proposalCreateParams(offer.proposal, createAgent, options)),
+    accept: () =>
+      submit(undefined, {
+        ...proposalCreateParams(offer.proposal, createAgent, options),
+        permissionMode: NEW_BOT_PERMISSION
+      }),
     createBlocked: teammate || destinationUnsupported,
     openCreated: () => void openCreated().catch(toastError),
     dialog
