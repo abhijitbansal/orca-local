@@ -16,9 +16,11 @@ function createTarget() {
     sendInputAccepted,
     run: (paths: string[]) =>
       writeTerminalDropPathsToCapturedTarget({
-        // SAFETY: the writer reads only these fields of the target, manager and transports.
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the writer reads only these fields of the target.
         dropTarget: { paneId: pane.id, leafId: pane.leafId, ptyId: 'pty-1', transport } as never,
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the writer only calls getPanes on the manager.
         manager: { getPanes: () => [pane] } as never,
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the writer only looks up this pane's transport.
         paneTransports: new Map([[pane.id, transport]]) as never,
         paths,
         targetShell: 'windows'
